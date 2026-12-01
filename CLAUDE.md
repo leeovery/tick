@@ -36,7 +36,7 @@ internal/doctor/          → diagnostic checks (JSONL syntax, dependency cycles
 internal/migrate/         → import framework: Provider interface + Engine for external tool migration
 internal/testutil/        → shared test helpers (FindRepoRoot)
 scripts/install.sh        → platform-aware installer (Homebrew on macOS, binary download on Linux)
-release                   → release script with AI-generated notes via Claude CLI
+release                   → runs mint release (see Releasing with mint)
 ```
 
 **Data flow:** `App.Run(args)` → parse flags → resolve format → dispatch to `Run<Command>(dir, fc, fmtr, flagArgs, literals, stdout)` → `Store.Mutate/Query` → JSONL + SQLite
