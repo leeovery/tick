@@ -72,8 +72,9 @@ When using Tick for task management in this project (e.g., workflow planning wit
 
 ## Release & Distribution
 
-- Version injected at build time via ldflags (`-X github.com/leeovery/tick/internal/cli.Version={{.Version}}`); defaults to `"dev"`
-- goreleaser builds static binaries (CGO_ENABLED=0) for darwin/linux × amd64/arm64
+- tick ships through press; its config is `.press.toml`, and an agent runs `press agent` before changing its release.
+- Version injected at build time via ldflags (`-X github.com/leeovery/tick/internal/cli.Version=<version>`); defaults to `"dev"`
+- Static binaries (CGO_ENABLED=0) for darwin/linux × amd64/arm64
 - Archives named `tick_{version}_{os}_{arch}.tar.gz`
-- macOS install: `brew install leeovery/tools/tick` (formula lives in separate `homebrew-tools` repo, updated via GitHub Actions `repository_dispatch`)
+- macOS install: `brew install leeovery/tools/tick` (formula lives in separate `homebrew-tools` repo)
 - Linux install: `scripts/install.sh` downloads from GitHub releases
