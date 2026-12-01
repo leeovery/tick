@@ -23,5 +23,5 @@ name = "tick_{version}_{os}_{arch}.tar.gz"
 checksums = "tick_{version}_checksums.txt"
 
 # The formula in the tap, filled from packaging/homebrew/tick.rb on each
-# release that is the latest and no pre-release.
+# release newer than the tap's version and no pre-release.
 [output.formula]
