@@ -1,0 +1,27 @@
+# How press builds, signs and ships tick: press run prepare before mint tags
+# a release, press run publish after (.mint.toml's hooks), the go-tool
+# process's workflows.
+schema = 2
+name = "tick"
+process = "go-tool"
+# What mint commits between prepare and the tag: the changelog, and the
+# exclusion check's answers in .mint.toml.
+bookkeeping = ["CHANGELOG.md", ".mint.toml"]
+
+# darwin and linux, each archived; press signs and notarises the darwin
+# binaries, which the Homebrew formula installs. scripts/install.sh downloads
+# the linux archives, so their names stay as it builds them.
+[binary]
+kind = "go"
+identifier = "io.github.leeovery.tick"
+targets = ["darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64"]
+build = 'go build -trimpath -ldflags "-s -w -X github.com/leeovery/tick/internal/cli.Version={version}" -o {out} ./cmd/tick'
+version = "tick version {version}"
+
+[package]
+name = "tick_{version}_{os}_{arch}.tar.gz"
+checksums = "tick_{version}_checksums.txt"
+
+# The formula in the tap, filled from packaging/homebrew/tick.rb on each
+# release that is the latest and no pre-release.
+[output.formula]
