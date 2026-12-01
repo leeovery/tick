@@ -36,7 +36,7 @@ internal/doctor/          → diagnostic checks (JSONL syntax, dependency cycles
 internal/migrate/         → import framework: Provider interface + Engine for external tool migration
 internal/testutil/        → shared test helpers (FindRepoRoot)
 scripts/install.sh        → platform-aware installer (Homebrew on macOS, binary download on Linux)
-release                   → release script with AI-generated notes via Claude CLI
+release                   → runs mint release (see Releasing with mint)
 ```
 
 **Data flow:** `App.Run(args)` → parse flags → resolve format → dispatch to `Run<Command>(dir, fc, fmtr, flagArgs, literals, stdout)` → `Store.Mutate/Query` → JSONL + SQLite
@@ -78,3 +78,12 @@ When using Tick for task management in this project (e.g., workflow planning wit
 - Archives named `tick_{version}_{os}_{arch}.tar.gz`
 - macOS install: `brew install leeovery/tools/tick` (formula lives in separate `homebrew-tools` repo)
 - Linux install: `scripts/install.sh` downloads from GitHub releases
+
+## Releasing with mint
+
+This repo releases with mint: `./release` runs `mint release` with the
+flags you pass. Run `mint agent release` before releasing or suggesting a
+release, and `mint agent` for mint's other guides.
+
+The person releases this repo. When changes worth releasing have landed, say so and hand over
+the release command. Release only when the person asks you to.
