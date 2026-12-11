@@ -442,7 +442,7 @@
     "installedAt": "2026-09-16T15:42:22.649Z",
     "constraint": "^2.0.0"
   },
-  "leeovery/ledger": {
+  "leeovery/agentic-workflows": {
     "ref": "v0.9.0",
     "commit": "b60fa5837dcf55d6b990fb0a1ac378a725f488d7",
     "files": [
@@ -485,7 +485,7 @@
       ".claude/agents/ledger-test-surface.md"
     ],
     "type": "pack",
-    "cloneUrl": "https://github.com/leeovery/ledger.git",
+    "cloneUrl": "https://github.com/leeovery/agentic-workflows.git",
     "installedAt": "2026-11-23T15:05:49.455Z",
     "constraint": "^0.9.0"
   }
