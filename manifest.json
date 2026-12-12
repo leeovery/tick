@@ -59,7 +59,7 @@
   "environment": {
     "prepare": [
       {
-        "name": "From before Ledger",
+        "name": "From before the reshape",
         "when": "first",
         "note": "## Prerequisites\n\n- Go installed and ready for development"
       }
@@ -87,8 +87,5 @@
         "closed": "2026-11-22T12:01:33.985Z"
       }
     }
-  },
-  "github_rule": {
-    "status": "set"
   }
 }
