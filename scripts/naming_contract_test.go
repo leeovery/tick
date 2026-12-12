@@ -8,55 +8,35 @@ import (
 	"testing"
 
 	"github.com/leeovery/tick/internal/testutil"
-	"gopkg.in/yaml.v3"
 )
 
-// goreleaserConfig represents the subset of .goreleaser.yaml we need.
-type goreleaserConfig struct {
-	Archives []struct {
-		NameTemplate string   `yaml:"name_template"`
-		Formats      []string `yaml:"formats"`
-	} `yaml:"archives"`
-}
+var tomlNameRe = regexp.MustCompile(`^name\s*=\s*"([^"]+)"`)
 
-// extractGoreleaserFilename parses .goreleaser.yaml and returns the asset
-// filename for a given version, os, and arch.
-func extractGoreleaserFilename(t *testing.T, root, version, goos, arch string) string {
+// extractPressFilename reads the name pattern under .press.toml's [package]
+// table and returns the archive filename press builds for a given version,
+// os, and arch.
+func extractPressFilename(t *testing.T, root, version, goos, arch string) string {
 	t.Helper()
 
-	data, err := os.ReadFile(filepath.Join(root, ".goreleaser.yaml"))
+	data, err := os.ReadFile(filepath.Join(root, ".press.toml"))
 	if err != nil {
-		t.Fatalf("cannot read .goreleaser.yaml: %v", err)
+		t.Fatalf("cannot read .press.toml: %v", err)
 	}
 
-	var cfg goreleaserConfig
-	if err := yaml.Unmarshal(data, &cfg); err != nil {
-		t.Fatalf("cannot parse .goreleaser.yaml: %v", err)
+	inPackage := false
+	for line := range strings.Lines(string(data)) {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "[") {
+			inPackage = line == "[package]"
+			continue
+		}
+		if m := tomlNameRe.FindStringSubmatch(line); inPackage && m != nil {
+			return strings.NewReplacer("{version}", version, "{os}", goos, "{arch}", arch).Replace(m[1])
+		}
 	}
 
-	if len(cfg.Archives) == 0 {
-		t.Fatal(".goreleaser.yaml has no archives section")
-	}
-
-	archive := cfg.Archives[0]
-	if len(archive.Formats) == 0 {
-		t.Fatal(".goreleaser.yaml archive has no formats")
-	}
-
-	tmpl := archive.NameTemplate
-	ext := archive.Formats[0]
-
-	// goreleaser templates use {{ .Version }} (without v prefix),
-	// {{ .Os }}, {{ .Arch }}
-	name := tmpl
-	name = strings.ReplaceAll(name, "{{ .Version }}", version)
-	name = strings.ReplaceAll(name, "{{.Version}}", version)
-	name = strings.ReplaceAll(name, "{{ .Os }}", goos)
-	name = strings.ReplaceAll(name, "{{.Os}}", goos)
-	name = strings.ReplaceAll(name, "{{ .Arch }}", arch)
-	name = strings.ReplaceAll(name, "{{.Arch}}", arch)
-
-	return name + "." + ext
+	t.Fatal("cannot find [package] name in .press.toml")
+	return ""
 }
 
 // extractInstallScriptFilename parses install.sh's construct_url function and
@@ -119,17 +99,14 @@ func TestAssetNamingContract(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			goreleaser := extractGoreleaserFilename(t, root, tt.version, tt.goos, tt.arch)
+			press := extractPressFilename(t, root, tt.version, tt.goos, tt.arch)
 			installScript := extractInstallScriptFilename(t, root, tt.version, tt.goos, tt.arch)
 
-			if goreleaser != tt.want {
-				t.Errorf("goreleaser produces %q, want %q", goreleaser, tt.want)
+			if press != tt.want {
+				t.Errorf("press builds %q, want %q", press, tt.want)
 			}
 			if installScript != tt.want {
 				t.Errorf("install script produces %q, want %q", installScript, tt.want)
-			}
-			if goreleaser != installScript {
-				t.Errorf("goreleaser (%q) and install script (%q) disagree on filename", goreleaser, installScript)
 			}
 		})
 	}

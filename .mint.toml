@@ -12,5 +12,18 @@
 diff_exclude = [".tick", ".workflows", ".claude", ".agntc", "CLAUDE.md", "go.sum", "analysis"]
 
 [release.hooks]
-# Gate the tag on a clean vet + lint + test run; failure aborts before the point of no return.
-pre_tag = ["go vet ./...", "golangci-lint run ./...", "go test ./..."]
+# No CI builds a release: it happens on this Mac, before the irreversible tag
+# and push. press check (preflight) fails in seconds where this Mac can't sign
+# or notarise, or the config, the checkout, GitHub or the tap isn't ready for
+# the version, before mint writes notes. pre_tag runs in order: vet, lint and
+# tests, then press run prepare, the go-tool process's prepare workflow, which
+# builds what .press.toml names, HEAD for darwin and linux, signs the darwin
+# binaries with this Mac's Developer ID, notarises them, and keeps the
+# archives; any failure stops the release before its tag, with nothing public.
+preflight = ['press check "$MINT_NEW_VERSION"']
+pre_tag = ["go vet ./...", "golangci-lint run ./...", "go test ./...", 'press run prepare "$MINT_NEW_VERSION"']
+# Once the tag and the release are up: press run publish, the process's
+# publish workflow, uploads the kept archives to the release and moves the
+# Homebrew formula on to them. mint only warns when it fails, so
+# press run publish <version>, run by hand, finishes the release.
+post_release = ['press run publish "$MINT_NEW_VERSION"']
