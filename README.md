@@ -243,7 +243,7 @@ Blocked on the migration landing
 
 A lone position on `children` or `blocked_by` returns its one-row section instead, because a row is not a value. Inside a multi-name selection a position always returns a section, narrowed to the items it names while the count follows the selection. A narrowed `notes` section keeps each row's real 1-based `index`, so `--field title,notes.2` renders `notes[1]{index,text,created}:` with a row indexed `2` and the position you read is still the one to act on. The other sections carry no index column, so a narrowed one hands back the item without its position.
 
-A request that returns a bare value ignores `--toon`, `--pretty` and `--json`; a request that returns a document honours them. `--quiet` together with a field selection is refused. An unrecognised name is a wrong call and exits 2; a position outside its section exits 1.
+A request that returns a bare value ignores `--toon`, `--pretty` and `--json`; a request that returns a document honours them. `--quiet` together with a field selection is refused. An unrecognised name or a position below 1 is a wrong call and exits 2; a position past the end of its section exits 1.
 
 ### `update`
 

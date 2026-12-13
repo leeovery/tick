@@ -165,10 +165,19 @@ func TestParseShowArgs(t *testing.T) {
 		}
 	})
 
-	t.Run("it accepts out-of-range positions", func(t *testing.T) {
-		_, sel := parseSelection(t, "tick-a1b2", "--field", "notes.0,notes.-1")
-		if got := sel.Positions("notes"); !slices.Equal(got, []int{0, -1}) {
-			t.Errorf("Positions(notes) = %v, want [0 -1]", got)
+	t.Run("it accepts positions past the end, for the task to judge", func(t *testing.T) {
+		_, sel := parseSelection(t, "tick-a1b2", "--field", "notes.9,notes.10")
+		if got := sel.Positions("notes"); !slices.Equal(got, []int{9, 10}) {
+			t.Errorf("Positions(notes) = %v, want [9 10]", got)
+		}
+	})
+
+	t.Run("it refuses a position below 1 as a usage error", func(t *testing.T) {
+		for _, field := range []string{"notes.0", "notes.-1"} {
+			_, _, err := parseShowArgs([]string{"tick-a1b2", "--field", field}, nil)
+			if want := field + " out of range: positions start at 1"; err == nil || err.Error() != want {
+				t.Errorf("parseShowArgs(--field %s) error = %v, want %q", field, err, want)
+			}
 		}
 	})
 
@@ -660,8 +669,6 @@ func TestValidatePositions(t *testing.T) {
 		want  string
 	}{
 		{"notes.3", "notes.3 out of range: task has 2 note(s)"},
-		{"notes.0", "notes.0 out of range: task has 2 note(s)"},
-		{"notes.-1", "notes.-1 out of range: task has 2 note(s)"},
 		{"tags.3", "tags.3 out of range: task has 2 tag(s)"},
 		{"refs.2", "refs.2 out of range: task has 1 ref(s)"},
 		{"children.2", "children.2 out of range: task has 1 child(ren)"},

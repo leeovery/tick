@@ -55,6 +55,9 @@ func (a *App) Run(args []string) int {
 
 	// Version bypasses format/formatter machinery — always plain text.
 	if subcmd == "version" {
+		if err := validateCommandLine(subcmd, flagArgs, literals); err != nil {
+			return a.exitCode(err)
+		}
 		return a.exitCode(printVersion(a.Stdout))
 	}
 
@@ -73,7 +76,7 @@ func (a *App) Run(args []string) int {
 	// Plain-text commands bypass format/formatter machinery: they print the
 	// same text whatever format flag is given.
 	if run, ok := a.plainTextCommand(subcmd, a.verboseLogger(flags.verbose)); ok {
-		if err := ValidateFlags(subcmd, flagArgs, commandFlags); err != nil {
+		if err := validateCommandLine(subcmd, flagArgs, literals); err != nil {
 			return a.exitCode(err)
 		}
 		return a.exitCode(run())
@@ -106,7 +109,7 @@ func (a *App) Run(args []string) int {
 
 	// Determine fully-qualified command name and validate flags before dispatch.
 	qualifiedCmd, cmdFlagArgs := qualifyCommand(subcmd, flagArgs)
-	if err := ValidateFlags(qualifiedCmd, cmdFlagArgs, commandFlags); err != nil {
+	if err := validateCommandLine(qualifiedCmd, cmdFlagArgs, literals); err != nil {
 		return a.exitCode(err)
 	}
 
@@ -335,6 +338,9 @@ func (a *App) handleHelp(args []string) int {
 	}
 	if args[0] == "--all" {
 		return a.exitCode(printText(a.Stdout, allHelp()))
+	}
+	if strings.HasPrefix(args[0], "-") {
+		return a.exitCode(unknownFlagError(args[0], "help"))
 	}
 	cmd := findCommand(args[0])
 	if cmd == nil {

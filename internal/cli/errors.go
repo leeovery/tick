@@ -3,6 +3,8 @@ package cli
 import (
 	"errors"
 	"fmt"
+
+	"github.com/leeovery/tick/internal/storage"
 )
 
 // fixed is an error that says what the person does about it.
@@ -62,6 +64,12 @@ func helpFix(command string) string {
 	return fmt.Sprintf("Run 'tick help %s' for usage.", helpCommand(command))
 }
 
+// unknownFlagError is the usage error for a flag command doesn't take, naming
+// the whole argument and pointing at command's help.
+func unknownFlagError(arg, command string) error {
+	return usageWithFix(fmt.Errorf("unknown flag %q for %q", arg, command), helpFix(command))
+}
+
 // unknownCommandError is the usage error for a command Tick doesn't have.
 func unknownCommandError(name string) error {
 	return usageWithFix(fmt.Errorf("unknown command %q", name), helpFix(""))
@@ -86,8 +94,17 @@ func (a *App) exitCode(err error) int {
 	if f, ok := errors.AsType[fixed](err); ok {
 		fmt.Fprintln(a.Stderr, f.Fix())
 	}
-	if _, ok := errors.AsType[*usageError](err); ok {
+	if isUsageError(err) {
 		return 2
 	}
 	return 1
+}
+
+// isUsageError reports whether err is a wrong call: a usageError, or an ID too
+// short to name any task, which storage reports as ErrIDTooShort.
+func isUsageError(err error) bool {
+	if _, ok := errors.AsType[*usageError](err); ok {
+		return true
+	}
+	return errors.Is(err, storage.ErrIDTooShort)
 }

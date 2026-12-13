@@ -65,6 +65,7 @@ func TestErrorKinds(t *testing.T) {
 	tests := []struct {
 		name       string
 		project    func(*testing.T) string
+		stdin      string
 		args       []string
 		wantCode   int
 		wantStderr string
@@ -166,6 +167,54 @@ func TestErrorKinds(t *testing.T) {
 			wantStderr: "Error: unknown field \"titel\" for \"show\"\nRun 'tick help show' for usage.\n",
 		},
 		{
+			name:       "an ID too short to name any task is a usage error",
+			args:       []string{"show", "ti"},
+			wantCode:   2,
+			wantStderr: "Error: partial ID must be at least 3 hex characters\n",
+		},
+		{
+			name:       "a prefixed ID too short to name any task is a usage error",
+			args:       []string{"show", "tick-zz"},
+			wantCode:   2,
+			wantStderr: "Error: partial ID must be at least 3 hex characters\n",
+		},
+		{
+			name:       "a show position below 1 is a usage error",
+			args:       []string{"show", "tick-aaa111", "--field", "notes.0"},
+			wantCode:   2,
+			wantStderr: "Error: notes.0 out of range: positions start at 1\n",
+		},
+		{
+			name:       "an argument to a command that takes none is a usage error",
+			args:       []string{"stats", "extra"},
+			wantCode:   2,
+			wantStderr: "Error: unexpected argument \"extra\" for \"stats\"\nRun 'tick help stats' for usage.\n",
+		},
+		{
+			name:       "an argument after the marker to a command that takes none is a usage error",
+			args:       []string{"rebuild", "--", "extra"},
+			wantCode:   2,
+			wantStderr: "Error: unexpected argument \"extra\" for \"rebuild\"\nRun 'tick help rebuild' for usage.\n",
+		},
+		{
+			name:       "a flag version doesn't take is a usage error",
+			args:       []string{"version", "--bogus"},
+			wantCode:   2,
+			wantStderr: "Error: unknown flag \"--bogus\" for \"version\"\nRun 'tick help version' for usage.\n",
+		},
+		{
+			name:       "a flag help doesn't take is an unknown flag",
+			args:       []string{"help", "--bogus"},
+			wantCode:   2,
+			wantStderr: "Error: unknown flag \"--bogus\" for \"help\"\nRun 'tick help help' for usage.\n",
+		},
+		{
+			name:       "a well-formed ID no task has is a failure",
+			args:       []string{"show", "tick-fff"},
+			wantCode:   1,
+			wantStderr: "Error: task 'tick-fff' not found\n",
+		},
+		{
 			name:       "a task that isn't there is a failure",
 			args:       []string{"show", "tick-ccc333"},
 			wantCode:   1,
@@ -198,6 +247,20 @@ func TestErrorKinds(t *testing.T) {
 			wantStderr: "Error: not a tick project (no .tick directory found)\n",
 		},
 		{
+			name:       "a store that can't be read is a failure",
+			project:    brokenProject,
+			args:       []string{"list"},
+			wantCode:   1,
+			wantStderr: "Error: failed to parse tasks.jsonl: line 1: invalid character 'o' in literal null (expecting 'u')\n",
+		},
+		{
+			name:       "a declined removal fails having said so at the prompt",
+			stdin:      "n\n",
+			args:       []string{"remove", "tick-aaa111"},
+			wantCode:   1,
+			wantStderr: "Remove task tick-aaa111 \"Open\"? [y/N] Aborted.\n",
+		},
+		{
 			name:       "a doctor report with errors fails having said so in its report",
 			project:    brokenProject,
 			args:       []string{"doctor"},
@@ -211,14 +274,58 @@ func TestErrorKinds(t *testing.T) {
 			if project == nil {
 				project = errorKindsProject
 			}
-			_, stderr, code := runTick(t, project(t), tt.args...)
+			dir := project(t)
+			var stdout, stderr bytes.Buffer
+			app := &App{
+				Stdout: &stdout,
+				Stderr: &stderr,
+				Stdin:  strings.NewReader(tt.stdin),
+				Getwd:  func() (string, error) { return dir, nil },
+				IsTTY:  true,
+			}
+			code := app.Run(append([]string{"tick"}, tt.args...))
 			if code != tt.wantCode {
 				t.Errorf("tick %s exit code = %d, want %d", strings.Join(tt.args, " "), code, tt.wantCode)
 			}
-			if stderr != tt.wantStderr {
-				t.Errorf("tick %s stderr = %q, want %q", strings.Join(tt.args, " "), stderr, tt.wantStderr)
+			if stderr.String() != tt.wantStderr {
+				t.Errorf("tick %s stderr = %q, want %q", strings.Join(tt.args, " "), stderr.String(), tt.wantStderr)
 			}
 		})
+	}
+}
+
+func TestEmptyFlagValueFixes(t *testing.T) {
+	tests := []struct {
+		args       []string
+		wantStderr string
+	}{
+		{[]string{"create", "T", "--type", ""}, "Error: --type cannot be empty\nOmit the flag to leave the type unset.\n"},
+		{[]string{"create", "T", "--tags", ""}, "Error: --tags cannot be empty\nOmit the flag to leave tags unset.\n"},
+		{[]string{"create", "T", "--refs", ""}, "Error: --refs cannot be empty\nOmit the flag to leave refs unset.\n"},
+		{[]string{"update", "tick-aaa111", "--description", ""}, "Error: --description cannot be empty\nUse --clear-description to remove the description.\n"},
+		{[]string{"update", "tick-aaa111", "--type", ""}, "Error: --type cannot be empty\nUse --clear-type to remove the type.\n"},
+		{[]string{"update", "tick-aaa111", "--tags", ""}, "Error: --tags cannot be empty\nUse --clear-tags to remove all tags.\n"},
+		{[]string{"update", "tick-aaa111", "--refs", ""}, "Error: --refs cannot be empty\nUse --clear-refs to remove all refs.\n"},
+	}
+	for _, tt := range tests {
+		t.Run(strings.Join(tt.args[:1], "")+" "+tt.args[len(tt.args)-2], func(t *testing.T) {
+			_, stderr, code := runTick(t, errorKindsProject(t), tt.args...)
+			if code != 2 {
+				t.Errorf("tick %q exit code = %d, want 2", tt.args, code)
+			}
+			if stderr != tt.wantStderr {
+				t.Errorf("tick %q stderr = %q, want %q", tt.args, stderr, tt.wantStderr)
+			}
+		})
+	}
+}
+
+func TestArgumentFreeCommandsMatchHelp(t *testing.T) {
+	for _, cmd := range commands {
+		takesNone := cmd.Usage == "tick "+cmd.Name
+		if argumentFreeCommands[cmd.Name] != takesNone {
+			t.Errorf("argumentFreeCommands[%q] = %v, but its usage %q says %v", cmd.Name, argumentFreeCommands[cmd.Name], cmd.Usage, takesNone)
+		}
 	}
 }
 

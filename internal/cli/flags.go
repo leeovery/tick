@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 )
 
@@ -147,7 +148,7 @@ func ValidateFlags(command string, args []string, flags CommandFlags) error {
 		name, _, attached := cutFlagValue(arg)
 		def, ok := cmdFlags[name]
 		if !ok || (attached && !def.TakesValue) {
-			return usageWithFix(fmt.Errorf("unknown flag %q for %q", arg, command), helpFix(command))
+			return unknownFlagError(arg, command)
 		}
 
 		if def.TakesValue && !attached {
@@ -155,6 +156,33 @@ func ValidateFlags(command string, args []string, flags CommandFlags) error {
 		}
 	}
 
+	return nil
+}
+
+// argumentFreeCommands are the commands that take no positional argument.
+var argumentFreeCommands = map[string]bool{
+	"setup":   true,
+	"init":    true,
+	"agent":   true,
+	"stats":   true,
+	"doctor":  true,
+	"rebuild": true,
+	"version": true,
+}
+
+// validateCommandLine checks command's flags through ValidateFlags, then refuses
+// any argument left, before or after the end-of-flags marker, for a command that
+// takes none.
+func validateCommandLine(command string, flagArgs, literals []string) error {
+	if err := ValidateFlags(command, flagArgs, commandFlags); err != nil {
+		return err
+	}
+	if !argumentFreeCommands[command] {
+		return nil
+	}
+	if extra := slices.Concat(flagArgs, literals); len(extra) > 0 {
+		return usageWithFix(fmt.Errorf("unexpected argument %q for %q", extra[0], command), helpFix(command))
+	}
 	return nil
 }
 

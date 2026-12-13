@@ -18,6 +18,10 @@ const defaultLockTimeout = 5 * time.Second
 
 const lockErrMsg = "could not acquire lock on .tick/lock - another process may be using tick"
 
+// ErrIDTooShort is returned by ResolveID for an ID too short to name a task
+// whatever the store holds: fewer than 3 hex characters after any tick- prefix.
+var ErrIDTooShort = errors.New("partial ID must be at least 3 hex characters")
+
 // Store orchestrates JSONL persistence and SQLite cache with file locking.
 type Store struct {
 	tickDir     string
@@ -309,7 +313,8 @@ func (s *Store) Query(fn func(db *sql.DB) error) error {
 
 // ResolveID resolves a user-supplied ID input (with or without tick- prefix, any case)
 // to a canonical full task ID. Exact full-ID match bypasses prefix search. Minimum 3 hex
-// chars required for prefix matching. Returns an error for ambiguous or not-found inputs.
+// chars required for prefix matching, ErrIDTooShort otherwise. Returns an error for
+// ambiguous or not-found inputs.
 func (s *Store) ResolveID(input string) (string, error) {
 	originalInput := input
 
@@ -322,7 +327,7 @@ func (s *Store) ResolveID(input string) (string, error) {
 
 	// Minimum length check.
 	if len(hex) < 3 {
-		return "", errors.New("partial ID must be at least 3 hex characters")
+		return "", ErrIDTooShort
 	}
 
 	// Single query call: exact match first (6 hex chars), then prefix search fallback.
