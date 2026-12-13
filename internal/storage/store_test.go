@@ -2,6 +2,7 @@ package storage
 
 import (
 	"bytes"
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -196,6 +197,44 @@ func TestStoreLockFailureNamesItsCause(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestLockFailure(t *testing.T) {
+	t.Run("it reports a lock not acquired within the wait as busy", func(t *testing.T) {
+		tests := []struct {
+			name string
+			err  error
+		}{
+			{"not locked with no error", nil},
+			{"the wait timed out", context.DeadlineExceeded},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				err := lockFailure(false, tt.err)
+
+				if err == nil || err.Error() != lockErrMsg {
+					t.Errorf("lockFailure(false, %v) = %v, want %q", tt.err, err, lockErrMsg)
+				}
+			})
+		}
+	})
+
+	t.Run("it wraps any other failure with its cause", func(t *testing.T) {
+		cause := errors.New("input/output error")
+
+		err := lockFailure(false, cause)
+
+		want := "could not lock .tick/lock: input/output error"
+		if !errors.Is(err, cause) || err.Error() != want {
+			t.Errorf("lockFailure(false, %v) = %v, want %q wrapping the cause", cause, err, want)
+		}
+	})
+
+	t.Run("it reports nothing for a lock acquired", func(t *testing.T) {
+		if err := lockFailure(true, nil); err != nil {
+			t.Errorf("lockFailure(true, nil) = %v, want nil", err)
+		}
+	})
 }
 
 func TestStoreConcurrentLocks(t *testing.T) {
