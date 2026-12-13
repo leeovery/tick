@@ -172,27 +172,14 @@ func TestDoctorRebuildAdvice(t *testing.T) {
 		assertCacheReport(t, stdout, "✗ Cache: "+staleCacheDetails, rebuildAdvice)
 	})
 
-	t.Run("it keeps the rebuild advice for a repeated list value, and that rebuild fails naming the task and value", func(t *testing.T) {
+	t.Run("it keeps the rebuild advice for a repeated list value, and that rebuild succeeds", func(t *testing.T) {
 		tests := []struct {
-			name      string
-			line      string
-			wantError string
+			name string
+			line string
 		}{
-			{
-				"repeated tag",
-				strings.Replace(plainTaskLine("tick-ccc333"), `"priority":2`, `"priority":2,"tags":["x","x"]`, 1),
-				"failed to insert tag tick-ccc333 -> x",
-			},
-			{
-				"repeated ref",
-				strings.Replace(plainTaskLine("tick-ccc333"), `"priority":2`, `"priority":2,"refs":["gh-1","gh-1"]`, 1),
-				"failed to insert ref tick-ccc333 -> gh-1",
-			},
-			{
-				"repeated blocker",
-				strings.Replace(plainTaskLine("tick-ccc333"), `"priority":2`, `"priority":2,"blocked_by":["tick-aaa111","tick-aaa111"]`, 1),
-				"failed to insert dependency tick-ccc333 -> tick-aaa111",
-			},
+			{"repeated tag", strings.Replace(plainTaskLine("tick-ccc333"), `"priority":2`, `"priority":2,"tags":["x","x"]`, 1)},
+			{"repeated ref", strings.Replace(plainTaskLine("tick-ccc333"), `"priority":2`, `"priority":2,"refs":["gh-1","gh-1"]`, 1)},
+			{"repeated blocker", strings.Replace(plainTaskLine("tick-ccc333"), `"priority":2`, `"priority":2,"blocked_by":["tick-aaa111","tick-aaa111"]`, 1)},
 		}
 
 		for _, tc := range tests {
@@ -203,13 +190,14 @@ func TestDoctorRebuildAdvice(t *testing.T) {
 				stdout, _, _ := runDoctor(t, dir)
 				assertCacheReport(t, stdout, "✗ Cache: "+staleCacheDetails, rebuildAdvice)
 
-				_, stderr, code := runRebuild(t, dir)
-				if code != 1 {
-					t.Fatalf("rebuild exit code = %d, want 1; stderr = %q", code, stderr)
+				if _, stderr, code := runRebuild(t, dir); code != 0 {
+					t.Fatalf("rebuild exit code = %d, want 0; stderr = %q", code, stderr)
 				}
-				if !strings.Contains(stderr, tc.wantError) {
-					t.Errorf("rebuild stderr = %q, want it to contain %q", stderr, tc.wantError)
+				stdout, _, code := runDoctor(t, dir)
+				if code != 0 {
+					t.Errorf("doctor exit code after rebuild = %d, want 0; stdout = %q", code, stdout)
 				}
+				assertCacheReport(t, stdout, "✓ Cache: OK", "")
 			})
 		}
 	})

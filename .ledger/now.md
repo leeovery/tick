@@ -2,4 +2,4 @@
 
 Phase: built and released; changes come as features and fixes, each from its decisions or a spec.
 
-- **Moving onto Ledger:** the design record came across from Agentic Workflows by replaying its event stream; the pull request waits on review, then Workflows' state branch stays as an archive.
+- **Repeated values in a task's lists:** the loader drops a repeat within one task's tags, refs or blocked_by list and doctor warns of it (D822); built on the branch with the record's tidy, waiting on review.

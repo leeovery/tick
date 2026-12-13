@@ -215,10 +215,6 @@ func TestDoctorLineReading(t *testing.T) {
 			{"unknown status", strings.Replace(plainTaskLine("tick-ccc333"), `"status":"open"`, `"status":"bogus"`, 1)},
 			{"unknown type", strings.Replace(plainTaskLine("tick-ccc333"), `"priority":2`, `"priority":2,"type":"weird"`, 1)},
 			{"priority out of range", strings.Replace(plainTaskLine("tick-ccc333"), `"priority":2`, `"priority":9`, 1)},
-			{"repeated tag", strings.Replace(plainTaskLine("tick-ccc333"), `"priority":2`, `"priority":2,"tags":["x","x"]`, 1)},
-			{"repeated ref", strings.Replace(plainTaskLine("tick-ccc333"), `"priority":2`, `"priority":2,"refs":["gh-1","gh-1"]`, 1)},
-			{"repeated blocker", relatedTaskLine("tick-ccc333", "", "tick-aaa111") + "\n" +
-				strings.Replace(plainTaskLine("tick-ddd444"), `"priority":2`, `"priority":2,"blocked_by":["tick-aaa111","tick-aaa111"]`, 1)},
 		}
 
 		for _, tc := range tests {

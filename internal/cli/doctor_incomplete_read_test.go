@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -25,6 +26,7 @@ var lineConsumingChecks = []string{
 	"Child blocked by parent",
 	"Parent done with open children",
 	"Sequence uniqueness",
+	"Repeated list values",
 }
 
 // cutShortReader yields data, then fails every later read with err.
@@ -100,7 +102,7 @@ func TestDoctorIncompleteRead(t *testing.T) {
 		if got, want := reportFor(stdout, "Cache"), []string{"✓ Cache: OK"}; !slices.Equal(got, want) {
 			t.Errorf("Cache report = %q, want %q", got, want)
 		}
-		wantSummary := "\n10 issues found.\n"
+		wantSummary := fmt.Sprintf("\n%d issues found.\n", len(lineConsumingChecks))
 		if !strings.HasSuffix(stdout, wantSummary) {
 			t.Errorf("doctor stdout = %q, want it to end with %q", stdout, wantSummary)
 		}
