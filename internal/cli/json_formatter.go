@@ -32,8 +32,8 @@ func (f *JSONFormatter) FormatTaskList(tasks []task.Task) (string, error) {
 			ID:       t.ID,
 			Title:    t.Title,
 			Status:   string(t.Status),
-			Priority: t.Priority,
-			Type:     t.Type,
+			Priority: int(t.Priority),
+			Type:     string(t.Type),
 		})
 	}
 	return marshalIndentJSON(items), nil
@@ -116,8 +116,8 @@ func taskDetailJSONObject(detail TaskDetail) jsonObject {
 	add(fieldID, t.ID)
 	add(fieldTitle, t.Title)
 	add(fieldStatus, string(t.Status))
-	add(fieldPriority, t.Priority)
-	add(fieldType, t.Type)
+	add(fieldPriority, int(t.Priority))
+	add(fieldType, string(t.Type))
 	add(fieldTags, toJSONStrings(sections.Tags))
 	add(fieldRefs, toJSONStrings(sections.Refs))
 	add(fieldNotes, toJSONNotes(sections.Notes, sections.NotePositions))
@@ -224,13 +224,13 @@ type jsonStats struct {
 
 // FormatStats renders task statistics as a nested JSON object with
 // total, by_status, workflow, and by_priority sections.
-// by_priority always contains 5 entries (P0-P4), even when counts are zero.
+// by_priority always contains an entry for every priority, even when counts are zero.
 func (f *JSONFormatter) FormatStats(stats Stats) (string, error) {
-	priorities := make([]jsonPriorityEntry, 5)
-	for i := range 5 {
+	priorities := make([]jsonPriorityEntry, len(stats.ByPriority))
+	for i, count := range stats.ByPriority {
 		priorities[i] = jsonPriorityEntry{
 			Priority: i,
-			Count:    stats.ByPriority[i],
+			Count:    count,
 		}
 	}
 

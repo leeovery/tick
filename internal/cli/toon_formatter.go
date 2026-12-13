@@ -60,8 +60,8 @@ func (f *ToonFormatter) FormatTaskList(tasks []task.Task) (string, error) {
 			ID:       t.ID,
 			Title:    t.Title,
 			Status:   string(t.Status),
-			Priority: t.Priority,
-			Type:     t.Type,
+			Priority: int(t.Priority),
+			Type:     string(t.Type),
 		}
 	}
 	return encodeToonSectionIdentified("tasks", rows, func(r toonTaskRow) string { return r.ID })
@@ -120,9 +120,9 @@ func (f *ToonFormatter) FormatStats(stats Stats) (string, error) {
 		toon.Field{Key: "blocked", Value: stats.Blocked},
 	))
 
-	rows := make([]toonPriorityRow, 5)
-	for i := range 5 {
-		rows[i] = toonPriorityRow{Priority: i, Count: stats.ByPriority[i]}
+	rows := make([]toonPriorityRow, len(stats.ByPriority))
+	for i, count := range stats.ByPriority {
+		rows[i] = toonPriorityRow{Priority: i, Count: count}
 	}
 	doc.add(encodeToonSection("by_priority", rows))
 
@@ -236,10 +236,10 @@ func buildTaskSection(t task.Task, sel *FieldSelection) (string, error) {
 	add(fieldID, t.ID)
 	add(fieldTitle, t.Title)
 	add(fieldStatus, string(t.Status))
-	add(fieldPriority, t.Priority)
+	add(fieldPriority, int(t.Priority))
 
 	if t.Type != "" {
-		add(fieldType, t.Type)
+		add(fieldType, string(t.Type))
 	}
 
 	if t.Parent != "" {

@@ -89,17 +89,14 @@ func parseCommaSeparatedIDs(s string) []string {
 	return ids
 }
 
-// validateTypeFlag normalizes the type value, checks it is non-empty, and validates
-// it against the allowed type set. Returns the normalized value or an error.
-func validateTypeFlag(value string) (string, error) {
+// validateTypeFlag normalizes the type value, checks it is non-empty, and parses
+// it as a task type.
+func validateTypeFlag(value string) (task.Type, error) {
 	normalized := task.NormalizeType(value)
 	if err := task.ValidateTypeNotEmpty(normalized); err != nil {
 		return "", err
 	}
-	if err := task.ValidateType(normalized); err != nil {
-		return "", err
-	}
-	return normalized, nil
+	return task.ParseType(normalized)
 }
 
 // validateTagsFlag deduplicates tags, checks the result is non-empty (using emptyErr
@@ -150,7 +147,7 @@ func validateAndReopenParent(tasks []task.Task, parentID string, sm *task.StateM
 	if tasks[i].Status != task.StatusDone {
 		return nil, nil
 	}
-	r, c, err := sm.ApplySystemTransition(tasks, &tasks[i], "reopen")
+	r, c, err := sm.ApplySystemTransition(tasks, &tasks[i], task.ActionReopen)
 	if err != nil {
 		return nil, err
 	}

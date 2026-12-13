@@ -1,6 +1,10 @@
 package doctor
 
-import "context"
+import (
+	"context"
+
+	"github.com/leeovery/tick/internal/task"
+)
 
 // TaskRelationshipData holds the fields extracted from a single task line
 // that are needed by relationship and hierarchy checks.
@@ -11,8 +15,8 @@ type TaskRelationshipData struct {
 	Parent string
 	// BlockedBy is the list of blocking task IDs, or empty slice if null/absent.
 	BlockedBy []string
-	// Status is the task's status string, or empty string if absent.
-	Status string
+	// Status is the task's status as written, or empty string if absent.
+	Status task.Status
 	// Line is the 1-based line number in tasks.jsonl.
 	Line int
 }
@@ -62,7 +66,7 @@ func taskRelationshipsFromLines(lines []JSONLine) []TaskRelationshipData {
 
 		if statusVal, exists := jl.Parsed["status"]; exists {
 			if statusStr, ok := statusVal.(string); ok {
-				entry.Status = statusStr
+				entry.Status = task.Status(statusStr)
 			}
 		}
 

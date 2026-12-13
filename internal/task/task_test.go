@@ -185,29 +185,54 @@ func TestValidateDescriptionUpdate(t *testing.T) {
 	})
 }
 
+func TestPriority(t *testing.T) {
+	t.Run("it bounds priority at 0 and 4 and defaults it to 2", func(t *testing.T) {
+		if PriorityMin != 0 || PriorityMax != 4 || PriorityDefault != 2 {
+			t.Errorf("PriorityMin, PriorityMax, PriorityDefault = %d, %d, %d, want 0, 4, 2", PriorityMin, PriorityMax, PriorityDefault)
+		}
+	})
+
+	t.Run("it reports each priority from 0 to 4 as valid", func(t *testing.T) {
+		for p := PriorityMin; p <= PriorityMax; p++ {
+			if !p.Valid() {
+				t.Errorf("Priority(%d).Valid() = false, want true", p)
+			}
+		}
+	})
+
+	t.Run("it reports a priority outside 0-4 as invalid", func(t *testing.T) {
+		for _, p := range []Priority{-1, 5, 100} {
+			if p.Valid() {
+				t.Errorf("Priority(%d).Valid() = true, want false", p)
+			}
+		}
+	})
+}
+
 func TestValidatePriority(t *testing.T) {
 	t.Run("it rejects priority outside 0-4", func(t *testing.T) {
 		tests := []struct {
 			name     string
-			priority int
+			priority Priority
+			want     string
 		}{
-			{"negative priority", -1},
-			{"priority too high", 5},
-			{"large priority", 100},
+			{"negative priority", -1, "priority must be between 0 and 4, got -1"},
+			{"priority too high", 5, "priority must be between 0 and 4, got 5"},
+			{"large priority", 100, "priority must be between 0 and 4, got 100"},
 		}
 
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				err := ValidatePriority(tt.priority)
-				if err == nil {
-					t.Errorf("expected error for priority %d, got nil", tt.priority)
+				if err == nil || err.Error() != tt.want {
+					t.Errorf("ValidatePriority(%d) = %v, want %q", tt.priority, err, tt.want)
 				}
 			})
 		}
 	})
 
 	t.Run("it accepts valid priorities", func(t *testing.T) {
-		for p := 0; p <= 4; p++ {
+		for p := PriorityMin; p <= PriorityMax; p++ {
 			t.Run(fmt.Sprintf("priority %d", p), func(t *testing.T) {
 				err := ValidatePriority(p)
 				if err != nil {
@@ -376,6 +401,99 @@ func TestStatus(t *testing.T) {
 		for _, s := range []Status{"", "Done", "OPEN", "closed", "in-progress", " open"} {
 			if s.Valid() {
 				t.Errorf("Status(%q).Valid() = true, want false", s)
+			}
+		}
+	})
+
+	t.Run("it parses each status from its stored form", func(t *testing.T) {
+		for _, s := range Statuses() {
+			got, err := ParseStatus(string(s))
+			if err != nil || got != s {
+				t.Errorf("ParseStatus(%q) = %q, %v, want %q, nil", s, got, err, s)
+			}
+		}
+	})
+
+	t.Run("it refuses any other string, naming the four", func(t *testing.T) {
+		for _, s := range []string{"", "Done", "closed", "in-progress"} {
+			got, err := ParseStatus(s)
+			want := "invalid status '" + s + "': must be one of open, in_progress, done, cancelled"
+			if err == nil || err.Error() != want || got != "" {
+				t.Errorf("ParseStatus(%q) = %q, %v, want \"\", %q", s, got, err, want)
+			}
+		}
+	})
+
+	t.Run("it reads done and cancelled as terminal and nothing else", func(t *testing.T) {
+		terminal := map[Status]bool{StatusDone: true, StatusCancelled: true}
+		for _, s := range []Status{StatusOpen, StatusInProgress, StatusDone, StatusCancelled, "", "closed"} {
+			if got := s.IsTerminal(); got != terminal[s] {
+				t.Errorf("Status(%q).IsTerminal() = %v, want %v", s, got, terminal[s])
+			}
+		}
+	})
+
+	t.Run("it reads open and in_progress as live and nothing else", func(t *testing.T) {
+		live := map[Status]bool{StatusOpen: true, StatusInProgress: true}
+		for _, s := range []Status{StatusOpen, StatusInProgress, StatusDone, StatusCancelled, "", "closed"} {
+			if got := s.IsLive(); got != live[s] {
+				t.Errorf("Status(%q).IsLive() = %v, want %v", s, got, live[s])
+			}
+		}
+	})
+}
+
+func TestJoinValues(t *testing.T) {
+	tests := []struct {
+		name         string
+		values       []Status
+		sep, lastSep string
+		want         string
+	}{
+		{"none", nil, ", ", " or ", ""},
+		{"one", []Status{StatusOpen}, ", ", " or ", "open"},
+		{"two", []Status{StatusOpen, StatusDone}, ", ", " or ", "open or done"},
+		{"the four, last after or", Statuses(), ", ", " or ", "open, in_progress, done or cancelled"},
+		{"the four, one separator", Statuses(), "|", "|", "open|in_progress|done|cancelled"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := JoinValues(tt.values, tt.sep, tt.lastSep); got != tt.want {
+				t.Errorf("JoinValues(%v, %q, %q) = %q, want %q", tt.values, tt.sep, tt.lastSep, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestAction(t *testing.T) {
+	t.Run("it lists the four actions by their command names", func(t *testing.T) {
+		want := []Action{"start", "done", "cancel", "reopen"}
+		if got := Actions(); !slices.Equal(got, want) {
+			t.Errorf("Actions() = %v, want %v", got, want)
+		}
+	})
+
+	t.Run("it parses each action from its command name", func(t *testing.T) {
+		for _, a := range Actions() {
+			got, err := ParseAction(string(a))
+			if err != nil || got != a {
+				t.Errorf("ParseAction(%q) = %q, %v, want %q, nil", a, got, err, a)
+			}
+		}
+	})
+
+	t.Run("it refuses any other string", func(t *testing.T) {
+		for _, s := range []string{"", "Start", "close", "list"} {
+			if got, err := ParseAction(s); err == nil || got != "" {
+				t.Errorf("ParseAction(%q) = %q, %v, want an error", s, got, err)
+			}
+		}
+	})
+
+	t.Run("it gives every action a transition rule", func(t *testing.T) {
+		for _, a := range Actions() {
+			if _, ok := transitions[a]; !ok {
+				t.Errorf("transitions has no rule for %q", a)
 			}
 		}
 	})
@@ -657,43 +775,35 @@ func TestTaskMarshalJSON(t *testing.T) {
 	})
 }
 
-func TestValidateType(t *testing.T) {
-	t.Run("it validates allowed type values", func(t *testing.T) {
-		for _, typ := range []string{"bug", "feature", "task", "chore"} {
-			t.Run(typ, func(t *testing.T) {
-				err := ValidateType(typ)
-				if err != nil {
-					t.Errorf("ValidateType(%q) returned error: %v", typ, err)
-				}
-			})
+func TestParseType(t *testing.T) {
+	t.Run("it lists the four types", func(t *testing.T) {
+		want := []Type{"bug", "feature", "task", "chore"}
+		if got := Types(); !slices.Equal(got, want) {
+			t.Errorf("Types() = %v, want %v", got, want)
 		}
 	})
 
-	t.Run("it rejects invalid type value", func(t *testing.T) {
-		err := ValidateType("enhancement")
-		if err == nil {
-			t.Fatal("expected error for invalid type, got nil")
-		}
-		// Error should list allowed values
-		for _, allowed := range []string{"bug", "feature", "task", "chore"} {
-			if !strings.Contains(err.Error(), allowed) {
-				t.Errorf("error should list allowed value %q, got: %q", allowed, err.Error())
+	t.Run("it parses each type from its stored form", func(t *testing.T) {
+		for _, typ := range Types() {
+			got, err := ParseType(string(typ))
+			if err != nil || got != typ {
+				t.Errorf("ParseType(%q) = %q, %v, want %q, nil", typ, got, err, typ)
 			}
 		}
 	})
 
-	t.Run("it allows empty type (optional field)", func(t *testing.T) {
-		err := ValidateType("")
-		if err != nil {
-			t.Errorf("ValidateType(%q) should allow empty, got: %v", "", err)
+	t.Run("it refuses any other string, naming the four", func(t *testing.T) {
+		for _, s := range []string{"enhancement", "", "Bug", " bug"} {
+			got, err := ParseType(s)
+			want := fmt.Sprintf("invalid type %q: must be one of bug, feature, task, chore", s)
+			if err == nil || err.Error() != want || got != "" {
+				t.Errorf("ParseType(%q) = %q, %v, want \"\", %q", s, got, err, want)
+			}
 		}
 	})
 
-	t.Run("it rejects mixed-case invalid type after normalization", func(t *testing.T) {
-		// Even after normalization, "Enhancement" -> "enhancement" is still invalid
-		normalized := NormalizeType("Enhancement")
-		err := ValidateType(normalized)
-		if err == nil {
+	t.Run("it refuses a mixed-case invalid type after normalization", func(t *testing.T) {
+		if _, err := ParseType(NormalizeType("Enhancement")); err == nil {
 			t.Fatal("expected error for invalid type 'enhancement' (normalized from 'Enhancement'), got nil")
 		}
 	})

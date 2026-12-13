@@ -13,10 +13,10 @@ import (
 // transition and any cascading status changes, persists all changes atomically, and
 // outputs the result via the Formatter. Every argument is positional, so the
 // post-marker literals follow the flag half in order.
-func RunTransition(dir string, command string, fc FormatConfig, fmtr Formatter, flagArgs, literals []string, stdout io.Writer) error {
+func RunTransition(dir string, action task.Action, fc FormatConfig, fmtr Formatter, flagArgs, literals []string, stdout io.Writer) error {
 	args := slices.Concat(flagArgs, literals)
 	if len(args) == 0 {
-		return fmt.Errorf("task ID is required. Usage: tick %s <id>", command)
+		return fmt.Errorf("task ID is required. Usage: tick %s <id>", action)
 	}
 
 	store, err := openStore(dir, fc)
@@ -38,7 +38,7 @@ func RunTransition(dir string, command string, fc FormatConfig, fmtr Formatter, 
 		if !found {
 			return nil, fmt.Errorf("task '%s' not found", id)
 		}
-		r, c, mutErr := sm.ApplyUserTransition(tasks, &tasks[i], command)
+		r, c, mutErr := sm.ApplyUserTransition(tasks, &tasks[i], action)
 		if mutErr != nil {
 			return nil, mutErr
 		}

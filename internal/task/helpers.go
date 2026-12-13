@@ -1,5 +1,7 @@
 package task
 
+import "strings"
+
 // deduplicateStrings normalizes each item using the provided function, filters empties,
 // and returns unique items in first-occurrence order.
 func deduplicateStrings(items []string, normalize func(string) string) []string {
@@ -16,4 +18,18 @@ func deduplicateStrings(items []string, normalize func(string) string) []string 
 		}
 	}
 	return result
+}
+
+// JoinValues joins a vocabulary's values for text that lists them: sep between
+// each pair, and lastSep before the last, as "a, b or c".
+func JoinValues[T ~string](values []T, sep, lastSep string) string {
+	names := make([]string, len(values))
+	for i, v := range values {
+		names[i] = string(v)
+	}
+	if len(names) < 2 {
+		return strings.Join(names, sep)
+	}
+	last := len(names) - 1
+	return strings.Join(names[:last], sep) + lastSep + names[last]
 }

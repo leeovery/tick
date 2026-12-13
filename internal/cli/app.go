@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"io"
 	"strings"
+
+	"github.com/leeovery/tick/internal/task"
 )
 
 // Version is set at build time via ldflags:
@@ -123,8 +125,11 @@ func (a *App) Run(args []string) int {
 		err = a.handleShow(fc, fmtr, flagArgs, literals)
 	case "update":
 		err = a.handleUpdate(fc, fmtr, flagArgs, literals)
-	case "start", "done", "cancel", "reopen":
-		err = a.handleTransition(subcmd, fc, fmtr, flagArgs, literals)
+	case string(task.ActionStart), string(task.ActionDone), string(task.ActionCancel), string(task.ActionReopen):
+		var action task.Action
+		if action, err = task.ParseAction(subcmd); err == nil {
+			err = a.handleTransition(action, fc, fmtr, flagArgs, literals)
+		}
 	case "ready":
 		err = a.handleReady(fc, fmtr, flagArgs, literals)
 	case "blocked":
@@ -339,12 +344,12 @@ func (a *App) handleRemove(fc FormatConfig, fmtr Formatter, flagArgs, literals [
 }
 
 // handleTransition implements the start/done/cancel/reopen subcommands.
-func (a *App) handleTransition(command string, fc FormatConfig, fmtr Formatter, flagArgs, literals []string) error {
+func (a *App) handleTransition(action task.Action, fc FormatConfig, fmtr Formatter, flagArgs, literals []string) error {
 	dir, err := a.Getwd()
 	if err != nil {
 		return fmt.Errorf("could not determine working directory: %w", err)
 	}
-	return RunTransition(dir, command, fc, fmtr, flagArgs, literals, a.Stdout)
+	return RunTransition(dir, action, fc, fmtr, flagArgs, literals, a.Stdout)
 }
 
 // handleHelp implements the help command and --help/-h flag.

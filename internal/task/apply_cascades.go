@@ -9,7 +9,7 @@ import (
 // resulting cascades. The primary target's TransitionRecord is recorded with Auto: false
 // since the user explicitly requested this transition. Cascade transitions are always
 // recorded with Auto: true.
-func (sm StateMachine) ApplyUserTransition(tasks []Task, target *Task, action string) (TransitionResult, []CascadeChange, error) {
+func (sm StateMachine) ApplyUserTransition(tasks []Task, target *Task, action Action) (TransitionResult, []CascadeChange, error) {
 	return sm.applyWithCascades(tasks, target, action, false)
 }
 
@@ -17,7 +17,7 @@ func (sm StateMachine) ApplyUserTransition(tasks []Task, target *Task, action st
 // resulting cascades. The primary target's TransitionRecord is recorded with Auto: true
 // since this transition was triggered automatically (e.g., Rule 6 parent reopen, Rule 3
 // auto-completion). Cascade transitions are always recorded with Auto: true.
-func (sm StateMachine) ApplySystemTransition(tasks []Task, target *Task, action string) (TransitionResult, []CascadeChange, error) {
+func (sm StateMachine) ApplySystemTransition(tasks []Task, target *Task, action Action) (TransitionResult, []CascadeChange, error) {
 	return sm.applyWithCascades(tasks, target, action, true)
 }
 
@@ -34,9 +34,9 @@ func (sm StateMachine) ApplySystemTransition(tasks []Task, target *Task, action 
 //
 // Returns the primary TransitionResult, the full list of applied CascadeChanges, and any error.
 // On error (invalid primary transition), no tasks are mutated.
-func (sm StateMachine) applyWithCascades(tasks []Task, target *Task, action string, auto bool) (TransitionResult, []CascadeChange, error) {
+func (sm StateMachine) applyWithCascades(tasks []Task, target *Task, action Action, auto bool) (TransitionResult, []CascadeChange, error) {
 	// Rule 9: block reopen if direct parent is cancelled.
-	if action == "reopen" && target.Parent != "" {
+	if action == ActionReopen && target.Parent != "" {
 		if i, found := Find(tasks, target.Parent); found && tasks[i].Status == StatusCancelled {
 			return TransitionResult{}, nil, fmt.Errorf("cannot reopen task under cancelled parent, reopen parent first")
 		}

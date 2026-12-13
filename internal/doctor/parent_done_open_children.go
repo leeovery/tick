@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+
+	"github.com/leeovery/tick/internal/task"
 )
 
 // ParentDoneWithOpenChildrenCheck validates that no parent task marked "done"
@@ -24,13 +26,13 @@ func (c *ParentDoneWithOpenChildrenCheck) Run(ctx context.Context, tickDir strin
 		return unreadableTasksResult("Parent done with open children", err)
 	}
 
-	statusMap := make(map[string]string, len(tasks))
+	statusMap := make(map[string]task.Status, len(tasks))
 	childrenMap := make(map[string][]string)
 
-	for _, task := range tasks {
-		statusMap[task.ID] = task.Status
-		if task.Parent != "" {
-			childrenMap[task.Parent] = append(childrenMap[task.Parent], task.ID)
+	for _, t := range tasks {
+		statusMap[t.ID] = t.Status
+		if t.Parent != "" {
+			childrenMap[t.Parent] = append(childrenMap[t.Parent], t.ID)
 		}
 	}
 
@@ -43,7 +45,7 @@ func (c *ParentDoneWithOpenChildrenCheck) Run(ctx context.Context, tickDir strin
 		if !exists {
 			continue
 		}
-		if parentStatus != "done" {
+		if parentStatus != task.StatusDone {
 			continue
 		}
 
@@ -51,8 +53,7 @@ func (c *ParentDoneWithOpenChildrenCheck) Run(ctx context.Context, tickDir strin
 		slices.Sort(children)
 
 		for _, childID := range children {
-			childStatus := statusMap[childID]
-			if childStatus == "open" || childStatus == "in_progress" {
+			if statusMap[childID].IsLive() {
 				failures = append(failures, CheckResult{
 					Name:       "Parent done with open children",
 					Passed:     false,

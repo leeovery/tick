@@ -40,7 +40,7 @@ const (
 
 var conformanceTime = time.Date(2026, 5, 4, 9, 0, 0, 0, time.UTC)
 
-func conformanceTask(id, title string, status task.Status, priority int, taskType string) task.Task {
+func conformanceTask(id, title string, status task.Status, priority task.Priority, taskType task.Type) task.Task {
 	return task.Task{
 		ID:       id,
 		Title:    title,
@@ -1330,7 +1330,7 @@ func assertConformanceTaskRows(t *testing.T, doc map[string]any, want []task.Tas
 			"title":    want[i].Title,
 			"status":   string(want[i].Status),
 			"priority": float64(want[i].Priority),
-			"type":     want[i].Type,
+			"type":     string(want[i].Type),
 		})
 	}
 }

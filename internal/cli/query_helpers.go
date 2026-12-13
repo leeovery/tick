@@ -1,6 +1,27 @@
 package cli
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/leeovery/tick/internal/task"
+)
+
+// sqlStatusList quotes each status keep holds for, in lifecycle order, as the
+// body of a SQL IN list.
+func sqlStatusList(keep func(task.Status) bool) string {
+	var quoted []string
+	for _, s := range task.Statuses() {
+		if keep(s) {
+			quoted = append(quoted, "'"+string(s)+"'")
+		}
+	}
+	return strings.Join(quoted, ", ")
+}
+
+// liveStatusCondition limits the outer query, aliased "t", to live tasks.
+func liveStatusCondition() string {
+	return `t.status IN (` + sqlStatusList(task.Status.IsLive) + `)`
+}
 
 // ReadyNoUnclosedBlockers returns the SQL NOT EXISTS subquery condition
 // that excludes tasks with unclosed (not done/cancelled) blockers.
@@ -10,7 +31,7 @@ func ReadyNoUnclosedBlockers() string {
 				SELECT 1 FROM dependencies d
 				JOIN tasks blocker ON blocker.id = d.blocked_by
 				WHERE d.task_id = t.id
-				  AND blocker.status NOT IN ('done', 'cancelled')
+				  AND blocker.status NOT IN (` + sqlStatusList(task.Status.IsTerminal) + `)
 			)`
 }
 
@@ -21,7 +42,7 @@ func ReadyNoOpenChildren() string {
 	return `NOT EXISTS (
 				SELECT 1 FROM tasks child
 				WHERE child.parent = t.id
-				  AND child.status IN ('open', 'in_progress')
+				  AND child.status IN (` + sqlStatusList(task.Status.IsLive) + `)
 			)`
 }
 
@@ -41,7 +62,7 @@ func ReadyNoBlockedAncestor() string {
 				SELECT 1 FROM ancestors a
 				JOIN dependencies d ON d.task_id = a.id
 				JOIN tasks blocker ON blocker.id = d.blocked_by
-				WHERE blocker.status NOT IN ('done', 'cancelled')
+				WHERE blocker.status NOT IN (` + sqlStatusList(task.Status.IsTerminal) + `)
 			)`
 }
 
@@ -50,7 +71,7 @@ func ReadyNoBlockedAncestor() string {
 // blockers, no open/in-progress children, no dependency-blocked ancestor.
 func ReadyConditions() []string {
 	return []string{
-		`t.status IN ('open', 'in_progress')`,
+		liveStatusCondition(),
 		ReadyNoUnclosedBlockers(),
 		ReadyNoOpenChildren(),
 		ReadyNoBlockedAncestor(),
@@ -75,7 +96,7 @@ func BlockedConditions() []string {
 		negateNotExists(ReadyNoBlockedAncestor()),
 	}
 	return []string{
-		`t.status IN ('open', 'in_progress')`,
+		liveStatusCondition(),
 		"(" + strings.Join(parts, "\n\t\t\t\tOR ") + ")",
 	}
 }

@@ -19,6 +19,15 @@ func TestAgent(t *testing.T) {
 		}
 	})
 
+	t.Run("it spells the status set, the priority range and default, and the type set", func(t *testing.T) {
+		want := "- status: open, in_progress, done or cancelled. A new task is open.\n" +
+			"- priority: 0 to 4, 0 highest. The default is 2.\n" +
+			"- type: bug, feature, task or chore. Optional.\n"
+		if !strings.Contains(agentGuide, want) {
+			t.Errorf("agent guide lacks the task fields as written:\n%s", want)
+		}
+	})
+
 	t.Run("it says the project isn't set up, then prints the guide, outside a project", func(t *testing.T) {
 		stdout, stderr, exitCode := runTick(t, t.TempDir(), "agent")
 

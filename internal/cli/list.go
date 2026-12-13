@@ -14,14 +14,14 @@ import (
 type ListFilter struct {
 	Ready    bool
 	Blocked  bool
-	Status   string
-	Priority int
+	Status   task.Status
+	Priority task.Priority
 	// HasPriority indicates whether --priority was explicitly set.
 	HasPriority bool
 	// Parent restricts results to descendants of the specified task ID.
 	Parent string
-	// Type restricts results to tasks of the specified type (e.g. "bug", "feature").
-	Type string
+	// Type restricts results to tasks of the specified type.
+	Type task.Type
 	// TagGroups holds tag filter groups. Comma-separated values within a single --tag
 	// flag form an AND group; multiple --tag flags form OR groups.
 	TagGroups [][]string
@@ -36,6 +36,7 @@ type ListFilter struct {
 // list takes no positional argument, so the post-marker literals are ignored.
 func parseListFlags(flagArgs, _ []string) (ListFilter, error) {
 	var f ListFilter
+	var status, taskType string
 	s := newFlagScanner(flagArgs)
 	for s.next() {
 		switch s.name {
@@ -48,7 +49,7 @@ func parseListFlags(flagArgs, _ []string) (ListFilter, error) {
 			if !ok {
 				return f, fmt.Errorf("--status requires a value")
 			}
-			f.Status = v
+			status = v
 		case "--priority":
 			v, ok := s.value()
 			if !ok {
@@ -56,9 +57,9 @@ func parseListFlags(flagArgs, _ []string) (ListFilter, error) {
 			}
 			p, err := strconv.Atoi(v)
 			if err != nil {
-				return f, fmt.Errorf("invalid priority '%s': must be 0-4", v)
+				return f, fmt.Errorf("invalid priority '%s': must be %d-%d", v, task.PriorityMin, task.PriorityMax)
 			}
-			f.Priority = p
+			f.Priority = task.Priority(p)
 			f.HasPriority = true
 		case "--parent":
 			v, ok := s.value()
@@ -71,7 +72,7 @@ func parseListFlags(flagArgs, _ []string) (ListFilter, error) {
 			if !ok {
 				return f, fmt.Errorf("--type requires a value")
 			}
-			f.Type = task.NormalizeType(v)
+			taskType = task.NormalizeType(v)
 		case "--tag":
 			v, ok := s.value()
 			if !ok {
@@ -106,26 +107,20 @@ func parseListFlags(flagArgs, _ []string) (ListFilter, error) {
 		return f, fmt.Errorf("--ready and --blocked are mutually exclusive")
 	}
 
-	if f.Status != "" {
-		valid := map[string]bool{
-			string(task.StatusOpen):       true,
-			string(task.StatusInProgress): true,
-			string(task.StatusDone):       true,
-			string(task.StatusCancelled):  true,
-		}
-		if !valid[f.Status] {
-			return f, fmt.Errorf("invalid status '%s': must be one of open, in_progress, done, cancelled", f.Status)
+	if status != "" {
+		var err error
+		if f.Status, err = task.ParseStatus(status); err != nil {
+			return f, err
 		}
 	}
 
-	if f.HasPriority {
-		if f.Priority < 0 || f.Priority > 4 {
-			return f, fmt.Errorf("invalid priority '%d': must be 0-4", f.Priority)
-		}
+	if f.HasPriority && !f.Priority.Valid() {
+		return f, fmt.Errorf("invalid priority '%d': must be %d-%d", f.Priority, task.PriorityMin, task.PriorityMax)
 	}
 
-	if f.Type != "" {
-		if err := task.ValidateType(f.Type); err != nil {
+	if taskType != "" {
+		var err error
+		if f.Type, err = task.ParseType(taskType); err != nil {
 			return f, err
 		}
 	}
@@ -211,10 +206,10 @@ func RunList(dir string, fc FormatConfig, fmtr Formatter, filter ListFilter, std
 			ID:       r.id,
 			Title:    r.title,
 			Status:   task.Status(r.status),
-			Priority: r.priority,
+			Priority: task.Priority(r.priority),
 		}
 		if r.taskType != nil {
-			tasks[i].Type = *r.taskType
+			tasks[i].Type = task.Type(*r.taskType)
 		}
 	}
 
@@ -276,17 +271,17 @@ func buildListQuery(f ListFilter, descendantIDs []string) (string, []any) {
 
 	if f.Status != "" {
 		conditions = append(conditions, `t.status = ?`)
-		args = append(args, f.Status)
+		args = append(args, string(f.Status))
 	}
 
 	if f.HasPriority {
 		conditions = append(conditions, `t.priority = ?`)
-		args = append(args, f.Priority)
+		args = append(args, int(f.Priority))
 	}
 
 	if f.Type != "" {
 		conditions = append(conditions, `t.type = ?`)
-		args = append(args, f.Type)
+		args = append(args, string(f.Type))
 	}
 
 	if len(f.TagGroups) > 0 {
@@ -312,7 +307,7 @@ func buildListQuery(f ListFilter, descendantIDs []string) (string, []any) {
 		query += " WHERE " + strings.Join(conditions, " AND ")
 	}
 	if f.Ready {
-		query += " ORDER BY (t.status = 'in_progress') DESC, t.priority ASC, t.created ASC, t.seq ASC, t.id ASC"
+		query += " ORDER BY (t.status = '" + string(task.StatusInProgress) + "') DESC, t.priority ASC, t.created ASC, t.seq ASC, t.id ASC"
 	} else {
 		query += " ORDER BY t.priority ASC, t.created ASC, t.seq ASC, t.id ASC"
 	}

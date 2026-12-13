@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/leeovery/tick/internal/storage"
+	"github.com/leeovery/tick/internal/task"
 )
 
 // StatusValueCheck reports each task whose status is none of open,
@@ -44,7 +45,7 @@ func (c *StatusValueCheck) Run(ctx context.Context, tickDir string) []CheckResul
 			Passed:     false,
 			Severity:   SeverityError,
 			Details:    lineLabel(t.ID, line.LineNum) + " " + problem,
-			Suggestion: "Correct the status to open, in_progress, done or cancelled",
+			Suggestion: "Correct the status to " + task.JoinValues(task.Statuses(), ", ", " or "),
 		})
 	}
 

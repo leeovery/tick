@@ -13,7 +13,7 @@ import (
 // createOpts holds parsed options for the create command.
 type createOpts struct {
 	title       string
-	priority    int
+	priority    task.Priority
 	description string
 	blockedBy   []string
 	blocks      []string
@@ -37,7 +37,7 @@ func (o *createOpts) addPositional(arg string) {
 // It extracts the title (first positional arg) and command-specific flags.
 // Flags are recognised in flagArgs only; every literal is a positional.
 func parseCreateArgs(flagArgs, literals []string) (createOpts, error) {
-	opts := createOpts{priority: 2}
+	opts := createOpts{priority: task.PriorityDefault}
 
 	s := newFlagScanner(flagArgs)
 	for s.next() {
@@ -51,7 +51,7 @@ func parseCreateArgs(flagArgs, literals []string) (createOpts, error) {
 			if err != nil {
 				return opts, fmt.Errorf("--priority must be an integer, got %q", v)
 			}
-			opts.priority = p
+			opts.priority = task.Priority(p)
 		case "--description":
 			v, ok := s.value()
 			if !ok {
@@ -135,8 +135,9 @@ func RunCreate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 	}
 
 	// Validate type if provided.
+	var taskType task.Type
 	if opts.hasType {
-		opts.taskType, err = validateTypeFlag(opts.taskType)
+		taskType, err = validateTypeFlag(opts.taskType)
 		if err != nil {
 			return err
 		}
@@ -216,7 +217,7 @@ func RunCreate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 			Title:       trimmedTitle,
 			Status:      task.StatusOpen,
 			Priority:    opts.priority,
-			Type:        opts.taskType,
+			Type:        taskType,
 			Tags:        opts.tags,
 			Refs:        opts.refs,
 			Description: task.TrimDescription(opts.description),

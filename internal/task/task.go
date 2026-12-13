@@ -7,35 +7,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
 )
-
-// Status represents the lifecycle state of a task.
-type Status string
-
-const (
-	// StatusOpen indicates a task that has not been started.
-	StatusOpen Status = "open"
-	// StatusInProgress indicates a task currently being worked on.
-	StatusInProgress Status = "in_progress"
-	// StatusDone indicates a task completed successfully.
-	StatusDone Status = "done"
-	// StatusCancelled indicates a task closed without completion.
-	StatusCancelled Status = "cancelled"
-)
-
-// Statuses returns the four statuses a task can hold, in lifecycle order.
-func Statuses() []Status {
-	return []Status{StatusOpen, StatusInProgress, StatusDone, StatusCancelled}
-}
-
-// Valid reports whether s is one of the four statuses Statuses returns.
-func (s Status) Valid() bool {
-	return slices.Contains(Statuses(), s)
-}
 
 const (
 	maxIDRetries      = 5
@@ -43,9 +18,6 @@ const (
 	idPrefix          = "tick-"
 	maxTitleLen       = 500
 	maxDescriptionLen = 50000
-	defaultPriority   = 2
-	minPriority       = 0
-	maxPriority       = 4
 )
 
 // TimestampFormat is the ISO 8601 UTC format used for all task timestamps.
@@ -56,8 +28,8 @@ type Task struct {
 	ID          string             `json:"id"`
 	Title       string             `json:"title"`
 	Status      Status             `json:"status"`
-	Priority    int                `json:"priority"`
-	Type        string             `json:"type,omitempty"`
+	Priority    Priority           `json:"priority"`
+	Type        Type               `json:"type,omitempty"`
 	Tags        []string           `json:"tags,omitempty"`
 	Refs        []string           `json:"refs,omitempty"`
 	Description string             `json:"description,omitempty"`
@@ -97,8 +69,8 @@ func (t Task) MarshalJSON() ([]byte, error) {
 		ID:          t.ID,
 		Title:       t.Title,
 		Status:      string(t.Status),
-		Priority:    t.Priority,
-		Type:        t.Type,
+		Priority:    int(t.Priority),
+		Type:        string(t.Type),
 		Tags:        t.Tags,
 		Refs:        t.Refs,
 		Description: t.Description,
@@ -135,8 +107,8 @@ func (t *Task) UnmarshalJSON(data []byte) error {
 	t.ID = jt.ID
 	t.Title = jt.Title
 	t.Status = Status(jt.Status)
-	t.Priority = jt.Priority
-	t.Type = jt.Type
+	t.Priority = Priority(jt.Priority)
+	t.Type = Type(jt.Type)
 	t.Tags = jt.Tags
 	t.Refs = jt.Refs
 	t.Description = jt.Description
@@ -244,14 +216,6 @@ func ValidateDescriptionUpdate(desc string) error {
 	return nil
 }
 
-// ValidatePriority checks that a priority value is in the range 0-4.
-func ValidatePriority(priority int) error {
-	if priority < minPriority || priority > maxPriority {
-		return fmt.Errorf("priority must be between %d and %d, got %d", minPriority, maxPriority, priority)
-	}
-	return nil
-}
-
 // ValidateBlockedBy checks that a task does not reference itself in its blocked_by list.
 func ValidateBlockedBy(taskID string, blockedBy []string) error {
 	for _, dep := range blockedBy {
@@ -269,34 +233,6 @@ func ValidateParent(taskID string, parent string) error {
 	}
 	if SameID(parent, taskID) {
 		return fmt.Errorf("task %s cannot be its own parent", taskID)
-	}
-	return nil
-}
-
-// allowedTypes is the closed set of valid task type values.
-var allowedTypes = []string{"bug", "feature", "task", "chore"}
-
-// ValidateType checks that typ is one of the allowed task types or empty (optional).
-func ValidateType(typ string) error {
-	if typ == "" {
-		return nil
-	}
-	if slices.Contains(allowedTypes, typ) {
-		return nil
-	}
-	return fmt.Errorf("invalid type %q: must be one of bug, feature, task, chore", typ)
-}
-
-// NormalizeType trims whitespace and lowercases a type string.
-func NormalizeType(typ string) string {
-	return strings.ToLower(strings.TrimSpace(typ))
-}
-
-// ValidateTypeNotEmpty checks that typ is non-empty, for use when --type flag is provided.
-// If empty, the error message directs the user to --clear-type.
-func ValidateTypeNotEmpty(typ string) error {
-	if typ == "" {
-		return errors.New("--type cannot be empty; use --clear-type to remove the type")
 	}
 	return nil
 }
@@ -351,7 +287,7 @@ func NewTask(title string, exists func(id string) bool) (*Task, error) {
 		ID:       id,
 		Title:    trimmed,
 		Status:   StatusOpen,
-		Priority: defaultPriority,
+		Priority: PriorityDefault,
 		Created:  now,
 		Updated:  now,
 	}, nil

@@ -163,7 +163,7 @@ type Stats struct {
 	Cancelled  int
 	Ready      int
 	Blocked    int
-	ByPriority [5]int // index 0-4 maps to priority P0-P4
+	ByPriority [task.PriorityMax + 1]int // indexed by priority
 }
 
 // RemovedTask holds the ID and title of a task that was removed.

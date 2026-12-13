@@ -3,6 +3,16 @@ package cli
 import (
 	"fmt"
 	"strings"
+
+	"github.com/leeovery/tick/internal/task"
+)
+
+// The arguments of the flags that take a status, a type or a priority, spelled
+// from the task package's own sets.
+var (
+	statusArg   = "<" + task.JoinValues(task.Statuses(), "|", "|") + ">"
+	typeArg     = "<" + task.JoinValues(task.Types(), "|", "|") + ">"
+	priorityArg = fmt.Sprintf("<%d-%d>", task.PriorityMin, task.PriorityMax)
 )
 
 // flagInfo describes a single command flag for help output.
@@ -62,14 +72,14 @@ var commands = []commandInfo{
 		Summary: "Create a new task",
 		Usage:   "tick create <title> [flags]",
 		Description: "Creates a new task with the given title. A unique ID is generated\n" +
-			"automatically. Priority defaults to 2 (medium).\n" +
+			"automatically. Priority defaults to " + fmt.Sprintf("%d (%s)", task.PriorityDefault, priorityLabels[task.PriorityDefault]) + ".\n" +
 			"If the parent task is done, it is automatically reopened.\n" +
 			"Put -- before a title that begins with a dash; everything after\n" +
 			"-- is text.",
 		Flags: []flagInfo{
-			{"--priority", "<0-4>", "Task priority (default: 2)", false},
+			{"--priority", priorityArg, fmt.Sprintf("Task priority (default: %d)", task.PriorityDefault), false},
 			{"--description", "<text>", "Task description", false},
-			{"--type", "<bug|feature|task|chore>", "Task type", false},
+			{"--type", typeArg, "Task type", false},
 			{"--tags", "<tag,...>", "Comma-separated tags (kebab-case)", false},
 			{"--refs", "<ref,...>", "Comma-separated external references", false},
 			{"--parent", "<id>", "Parent task ID (creates a subtask)", false},
@@ -84,9 +94,9 @@ var commands = []commandInfo{
 		Description: "Lists tasks with optional filtering by status, priority, parent,\n" +
 			"or dependency state. --ready and --blocked are mutually exclusive.",
 		Flags: []flagInfo{
-			{"--status", "<open|in_progress|done|cancelled>", "Filter by status", false},
-			{"--priority", "<0-4>", "Filter by priority", false},
-			{"--type", "<bug|feature|task|chore>", "Filter by type", false},
+			{"--status", statusArg, "Filter by status", false},
+			{"--priority", priorityArg, "Filter by priority", false},
+			{"--type", typeArg, "Filter by type", false},
 			{"--tag", "<tag,...>", "Filter by tag (AND within flag, OR across flags)", false},
 			{"--parent", "<id>", "Filter by parent task", false},
 			{"--ready", "", "Show only ready tasks (no blockers, children, or blocked ancestor)", false},
@@ -115,8 +125,8 @@ var commands = []commandInfo{
 			{"--title", "<text>", "New title", false},
 			{"--description", "<text>", "New description", false},
 			{"--clear-description", "", "Remove description", false},
-			{"--priority", "<0-4>", "New priority", false},
-			{"--type", "<bug|feature|task|chore>", "Set task type", false},
+			{"--priority", priorityArg, "New priority", false},
+			{"--type", typeArg, "Set task type", false},
 			{"--clear-type", "", "Remove type", false},
 			{"--tags", "<tag,...>", "Replace tags (comma-separated)", false},
 			{"--clear-tags", "", "Remove all tags", false},
@@ -200,9 +210,9 @@ var commands = []commandInfo{
 			"dependency-blocked ancestor. Alias for list --ready.\n" +
 			"Accepts the same additional filters as list.",
 		Flags: []flagInfo{
-			{"--status", "<open|in_progress|done|cancelled>", "Filter by status", false},
-			{"--priority", "<0-4>", "Filter by priority", false},
-			{"--type", "<bug|feature|task|chore>", "Filter by type", false},
+			{"--status", statusArg, "Filter by status", false},
+			{"--priority", priorityArg, "Filter by priority", false},
+			{"--type", typeArg, "Filter by type", false},
 			{"--tag", "<tag,...>", "Filter by tag (AND within flag, OR across flags)", false},
 			{"--parent", "<id>", "Filter by parent task", false},
 			{"--count", "<n>", "Limit results to N tasks", false},
@@ -216,9 +226,9 @@ var commands = []commandInfo{
 			"dependency-blocked ancestor. Alias for list --blocked.\n" +
 			"Accepts the same additional filters as list.",
 		Flags: []flagInfo{
-			{"--status", "<open|in_progress|done|cancelled>", "Filter by status", false},
-			{"--priority", "<0-4>", "Filter by priority", false},
-			{"--type", "<bug|feature|task|chore>", "Filter by type", false},
+			{"--status", statusArg, "Filter by status", false},
+			{"--priority", priorityArg, "Filter by priority", false},
+			{"--type", typeArg, "Filter by type", false},
 			{"--tag", "<tag,...>", "Filter by tag (AND within flag, OR across flags)", false},
 			{"--parent", "<id>", "Filter by parent task", false},
 			{"--count", "<n>", "Limit results to N tasks", false},
