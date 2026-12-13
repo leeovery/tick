@@ -245,11 +245,11 @@ func TestInit(t *testing.T) {
 		}
 	})
 
-	t.Run("it fails naming the file it could not write", func(t *testing.T) {
+	t.Run("it fails with the os error alone, naming the file it could not write once", func(t *testing.T) {
 		tests := []struct {
-			name       string
-			setup      func(t *testing.T, dir string)
-			wantPrefix string
+			name  string
+			setup func(t *testing.T, dir string)
+			want  func(dir string) string
 		}{
 			{
 				name: "CLAUDE.md is a directory",
@@ -259,7 +259,7 @@ func TestInit(t *testing.T) {
 						t.Fatalf("failed to create CLAUDE.md directory: %v", err)
 					}
 				},
-				wantPrefix: "could not read CLAUDE.md: ",
+				want: func(dir string) string { return "read " + filepath.Join(dir, "CLAUDE.md") + ": is a directory" },
 			},
 			{
 				name: ".tick is a plain file",
@@ -267,7 +267,9 @@ func TestInit(t *testing.T) {
 					t.Helper()
 					writeFile(t, filepath.Join(dir, ".tick"), "")
 				},
-				wantPrefix: "could not write .tick/.gitignore: ",
+				want: func(dir string) string {
+					return "open " + filepath.Join(dir, ".tick", ".gitignore") + ": not a directory"
+				},
 			},
 			{
 				name: "CLAUDE.md lacking the heading is unwritable",
@@ -282,7 +284,21 @@ func TestInit(t *testing.T) {
 						t.Fatalf("failed to make CLAUDE.md read-only: %v", err)
 					}
 				},
-				wantPrefix: "could not write CLAUDE.md: ",
+				want: func(dir string) string { return "open " + filepath.Join(dir, "CLAUDE.md") + ": permission denied" },
+			},
+			{
+				name: "the project directory is read-only",
+				setup: func(t *testing.T, dir string) {
+					t.Helper()
+					if os.Geteuid() == 0 {
+						t.Skip("file permissions do not bind root")
+					}
+					if err := os.Chmod(dir, 0o555); err != nil {
+						t.Fatalf("failed to make the directory read-only: %v", err)
+					}
+					t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
+				},
+				want: func(dir string) string { return "mkdir " + filepath.Join(dir, ".tick") + ": permission denied" },
 			},
 		}
 		for _, tt := range tests {
@@ -295,8 +311,8 @@ func TestInit(t *testing.T) {
 				if err == nil {
 					t.Fatal("expected an error, got nil")
 				}
-				if !strings.HasPrefix(err.Error(), tt.wantPrefix) {
-					t.Errorf("error = %q, want prefix %q", err.Error(), tt.wantPrefix)
+				if want := tt.want(dir); err.Error() != want {
+					t.Errorf("error = %q, want %q", err.Error(), want)
 				}
 				if stdout.String() != "" {
 					t.Errorf("stdout should be empty on error, got %q", stdout.String())

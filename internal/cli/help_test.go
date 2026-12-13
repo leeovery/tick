@@ -604,7 +604,7 @@ func TestHelpSetupAndAgent(t *testing.T) {
 					t.Fatalf("exit code = %d, want 0", code)
 				}
 				lines := strings.Split(stdout, "\n")
-				want := "Claude and other agents: run 'tick agent' to learn how Tick works."
+				want := "Claude and other agents: run tick agent to learn how Tick works."
 				if len(lines) < 3 || lines[2] != want {
 					t.Errorf("root help's third line = %q, want %q", lines[min(2, len(lines)-1)], want)
 				}

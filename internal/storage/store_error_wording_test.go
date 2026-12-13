@@ -96,3 +96,139 @@ func TestStoreRebuildErrorWording(t *testing.T) {
 		}
 	})
 }
+
+// builtCacheStore returns a tick directory whose cache.db the store has built
+// from warningsTestTasks, with sql run against cache.db afterwards.
+func builtCacheStore(t *testing.T, sqlStatements ...string) string {
+	t.Helper()
+	tickDir := setupTickDirWithTasks(t, warningsTestTasks())
+	store, err := NewStore(tickDir)
+	if err != nil {
+		t.Fatalf("NewStore: %v", err)
+	}
+	if err := store.Query(noopQuery); err != nil {
+		t.Fatalf("Query to build the cache: %v", err)
+	}
+	_ = store.Close()
+
+	db, err := sql.Open("sqlite", filepath.Join(tickDir, "cache.db"))
+	if err != nil {
+		t.Fatalf("open cache.db: %v", err)
+	}
+	defer func() { _ = db.Close() }()
+	for _, stmt := range sqlStatements {
+		if _, err := db.Exec(stmt); err != nil {
+			t.Fatalf("%s: %v", stmt, err)
+		}
+	}
+	return tickDir
+}
+
+// staleTasks rewrites tasks.jsonl so the cache no longer matches it.
+func staleTasks(t *testing.T, tickDir string) {
+	t.Helper()
+	tasks := warningsTestTasks()
+	tasks[0].Title = "Retitled"
+	if err := WriteJSONL(filepath.Join(tickDir, "tasks.jsonl"), tasks); err != nil {
+		t.Fatalf("rewrite tasks.jsonl: %v", err)
+	}
+}
+
+func TestStoreCacheErrorWording(t *testing.T) {
+	const refuseClear = `CREATE TRIGGER refuse_clear BEFORE DELETE ON tasks BEGIN SELECT RAISE(ABORT, 'clear refused'); END`
+
+	rebuildFailures := []struct {
+		name string
+		act  func(s *Store) error
+	}{
+		{"Query", func(s *Store) error { return s.Query(noopQuery) }},
+		{"Mutate", func(s *Store) error {
+			return s.Mutate(func(tasks []task.Task) ([]task.Task, error) { return tasks, nil })
+		}},
+	}
+	for _, tt := range rebuildFailures {
+		t.Run("it reports a failed rebuild through "+tt.name+" in one line, nothing nested", func(t *testing.T) {
+			tickDir := builtCacheStore(t, refuseClear)
+			staleTasks(t, tickDir)
+			store, err := NewStore(tickDir)
+			if err != nil {
+				t.Fatalf("NewStore: %v", err)
+			}
+			defer store.Close()
+
+			err = tt.act(store)
+
+			want := "could not rebuild cache.db: clear tasks: constraint failed: clear refused (1811)"
+			if err == nil || err.Error() != want {
+				t.Errorf("%s with a cache refusing its rebuild = %v, want %q", tt.name, err, want)
+			}
+		})
+	}
+
+	t.Run("it reports a cache.db it cannot open again after recovering", func(t *testing.T) {
+		if os.Geteuid() == 0 {
+			t.Skip("root creates files in a read-only directory")
+		}
+		tickDir := setupTickDirWithTasks(t, warningsTestTasks())
+		if err := os.WriteFile(filepath.Join(tickDir, "lock"), nil, 0o644); err != nil {
+			t.Fatalf("create the lock file: %v", err)
+		}
+		if err := os.Chmod(tickDir, 0o555); err != nil {
+			t.Fatalf("chmod .tick: %v", err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(tickDir, 0o755) })
+		var warnings []string
+		store, err := NewStore(tickDir, WithWarnings(func(msg string) { warnings = append(warnings, msg) }))
+		if err != nil {
+			t.Fatalf("NewStore: %v", err)
+		}
+		defer store.Close()
+
+		err = store.Query(noopQuery)
+
+		want := "could not open cache.db: create schema: unable to open database file: out of memory (14)"
+		if err == nil || err.Error() != want {
+			t.Errorf("Query in a read-only .tick = %v, want %q", err, want)
+		}
+		wantWarning := "could not open cache.db, recreating it: create schema: unable to open database file: out of memory (14)"
+		if len(warnings) != 1 || warnings[0] != wantWarning {
+			t.Errorf("warnings = %q, want [%q]", warnings, wantWarning)
+		}
+	})
+
+	warningCases := []struct {
+		name string
+		sql  string
+		want string
+	}{
+		{
+			"it warns of a schema version it cannot read, and recreates the cache",
+			`UPDATE metadata SET value = 'x' WHERE key = 'schema_version'`,
+			`could not read the cache's schema version, recreating it: schema version: strconv.Atoi: parsing "x": invalid syntax`,
+		},
+		{
+			"it warns of a freshness check it cannot make, and recreates the cache",
+			`UPDATE metadata SET value = NULL WHERE key = 'jsonl_hash'`,
+			`could not check the cache is fresh, recreating it: read JSONL hash: sql: Scan error on column index 0, name "value": converting NULL to string is unsupported`,
+		},
+	}
+	for _, tc := range warningCases {
+		t.Run(tc.name, func(t *testing.T) {
+			tickDir := builtCacheStore(t, tc.sql)
+			var warnings []string
+			store, err := NewStore(tickDir, WithWarnings(func(msg string) { warnings = append(warnings, msg) }))
+			if err != nil {
+				t.Fatalf("NewStore: %v", err)
+			}
+			defer store.Close()
+
+			if err := store.Query(noopQuery); err != nil {
+				t.Fatalf("Query = %v, want nil after recreating the cache", err)
+			}
+
+			if len(warnings) != 1 || warnings[0] != tc.want {
+				t.Errorf("warnings = %q, want [%q]", warnings, tc.want)
+			}
+		})
+	}
+}
