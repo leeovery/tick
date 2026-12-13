@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -65,6 +66,38 @@ func TestStoreMutate(t *testing.T) {
 		})
 		if err != nil {
 			t.Fatalf("Mutate returned error: %v", err)
+		}
+	})
+
+	t.Run("it refuses, writing nothing, a mutation leaving a task backfill cannot number", func(t *testing.T) {
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
+		top := task.Task{ID: "tick-aaa111", Title: "Top", Status: task.StatusOpen, Priority: 2, Seq: math.MaxInt - 1, Created: now, Updated: now}
+		tickDir := setupTickDirWithTasks(t, []task.Task{top})
+		jsonlPath := filepath.Join(tickDir, "tasks.jsonl")
+		before, err := os.ReadFile(jsonlPath)
+		if err != nil {
+			t.Fatalf("failed to read tasks.jsonl: %v", err)
+		}
+		store, err := NewStore(tickDir)
+		if err != nil {
+			t.Fatalf("NewStore returned error: %v", err)
+		}
+		defer store.Close()
+
+		err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
+			return append(tasks, task.Task{ID: "tick-bbb222", Title: "Unnumbered", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now}), nil
+		})
+
+		want := fmt.Sprintf("seq %d on task tick-aaa111 leaves no sequence for the tasks stored without one", math.MaxInt-1)
+		if err == nil || err.Error() != want {
+			t.Errorf("Mutate() = %v, want %q", err, want)
+		}
+		after, err := os.ReadFile(jsonlPath)
+		if err != nil {
+			t.Fatalf("failed to read tasks.jsonl: %v", err)
+		}
+		if !bytes.Equal(after, before) {
+			t.Errorf("tasks.jsonl changed:\nbefore %s\nafter  %s", before, after)
 		}
 	})
 }

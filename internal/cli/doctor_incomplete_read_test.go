@@ -23,6 +23,7 @@ var lineConsumingChecks = []string{
 	"Child blocked by parent",
 	"Parent done with open children",
 	"Sequence uniqueness",
+	"Sequence room",
 	"Repeated list values",
 	"Status values",
 }

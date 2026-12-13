@@ -1041,6 +1041,11 @@ func TestParseJSONLBackfillsSequence(t *testing.T) {
 		assertSeqs(t, got, []int{3, math.MaxInt - 1})
 	})
 
+	t.Run("it numbers one unnumbered task above a sequence two below the largest int with the last one free", func(t *testing.T) {
+		got := seqsOf(t, record("tick-bbb222", `"seq":`+strconv.Itoa(math.MaxInt-2)+`,`), record("tick-aaa111", ""))
+		assertSeqs(t, got, []int{math.MaxInt - 2, math.MaxInt - 1})
+	})
+
 	for _, unnumbered := range []int{1, 2} {
 		t.Run(fmt.Sprintf("it refuses %d unnumbered tasks above a sequence one below the largest int, naming its task", unnumbered), func(t *testing.T) {
 			lines := []string{top}

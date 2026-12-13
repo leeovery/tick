@@ -221,7 +221,8 @@ func (s *Store) ReadTasks() ([]task.Task, error) {
 
 // Mutate executes a write mutation with exclusive file locking. Tasks fn
 // returns without a sequence are numbered, in order, above the highest sequence
-// any returned task carries.
+// any returned task carries. When the last of them would reach the largest
+// int, Mutate refuses with task.BackfillSeqs's error and writes nothing.
 func (s *Store) Mutate(fn func(tasks []task.Task) ([]task.Task, error)) error {
 	unlock, err := s.acquireExclusive()
 	if err != nil {

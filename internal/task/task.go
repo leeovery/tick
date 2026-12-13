@@ -245,21 +245,12 @@ func NextSeq(tasks []Task) (int, error) {
 
 // BackfillSeqs numbers the tasks without a sequence, in order, above the
 // highest any task carries, not the highest seen so far: that would duplicate
-// sequences carried further down. It refuses, numbering none, when the last
-// would reach the largest int.
+// sequences carried further down. It refuses, numbering none, with
+// ValidateSeqRoom's error.
 func BackfillSeqs(tasks []Task) error {
-	unnumbered := 0
-	for _, t := range tasks {
-		if t.Seq == 0 {
-			unnumbered++
-		}
-	}
-	if unnumbered == 0 {
-		return nil
-	}
-	next, err := seqsAbove(tasks, unnumbered)
+	next, err := backfillStart(tasks)
 	if err != nil {
-		return fmt.Errorf("%w for the tasks stored without one", err)
+		return err
 	}
 	for i := range tasks {
 		if tasks[i].Seq == 0 {
@@ -268,6 +259,33 @@ func BackfillSeqs(tasks []Task) error {
 		}
 	}
 	return nil
+}
+
+// ValidateSeqRoom reports whether BackfillSeqs can number every task without a
+// sequence: it refuses, naming the task carrying the highest sequence, when
+// the last it would hand out reaches the largest int.
+func ValidateSeqRoom(tasks []Task) error {
+	_, err := backfillStart(tasks)
+	return err
+}
+
+// backfillStart returns the sequence backfill hands the first task without
+// one, or ValidateSeqRoom's refusal.
+func backfillStart(tasks []Task) (int, error) {
+	unnumbered := 0
+	for _, t := range tasks {
+		if t.Seq == 0 {
+			unnumbered++
+		}
+	}
+	if unnumbered == 0 {
+		return 0, nil
+	}
+	next, err := seqsAbove(tasks, unnumbered)
+	if err != nil {
+		return 0, fmt.Errorf("%w for the tasks stored without one", err)
+	}
+	return next, nil
 }
 
 // seqsAbove returns the first of n sequences numbered above the highest in

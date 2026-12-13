@@ -765,6 +765,17 @@ func TestBackfillSeqs(t *testing.T) {
 		}
 	})
 
+	t.Run("it numbers up to one below the largest int", func(t *testing.T) {
+		tasks := tasksWithSeqs(math.MaxInt-2, 0)
+
+		if err := BackfillSeqs(tasks); err != nil {
+			t.Fatalf("BackfillSeqs returned error: %v", err)
+		}
+		if got, want := seqsOf(tasks), []int{math.MaxInt - 2, math.MaxInt - 1}; !slices.Equal(got, want) {
+			t.Errorf("seqs = %v, want %v", got, want)
+		}
+	})
+
 	t.Run("it refuses, numbering none, when the last sequence would reach the largest int", func(t *testing.T) {
 		tasks := tasksWithSeqs(0, math.MaxInt-2, 0)
 
@@ -776,6 +787,28 @@ func TestBackfillSeqs(t *testing.T) {
 		}
 		if got, want := seqsOf(tasks), []int{0, math.MaxInt - 2, 0}; !slices.Equal(got, want) {
 			t.Errorf("seqs after a refusal = %v, want %v", got, want)
+		}
+	})
+}
+
+func TestValidateSeqRoom(t *testing.T) {
+	t.Run("it passes when backfill can number every task without a sequence", func(t *testing.T) {
+		if err := ValidateSeqRoom(tasksWithSeqs(math.MaxInt-2, 0)); err != nil {
+			t.Errorf("ValidateSeqRoom = %v, want nil", err)
+		}
+	})
+
+	t.Run("it refuses as BackfillSeqs does, numbering nothing", func(t *testing.T) {
+		tasks := tasksWithSeqs(math.MaxInt-1, 0)
+
+		err := ValidateSeqRoom(tasks)
+
+		want := fmt.Sprintf("seq %d on task tick-000000 leaves no sequence for the tasks stored without one", math.MaxInt-1)
+		if err == nil || err.Error() != want {
+			t.Errorf("ValidateSeqRoom = %v, want %q", err, want)
+		}
+		if tasks[1].Seq != 0 {
+			t.Errorf("seq of the unnumbered task = %d, want 0", tasks[1].Seq)
 		}
 	})
 }

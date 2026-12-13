@@ -82,10 +82,14 @@ func staleResult(scan Scan, details string) []CheckResult {
 }
 
 // refreshSuggestion advises a rebuild unless the store cannot load, in which
-// case a rebuild fails the same way and the lines must be fixed first.
+// case a rebuild fails the same way and what stops the load must be fixed
+// first.
 func refreshSuggestion(scan Scan) string {
 	if errors.Is(scan.Err, errIncompleteRead) || (scan.Err == nil && len(loadFailures(scan.Lines)) > 0) {
 		return "Fix the tasks.jsonl lines the JSONL syntax check names, then run tick doctor again"
+	}
+	if scan.Err == nil && scan.seqRoom() != nil {
+		return "Fix the seq the Sequence room check names, then run tick doctor again"
 	}
 	return "Run tick rebuild to refresh cache"
 }
