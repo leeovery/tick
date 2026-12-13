@@ -86,8 +86,7 @@ func RunDepAdd(in Input) error {
 			return nil, fmt.Errorf("dependency already exists: %s is already blocked by %s", taskID, blockedByID)
 		}
 
-		var sm task.StateMachine
-		if err := sm.ValidateAddDep(tasks, taskID, blockedByID); err != nil {
+		if err := task.ValidateAddDep(tasks, taskID, blockedByID); err != nil {
 			return nil, err
 		}
 

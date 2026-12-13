@@ -128,15 +128,15 @@ func computeBlastRadius(tasks []task.Task, ids []string) (blastRadius, error) {
 		})
 	}
 
-	// Identify cascaded descendants (in removeSet but not in explicit targets).
-	for id := range removeSet {
-		if !targetSet[id] {
-			if idx, ok := existingIDs[id]; ok {
-				br.cascadedTasks = append(br.cascadedTasks, RemovedTask{
-					ID:    tasks[idx].ID,
-					Title: tasks[idx].Title,
-				})
-			}
+	// Identify cascaded descendants (in removeSet but not in explicit targets), in
+	// the store's order.
+	for i := range tasks {
+		id := task.NormalizeID(tasks[i].ID)
+		if removeSet[id] && !targetSet[id] {
+			br.cascadedTasks = append(br.cascadedTasks, RemovedTask{
+				ID:    tasks[i].ID,
+				Title: tasks[i].Title,
+			})
 		}
 	}
 

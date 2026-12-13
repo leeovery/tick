@@ -24,7 +24,12 @@ func closedTime() *time.Time {
 	return &t
 }
 
-func TestStateMachine_Transition_ValidTransitions(t *testing.T) {
+// transitionAt is the time the tests pass to the functions that stamp it.
+func transitionAt() time.Time {
+	return time.Date(2026, 2, 3, 9, 30, 15, 0, time.UTC)
+}
+
+func TestTransition_ValidTransitions(t *testing.T) {
 	tests := []struct {
 		name       string
 		command    Action
@@ -83,18 +88,14 @@ func TestStateMachine_Transition_ValidTransitions(t *testing.T) {
 		},
 	}
 
-	var sm StateMachine
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			task := makeTask(tt.fromStatus, tt.closed)
-			before := time.Now().UTC().Truncate(time.Second)
 
-			result, err := sm.Transition(task, tt.command)
+			result, err := transition(task, tt.command, transitionAt())
 			if err != nil {
-				t.Fatalf("Transition returned unexpected error: %v", err)
+				t.Fatalf("transition returned unexpected error: %v", err)
 			}
-
-			after := time.Now().UTC().Truncate(time.Second)
 
 			if task.Status != tt.toStatus {
 				t.Errorf("expected status %q, got %q", tt.toStatus, task.Status)
@@ -105,14 +106,14 @@ func TestStateMachine_Transition_ValidTransitions(t *testing.T) {
 			if result.NewStatus != tt.toStatus {
 				t.Errorf("expected NewStatus %q, got %q", tt.toStatus, result.NewStatus)
 			}
-			if task.Updated.Before(before) || task.Updated.After(after) {
-				t.Errorf("updated timestamp %v not in expected range [%v, %v]", task.Updated, before, after)
+			if !task.Updated.Equal(transitionAt()) {
+				t.Errorf("Updated = %v, want %v", task.Updated, transitionAt())
 			}
 		})
 	}
 }
 
-func TestStateMachine_Transition_InvalidTransitions(t *testing.T) {
+func TestTransition_InvalidTransitions(t *testing.T) {
 	tests := []struct {
 		name       string
 		command    Action
@@ -172,12 +173,11 @@ func TestStateMachine_Transition_InvalidTransitions(t *testing.T) {
 		},
 	}
 
-	var sm StateMachine
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			task := makeTask(tt.fromStatus, tt.closed)
 
-			_, err := sm.Transition(task, tt.command)
+			_, err := transition(task, tt.command, transitionAt())
 			if err == nil {
 				t.Fatalf("expected error for %s on %s task, got nil", tt.command, tt.fromStatus)
 			}
@@ -190,12 +190,11 @@ func TestStateMachine_Transition_InvalidTransitions(t *testing.T) {
 	}
 }
 
-func TestStateMachine_Transition_UnknownCommand(t *testing.T) {
+func TestTransition_UnknownCommand(t *testing.T) {
 	t.Run("it returns error for unknown command", func(t *testing.T) {
-		var sm StateMachine
 		task := makeTask(StatusOpen, nil)
 
-		_, err := sm.Transition(task, "foo")
+		_, err := transition(task, "foo", transitionAt())
 		if err == nil {
 			t.Fatal("expected error for unknown command, got nil")
 		}
@@ -207,15 +206,14 @@ func TestStateMachine_Transition_UnknownCommand(t *testing.T) {
 	})
 }
 
-func TestStateMachine_Transition_NoModificationOnError(t *testing.T) {
+func TestTransition_NoModificationOnError(t *testing.T) {
 	t.Run("it does not modify task on invalid transition", func(t *testing.T) {
-		var sm StateMachine
 		original := makeTask(StatusDone, closedTime())
 		originalStatus := original.Status
 		originalUpdated := original.Updated
 		originalClosed := *original.Closed
 
-		_, err := sm.Transition(original, "start")
+		_, err := transition(original, "start", transitionAt())
 		if err == nil {
 			t.Fatal("expected error, got nil")
 		}
@@ -234,12 +232,11 @@ func TestStateMachine_Transition_NoModificationOnError(t *testing.T) {
 	})
 
 	t.Run("it does not modify task on unknown command", func(t *testing.T) {
-		var sm StateMachine
 		original := makeTask(StatusOpen, nil)
 		originalStatus := original.Status
 		originalUpdated := original.Updated
 
-		_, err := sm.Transition(original, "foo")
+		_, err := transition(original, "foo", transitionAt())
 		if err == nil {
 			t.Fatal("expected error, got nil")
 		}
@@ -256,52 +253,43 @@ func TestStateMachine_Transition_NoModificationOnError(t *testing.T) {
 	})
 }
 
-func TestStateMachine_Transition_ClosedTimestamp(t *testing.T) {
+func TestTransition_ClosedTimestamp(t *testing.T) {
 	t.Run("it sets closed timestamp when transitioning to done", func(t *testing.T) {
-		var sm StateMachine
 		task := makeTask(StatusOpen, nil)
-		before := time.Now().UTC().Truncate(time.Second)
 
-		_, err := sm.Transition(task, "done")
+		_, err := transition(task, "done", transitionAt())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
 
-		after := time.Now().UTC().Truncate(time.Second)
-
 		if task.Closed == nil {
 			t.Fatal("expected closed timestamp to be set, got nil")
 		}
-		if task.Closed.Before(before) || task.Closed.After(after) {
-			t.Errorf("closed timestamp %v not in expected range [%v, %v]", *task.Closed, before, after)
+		if !task.Closed.Equal(transitionAt()) {
+			t.Errorf("Closed = %v, want %v", *task.Closed, transitionAt())
 		}
 	})
 
 	t.Run("it sets closed timestamp when transitioning to cancelled", func(t *testing.T) {
-		var sm StateMachine
 		task := makeTask(StatusOpen, nil)
-		before := time.Now().UTC().Truncate(time.Second)
 
-		_, err := sm.Transition(task, "cancel")
+		_, err := transition(task, "cancel", transitionAt())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
 
-		after := time.Now().UTC().Truncate(time.Second)
-
 		if task.Closed == nil {
 			t.Fatal("expected closed timestamp to be set, got nil")
 		}
-		if task.Closed.Before(before) || task.Closed.After(after) {
-			t.Errorf("closed timestamp %v not in expected range [%v, %v]", *task.Closed, before, after)
+		if !task.Closed.Equal(transitionAt()) {
+			t.Errorf("Closed = %v, want %v", *task.Closed, transitionAt())
 		}
 	})
 
 	t.Run("it clears closed timestamp when reopening", func(t *testing.T) {
-		var sm StateMachine
 		task := makeTask(StatusDone, closedTime())
 
-		_, err := sm.Transition(task, "reopen")
+		_, err := transition(task, "reopen", transitionAt())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -312,7 +300,7 @@ func TestStateMachine_Transition_ClosedTimestamp(t *testing.T) {
 	})
 }
 
-func TestStateMachine_Transition_UpdatedTimestamp(t *testing.T) {
+func TestTransition_UpdatedTimestamp(t *testing.T) {
 	t.Run("it updates the updated timestamp on every valid transition", func(t *testing.T) {
 		commands := []struct {
 			command Action
@@ -325,42 +313,31 @@ func TestStateMachine_Transition_UpdatedTimestamp(t *testing.T) {
 			{"reopen", StatusDone, closedTime()},
 		}
 
-		var sm StateMachine
 		for _, cmd := range commands {
 			t.Run(string(cmd.command), func(t *testing.T) {
 				task := makeTask(cmd.status, cmd.closed)
-				originalUpdated := task.Updated
 
-				before := time.Now().UTC().Truncate(time.Second)
-
-				_, err := sm.Transition(task, cmd.command)
+				_, err := transition(task, cmd.command, transitionAt())
 				if err != nil {
 					t.Fatalf("unexpected error: %v", err)
 				}
 
-				after := time.Now().UTC().Truncate(time.Second)
-
-				if task.Updated.Before(before) || task.Updated.After(after) {
-					t.Errorf("updated timestamp %v not in expected range [%v, %v]", task.Updated, before, after)
-				}
-				if task.Updated.Equal(originalUpdated) {
-					t.Error("expected updated timestamp to change from original value")
+				if !task.Updated.Equal(transitionAt()) {
+					t.Errorf("Updated = %v, want %v", task.Updated, transitionAt())
 				}
 			})
 		}
 	})
 }
 
-func TestStateMachine_ValidateAddDep(t *testing.T) {
-	var sm StateMachine
-
+func TestValidateAddDep(t *testing.T) {
 	t.Run("it allows valid dependency between unrelated tasks", func(t *testing.T) {
 		tasks := []Task{
 			{ID: "tick-aaa"},
 			{ID: "tick-bbb"},
 		}
 
-		err := sm.ValidateAddDep(tasks, "tick-aaa", "tick-bbb")
+		err := ValidateAddDep(tasks, "tick-aaa", "tick-bbb")
 		if err != nil {
 			t.Errorf("expected no error for valid dependency, got: %v", err)
 		}
@@ -371,7 +348,7 @@ func TestStateMachine_ValidateAddDep(t *testing.T) {
 			{ID: "tick-aaa"},
 		}
 
-		err := sm.ValidateAddDep(tasks, "tick-aaa", "tick-aaa")
+		err := ValidateAddDep(tasks, "tick-aaa", "tick-aaa")
 		if err == nil {
 			t.Fatal("expected error for self-reference, got nil")
 		}
@@ -388,7 +365,7 @@ func TestStateMachine_ValidateAddDep(t *testing.T) {
 			{ID: "tick-bbb"},
 		}
 
-		err := sm.ValidateAddDep(tasks, "tick-bbb", "tick-aaa")
+		err := ValidateAddDep(tasks, "tick-bbb", "tick-aaa")
 		if err == nil {
 			t.Fatal("expected error for 2-node cycle, got nil")
 		}
@@ -406,7 +383,7 @@ func TestStateMachine_ValidateAddDep(t *testing.T) {
 			{ID: "tick-ccc"},
 		}
 
-		err := sm.ValidateAddDep(tasks, "tick-ccc", "tick-aaa")
+		err := ValidateAddDep(tasks, "tick-ccc", "tick-aaa")
 		if err == nil {
 			t.Fatal("expected error for 3+ node cycle, got nil")
 		}
@@ -423,7 +400,7 @@ func TestStateMachine_ValidateAddDep(t *testing.T) {
 			{ID: "tick-child", Parent: "tick-parent"},
 		}
 
-		err := sm.ValidateAddDep(tasks, "tick-child", "tick-parent")
+		err := ValidateAddDep(tasks, "tick-child", "tick-parent")
 		if err == nil {
 			t.Fatal("expected error for child blocked by parent, got nil")
 		}
@@ -440,7 +417,7 @@ func TestStateMachine_ValidateAddDep(t *testing.T) {
 			{ID: "tick-child", Parent: "tick-parent"},
 		}
 
-		err := sm.ValidateAddDep(tasks, "tick-parent", "tick-child")
+		err := ValidateAddDep(tasks, "tick-parent", "tick-child")
 		if err != nil {
 			t.Errorf("expected no error for parent blocked by child, got: %v", err)
 		}
@@ -453,7 +430,7 @@ func TestStateMachine_ValidateAddDep(t *testing.T) {
 			{ID: "tick-sib2", Parent: "tick-parent"},
 		}
 
-		err := sm.ValidateAddDep(tasks, "tick-sib1", "tick-sib2")
+		err := ValidateAddDep(tasks, "tick-sib1", "tick-sib2")
 		if err != nil {
 			t.Errorf("expected no error for sibling dependency, got: %v", err)
 		}
@@ -467,7 +444,7 @@ func TestStateMachine_ValidateAddDep(t *testing.T) {
 			{ID: "tick-c2", Parent: "tick-p2"},
 		}
 
-		err := sm.ValidateAddDep(tasks, "tick-c1", "tick-c2")
+		err := ValidateAddDep(tasks, "tick-c1", "tick-c2")
 		if err != nil {
 			t.Errorf("expected no error for cross-hierarchy dependency, got: %v", err)
 		}
@@ -483,7 +460,7 @@ func TestStateMachine_ValidateAddDep(t *testing.T) {
 			{ID: "tick-d", BlockedBy: nil},
 		}
 
-		err := sm.ValidateAddDep(tasks, "tick-d", "tick-a")
+		err := ValidateAddDep(tasks, "tick-d", "tick-a")
 		if err == nil {
 			t.Fatal("expected error for multi-hop cycle, got nil")
 		}
@@ -500,7 +477,7 @@ func TestStateMachine_ValidateAddDep(t *testing.T) {
 			{ID: "tick-bbb", BlockedBy: nil},
 		}
 
-		err := sm.ValidateAddDep(tasks, "TICK-AAA", "TICK-BBB")
+		err := ValidateAddDep(tasks, "TICK-AAA", "TICK-BBB")
 		if err != nil {
 			t.Errorf("expected no error for valid mixed-case dependency, got: %v", err)
 		}
@@ -513,7 +490,7 @@ func TestStateMachine_ValidateAddDep(t *testing.T) {
 			{ID: "Tick-Ccc"},
 		}
 
-		err := sm.ValidateAddDep(tasks, "TICK-CCC", "tick-bbb")
+		err := ValidateAddDep(tasks, "TICK-CCC", "tick-bbb")
 
 		want := "cannot add dependency - creates cycle: tick-ccc \u2192 tick-bbb \u2192 tick-aaa \u2192 tick-ccc"
 		if err == nil || err.Error() != want {
@@ -524,7 +501,7 @@ func TestStateMachine_ValidateAddDep(t *testing.T) {
 	t.Run("it prints a self-referencing ID lower-cased", func(t *testing.T) {
 		tasks := []Task{{ID: "TICK-AAA"}}
 
-		err := sm.ValidateAddDep(tasks, "TICK-AAA", "Tick-Aaa")
+		err := ValidateAddDep(tasks, "TICK-AAA", "Tick-Aaa")
 
 		want := "cannot add dependency - creates cycle: tick-aaa \u2192 tick-aaa"
 		if err == nil || err.Error() != want {
@@ -538,7 +515,7 @@ func TestStateMachine_ValidateAddDep(t *testing.T) {
 			{ID: "tick-bbb"},
 		}
 
-		err := sm.ValidateAddDep(tasks, "TICK-BBB", "TICK-AAA")
+		err := ValidateAddDep(tasks, "TICK-BBB", "TICK-AAA")
 		if err == nil {
 			t.Fatal("expected error for mixed-case cycle, got nil")
 		}
@@ -553,15 +530,12 @@ func TestStateMachine_ValidateAddDep(t *testing.T) {
 			{ID: "tick-bbb", Status: StatusCancelled},
 		}
 
-		err := sm.ValidateAddDep(tasks, "tick-aaa", "tick-bbb")
+		err := ValidateAddDep(tasks, "tick-aaa", "tick-bbb")
 		if err == nil {
 			t.Fatal("expected error for cancelled blocker, got nil")
 		}
 
-		expected := "cannot add dependency on cancelled task, reopen it first"
-		if err.Error() != expected {
-			t.Errorf("expected error %q, got %q", expected, err.Error())
-		}
+		assertRefusal(t, err, "cannot add dependency on cancelled task", "Reopen tick-bbb first.")
 	})
 
 	t.Run("it allows adding dependency on open task", func(t *testing.T) {
@@ -570,7 +544,7 @@ func TestStateMachine_ValidateAddDep(t *testing.T) {
 			{ID: "tick-bbb", Status: StatusOpen},
 		}
 
-		err := sm.ValidateAddDep(tasks, "tick-aaa", "tick-bbb")
+		err := ValidateAddDep(tasks, "tick-aaa", "tick-bbb")
 		if err != nil {
 			t.Errorf("expected no error for open blocker, got: %v", err)
 		}
@@ -582,7 +556,7 @@ func TestStateMachine_ValidateAddDep(t *testing.T) {
 			{ID: "tick-bbb", Status: StatusInProgress},
 		}
 
-		err := sm.ValidateAddDep(tasks, "tick-aaa", "tick-bbb")
+		err := ValidateAddDep(tasks, "tick-aaa", "tick-bbb")
 		if err != nil {
 			t.Errorf("expected no error for in_progress blocker, got: %v", err)
 		}
@@ -594,7 +568,7 @@ func TestStateMachine_ValidateAddDep(t *testing.T) {
 			{ID: "tick-bbb", Status: StatusDone},
 		}
 
-		err := sm.ValidateAddDep(tasks, "tick-aaa", "tick-bbb")
+		err := ValidateAddDep(tasks, "tick-aaa", "tick-bbb")
 		if err != nil {
 			t.Errorf("expected no error for done blocker, got: %v", err)
 		}
@@ -606,7 +580,7 @@ func TestStateMachine_ValidateAddDep(t *testing.T) {
 			{ID: "tick-bbb", Status: StatusOpen},
 		}
 
-		err := sm.ValidateAddDep(tasks, "tick-bbb", "tick-aaa")
+		err := ValidateAddDep(tasks, "tick-bbb", "tick-aaa")
 		if err == nil {
 			t.Fatal("expected cycle error, got nil")
 		}
@@ -621,7 +595,7 @@ func TestStateMachine_ValidateAddDep(t *testing.T) {
 			{ID: "tick-child", Parent: "tick-parent"},
 		}
 
-		err := sm.ValidateAddDep(tasks, "TICK-CHILD", "TICK-PARENT")
+		err := ValidateAddDep(tasks, "TICK-CHILD", "TICK-PARENT")
 		if err == nil {
 			t.Fatal("expected error for mixed-case child-blocked-by-parent, got nil")
 		}
@@ -631,15 +605,13 @@ func TestStateMachine_ValidateAddDep(t *testing.T) {
 	})
 }
 
-func TestStateMachine_Transition_DoesNotCheckParentStatus(t *testing.T) {
-	var sm StateMachine
-
+func TestTransition_DoesNotCheckParentStatus(t *testing.T) {
 	t.Run("it allows reopen under cancelled parent when called directly", func(t *testing.T) {
 		child := Task{ID: "tick-child", Status: StatusCancelled, Parent: "tick-parent", Closed: closedTime()}
 
-		_, err := sm.Transition(&child, "reopen")
+		_, err := transition(&child, "reopen", transitionAt())
 		if err != nil {
-			t.Fatalf("Transition should not check parent status, got error: %v", err)
+			t.Fatalf("transition should not check parent status, got error: %v", err)
 		}
 
 		if child.Status != StatusOpen {
@@ -648,27 +620,22 @@ func TestStateMachine_Transition_DoesNotCheckParentStatus(t *testing.T) {
 	})
 }
 
-func TestStateMachine_ValidateAddChild(t *testing.T) {
-	var sm StateMachine
-
+func TestValidateAddChild(t *testing.T) {
 	t.Run("it blocks adding child to cancelled parent", func(t *testing.T) {
 		parent := makeTask(StatusCancelled, closedTime())
 
-		err := sm.ValidateAddChild(parent)
+		err := ValidateAddChild(parent)
 		if err == nil {
 			t.Fatal("expected error for cancelled parent, got nil")
 		}
 
-		expected := "cannot add child to cancelled task, reopen it first"
-		if err.Error() != expected {
-			t.Errorf("expected error %q, got %q", expected, err.Error())
-		}
+		assertRefusal(t, err, "cannot add child to cancelled task", "Reopen tick-a1b2c3 first.")
 	})
 
 	t.Run("it allows adding child to open parent", func(t *testing.T) {
 		parent := makeTask(StatusOpen, nil)
 
-		err := sm.ValidateAddChild(parent)
+		err := ValidateAddChild(parent)
 		if err != nil {
 			t.Errorf("expected no error for open parent, got: %v", err)
 		}
@@ -677,7 +644,7 @@ func TestStateMachine_ValidateAddChild(t *testing.T) {
 	t.Run("it allows adding child to in_progress parent", func(t *testing.T) {
 		parent := makeTask(StatusInProgress, nil)
 
-		err := sm.ValidateAddChild(parent)
+		err := ValidateAddChild(parent)
 		if err != nil {
 			t.Errorf("expected no error for in_progress parent, got: %v", err)
 		}
@@ -686,7 +653,7 @@ func TestStateMachine_ValidateAddChild(t *testing.T) {
 	t.Run("it allows adding child to done parent", func(t *testing.T) {
 		parent := makeTask(StatusDone, closedTime())
 
-		err := sm.ValidateAddChild(parent)
+		err := ValidateAddChild(parent)
 		if err != nil {
 			t.Errorf("expected no error for done parent, got: %v", err)
 		}

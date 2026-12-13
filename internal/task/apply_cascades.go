@@ -1,29 +1,29 @@
 package task
 
 import (
-	"fmt"
 	"slices"
+	"time"
 )
 
 // ApplyUserTransition applies a user-initiated transition to target and processes all
 // resulting cascades. The primary target's TransitionRecord is recorded with Auto: false
 // since the user explicitly requested this transition. Cascade transitions are always
 // recorded with Auto: true.
-func (sm StateMachine) ApplyUserTransition(tasks []Task, target *Task, action Action) (TransitionResult, []CascadeChange, error) {
-	return sm.applyWithCascades(tasks, target, action, false)
+func ApplyUserTransition(tasks []Task, target *Task, action Action, now time.Time) (TransitionResult, []CascadeChange, error) {
+	return applyWithCascades(tasks, target, action, false, now)
 }
 
 // ApplySystemTransition applies a system-initiated transition to target and processes all
 // resulting cascades. The primary target's TransitionRecord is recorded with Auto: true
 // since this transition was triggered automatically (e.g., Rule 6 parent reopen, Rule 3
 // auto-completion). Cascade transitions are always recorded with Auto: true.
-func (sm StateMachine) ApplySystemTransition(tasks []Task, target *Task, action Action) (TransitionResult, []CascadeChange, error) {
-	return sm.applyWithCascades(tasks, target, action, true)
+func ApplySystemTransition(tasks []Task, target *Task, action Action, now time.Time) (TransitionResult, []CascadeChange, error) {
+	return applyWithCascades(tasks, target, action, true, now)
 }
 
 // applyWithCascades applies a primary transition to target, then processes all resulting
-// cascades via a queue until no further cascades are produced. Each cascaded task is
-// mutated in-place and receives a TransitionRecord with Auto: true. The primary task
+// cascades via a queue until no further cascades are produced. Every change is stamped with
+// now. Each cascaded task is mutated in-place and receives a TransitionRecord with Auto: true. The primary task
 // receives a TransitionRecord with Auto set to the provided auto parameter.
 //
 // target must be a pointer to an element within the tasks slice (not a separate copy),
@@ -34,15 +34,15 @@ func (sm StateMachine) ApplySystemTransition(tasks []Task, target *Task, action 
 //
 // Returns the primary TransitionResult, the full list of applied CascadeChanges, and any error.
 // On error (invalid primary transition), no tasks are mutated.
-func (sm StateMachine) applyWithCascades(tasks []Task, target *Task, action Action, auto bool) (TransitionResult, []CascadeChange, error) {
+func applyWithCascades(tasks []Task, target *Task, action Action, auto bool, now time.Time) (TransitionResult, []CascadeChange, error) {
 	// Rule 9: block reopen if direct parent is cancelled.
 	if action == ActionReopen && target.Parent != "" {
 		if i, found := Find(tasks, target.Parent); found && tasks[i].Status == StatusCancelled {
-			return TransitionResult{}, nil, fmt.Errorf("cannot reopen task under cancelled parent, reopen parent first")
+			return TransitionResult{}, nil, reopenFirst("cannot reopen task under cancelled parent", tasks[i].ID)
 		}
 	}
 
-	result, err := sm.Transition(target, action)
+	result, err := transition(target, action, now)
 	if err != nil {
 		return TransitionResult{}, nil, err
 	}
@@ -59,7 +59,7 @@ func (sm StateMachine) applyWithCascades(tasks []Task, target *Task, action Acti
 	taskMap := buildTaskMap(tasks)
 	targetInSlice := taskMap[NormalizeID(target.ID)]
 
-	initialCascades := sm.Cascades(tasks, targetInSlice, action)
+	initialCascades := Cascades(tasks, targetInSlice, action)
 
 	queue := slices.Clone(initialCascades)
 
@@ -78,7 +78,7 @@ func (sm StateMachine) applyWithCascades(tasks []Task, target *Task, action Acti
 		}
 		seen[nid] = true
 
-		cResult, cErr := sm.Transition(change.Task, change.Action)
+		cResult, cErr := transition(change.Task, change.Action, now)
 		if cErr != nil {
 			// Cascade transitions should always be valid given the rules, but skip if not.
 			continue
@@ -95,7 +95,7 @@ func (sm StateMachine) applyWithCascades(tasks []Task, target *Task, action Acti
 
 		// Use the pointer from the tasks slice (via taskMap) for correct ancestry walking.
 		changedInSlice := taskMap[nid]
-		further := sm.Cascades(tasks, changedInSlice, change.Action)
+		further := Cascades(tasks, changedInSlice, change.Action)
 		queue = append(queue, further...)
 	}
 
