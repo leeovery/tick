@@ -142,7 +142,7 @@ func TestFlagValidationAllCommands(t *testing.T) {
 
 	// Commands with no flags — every unknown flag must be rejected.
 	noFlagCommands := []string{
-		"init", "start", "done", "cancel", "reopen",
+		"setup", "init", "agent", "start", "done", "cancel", "reopen",
 		"dep add", "dep remove", "dep tree", "note add", "note remove",
 		"stats", "doctor", "rebuild",
 	}

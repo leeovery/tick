@@ -10,7 +10,7 @@ A Go CLI that gives AI agents deterministic, token-efficient task tracking,
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.25+-00ADD8.svg)](https://go.dev)
 
-[Install](#install) · [Quick Start](#quick-start) · [Commands](#commands) · [Output Formats](#output-formats) · [Why Tick?](#why-tick)
+[Install](#install) · [Set up with Claude](#set-up-with-claude) · [Quick Start](#quick-start) · [Commands](#commands) · [Output Formats](#output-formats) · [Why Tick?](#why-tick)
 
 </div>
 
@@ -61,6 +61,20 @@ curl -fsSL https://raw.githubusercontent.com/leeovery/tick/main/scripts/install.
 go install github.com/leeovery/tick/cmd/tick@latest
 ```
 
+## Set up with Claude
+
+Paste this into Claude Code, in your project:
+
+```text
+Set this project up with Tick: run tick setup and
+follow it. If tick is missing, install it first with
+brew install leeovery/tools/tick.
+```
+
+Claude then sets Tick up for you, and you don't need to learn its commands: it runs `tick init` in the repository's main checkout, checks the result with `tick list` and `tick doctor`, commits what init made, tells you it's done, then runs `tick agent`.
+
+`tick agent` prints how Tick works: its commands, the hierarchy, cascades, ready and blocked, notes, refs and the output formats. Claude, or any other agent, can run it at any time to learn Tick.
+
 ## Quick Start
 
 ```bash
@@ -75,6 +89,14 @@ tick done tick-a1b2                 # in_progress → done
 
 ## Commands
 
+### `setup`
+
+Print the guide Claude follows to set a project up for Tick: run `tick init`, check it worked, put any fault right with you, commit what init made, then run `tick agent`. It reads no project and changes nothing, and runs anywhere. It prints plain text whatever format flag is given.
+
+```bash
+tick setup
+```
+
 ### `init`
 
 Initialize a new tick project in the current directory. Creates a `.tick/` directory holding an empty `tasks.jsonl` and a `.gitignore` that keeps the SQLite cache and lock file out of git (`tasks.jsonl` is committed). It also adds a short section headed `## Tasks in Tick` to the project's `CLAUDE.md`, pointing agents at `tick agent`, and creates `CLAUDE.md` where there is none; a `CLAUDE.md` that already has the heading is left as it is.
@@ -83,6 +105,14 @@ Run in a project that already has `.tick/`, init fills in whichever of `.tick/.g
 
 ```bash
 tick init
+```
+
+### `agent`
+
+Print how Tick works, for Claude and other agents: the store, task fields, every command with its key flags, the hierarchy, dependencies, status cascades, ready and blocked, and the output formats. It teaches how Tick works, not when to use it, and prints nothing of the project's own tasks. Run where no `.tick/` is found, it says so in a line pointing to `tick setup`, then prints the guide all the same. It prints plain text whatever format flag is given.
+
+```bash
+tick agent
 ```
 
 ### `create`
@@ -438,7 +468,7 @@ tick migrate --from <provider> [flags]
 |---|---|---|---|
 | `--from` | string | *required* | Provider to import from (currently: `beads`) |
 | `--dry-run` | bool | `false` | Preview what would be imported without persisting |
-| `--pending-only` | bool | `false` | Only import tasks not yet migrated |
+| `--pending-only` | bool | `false` | Only import tasks that are not done or cancelled |
 
 ```bash
 tick migrate --from beads

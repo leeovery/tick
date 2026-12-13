@@ -25,6 +25,15 @@ type commandInfo struct {
 // commands is the ordered registry of all tick commands.
 var commands = []commandInfo{
 	{
+		Name:    "setup",
+		Summary: "Print the guide Claude follows to set a project up for Tick",
+		Usage:   "tick setup",
+		Description: "Prints the guide Claude follows to set a project up for Tick: run\n" +
+			"tick init, check it worked, put any fault right with the person,\n" +
+			"commit, then run tick agent. Reads no project and changes nothing.\n" +
+			"Prints plain text whatever format flag is given.",
+	},
+	{
 		Name:    "init",
 		Summary: "Initialize a new tick project",
 		Usage:   "tick init",
@@ -35,6 +44,16 @@ var commands = []commandInfo{
 			"Where .tick/ already exists, adds whichever of .tick/.gitignore and the\n" +
 			"CLAUDE.md section is missing, reports what it wrote and what it left,\n" +
 			"and never touches tasks.jsonl.",
+	},
+	{
+		Name:    "agent",
+		Summary: "Print how Tick works, for Claude and other agents",
+		Usage:   "tick agent",
+		Description: "Prints how Tick works, for Claude and other agents: its commands,\n" +
+			"the hierarchy, cascades, ready and blocked, notes, refs and the\n" +
+			"output formats. Where no .tick/ directory is found, it says so in a\n" +
+			"line pointing to tick setup, then prints the guide all the same.\n" +
+			"Prints plain text whatever format flag is given.",
 	},
 	{
 		Name:    "create",
@@ -247,6 +266,9 @@ var commands = []commandInfo{
 	},
 }
 
+// agentPointer is the root help's line sending agents to tick agent.
+const agentPointer = "Claude and other agents: run 'tick agent' to learn how Tick works."
+
 // findCommand returns the commandInfo for the given name, or nil.
 func findCommand(name string) *commandInfo {
 	for i := range commands {
@@ -260,6 +282,8 @@ func findCommand(name string) *commandInfo {
 // printTopLevelHelp writes the full command listing to w.
 func printTopLevelHelp(w io.Writer) {
 	fmt.Fprintln(w, "Usage: tick <command> [flags]")
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, agentPointer)
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Commands:")
 	for _, cmd := range commands {

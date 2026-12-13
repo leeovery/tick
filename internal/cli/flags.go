@@ -33,7 +33,9 @@ var globalFlagSet = map[string]bool{
 
 // commandFlags is the central registry of valid per-command flags.
 var commandFlags = CommandFlags{
-	"init": {},
+	"setup": {},
+	"init":  {},
+	"agent": {},
 	"create": {
 		"--priority":    {TakesValue: true},
 		"--description": {TakesValue: true},

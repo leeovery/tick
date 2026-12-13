@@ -94,7 +94,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 
 ## Output
 
-- The format follows the terminal: TOON when piped, pretty on a terminal; `--toon`, `--pretty` and `--json` override it, but for doctor, setup and agent, which print plain text (D57, D832).
+- The format follows the terminal: TOON when piped, pretty on a terminal; `--toon`, `--pretty` and `--json` override it, but for doctor, migrate, setup, agent, help and version, which print plain text (D57, D833).
 - Every data command's TOON output reads with a standard TOON reader, encoded by toon-go (D577, D160).
 - A document puts a task's own fields at its top level and each list in a table with its count, even when empty; related tasks carry their title and status (D607, D141, D140).
 - Free text survives a read-edit-write round trip byte for byte: the description is one TOON-quoted value, and every free-text field is trimmed before it's stored (D579, D612, D584).
