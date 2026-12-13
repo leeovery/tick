@@ -643,12 +643,16 @@ Tick stores data in a `.tick/` directory at your project root:
 - `cache.db` — SQLite cache (auto-rebuilt when JSONL changes, do not commit)
 - `lock` — file lock for safe concurrent access
 
-Add to `.gitignore`:
+`tick init` writes `.tick/.gitignore`, which keeps the cache, SQLite's side files, the lock and tick's in-flight rewrites of `tasks.jsonl` out of git:
 
 ```
-.tick/cache.db
-.tick/lock
+cache.db
+cache.db-*
+lock
+.tasks-*.jsonl.tmp
 ```
+
+Commit `tasks.jsonl` and `.tick/.gitignore`. In a project initialized before init wrote this file, run `tick init` again to add it.
 
 ## Global Flags
 

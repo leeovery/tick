@@ -163,6 +163,8 @@ func TestInit(t *testing.T) {
 			{"LF endings", "# Project\n\n## Tasks in Tick\n\nOur own words.\n"},
 			{"CRLF endings", "# Project\r\n\r\n## Tasks in Tick\r\n\r\nOur own words.\r\n"},
 			{"heading on the last line without newline", "# Project\n\n## Tasks in Tick"},
+			{"a leading byte order mark", "\xEF\xBB\xBF## Tasks in Tick\n\nOur own words.\n"},
+			{"trailing spaces and tabs on the heading", "# Project\n\n## Tasks in Tick \t\n"},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
@@ -193,6 +195,9 @@ func TestInit(t *testing.T) {
 			{"without a trailing newline", "# Project", "# Project\n\n" + wantClaudeSection},
 			{"with the heading text only inside a line", "See ## Tasks in Tick later\n", "See ## Tasks in Tick later\n\n" + wantClaudeSection},
 			{"to an empty file, with no blank line before it", "", wantClaudeSection},
+			{"after a trailing blank line, adding no further newline", "# Project\n\n", "# Project\n\n" + wantClaudeSection},
+			{"in CRLF endings to a CRLF file", "# Project\r\n", "# Project\r\n\r\n" + wantClaudeSectionCRLF},
+			{"in CRLF endings after a CRLF trailing blank line", "# Project\r\n\r\n", "# Project\r\n\r\n" + wantClaudeSectionCRLF},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
@@ -208,6 +213,90 @@ func TestInit(t *testing.T) {
 				assertFileBytes(t, claude, tt.expected)
 				if !strings.HasSuffix(stdout.String(), "\nCLAUDE.md: Tick's section added\n") {
 					t.Errorf("stdout should report the section added, got %q", stdout.String())
+				}
+			})
+		}
+	})
+
+	t.Run("it fails naming CLAUDE.md, writing nothing, where CLAUDE.md is a dangling link", func(t *testing.T) {
+		dir := t.TempDir()
+		claude := filepath.Join(dir, "CLAUDE.md")
+		if err := os.Symlink("missing.md", claude); err != nil {
+			t.Fatalf("failed to create symlink for test setup: %v", err)
+		}
+
+		var stdout bytes.Buffer
+		err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout)
+		if err == nil {
+			t.Fatal("expected an error for a dangling CLAUDE.md link, got nil")
+		}
+		want := "could not write CLAUDE.md: it is a link to a file that does not exist"
+		if err.Error() != want {
+			t.Errorf("error = %q, want %q", err.Error(), want)
+		}
+		if stdout.String() != "" {
+			t.Errorf("stdout should be empty on error, got %q", stdout.String())
+		}
+		if _, err := os.Stat(filepath.Join(dir, "missing.md")); !os.IsNotExist(err) {
+			t.Errorf("the link's target should not be written, stat error = %v", err)
+		}
+	})
+
+	t.Run("it fails naming the file it could not write", func(t *testing.T) {
+		tests := []struct {
+			name       string
+			setup      func(t *testing.T, dir string)
+			wantPrefix string
+		}{
+			{
+				name: "CLAUDE.md is a directory",
+				setup: func(t *testing.T, dir string) {
+					t.Helper()
+					if err := os.Mkdir(filepath.Join(dir, "CLAUDE.md"), 0755); err != nil {
+						t.Fatalf("failed to create CLAUDE.md directory: %v", err)
+					}
+				},
+				wantPrefix: "could not read CLAUDE.md: ",
+			},
+			{
+				name: ".tick is a plain file",
+				setup: func(t *testing.T, dir string) {
+					t.Helper()
+					writeFile(t, filepath.Join(dir, ".tick"), "")
+				},
+				wantPrefix: "could not write .tick/.gitignore: ",
+			},
+			{
+				name: "CLAUDE.md lacking the heading is unwritable",
+				setup: func(t *testing.T, dir string) {
+					t.Helper()
+					if os.Geteuid() == 0 {
+						t.Skip("file permissions do not bind root")
+					}
+					claude := filepath.Join(dir, "CLAUDE.md")
+					writeFile(t, claude, "# Project\n")
+					if err := os.Chmod(claude, 0444); err != nil {
+						t.Fatalf("failed to make CLAUDE.md read-only: %v", err)
+					}
+				},
+				wantPrefix: "could not write CLAUDE.md: ",
+			},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				dir := t.TempDir()
+				tt.setup(t, dir)
+
+				var stdout bytes.Buffer
+				err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout)
+				if err == nil {
+					t.Fatal("expected an error, got nil")
+				}
+				if !strings.HasPrefix(err.Error(), tt.wantPrefix) {
+					t.Errorf("error = %q, want prefix %q", err.Error(), tt.wantPrefix)
+				}
+				if stdout.String() != "" {
+					t.Errorf("stdout should be empty on error, got %q", stdout.String())
 				}
 			})
 		}
@@ -317,12 +406,14 @@ func TestInit(t *testing.T) {
 	})
 }
 
-// wantTickGitignore and wantClaudeSection are the exact bytes tick init writes,
+// wantTickGitignore, wantClaudeSection and wantClaudeSectionCRLF are the exact bytes tick init writes,
 // spelled out here so a change to either constant fails the tests.
 const (
 	wantTickGitignore = "cache.db\ncache.db-*\nlock\n.tasks-*.jsonl.tmp\n"
 	wantClaudeSection = "## Tasks in Tick\n\n" +
 		"This repo keeps a task list with Tick, in `.tick/`. Before reading or changing it, run `tick agent`.\n"
+	wantClaudeSectionCRLF = "## Tasks in Tick\r\n\r\n" +
+		"This repo keeps a task list with Tick, in `.tick/`. Before reading or changing it, run `tick agent`.\r\n"
 )
 
 // mkdirTick creates an empty .tick/ directory in dir.

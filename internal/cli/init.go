@@ -94,44 +94,78 @@ func ensureTickGitignore(tickDir string) (string, error) {
 // ensureClaudeSection creates CLAUDE.md holding Tick's section alone, appends the
 // section to a CLAUDE.md that lacks its heading, and leaves one that has it alone.
 func ensureClaudeSection(path string) (string, error) {
-	existing, err := os.ReadFile(path)
-	if errors.Is(err, fs.ErrNotExist) {
-		if _, err := createIfAbsent(path, claudeSection); err != nil {
-			return "", fmt.Errorf("could not write CLAUDE.md: %w", err)
-		}
+	existing, created, err := readOrCreateClaudeMD(path)
+	if err != nil {
+		return "", err
+	}
+	if created {
 		return "CLAUDE.md: created with Tick's section", nil
 	}
-	if err != nil {
-		return "", fmt.Errorf("could not read CLAUDE.md: %w", err)
-	}
 
-	if hasLine(string(existing), claudeSectionHeading) {
+	if hasClaudeSectionHeading(string(existing)) {
 		return "CLAUDE.md: Tick's section already there", nil
 	}
 
-	if err := appendToFile(path, sectionSeparator(existing)+claudeSection); err != nil {
+	if err := appendToFile(path, claudeSectionAppendix(string(existing))); err != nil {
 		return "", fmt.Errorf("could not write CLAUDE.md: %w", err)
 	}
 	return "CLAUDE.md: Tick's section added", nil
 }
 
-// sectionSeparator returns what goes between existing text and an appended
-// section: a newline ending the text where it lacks one, then one blank line.
-func sectionSeparator(existing []byte) string {
-	switch {
-	case len(existing) == 0:
-		return ""
-	case existing[len(existing)-1] == '\n':
-		return "\n"
-	default:
-		return "\n\n"
+// readOrCreateClaudeMD reads CLAUDE.md, or creates it holding Tick's section
+// where there is none. A create that finds the path taken reads it again, so a
+// file written in between is read rather than reported as created.
+func readOrCreateClaudeMD(path string) ([]byte, bool, error) {
+	existing, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		created, createErr := createIfAbsent(path, claudeSection)
+		if createErr != nil {
+			return nil, false, fmt.Errorf("could not write CLAUDE.md: %w", createErr)
+		}
+		if created {
+			return nil, true, nil
+		}
+		existing, err = os.ReadFile(path)
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, false, errors.New("could not write CLAUDE.md: it is a link to a file that does not exist")
+		}
 	}
+	if err != nil {
+		return nil, false, fmt.Errorf("could not read CLAUDE.md: %w", err)
+	}
+	return existing, false, nil
 }
 
-// hasLine reports whether text holds a line exactly equal to want, tolerating CRLF endings.
-func hasLine(text, want string) bool {
-	for line := range strings.SplitSeq(text, "\n") {
-		if strings.TrimSuffix(line, "\r") == want {
+// claudeSectionAppendix returns what to append to existing text so Tick's section
+// follows it after one blank line, in the file's own line endings. The existing
+// text is never changed, so line breaks it already ends with count toward the gap.
+func claudeSectionAppendix(existing string) string {
+	eol := "\n"
+	if strings.Contains(existing, "\r\n") {
+		eol = "\r\n"
+	}
+	section := strings.ReplaceAll(claudeSection, "\n", eol)
+	if existing == "" {
+		return section
+	}
+	return strings.Repeat(eol, 2-trailingLineBreaks(existing, 2)) + section
+}
+
+// trailingLineBreaks counts the line breaks, LF or CRLF, text ends with, up to limit.
+func trailingLineBreaks(text string, limit int) int {
+	count := 0
+	for count < limit && strings.HasSuffix(text, "\n") {
+		text = strings.TrimSuffix(strings.TrimSuffix(text, "\n"), "\r")
+		count++
+	}
+	return count
+}
+
+// hasClaudeSectionHeading reports whether text holds Tick's heading on a line of
+// its own, ignoring a leading byte order mark and trailing whitespace or CR.
+func hasClaudeSectionHeading(text string) bool {
+	for line := range strings.SplitSeq(strings.TrimPrefix(text, "\uFEFF"), "\n") {
+		if strings.TrimRight(line, " \t\r") == claudeSectionHeading {
 			return true
 		}
 	}
