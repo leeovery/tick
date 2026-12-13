@@ -329,9 +329,11 @@ func TestTransitionCommands(t *testing.T) {
 		if tasks[0].Status != task.StatusInProgress {
 			t.Errorf("persisted status = %q, want %q", tasks[0].Status, task.StatusInProgress)
 		}
-		// Updated timestamp should be refreshed.
-		if !tasks[0].Updated.After(now.Add(-time.Second)) {
-			t.Error("updated timestamp should be refreshed")
+		if !tasks[0].Updated.Equal(testStamp) {
+			t.Errorf("persisted updated = %v, want %v", tasks[0].Updated, testStamp)
+		}
+		if len(tasks[0].Transitions) != 1 || !tasks[0].Transitions[0].At.Equal(testStamp) {
+			t.Errorf("persisted transitions = %+v, want one at %v", tasks[0].Transitions, testStamp)
 		}
 	})
 
@@ -351,19 +353,17 @@ func TestTransitionCommands(t *testing.T) {
 				}
 				dir, tickDir := setupTickProjectWithTasks(t, []task.Task{openTask})
 
-				before := time.Now().UTC().Truncate(time.Second)
 				_, _, exitCode := runTransition(t, dir, tt.command, "tick-aaa111")
 				if exitCode != 0 {
 					t.Fatalf("exit code = %d, want 0", exitCode)
 				}
-				after := time.Now().UTC().Truncate(time.Second)
 
 				tasks := readPersistedTasks(t, tickDir)
 				if tasks[0].Closed == nil {
 					t.Fatal("expected closed timestamp to be set, got nil")
 				}
-				if tasks[0].Closed.Before(before) || tasks[0].Closed.After(after) {
-					t.Errorf("closed timestamp %v not in expected range [%v, %v]", *tasks[0].Closed, before, after)
+				if !tasks[0].Closed.Equal(testStamp) {
+					t.Errorf("persisted closed = %v, want %v", *tasks[0].Closed, testStamp)
 				}
 			})
 		}
