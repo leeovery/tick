@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -38,7 +39,7 @@ func (c *CacheStalenessCheck) Run(tickDir string, scan Scan) []CheckResult {
 	h := sha256.Sum256(rawJSONL)
 	jsonlHash := hex.EncodeToString(h[:])
 
-	if _, err := os.Stat(cachePath); os.IsNotExist(err) {
+	if _, err := os.Stat(cachePath); errors.Is(err, fs.ErrNotExist) {
 		return []CheckResult{{
 			Name:       "Cache",
 			Passed:     false,

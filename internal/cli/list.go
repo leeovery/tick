@@ -12,12 +12,11 @@ import (
 
 // ListFilter holds parsed filter flags for the list command.
 type ListFilter struct {
-	Ready    bool
-	Blocked  bool
-	Status   task.Status
-	Priority task.Priority
-	// HasPriority indicates whether --priority was explicitly set.
-	HasPriority bool
+	Ready   bool
+	Blocked bool
+	Status  task.Status
+	// Priority restricts results to one priority; nil leaves them unfiltered.
+	Priority *task.Priority
 	// Parent restricts results to descendants of the specified task ID.
 	Parent string
 	// Type restricts results to tasks of the specified type.
@@ -59,8 +58,7 @@ func parseListFlags(flagArgs, _ []string) (ListFilter, error) {
 			if err != nil {
 				return f, err
 			}
-			f.Priority = p
-			f.HasPriority = true
+			f.Priority = &p
 		case "--parent":
 			v, ok := s.value()
 			if !ok {
@@ -166,7 +164,6 @@ func RunList(dir string, fc FormatConfig, fmtr Formatter, filter ListFilter, std
 		var descendantIDs []string
 
 		if filter.Parent != "" {
-			// Collect descendant IDs via recursive CTE.
 			var err error
 			descendantIDs, err = queryDescendantIDs(db, filter.Parent)
 			if err != nil {
@@ -195,7 +192,6 @@ func RunList(dir string, fc FormatConfig, fmtr Formatter, filter ListFilter, std
 		return err
 	}
 
-	// Convert rows to task.Task slice for the formatter.
 	tasks := make([]task.Task, len(rows))
 	for i, r := range rows {
 		tasks[i] = task.Task{
@@ -270,9 +266,9 @@ func buildListQuery(f ListFilter, descendantIDs []string) (string, []any) {
 		args = append(args, string(f.Status))
 	}
 
-	if f.HasPriority {
+	if f.Priority != nil {
 		conditions = append(conditions, `t.priority = ?`)
-		args = append(args, int(f.Priority))
+		args = append(args, int(*f.Priority))
 	}
 
 	if f.Type != "" {

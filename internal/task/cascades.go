@@ -172,7 +172,6 @@ func EvaluateParentCompletion(tasks []Task, parentID string) (action Action, sho
 		return "", false
 	}
 
-	// Gather children and check terminal status.
 	allTerminal := true
 	anyDone := false
 	hasChildren := false

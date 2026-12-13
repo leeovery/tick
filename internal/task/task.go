@@ -20,27 +20,28 @@ const (
 	maxDescriptionLen = 50000
 )
 
-// TimestampFormat is the ISO 8601 UTC format used for all task timestamps.
-const TimestampFormat = "2006-01-02T15:04:05Z"
+// timestampFormat is the ISO 8601 UTC format used for all task timestamps.
+const timestampFormat = "2006-01-02T15:04:05Z"
 
-// Task represents a work item in Tick with all schema fields.
+// Task represents a work item in Tick with all schema fields. Its JSON form is
+// taskJSON, through MarshalJSON and UnmarshalJSON.
 type Task struct {
-	ID          string             `json:"id"`
-	Title       string             `json:"title"`
-	Status      Status             `json:"status"`
-	Priority    Priority           `json:"priority"`
-	Type        Type               `json:"type,omitempty"`
-	Tags        []string           `json:"tags,omitempty"`
-	Refs        []string           `json:"refs,omitempty"`
-	Description string             `json:"description,omitempty"`
-	Notes       []Note             `json:"notes,omitempty"`
-	Transitions []TransitionRecord `json:"transitions,omitempty"`
-	BlockedBy   []string           `json:"blocked_by,omitempty"`
-	Parent      string             `json:"parent,omitempty"`
-	Seq         int                `json:"seq,omitempty"` // creation sequence; zero means none
-	Created     time.Time          `json:"-"`
-	Updated     time.Time          `json:"-"`
-	Closed      *time.Time         `json:"-"`
+	ID          string
+	Title       string
+	Status      Status
+	Priority    Priority
+	Type        Type
+	Tags        []string
+	Refs        []string
+	Description string
+	Notes       []Note
+	Transitions []TransitionRecord
+	BlockedBy   []string
+	Parent      string
+	Seq         int // creation sequence; zero means none
+	Created     time.Time
+	Updated     time.Time
+	Closed      *time.Time
 }
 
 // taskJSON is the JSON serialization form with string timestamps and string status.
@@ -136,9 +137,7 @@ func (t *Task) UnmarshalJSON(data []byte) error {
 func GenerateID(exists func(id string) bool) (string, error) {
 	for range maxIDRetries {
 		b := make([]byte, idByteLength)
-		if _, err := rand.Read(b); err != nil {
-			return "", fmt.Errorf("could not generate an ID: %w", err)
-		}
+		_, _ = rand.Read(b) // never returns an error: it crashes the program instead
 
 		id := idPrefix + hex.EncodeToString(b)
 
@@ -215,38 +214,17 @@ func ValidateDescriptionUpdate(desc string) error {
 	return nil
 }
 
-// ValidateBlockedBy checks that a task does not reference itself in its blocked_by list.
-func ValidateBlockedBy(taskID string, blockedBy []string) error {
-	for _, dep := range blockedBy {
-		if SameID(dep, taskID) {
-			return fmt.Errorf("task %s cannot be blocked by itself", taskID)
-		}
-	}
-	return nil
-}
-
-// ValidateParent checks that a task does not reference itself as its own parent.
-func ValidateParent(taskID string, parent string) error {
-	if parent == "" {
-		return nil
-	}
-	if SameID(parent, taskID) {
-		return fmt.Errorf("task %s cannot be its own parent", taskID)
-	}
-	return nil
-}
-
 // FormatTimestamp formats a time.Time as ISO 8601 UTC string.
 func FormatTimestamp(t time.Time) string {
-	return t.UTC().Format(TimestampFormat)
+	return t.UTC().Format(timestampFormat)
 }
 
-// ParseTimestamp parses an ISO 8601 UTC string in TimestampFormat, truncated
+// ParseTimestamp parses an ISO 8601 UTC string in timestampFormat, truncated
 // to the second. time.Parse accepts a fractional second the layout lacks, and
 // FormatTimestamp would drop it on the next write; truncating here keeps what
 // loads equal to what is written.
 func ParseTimestamp(s string) (time.Time, error) {
-	t, err := time.Parse(TimestampFormat, s)
+	t, err := time.Parse(timestampFormat, s)
 	if err != nil {
 		return time.Time{}, err
 	}
@@ -261,33 +239,4 @@ func NextSeq(tasks []Task) int {
 		highest = max(highest, t.Seq)
 	}
 	return highest + 1
-}
-
-// NewTask creates a new Task with the given title and default values.
-// The exists function is used for ID collision detection; pass nil to skip collision checks.
-func NewTask(title string, exists func(id string) bool) (*Task, error) {
-	trimmed := TrimTitle(title)
-	if err := ValidateTitle(trimmed); err != nil {
-		return nil, err
-	}
-
-	if exists == nil {
-		exists = func(id string) bool { return false }
-	}
-
-	id, err := GenerateID(exists)
-	if err != nil {
-		return nil, err
-	}
-
-	now := time.Now().UTC().Truncate(time.Second)
-
-	return &Task{
-		ID:       id,
-		Title:    trimmed,
-		Status:   StatusOpen,
-		Priority: PriorityDefault,
-		Created:  now,
-		Updated:  now,
-	}, nil
 }

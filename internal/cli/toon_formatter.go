@@ -388,8 +388,8 @@ func (e *toonEncodeError) Unwrap() error { return e.err }
 // refusalForTask returns err naming taskID when err is a TOON refusal that
 // names no task of its own; one that does keeps it.
 func refusalForTask(err error, taskID string) error {
-	var refusal *toonEncodeError
-	if taskID == "" || !errors.As(err, &refusal) || refusal.taskID != "" {
+	refusal, ok := errors.AsType[*toonEncodeError](err)
+	if taskID == "" || !ok || refusal.taskID != "" {
 		return err
 	}
 	return &toonEncodeError{part: refusal.part, taskID: taskID, err: refusal.err}

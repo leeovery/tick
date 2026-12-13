@@ -6,9 +6,27 @@ import (
 	"io"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/leeovery/tick/internal/task"
 )
+
+// Pretty's own date layouts, kept apart from the storage format so either can
+// change without the other.
+const (
+	prettyTimestampLayout = "2006-01-02T15:04:05Z"
+	prettyNoteTimeLayout  = "2006-01-02 15:04"
+)
+
+// prettyTimestamp renders a task's created, updated or closed time for people.
+func prettyTimestamp(t time.Time) string {
+	return t.UTC().Format(prettyTimestampLayout)
+}
+
+// prettyNoteTime renders a note's time for people, to the minute.
+func prettyNoteTime(t time.Time) string {
+	return t.UTC().Format(prettyNoteTimeLayout)
+}
 
 // treeStyle defines the box-drawing characters used by writeTree.
 type treeStyle struct {
@@ -62,7 +80,6 @@ func (f *PrettyFormatter) FormatTaskList(tasks []task.Task) (string, error) {
 		return "No tasks found.", nil
 	}
 
-	// Compute dynamic column widths based on data.
 	idWidth := len("ID")
 	statusWidth := len("STATUS")
 	priWidth := len("PRI")
@@ -93,10 +110,8 @@ func (f *PrettyFormatter) FormatTaskList(tasks []task.Task) (string, error) {
 	typeCol := typeWidth + 2
 
 	var b strings.Builder
-	// Header
 	fmt.Fprintf(&b, "%-*s%-*s%-*s%-*s%s", idCol, "ID", statusCol, "STATUS", priCol, "PRI", typeCol, "TYPE", "TITLE")
 
-	// Rows
 	for _, t := range tasks {
 		title := truncateTitle(t.Title)
 		tv := typeOrDash(t.Type)
@@ -167,11 +182,11 @@ func prettyDetailHeader(detail TaskDetail) []string {
 		add(fieldParent, "Parent", parent)
 	}
 
-	add(fieldCreated, "Created", task.FormatTimestamp(t.Created))
-	add(fieldUpdated, "Updated", task.FormatTimestamp(t.Updated))
+	add(fieldCreated, "Created", prettyTimestamp(t.Created))
+	add(fieldUpdated, "Updated", prettyTimestamp(t.Updated))
 
 	if t.Closed != nil {
-		add(fieldClosed, "Closed", task.FormatTimestamp(*t.Closed))
+		add(fieldClosed, "Closed", prettyTimestamp(*t.Closed))
 	}
 
 	return lines
@@ -199,7 +214,7 @@ func prettyDetailBlocks(detail TaskDetail) []string {
 	if len(detail.Notes) > 0 && sel.includes(fieldNotes) {
 		entries := make([]string, len(sections.Notes))
 		for i, note := range sections.Notes {
-			entries[i] = fmt.Sprintf("%s  %s", note.Created.Format("2006-01-02 15:04"), note.Text)
+			entries[i] = fmt.Sprintf("%s  %s", prettyNoteTime(note.Created), note.Text)
 		}
 		blocks = append(blocks, prettyDetailBlock("Notes", entries))
 	}
@@ -299,7 +314,6 @@ func (f *PrettyFormatter) cascadeTransition(result CascadeResult) string {
 		return b.String()
 	}
 
-	// Build a map of nodes keyed by ID for tree construction.
 	nodes := make(map[string]*cascadeNode)
 	// Ordered list of all node IDs to preserve insertion order.
 	var orderedIDs []string
@@ -312,7 +326,6 @@ func (f *PrettyFormatter) cascadeTransition(result CascadeResult) string {
 		nodes[c.ID] = n
 		orderedIDs = append(orderedIDs, c.ID)
 	}
-	// Build tree: attach children to parents.
 	var roots []*cascadeNode
 	parentIDOf := make(map[string]string)
 	for _, c := range result.Cascaded {

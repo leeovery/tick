@@ -33,7 +33,7 @@ var globalFlagSet = map[string]bool{
 }
 
 // commandFlags is the central registry of valid per-command flags.
-var commandFlags = CommandFlags{
+var commandFlags = withListFilters(CommandFlags{
 	"setup": {},
 	"init":  {},
 	"agent": {},
@@ -91,7 +91,7 @@ var commandFlags = CommandFlags{
 	"stats":   {},
 	"doctor":  {},
 	"rebuild": {},
-}
+})
 
 // flagScanLimit caps how many leading arguments ValidateFlags inspects for a
 // command whose remaining arguments are free text by definition. A command
@@ -100,9 +100,13 @@ var flagScanLimit = map[string]int{
 	"note add": 1,
 }
 
-func init() {
-	commandFlags["ready"] = copyFlagsExcept(commandFlags["list"], "--ready", "--blocked")
-	commandFlags["blocked"] = copyFlagsExcept(commandFlags["list"], "--blocked", "--ready")
+// withListFilters adds ready and blocked to flags, each taking list's flags
+// without --ready and --blocked, which the command already implies or
+// contradicts, so neither drifts from list.
+func withListFilters(flags CommandFlags) CommandFlags {
+	flags["ready"] = copyFlagsExcept(flags["list"], "--ready", "--blocked")
+	flags["blocked"] = copyFlagsExcept(flags["list"], "--blocked", "--ready")
+	return flags
 }
 
 // copyFlagsExcept returns a shallow copy of source with the excluded keys removed.
@@ -140,7 +144,6 @@ func ValidateFlags(command string, args []string, flags CommandFlags) error {
 			continue
 		}
 
-		// Global flags are always accepted.
 		if globalFlagSet[arg] {
 			continue
 		}

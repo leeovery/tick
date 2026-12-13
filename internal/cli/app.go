@@ -36,7 +36,6 @@ type App struct {
 // Run parses args, dispatches subcommands, and returns the exit code exitCode
 // maps the outcome to.
 func (a *App) Run(args []string) int {
-	// Parse global flags and extract subcommand.
 	flags, subcmd, subArgs, parseErr := parseArgs(args[1:])
 	if parseErr != nil {
 		return a.exitCode(parseErr)
@@ -83,7 +82,6 @@ func (a *App) Run(args []string) int {
 		return a.exitCode(run())
 	}
 
-	// Resolve format once in dispatcher.
 	fc, err := NewFormatConfig(flags, a.IsTTY)
 	if err != nil {
 		return a.exitCode(err)
@@ -94,7 +92,6 @@ func (a *App) Run(args []string) int {
 
 	fmtr := NewFormatter(fc.Format)
 
-	// Log format resolution if verbose.
 	if fc.Logger != nil {
 		var formatName string
 		switch fc.Format {
@@ -108,7 +105,6 @@ func (a *App) Run(args []string) int {
 		fc.Logger.Log("format resolved: " + formatName)
 	}
 
-	// Determine fully-qualified command name and validate flags before dispatch.
 	qualifiedCmd, cmdFlagArgs := qualifyCommand(subcmd, flagArgs)
 	if err := validateCommandLine(qualifiedCmd, cmdFlagArgs, literals); err != nil {
 		return a.exitCode(err)
@@ -285,7 +281,6 @@ func (a *App) handleRemove(fc FormatConfig, fmtr Formatter, flagArgs, literals [
 		return missingArgument("task ID is required", "tick remove <id> [<id>...]")
 	}
 
-	// Resolve partial IDs to full canonical IDs.
 	store, err := openStore(dir, fc)
 	if err != nil {
 		return err

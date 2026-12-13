@@ -312,7 +312,6 @@ func countChains(tasks []task.Task, participants map[string]bool) int {
 			continue
 		}
 		components++
-		// BFS to mark all reachable nodes
 		queue := []string{id}
 		visited[id] = true
 		for len(queue) > 0 {

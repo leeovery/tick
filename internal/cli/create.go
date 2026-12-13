@@ -149,14 +149,12 @@ func RunCreate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 		}
 	}
 
-	// Open store.
 	store, err := openStore(dir, fc)
 	if err != nil {
 		return err
 	}
 	defer store.Close()
 
-	// Resolve partial IDs via store.ResolveID.
 	if opts.parent != "" {
 		opts.parent, err = store.ResolveID(opts.parent)
 		if err != nil {
@@ -180,7 +178,6 @@ func RunCreate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 	var blocks []CascadeResult
 
 	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
-		// Build an ID existence checker with normalized keys.
 		idSet := make(map[string]bool, len(tasks))
 		for _, t := range tasks {
 			idSet[task.NormalizeID(t.ID)] = true
@@ -189,13 +186,11 @@ func RunCreate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 			return idSet[id]
 		}
 
-		// Generate unique ID.
 		id, err := task.GenerateID(exists)
 		if err != nil {
 			return nil, err
 		}
 
-		// Validate all referenced IDs exist and no self-references.
 		if err := validateRefs(id, opts, idSet); err != nil {
 			return nil, err
 		}
@@ -232,14 +227,12 @@ func RunCreate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 			}
 		}
 
-		// For --blocks: add new task's ID to target tasks' blocked_by and refresh updated.
 		if len(opts.blocks) > 0 {
 			applyBlocks(tasks, id, opts.blocks, now)
 		}
 
 		tasks = append(tasks, newTask)
 
-		// Validate dependencies (cycle detection + child-blocked-by-parent + cancelled blocker) against full task list.
 		if len(opts.blockedBy) > 0 {
 			for _, depID := range opts.blockedBy {
 				if err := sm.ValidateAddDep(tasks, id, depID); err != nil {

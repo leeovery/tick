@@ -30,16 +30,6 @@ func MarshalJSONL(tasks []task.Task) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// WriteJSONL writes tasks to a JSONL file using the atomic temp file + fsync + rename pattern.
-func WriteJSONL(path string, tasks []task.Task) error {
-	data, err := MarshalJSONL(tasks)
-	if err != nil {
-		return err
-	}
-
-	return writeAtomic(path, data)
-}
-
 // WriteJSONLRaw writes pre-marshaled JSONL bytes to a file using atomic write.
 func WriteJSONLRaw(path string, data []byte) error {
 	return writeAtomic(path, data)
@@ -55,7 +45,6 @@ func writeAtomic(path string, data []byte) error {
 	}
 	tmpPath := tmp.Name()
 
-	// Clean up temp file on error.
 	success := false
 	defer func() {
 		if !success {
@@ -180,14 +169,4 @@ func backfillSeqs(tasks []task.Task) {
 			next++
 		}
 	}
-}
-
-// ReadJSONL reads tasks from a JSONL file, returning one Task per line.
-// Empty files return an empty task list. Missing files return an error.
-func ReadJSONL(path string) ([]task.Task, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-	return ParseJSONL(data)
 }

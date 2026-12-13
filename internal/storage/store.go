@@ -42,13 +42,6 @@ type Store struct {
 // StoreOption configures a Store.
 type StoreOption func(*Store)
 
-// WithLockTimeout sets the lock acquisition timeout.
-func WithLockTimeout(d time.Duration) StoreOption {
-	return func(s *Store) {
-		s.lockTimeout = d
-	}
-}
-
 // WithVerbose sets a logging function for verbose debug output.
 // Key operations (lock, cache, hash, write) will call this function.
 func WithVerbose(fn func(msg string)) StoreOption {
@@ -69,7 +62,7 @@ func WithWarnings(fn func(msg string)) StoreOption {
 // The tickDir must be an existing .tick/ directory containing a tasks.jsonl file.
 func NewStore(tickDir string, opts ...StoreOption) (*Store, error) {
 	jsonlPath := filepath.Join(tickDir, "tasks.jsonl")
-	if _, err := os.Stat(jsonlPath); os.IsNotExist(err) {
+	if _, err := os.Stat(jsonlPath); errors.Is(err, fs.ErrNotExist) {
 		return nil, fmt.Errorf("tasks.jsonl not found in %s", tickDir)
 	}
 
@@ -156,7 +149,7 @@ func lockFailure(locked bool, err error) error {
 // removeCache removes the cache file, ignoring not-exist errors. Its error is
 // os's, which names the file.
 func (s *Store) removeCache() error {
-	if err := os.Remove(s.cachePath); err != nil && !os.IsNotExist(err) {
+	if err := os.Remove(s.cachePath); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
 	return nil
@@ -241,7 +234,6 @@ func (s *Store) Mutate(fn func(tasks []task.Task) ([]task.Task, error)) error {
 		return err
 	}
 
-	// Apply mutation.
 	mutated, err := fn(tasks)
 	if err != nil {
 		return err
@@ -254,7 +246,6 @@ func (s *Store) Mutate(fn func(tasks []task.Task) ([]task.Task, error)) error {
 		return fmt.Errorf("could not write tasks.jsonl: %w", err)
 	}
 
-	// Atomic write to JSONL.
 	s.verbose("writing JSONL atomically")
 	if err := WriteJSONLRaw(s.jsonlPath, newRawJSONL); err != nil {
 		return fmt.Errorf("could not write tasks.jsonl: %w", err)
@@ -290,24 +281,20 @@ func (s *Store) Rebuild() (int, error) {
 		return 0, err
 	}
 
-	// Close existing cache if open.
 	if s.cache != nil {
 		s.cache.Close()
 		s.cache = nil
 	}
 
-	// Delete existing cache.db.
 	s.verbose("deleting cache.db")
 	if err := s.removeCache(); err != nil {
 		return 0, err
 	}
 
-	// Open fresh cache (creates schema).
 	if err := s.openCache(); err != nil {
 		return 0, err
 	}
 
-	// Rebuild cache from tasks.
 	s.verbose(fmt.Sprintf("rebuilding cache with %d tasks", len(tasks)))
 	if err := s.cache.Rebuild(tasks, rawJSONL); err != nil {
 		return 0, fmt.Errorf("could not rebuild cache.db: %w", err)
@@ -341,14 +328,12 @@ func (s *Store) Query(fn func(db *sql.DB) error) error {
 func (s *Store) ResolveID(input string) (string, error) {
 	originalInput := input
 
-	// Strip tick- prefix (case-insensitive).
 	lower := strings.ToLower(input)
 	hex := lower
 	if strings.HasPrefix(lower, "tick-") {
 		hex = lower[5:]
 	}
 
-	// Minimum length check.
 	if len(hex) < 3 {
 		return "", ErrIDTooShort
 	}
@@ -358,7 +343,6 @@ func (s *Store) ResolveID(input string) (string, error) {
 	err := s.Query(func(db *sql.DB) error {
 		fullID := "tick-" + hex
 
-		// Exact full-ID match: 6 hex chars -> try exact match first.
 		if len(hex) == 6 {
 			var found string
 			scanErr := db.QueryRow("SELECT id FROM tasks WHERE id = ?", fullID).Scan(&found)
@@ -369,7 +353,6 @@ func (s *Store) ResolveID(input string) (string, error) {
 			// If not found, fall through to prefix search.
 		}
 
-		// Prefix search.
 		rows, err := db.Query("SELECT id FROM tasks WHERE id LIKE ? ORDER BY id", fullID+"%")
 		if err != nil {
 			return err

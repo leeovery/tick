@@ -328,37 +328,6 @@ func (b *baseFormatter) FormatRemoval(result RemovalResult) string {
 	return strings.Join(lines, "\n")
 }
 
-// StubFormatter is a placeholder implementation of Formatter.
-// It returns empty strings for all methods.
-type StubFormatter struct{}
-
-// Compile-time interface verification.
-var _ Formatter = (*StubFormatter)(nil)
-
-// FormatTaskList returns an empty string (stub).
-func (s *StubFormatter) FormatTaskList(_ []task.Task) (string, error) { return "", nil }
-
-// FormatTaskDetail returns an empty string (stub).
-func (s *StubFormatter) FormatTaskDetail(_ TaskDetail) (string, error) { return "", nil }
-
-// FormatDepChange returns an empty string (stub).
-func (s *StubFormatter) FormatDepChange(_, _, _ string) string { return "" }
-
-// FormatStats returns an empty string (stub).
-func (s *StubFormatter) FormatStats(_ Stats) (string, error) { return "", nil }
-
-// FormatMessage returns an empty string (stub).
-func (s *StubFormatter) FormatMessage(_ string) string { return "" }
-
-// FormatRemoval returns an empty string (stub).
-func (s *StubFormatter) FormatRemoval(_ RemovalResult) string { return "" }
-
-// FormatCascadeTransition returns an empty string (stub).
-func (s *StubFormatter) FormatCascadeTransition(_ CascadeResult) (string, error) { return "", nil }
-
-// FormatDepTree returns an empty string (stub).
-func (s *StubFormatter) FormatDepTree(_ DepTreeResult) (string, error) { return "", nil }
-
 // NewFormatter creates a Formatter for the given Format.
 func NewFormatter(f Format) Formatter {
 	switch f {

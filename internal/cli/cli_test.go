@@ -3,7 +3,9 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -66,7 +68,7 @@ func TestInit(t *testing.T) {
 		if err == nil {
 			t.Error("cache.db should not exist after init")
 		}
-		if !os.IsNotExist(err) {
+		if !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf("unexpected error checking cache.db: %v", err)
 		}
 	})
@@ -240,7 +242,7 @@ func TestInit(t *testing.T) {
 		if stdout.String() != "" {
 			t.Errorf("stdout should be empty on error, got %q", stdout.String())
 		}
-		if _, err := os.Stat(filepath.Join(dir, "missing.md")); !os.IsNotExist(err) {
+		if _, err := os.Stat(filepath.Join(dir, "missing.md")); !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf("the link's target should not be written, stat error = %v", err)
 		}
 	})
@@ -345,7 +347,7 @@ func TestInit(t *testing.T) {
 			t.Fatalf("RunInit returned error: %v", err)
 		}
 
-		if _, err := os.Stat(filepath.Join(dir, ".tick", "tasks.jsonl")); !os.IsNotExist(err) {
+		if _, err := os.Stat(filepath.Join(dir, ".tick", "tasks.jsonl")); !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf("tasks.jsonl should not be created on an existing .tick/, stat error = %v", err)
 		}
 	})

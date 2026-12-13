@@ -1017,6 +1017,34 @@ func TestRunRemove(t *testing.T) {
 		}
 	})
 
+	t.Run("it leaves a descendant blocked by another descendant out of the dependencies it will update", func(t *testing.T) {
+		parent := task.Task{
+			ID: "tick-parent", Title: "Parent task", Status: task.StatusOpen,
+			Priority: 2, Created: now, Updated: now,
+		}
+		child1 := task.Task{
+			ID: "tick-child1", Title: "Child one", Status: task.StatusOpen,
+			Priority: 2, Created: now, Updated: now, Parent: "tick-parent",
+		}
+		child2 := task.Task{
+			ID: "tick-child2", Title: "Child two", Status: task.StatusOpen,
+			Priority: 2, Created: now, Updated: now, Parent: "tick-parent",
+			BlockedBy: []string{"tick-child1"},
+		}
+		dir, _ := setupTickProjectWithTasks(t, []task.Task{parent, child1, child2})
+
+		_, stderr, _ := runRemoveWithStdin(t, dir, "n\n", "tick-parent")
+
+		want := "Remove task tick-parent \"Parent task\"?\n" +
+			"Will also remove descendants:\n" +
+			"  tick-child1 \"Child one\"\n" +
+			"  tick-child2 \"Child two\"\n" +
+			"Proceed? [y/N] Aborted.\n"
+		if stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
+		}
+	})
+
 	t.Run("it shows affected dependency tasks in confirmation prompt", func(t *testing.T) {
 		blocker := task.Task{
 			ID: "tick-blockr", Title: "Blocker", Status: task.StatusOpen,

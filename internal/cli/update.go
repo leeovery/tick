@@ -231,7 +231,6 @@ func RunUpdate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 	}
 	defer store.Close()
 
-	// Resolve partial IDs via store.ResolveID.
 	opts.id, err = store.ResolveID(opts.id)
 	if err != nil {
 		return err
@@ -257,7 +256,6 @@ func RunUpdate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 	var blocks []CascadeResult
 
 	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
-		// Build ID set for reference validation with normalized keys.
 		idSet := make(map[string]bool, len(tasks))
 		for _, t := range tasks {
 			idSet[task.NormalizeID(t.ID)] = true
@@ -323,7 +321,6 @@ func RunUpdate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 			tasks[i].Refs = *opts.refs
 		}
 
-		// Capture original parent before updating.
 		originalParent := tasks[i].Parent
 
 		if opts.parent != nil {
@@ -340,11 +337,9 @@ func RunUpdate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 			}
 		}
 
-		// For --blocks: add this task's ID to target tasks' blocked_by and refresh updated.
 		if len(opts.blocks) > 0 {
 			applyBlocks(tasks, opts.id, opts.blocks, now)
 
-			// Validate dependencies (cycle detection + child-blocked-by-parent + cancelled blocker) against full task list.
 			for _, blockID := range opts.blocks {
 				if err := sm.ValidateAddDep(tasks, blockID, opts.id); err != nil {
 					return nil, err

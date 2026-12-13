@@ -2,6 +2,8 @@ package cli
 
 import (
 	"bytes"
+	"errors"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -621,10 +623,10 @@ func TestInitInLinkedWorktree(t *testing.T) {
 		if err.Error() != want {
 			t.Errorf("error = %q, want %q", err.Error(), want)
 		}
-		if _, err := os.Stat(filepath.Join(worktree, ".tick")); !os.IsNotExist(err) {
+		if _, err := os.Stat(filepath.Join(worktree, ".tick")); !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf(".tick/ should not exist in the worktree, stat error = %v", err)
 		}
-		if _, err := os.Stat(filepath.Join(main, ".tick")); !os.IsNotExist(err) {
+		if _, err := os.Stat(filepath.Join(main, ".tick")); !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf(".tick/ should not exist in the main checkout, stat error = %v", err)
 		}
 		if stdout.String() != "" {
@@ -799,7 +801,7 @@ func assertSharesMainList(t *testing.T, main, worktree, startDir, committedID st
 	if got := readFileBytes(t, worktreeJSONL); !bytes.Equal(got, committedCopy) {
 		t.Errorf("worktree's tasks.jsonl changed:\ngot  %q\nwant %q", got, committedCopy)
 	}
-	if _, err := os.Stat(filepath.Join(worktree, ".tick", "cache.db")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(worktree, ".tick", "cache.db")); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("worktree's .tick/ should hold no cache.db, stat error = %v", err)
 	}
 }
@@ -1051,7 +1053,7 @@ func TestLinkedWorktreeSharesMainList(t *testing.T) {
 			runTickOK(t, worktree, "init")
 			assertDiscovers(t, worktree, filepath.Join(worktree, ".tick"))
 		}
-		if _, err := os.Stat(filepath.Join(proj, ".tick")); !os.IsNotExist(err) {
+		if _, err := os.Stat(filepath.Join(proj, ".tick")); !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf("the bare repository's holder should hold no .tick/, stat error = %v", err)
 		}
 	})

@@ -58,7 +58,7 @@ func TestStoreMutate(t *testing.T) {
 		err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
 			// While inside the mutation, the lock file should exist
 			// (created by flock).
-			if _, statErr := os.Stat(lockPath); os.IsNotExist(statErr) {
+			if _, statErr := os.Stat(lockPath); errors.Is(statErr, fs.ErrNotExist) {
 				t.Error("lock file does not exist during mutation")
 			}
 			return tasks, nil
@@ -84,7 +84,7 @@ func TestStoreQuery(t *testing.T) {
 		err = store.Query(func(db *sql.DB) error {
 			// While inside the query, the lock file should exist
 			// (created by flock).
-			if _, statErr := os.Stat(lockPath); os.IsNotExist(statErr) {
+			if _, statErr := os.Stat(lockPath); errors.Is(statErr, fs.ErrNotExist) {
 				t.Error("lock file does not exist during query")
 			}
 			return nil
@@ -645,7 +645,7 @@ func TestStoreRebuild(t *testing.T) {
 		}
 
 		// Verify cache was created.
-		if _, statErr := os.Stat(cachePath); os.IsNotExist(statErr) {
+		if _, statErr := os.Stat(cachePath); errors.Is(statErr, fs.ErrNotExist) {
 			t.Error("cache.db should exist after Rebuild")
 		}
 	})

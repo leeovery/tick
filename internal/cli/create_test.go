@@ -48,10 +48,13 @@ func setupTickProjectWithTasks(t *testing.T, tasks []task.Task) (string, string)
 // readPersistedTasks reads tasks from the .tick/tasks.jsonl file.
 func readPersistedTasks(t *testing.T, tickDir string) []task.Task {
 	t.Helper()
-	jsonlPath := filepath.Join(tickDir, "tasks.jsonl")
-	tasks, err := storage.ReadJSONL(jsonlPath)
+	data, err := os.ReadFile(filepath.Join(tickDir, "tasks.jsonl"))
 	if err != nil {
 		t.Fatalf("failed to read persisted tasks: %v", err)
+	}
+	tasks, err := storage.ParseJSONL(data)
+	if err != nil {
+		t.Fatalf("failed to parse persisted tasks: %v", err)
 	}
 	return tasks
 }

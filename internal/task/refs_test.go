@@ -3,6 +3,7 @@ package task
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -120,62 +121,24 @@ func TestValidateRefs(t *testing.T) {
 	})
 }
 
-func TestParseRefs(t *testing.T) {
-	t.Run("it splits comma-separated input", func(t *testing.T) {
-		refs, err := ParseRefs("gh-123,JIRA-456")
-		if err != nil {
-			t.Fatalf("ParseRefs returned error: %v", err)
-		}
-		if len(refs) != 2 {
-			t.Fatalf("expected 2 refs, got %d", len(refs))
-		}
-		if refs[0] != "gh-123" {
-			t.Errorf("refs[0] = %q, want %q", refs[0], "gh-123")
-		}
-		if refs[1] != "JIRA-456" {
-			t.Errorf("refs[1] = %q, want %q", refs[1], "JIRA-456")
-		}
-	})
-
-	t.Run("it trims whitespace around comma-separated values", func(t *testing.T) {
-		refs, err := ParseRefs("  gh-123 , JIRA-456  ")
-		if err != nil {
-			t.Fatalf("ParseRefs returned error: %v", err)
-		}
-		if len(refs) != 2 {
-			t.Fatalf("expected 2 refs, got %d", len(refs))
-		}
-		if refs[0] != "gh-123" {
-			t.Errorf("refs[0] = %q, want %q", refs[0], "gh-123")
-		}
-		if refs[1] != "JIRA-456" {
-			t.Errorf("refs[1] = %q, want %q", refs[1], "JIRA-456")
-		}
-	})
-
-	t.Run("it deduplicates parsed refs", func(t *testing.T) {
-		refs, err := ParseRefs("gh-123,gh-456,gh-123")
-		if err != nil {
-			t.Fatalf("ParseRefs returned error: %v", err)
-		}
-		if len(refs) != 2 {
-			t.Fatalf("expected 2 refs after dedup, got %d", len(refs))
-		}
-	})
-
-	t.Run("it rejects ref with whitespace after parse", func(t *testing.T) {
-		_, err := ParseRefs("gh 123,JIRA-456")
-		if err == nil {
-			t.Fatal("expected error for ref with whitespace, got nil")
-		}
-	})
-
-	t.Run("it rejects empty input", func(t *testing.T) {
-		_, err := ParseRefs("")
-		if err == nil {
-			t.Fatal("expected error for empty input, got nil")
-		}
-	})
+func TestDeduplicateRefs(t *testing.T) {
+	tests := []struct {
+		name string
+		in   []string
+		want []string
+	}{
+		{"it trims each ref", []string{"  gh-123 ", " JIRA-456  "}, []string{"gh-123", "JIRA-456"}},
+		{"it keeps the first of a repeated ref", []string{"gh-123", "gh-456", "gh-123"}, []string{"gh-123", "gh-456"}},
+		{"it treats refs equal after trimming as repeats", []string{"gh-123", " gh-123 "}, []string{"gh-123"}},
+		{"it drops refs empty after trimming", []string{"gh-123", "  ", ""}, []string{"gh-123"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := DeduplicateRefs(tt.in); !slices.Equal(got, tt.want) {
+				t.Errorf("DeduplicateRefs(%q) = %q, want %q", tt.in, got, tt.want)
+			}
+		})
+	}
 }
 
 func TestRefMarshalJSON(t *testing.T) {

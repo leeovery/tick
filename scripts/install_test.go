@@ -2,6 +2,8 @@ package scripts_test
 
 import (
 	"bytes"
+	"errors"
+	"io/fs"
 	"maps"
 	"os"
 	"os/exec"
@@ -603,7 +605,7 @@ func TestFullInstallFlow(t *testing.T) {
 		tmpDirPath := extractTmpDir(t, out)
 
 		// Verify the temp directory was cleaned up even on failure.
-		if _, err := os.Stat(tmpDirPath); !os.IsNotExist(err) {
+		if _, err := os.Stat(tmpDirPath); !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf("temp directory %q was not cleaned up after failure", tmpDirPath)
 		}
 	})
@@ -634,7 +636,7 @@ func TestFullInstallFlow(t *testing.T) {
 		tmpDirPath := extractTmpDir(t, out)
 
 		// Verify the temp directory was cleaned up.
-		if _, err := os.Stat(tmpDirPath); !os.IsNotExist(err) {
+		if _, err := os.Stat(tmpDirPath); !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf("temp directory %q was not cleaned up", tmpDirPath)
 		}
 	})
