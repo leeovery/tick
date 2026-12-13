@@ -17,7 +17,7 @@ type OrphanedDependencyCheck struct{}
 func (c *OrphanedDependencyCheck) Run(ctx context.Context, tickDir string) []CheckResult {
 	tasks, err := getTaskRelationships(ctx, tickDir)
 	if err != nil {
-		return linesUnavailableResult("Orphaned dependencies", err)
+		return unreadableTasksResult("Orphaned dependencies", err)
 	}
 
 	knownIDs := buildKnownIDs(tasks)

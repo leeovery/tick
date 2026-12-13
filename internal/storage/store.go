@@ -90,13 +90,24 @@ func (s *Store) Close() error {
 
 // acquireExclusive acquires an exclusive file lock and returns an unlock function.
 func (s *Store) acquireExclusive() (func(), error) {
+	return s.acquire("exclusive", s.fileLock.TryLockContext)
+}
+
+// acquireShared acquires a shared file lock and returns an unlock function.
+func (s *Store) acquireShared() (func(), error) {
+	return s.acquire("shared", s.fileLock.TryRLockContext)
+}
+
+// acquire takes the lock through try within the lock timeout and returns an
+// unlock function.
+func (s *Store) acquire(kind string, try func(context.Context, time.Duration) (bool, error)) (func(), error) {
 	ctx, cancel := context.WithTimeout(context.Background(), s.lockTimeout)
 	defer cancel()
 
-	s.verbose("acquiring exclusive lock")
-	locked, err := s.fileLock.TryLockContext(ctx, 50*time.Millisecond)
-	if err != nil || !locked {
-		return nil, errors.New(lockErrMsg)
+	s.verbose("acquiring " + kind + " lock")
+	locked, err := try(ctx, 50*time.Millisecond)
+	if err := lockFailure(locked, err); err != nil {
+		return nil, err
 	}
 	s.verbose("lock acquired")
 	return func() {
@@ -105,21 +116,16 @@ func (s *Store) acquireExclusive() (func(), error) {
 	}, nil
 }
 
-// acquireShared acquires a shared file lock and returns an unlock function.
-func (s *Store) acquireShared() (func(), error) {
-	ctx, cancel := context.WithTimeout(context.Background(), s.lockTimeout)
-	defer cancel()
-
-	s.verbose("acquiring shared lock")
-	locked, err := s.fileLock.TryRLockContext(ctx, 50*time.Millisecond)
-	if err != nil || !locked {
-		return nil, errors.New(lockErrMsg)
+// lockFailure reports a lock not acquired within the wait as busy, and any
+// other failure with its cause.
+func lockFailure(locked bool, err error) error {
+	switch {
+	case errors.Is(err, context.DeadlineExceeded), err == nil && !locked:
+		return errors.New(lockErrMsg)
+	case err != nil:
+		return fmt.Errorf("could not lock .tick/lock: %w", err)
 	}
-	s.verbose("lock acquired")
-	return func() {
-		_ = s.fileLock.Unlock()
-		s.verbose("lock released")
-	}, nil
+	return nil
 }
 
 // removeCache removes the cache file, ignoring not-exist errors.

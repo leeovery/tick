@@ -3,7 +3,9 @@ package storage
 import (
 	"bytes"
 	"database/sql"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -155,6 +157,45 @@ func TestStoreLockTimeout(t *testing.T) {
 			t.Errorf("error = %q, want %q", err.Error(), expected)
 		}
 	})
+}
+
+func TestStoreLockFailureNamesItsCause(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root opens a mode-000 file")
+	}
+	tests := []struct {
+		name string
+		act  func(s *Store) error
+	}{
+		{"exclusive", func(s *Store) error {
+			return s.Mutate(func(tasks []task.Task) ([]task.Task, error) { return tasks, nil })
+		}},
+		{"shared", func(s *Store) error {
+			return s.Query(func(*sql.DB) error { return nil })
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tickDir := setupTickDir(t)
+			if err := os.WriteFile(filepath.Join(tickDir, "lock"), nil, 0o000); err != nil {
+				t.Fatalf("failed to create lock file: %v", err)
+			}
+			store, err := NewStore(tickDir, WithLockTimeout(100*time.Millisecond))
+			if err != nil {
+				t.Fatalf("NewStore returned error: %v", err)
+			}
+			defer store.Close()
+
+			err = tt.act(store)
+
+			if !errors.Is(err, fs.ErrPermission) {
+				t.Fatalf("%s lock on a mode-000 lock file: error = %v, want one wrapping fs.ErrPermission", tt.name, err)
+			}
+			if !strings.HasPrefix(err.Error(), "could not lock .tick/lock: ") {
+				t.Errorf("%s lock on a mode-000 lock file: error = %q, want it to start %q", tt.name, err, "could not lock .tick/lock: ")
+			}
+		})
+	}
 }
 
 func TestStoreConcurrentLocks(t *testing.T) {

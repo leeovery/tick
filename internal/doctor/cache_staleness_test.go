@@ -7,8 +7,10 @@ import (
 	"encoding/hex"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 
+	"github.com/leeovery/tick/internal/storage"
 	_ "modernc.org/sqlite"
 )
 
@@ -46,6 +48,16 @@ func createCacheWithHash(t *testing.T, tickDir string, hash string) {
 	}
 	if _, err := db.Exec(`INSERT INTO metadata (key, value) VALUES ('jsonl_hash', ?)`, hash); err != nil {
 		t.Fatalf("failed to insert hash: %v", err)
+	}
+	setCacheSchemaVersion(t, db, storage.CurrentSchemaVersion())
+}
+
+// setCacheSchemaVersion records version as the cache's schema version, the
+// way storage stores it.
+func setCacheSchemaVersion(t *testing.T, db *sql.DB, version int) {
+	t.Helper()
+	if _, err := db.Exec(`INSERT OR REPLACE INTO metadata (key, value) VALUES ('schema_version', ?)`, strconv.Itoa(version)); err != nil {
+		t.Fatalf("failed to set schema version: %v", err)
 	}
 }
 
@@ -517,6 +529,49 @@ func TestCacheStalenessCheck(t *testing.T) {
 			t.Errorf("unexpected Details: %s", results[0].Details)
 		}
 	})
+}
+
+func TestCacheStalenessCheckReadsAnOldSchemaCacheAsStale(t *testing.T) {
+	tests := []struct {
+		name  string
+		setup func(t *testing.T, db *sql.DB)
+	}{
+		{"an older schema version", func(t *testing.T, db *sql.DB) {
+			setCacheSchemaVersion(t, db, storage.CurrentSchemaVersion()-1)
+		}},
+		{"no schema version", func(t *testing.T, db *sql.DB) {
+			if _, err := db.Exec(`DELETE FROM metadata WHERE key = 'schema_version'`); err != nil {
+				t.Fatalf("failed to delete schema version: %v", err)
+			}
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tickDir := setupTickDir(t)
+			content := []byte(`{"id":"tick-aaa111","title":"T","status":"open","priority":2,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n")
+			writeJSONL(t, tickDir, content)
+			createCacheWithHash(t, tickDir, computeTestHash(content))
+			db, err := sql.Open("sqlite", filepath.Join(tickDir, "cache.db"))
+			if err != nil {
+				t.Fatalf("failed to open cache.db: %v", err)
+			}
+			tt.setup(t, db)
+			_ = db.Close()
+
+			results := (&CacheStalenessCheck{}).Run(context.Background(), tickDir)
+
+			want := CheckResult{
+				Name:       "Cache",
+				Passed:     false,
+				Severity:   SeverityError,
+				Details:    "cache.db is stale — schema version mismatch between cache and tick",
+				Suggestion: "Run `tick rebuild` to refresh cache",
+			}
+			if len(results) != 1 || results[0] != want {
+				t.Errorf("Run on a cache with a matching hash and %s = %+v, want [%+v]", tt.name, results, want)
+			}
+		})
+	}
 }
 
 func TestCacheStalenessCheckWhileALineFailsToLoad(t *testing.T) {

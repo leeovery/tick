@@ -7,9 +7,11 @@ import (
 	"encoding/hex"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/leeovery/tick/internal/storage"
 	_ "modernc.org/sqlite"
 )
 
@@ -63,8 +65,11 @@ func createDoctorCache(t *testing.T, tickDir string, hash string) {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT)`); err != nil {
 		t.Fatalf("failed to create metadata table: %v", err)
 	}
-	if _, err := db.Exec(`INSERT INTO metadata (key, value) VALUES ('jsonl_hash', ?)`, hash); err != nil {
-		t.Fatalf("failed to insert hash: %v", err)
+	if _, err := db.Exec(
+		`INSERT INTO metadata (key, value) VALUES ('jsonl_hash', ?), ('schema_version', ?)`,
+		hash, strconv.Itoa(storage.CurrentSchemaVersion()),
+	); err != nil {
+		t.Fatalf("failed to insert metadata: %v", err)
 	}
 }
 
