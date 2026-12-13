@@ -137,18 +137,18 @@ func outputStatusChanges(stdout io.Writer, fmtr Formatter, cr CascadeResult) err
 // a child can be added (Rule 7: blocks cancelled parent), and if the parent is done,
 // triggers a reopen cascade (Rule 6). It returns the reopen's cascade result, built
 // while the tasks slice is valid, or nil when the parent was not reopened.
-func validateAndReopenParent(tasks []task.Task, parentID string, sm *task.StateMachine) (*CascadeResult, error) {
+func validateAndReopenParent(tasks []task.Task, parentID string, now time.Time) (*CascadeResult, error) {
 	i, found := task.Find(tasks, parentID)
 	if !found {
 		return nil, nil
 	}
-	if err := sm.ValidateAddChild(&tasks[i]); err != nil {
+	if err := task.ValidateAddChild(&tasks[i]); err != nil {
 		return nil, err
 	}
 	if tasks[i].Status != task.StatusDone {
 		return nil, nil
 	}
-	r, c, err := sm.ApplySystemTransition(tasks, &tasks[i], task.ActionReopen)
+	r, c, err := task.ApplySystemTransition(tasks, &tasks[i], task.ActionReopen, now)
 	if err != nil {
 		return nil, err
 	}

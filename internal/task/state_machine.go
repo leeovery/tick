@@ -2,61 +2,55 @@ package task
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 )
 
-// StateMachine consolidates task status transition logic.
-// It is stateless — no fields, no constructor needed — serving as a method grouping.
-type StateMachine struct{}
-
-// transitionRule defines a valid status transition: the set of valid source statuses and the target.
+// transitionRule defines a valid status transition: the set of valid source
+// statuses, the target, and the verb a refusal of it reads with.
 type transitionRule struct {
 	from []Status
 	to   Status
+	verb string
 }
 
 // transitions maps each action to its transition rule.
 var transitions = map[Action]transitionRule{
-	ActionStart:  {from: []Status{StatusOpen}, to: StatusInProgress},
-	ActionDone:   {from: []Status{StatusOpen, StatusInProgress}, to: StatusDone},
-	ActionCancel: {from: []Status{StatusOpen, StatusInProgress}, to: StatusCancelled},
-	ActionReopen: {from: []Status{StatusDone, StatusCancelled}, to: StatusOpen},
+	ActionStart:  {from: []Status{StatusOpen}, to: StatusInProgress, verb: "start"},
+	ActionDone:   {from: []Status{StatusOpen, StatusInProgress}, to: StatusDone, verb: "complete"},
+	ActionCancel: {from: []Status{StatusOpen, StatusInProgress}, to: StatusCancelled, verb: "cancel"},
+	ActionReopen: {from: []Status{StatusDone, StatusCancelled}, to: StatusOpen, verb: "reopen"},
 }
 
-// Transition applies a status transition to the given task by action.
+// transition applies a status transition to the given task by action, stamped
+// with now. It records no history: ApplyUserTransition and ApplySystemTransition
+// are the only ways a status changes.
 //
 // On success, the task's Status, Updated, and Closed fields are mutated in place,
 // and a TransitionResult is returned with the old and new status.
 //
-// On failure (unknown action or invalid transition), the task is not modified
-// and an error is returned.
-func (sm StateMachine) Transition(t *Task, action Action) (TransitionResult, error) {
-	rule, ok := transitions[action]
-	if !ok {
-		return TransitionResult{}, fmt.Errorf("unknown command %q", action)
-	}
-
-	if !statusIn(t.Status, rule.from) {
+// On failure (the task's status doesn't allow the action), the task is not
+// modified and an error is returned. action is one of the four Action
+// constants: ParseAction is the one way in from text.
+func transition(t *Task, action Action, now time.Time) (TransitionResult, error) {
+	rule := transitions[action]
+	if !slices.Contains(rule.from, t.Status) {
 		return TransitionResult{}, fmt.Errorf(
 			"cannot %s task %s — status is '%s'",
-			action, t.ID, t.Status,
+			rule.verb, t.ID, t.Status,
 		)
 	}
 
 	oldStatus := t.Status
-	now := time.Now().UTC().Truncate(time.Second)
 
 	t.Status = rule.to
 	t.Updated = now
 
-	switch rule.to {
-	case StatusDone, StatusCancelled:
+	if rule.to.IsTerminal() {
 		t.Closed = &now
-	case StatusOpen:
+	} else if rule.to == StatusOpen {
 		t.Closed = nil
-	case StatusInProgress:
-		// Starting leaves Closed as it was.
 	}
 
 	return TransitionResult{
@@ -68,9 +62,9 @@ func (sm StateMachine) Transition(t *Task, action Action) (TransitionResult, err
 // ValidateAddChild checks whether a child task can be added to the given parent.
 // It returns an error if the parent is cancelled (Rule 7); nil otherwise.
 // Note: the done-parent reopen (Rule 6) is the caller's responsibility.
-func (sm StateMachine) ValidateAddChild(parent *Task) error {
+func ValidateAddChild(parent *Task) error {
 	if parent.Status == StatusCancelled {
-		return fmt.Errorf("cannot add child to cancelled task, reopen it first")
+		return reopenFirst("cannot add child to cancelled task", parent.ID)
 	}
 	return nil
 }
@@ -79,25 +73,25 @@ func (sm StateMachine) ValidateAddChild(parent *Task) error {
 // does not create a circular dependency or a child-blocked-by-parent relationship.
 // It takes the full task list to build a dependency graph for cycle detection.
 // All ID comparisons are case-insensitive via NormalizeID.
-func (sm StateMachine) ValidateAddDep(tasks []Task, taskID, blockerID string) error {
+func ValidateAddDep(tasks []Task, taskID, blockerID string) error {
 	taskID = NormalizeID(taskID)
 	blockerID = NormalizeID(blockerID)
 
 	// Rule 8: reject dependency on a cancelled blocker.
 	if i, found := Find(tasks, blockerID); found && tasks[i].Status == StatusCancelled {
-		return fmt.Errorf("cannot add dependency on cancelled task, reopen it first")
+		return reopenFirst("cannot add dependency on cancelled task", blockerID)
 	}
 
-	if err := smValidateChildBlockedByParent(tasks, taskID, blockerID); err != nil {
+	if err := validateChildBlockedByParent(tasks, taskID, blockerID); err != nil {
 		return err
 	}
 
-	return smDetectCycle(tasks, taskID, blockerID)
+	return detectCycle(tasks, taskID, blockerID)
 }
 
-// smValidateChildBlockedByParent rejects a dependency where a child task would be
+// validateChildBlockedByParent rejects a dependency where a child task would be
 // blocked by its own parent, which creates a deadlock with the leaf-only ready rule.
-func smValidateChildBlockedByParent(tasks []Task, taskID, blockerID string) error {
+func validateChildBlockedByParent(tasks []Task, taskID, blockerID string) error {
 	i, found := Find(tasks, taskID)
 	if !found || blockerID == "" || !SameID(tasks[i].Parent, blockerID) {
 		return nil
@@ -108,12 +102,12 @@ func smValidateChildBlockedByParent(tasks []Task, taskID, blockerID string) erro
 	)
 }
 
-// smDetectCycle performs DFS from blockerID following blocked_by edges to
+// detectCycle performs DFS from blockerID following blocked_by edges to
 // determine if taskID is reachable. If so, a cycle would be created, and the
 // error names its full path. Both IDs arrive normalized and the graph is built
 // from normalized IDs, so the path prints lower-cased whatever case the store
 // holds, as every printed ID is.
-func smDetectCycle(tasks []Task, taskID, blockerID string) error {
+func detectCycle(tasks []Task, taskID, blockerID string) error {
 	if taskID == blockerID {
 		return fmt.Errorf(
 			"cannot add dependency - creates cycle: %s → %s",
@@ -135,7 +129,7 @@ func smDetectCycle(tasks []Task, taskID, blockerID string) error {
 
 	visited := make(map[string]bool)
 	path := []string{taskID, blockerID}
-	if !smDFS(blockerID, taskID, blockedByMap, visited, &path) {
+	if !dfs(blockerID, taskID, blockedByMap, visited, &path) {
 		return nil
 	}
 	return fmt.Errorf(
@@ -144,9 +138,9 @@ func smDetectCycle(tasks []Task, taskID, blockerID string) error {
 	)
 }
 
-// smDFS performs depth-first search from current following blocked_by edges,
+// dfs performs depth-first search from current following blocked_by edges,
 // looking for target. It tracks the path for error reporting.
-func smDFS(current, target string, blockedByMap map[string][]string, visited map[string]bool, path *[]string) bool {
+func dfs(current, target string, blockedByMap map[string][]string, visited map[string]bool, path *[]string) bool {
 	if current == target {
 		return true
 	}
@@ -158,7 +152,7 @@ func smDFS(current, target string, blockedByMap map[string][]string, visited map
 
 	for _, dep := range blockedByMap[current] {
 		*path = append(*path, dep)
-		if smDFS(dep, target, blockedByMap, visited, path) {
+		if dfs(dep, target, blockedByMap, visited, path) {
 			return true
 		}
 		*path = (*path)[:len(*path)-1]

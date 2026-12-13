@@ -24,16 +24,16 @@ type CascadeChange struct {
 // For ActionReopen (Rule 5): walks up the parent chain and emits a CascadeChange for each
 // done ancestor, reopening it to open. Non-done ancestors (open, in_progress, cancelled) stop
 // the chain.
-func (sm StateMachine) Cascades(tasks []Task, changed *Task, action Action) []CascadeChange {
+func Cascades(tasks []Task, changed *Task, action Action) []CascadeChange {
 	switch action {
 	case ActionStart:
-		return sm.cascadeUpwardStart(tasks, changed)
+		return cascadeUpwardStart(tasks, changed)
 	case ActionDone, ActionCancel:
-		changes := sm.cascadeDownwardTerminal(tasks, changed, action)
-		changes = append(changes, sm.cascadeUpwardCompletion(tasks, changed)...)
+		changes := cascadeDownwardTerminal(tasks, changed, action)
+		changes = append(changes, cascadeUpwardCompletion(tasks, changed)...)
 		return changes
 	case ActionReopen:
-		return sm.cascadeUpwardReopen(tasks, changed)
+		return cascadeUpwardReopen(tasks, changed)
 	}
 	return nil
 }
@@ -41,7 +41,7 @@ func (sm StateMachine) Cascades(tasks []Task, changed *Task, action Action) []Ca
 // cascadeUpwardStart walks up the parent chain from changed, emitting CascadeChange entries
 // for open ancestors (Rule 2). In-progress ancestors are passed over; any ancestor that
 // isn't live stops the walk.
-func (sm StateMachine) cascadeUpwardStart(tasks []Task, changed *Task) []CascadeChange {
+func cascadeUpwardStart(tasks []Task, changed *Task) []CascadeChange {
 	taskMap := buildTaskMap(tasks)
 
 	var changes []CascadeChange
@@ -70,7 +70,7 @@ func (sm StateMachine) cascadeUpwardStart(tasks []Task, changed *Task) []Cascade
 
 // cascadeDownwardTerminal walks downward from changed via BFS, emitting CascadeChange entries
 // for all non-terminal descendants (Rule 4). Terminal children are skipped.
-func (sm StateMachine) cascadeDownwardTerminal(tasks []Task, changed *Task, action Action) []CascadeChange {
+func cascadeDownwardTerminal(tasks []Task, changed *Task, action Action) []CascadeChange {
 	childrenMap := buildChildrenMap(tasks)
 	targetStatus := transitions[action].to
 
@@ -102,7 +102,7 @@ func (sm StateMachine) cascadeDownwardTerminal(tasks []Task, changed *Task, acti
 // If the changed task has a parent and all children of that parent are terminal,
 // the parent transitions to done (if any child is done) or cancelled (if all cancelled).
 // Only cascades if the parent is non-terminal.
-func (sm StateMachine) cascadeUpwardCompletion(tasks []Task, changed *Task) []CascadeChange {
+func cascadeUpwardCompletion(tasks []Task, changed *Task) []CascadeChange {
 	if changed.Parent == "" {
 		return nil
 	}
@@ -125,7 +125,7 @@ func (sm StateMachine) cascadeUpwardCompletion(tasks []Task, changed *Task) []Ca
 
 // cascadeUpwardReopen walks up the parent chain from changed, emitting CascadeChange entries
 // for done ancestors (Rule 5). Non-done ancestors (open, in_progress, cancelled) stop the walk.
-func (sm StateMachine) cascadeUpwardReopen(tasks []Task, changed *Task) []CascadeChange {
+func cascadeUpwardReopen(tasks []Task, changed *Task) []CascadeChange {
 	taskMap := buildTaskMap(tasks)
 
 	var changes []CascadeChange

@@ -5,8 +5,7 @@ import (
 	"time"
 )
 
-func TestStateMachine_Cascades(t *testing.T) {
-	var sm StateMachine
+func TestCascades(t *testing.T) {
 	now := time.Date(2026, 1, 15, 10, 0, 0, 0, time.UTC)
 
 	makeTestTask := func(id string, status Status, parent string) Task {
@@ -26,7 +25,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		parent := makeTestTask("tick-parent1", StatusOpen, "")
 		tasks := []Task{child, parent}
 
-		changes := sm.Cascades(tasks, &child, "start")
+		changes := Cascades(tasks, &child, "start")
 
 		if len(changes) != 1 {
 			t.Fatalf("expected 1 cascade change, got %d", len(changes))
@@ -51,7 +50,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		grandparent := makeTestTask("tick-grandp1", StatusOpen, "")
 		tasks := []Task{child, parent, grandparent}
 
-		changes := sm.Cascades(tasks, &child, "start")
+		changes := Cascades(tasks, &child, "start")
 
 		if len(changes) != 2 {
 			t.Fatalf("expected 2 cascade changes, got %d", len(changes))
@@ -81,7 +80,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		grandparent := makeTestTask("tick-grandp1", StatusOpen, "")
 		tasks := []Task{child, parent, grandparent}
 
-		changes := sm.Cascades(tasks, &child, "start")
+		changes := Cascades(tasks, &child, "start")
 
 		// Parent is already in_progress, skip it but continue to grandparent
 		if len(changes) != 1 {
@@ -99,7 +98,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		grandparent := makeTestTask("tick-grandp1", StatusOpen, "")
 		tasks := []Task{child, parent, grandparent}
 
-		changes := sm.Cascades(tasks, &child, "start")
+		changes := Cascades(tasks, &child, "start")
 
 		// Parent is done (terminal), stop the chain — do not cascade to grandparent
 		if len(changes) != 0 {
@@ -114,7 +113,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		grandparent := makeTestTask("tick-grandp1", StatusOpen, "")
 		tasks := []Task{child, parent, grandparent}
 
-		changes := sm.Cascades(tasks, &child, "start")
+		changes := Cascades(tasks, &child, "start")
 
 		// Parent is cancelled (terminal), stop the chain — do not cascade to grandparent
 		if len(changes) != 0 {
@@ -128,7 +127,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		grandparent := makeTestTask("tick-grandp1", StatusOpen, "")
 		tasks := []Task{child, parent, grandparent}
 
-		changes := sm.Cascades(tasks, &child, ActionStart)
+		changes := Cascades(tasks, &child, ActionStart)
 
 		if len(changes) != 0 {
 			t.Fatalf("expected 0 cascade changes, got %d", len(changes))
@@ -144,7 +143,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		level0 := makeTestTask("tick-lv0", StatusOpen, "")
 		tasks := []Task{level5, level4, level3, level2, level1, level0}
 
-		changes := sm.Cascades(tasks, &level5, "start")
+		changes := Cascades(tasks, &level5, "start")
 
 		if len(changes) != 5 {
 			t.Fatalf("expected 5 cascade changes, got %d", len(changes))
@@ -162,7 +161,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		child := makeTestTask("tick-child1", StatusInProgress, "")
 		tasks := []Task{child}
 
-		changes := sm.Cascades(tasks, &child, "start")
+		changes := Cascades(tasks, &child, "start")
 
 		if len(changes) != 0 {
 			t.Fatalf("expected 0 cascade changes, got %d", len(changes))
@@ -177,7 +176,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		actions := []Action{ActionReopen}
 		for _, action := range actions {
 			t.Run(string(action), func(t *testing.T) {
-				changes := sm.Cascades(tasks, &child, action)
+				changes := Cascades(tasks, &child, action)
 				if len(changes) != 0 {
 					t.Errorf("expected 0 cascade changes for action %q, got %d", action, len(changes))
 				}
@@ -193,7 +192,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		child2 := makeTestTask("tick-child2", StatusOpen, "tick-parent1")
 		tasks := []Task{parent, child1, child2}
 
-		changes := sm.Cascades(tasks, &parent, "done")
+		changes := Cascades(tasks, &parent, "done")
 
 		if len(changes) != 2 {
 			t.Fatalf("expected 2 cascade changes, got %d", len(changes))
@@ -217,7 +216,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		child2 := makeTestTask("tick-child2", StatusInProgress, "tick-parent1")
 		tasks := []Task{parent, child1, child2}
 
-		changes := sm.Cascades(tasks, &parent, "cancel")
+		changes := Cascades(tasks, &parent, "cancel")
 
 		if len(changes) != 2 {
 			t.Fatalf("expected 2 cascade changes, got %d", len(changes))
@@ -241,7 +240,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		child2 := makeTestTask("tick-child2", StatusOpen, "tick-parent1")
 		tasks := []Task{parent, child1, child2}
 
-		changes := sm.Cascades(tasks, &parent, "cancel")
+		changes := Cascades(tasks, &parent, "cancel")
 
 		if len(changes) != 2 {
 			t.Fatalf("expected 2 cascade changes, got %d", len(changes))
@@ -266,7 +265,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		child2 := makeTestTask("tick-child2", StatusOpen, "tick-parent1")
 		tasks := []Task{parent, child1, child2}
 
-		changes := sm.Cascades(tasks, &parent, "cancel")
+		changes := Cascades(tasks, &parent, "cancel")
 
 		if len(changes) != 1 {
 			t.Fatalf("expected 1 cascade change, got %d", len(changes))
@@ -283,7 +282,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		child2 := makeTestTask("tick-child2", StatusOpen, "tick-parent1")
 		tasks := []Task{parent, child1, child2}
 
-		changes := sm.Cascades(tasks, &parent, "done")
+		changes := Cascades(tasks, &parent, "done")
 
 		if len(changes) != 1 {
 			t.Fatalf("expected 1 cascade change, got %d", len(changes))
@@ -303,7 +302,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		childInProgress := makeTestTask("tick-child4", StatusInProgress, "tick-parent1")
 		tasks := []Task{parent, childDone, childCancelled, childOpen, childInProgress}
 
-		changes := sm.Cascades(tasks, &parent, "done")
+		changes := Cascades(tasks, &parent, "done")
 
 		if len(changes) != 2 {
 			t.Fatalf("expected 2 cascade changes, got %d", len(changes))
@@ -333,7 +332,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		grandchild2 := makeTestTask("tick-grand2", StatusInProgress, "tick-child1")
 		tasks := []Task{parent, child, grandchild1, grandchild2}
 
-		changes := sm.Cascades(tasks, &parent, "done")
+		changes := Cascades(tasks, &parent, "done")
 
 		if len(changes) != 3 {
 			t.Fatalf("expected 3 cascade changes, got %d", len(changes))
@@ -366,7 +365,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		blocker := makeTestTask("tick-blocker1", StatusOpen, "")
 		tasks := []Task{parent, child, blocker}
 
-		changes := sm.Cascades(tasks, &parent, "done")
+		changes := Cascades(tasks, &parent, "done")
 
 		if len(changes) != 1 {
 			t.Fatalf("expected 1 cascade change, got %d", len(changes))
@@ -384,7 +383,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		child2.Closed = closedTime()
 		tasks := []Task{parent, child1, child2}
 
-		changes := sm.Cascades(tasks, &parent, "done")
+		changes := Cascades(tasks, &parent, "done")
 
 		if len(changes) != 0 {
 			t.Fatalf("expected 0 cascade changes, got %d", len(changes))
@@ -397,7 +396,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 
 		for _, action := range []Action{ActionDone, ActionCancel} {
 			t.Run(string(action), func(t *testing.T) {
-				changes := sm.Cascades(tasks, &leaf, action)
+				changes := Cascades(tasks, &leaf, action)
 				if len(changes) != 0 {
 					t.Errorf("expected 0 cascade changes for action %q, got %d", action, len(changes))
 				}
@@ -419,7 +418,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		parentUpdated := parent.Updated
 		grandparentUpdated := grandparent.Updated
 
-		_ = sm.Cascades(tasks, &child, "start")
+		_ = Cascades(tasks, &child, "start")
 
 		// Verify no task was mutated
 		if child.Status != childStatus {
@@ -464,7 +463,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		tasks := []Task{parent, child1, child2, child3}
 
 		// child3 just transitioned to done; all siblings are terminal
-		changes := sm.Cascades(tasks, &child3, "done")
+		changes := Cascades(tasks, &child3, "done")
 
 		// Should include upward cascade for parent
 		var upward []CascadeChange
@@ -495,7 +494,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		child2.Closed = closedTime()
 		tasks := []Task{parent, child1, child2}
 
-		changes := sm.Cascades(tasks, &child2, "cancel")
+		changes := Cascades(tasks, &child2, "cancel")
 
 		var upward []CascadeChange
 		for _, c := range changes {
@@ -524,7 +523,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		child2 := makeTestTask("tick-child2", StatusOpen, "tick-parent1")
 		tasks := []Task{parent, child1, child2}
 
-		changes := sm.Cascades(tasks, &child1, "done")
+		changes := Cascades(tasks, &child1, "done")
 
 		// No upward cascade since child2 is still open
 		for _, c := range changes {
@@ -540,7 +539,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		child.Closed = closedTime()
 		tasks := []Task{parent, child}
 
-		changes := sm.Cascades(tasks, &child, "done")
+		changes := Cascades(tasks, &child, "done")
 
 		var upward []CascadeChange
 		for _, c := range changes {
@@ -562,7 +561,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		child.Closed = closedTime()
 		tasks := []Task{parent, child}
 
-		changes := sm.Cascades(tasks, &child, "cancel")
+		changes := Cascades(tasks, &child, "cancel")
 
 		var upward []CascadeChange
 		for _, c := range changes {
@@ -585,7 +584,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		child.Closed = closedTime()
 		tasks := []Task{parent, child}
 
-		changes := sm.Cascades(tasks, &child, "done")
+		changes := Cascades(tasks, &child, "done")
 
 		for _, c := range changes {
 			if c.Task.ID == "tick-parent1" {
@@ -599,7 +598,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		child := makeTestTask("tick-child1", StatusOpen, "tick-parent1")
 		tasks := []Task{parent, child}
 
-		changes := sm.Cascades(tasks, &child, "reopen")
+		changes := Cascades(tasks, &child, "reopen")
 
 		if len(changes) != 0 {
 			t.Errorf("expected 0 cascade changes for reopen, got %d", len(changes))
@@ -614,7 +613,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		child := makeTestTask("tick-child1", StatusOpen, "tick-parent1")
 		tasks := []Task{parent, child}
 
-		changes := sm.Cascades(tasks, &child, "reopen")
+		changes := Cascades(tasks, &child, "reopen")
 
 		if len(changes) != 1 {
 			t.Fatalf("expected 1 cascade change, got %d", len(changes))
@@ -641,7 +640,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		child := makeTestTask("tick-child1", StatusOpen, "tick-parent1")
 		tasks := []Task{grandparent, parent, child}
 
-		changes := sm.Cascades(tasks, &child, "reopen")
+		changes := Cascades(tasks, &child, "reopen")
 
 		if len(changes) != 2 {
 			t.Fatalf("expected 2 cascade changes, got %d", len(changes))
@@ -670,7 +669,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		child := makeTestTask("tick-child1", StatusOpen, "tick-parent1")
 		tasks := []Task{parent, child}
 
-		changes := sm.Cascades(tasks, &child, "reopen")
+		changes := Cascades(tasks, &child, "reopen")
 
 		if len(changes) != 0 {
 			t.Fatalf("expected 0 cascade changes, got %d", len(changes))
@@ -684,7 +683,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		child := makeTestTask("tick-child1", StatusOpen, "tick-parent1")
 		tasks := []Task{grandparent, parent, child}
 
-		changes := sm.Cascades(tasks, &child, "reopen")
+		changes := Cascades(tasks, &child, "reopen")
 
 		if len(changes) != 0 {
 			t.Fatalf("expected 0 cascade changes, got %d", len(changes))
@@ -701,7 +700,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		child := makeTestTask("tick-child1", StatusOpen, "tick-parent1")
 		tasks := []Task{greatgrandparent, grandparent, parent, child}
 
-		changes := sm.Cascades(tasks, &child, "reopen")
+		changes := Cascades(tasks, &child, "reopen")
 
 		// Should cascade to parent (done) but stop at grandparent (cancelled)
 		if len(changes) != 1 {
@@ -726,7 +725,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		level5 := makeTestTask("tick-lv5", StatusOpen, "tick-lv4")
 		tasks := []Task{level0, level1, level2, level3, level4, level5}
 
-		changes := sm.Cascades(tasks, &level5, "reopen")
+		changes := Cascades(tasks, &level5, "reopen")
 
 		if len(changes) != 5 {
 			t.Fatalf("expected 5 cascade changes, got %d", len(changes))
@@ -748,7 +747,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 
 		// start action should not trigger Rule 5 reopen cascade
 		// (it triggers Rule 2 instead, but parent is done so it stops)
-		changes := sm.Cascades(tasks, &child, "start")
+		changes := Cascades(tasks, &child, "start")
 
 		for _, c := range changes {
 			if c.Action == "reopen" {
@@ -761,7 +760,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		child := makeTestTask("tick-child1", StatusOpen, "")
 		tasks := []Task{child}
 
-		changes := sm.Cascades(tasks, &child, "reopen")
+		changes := Cascades(tasks, &child, "reopen")
 
 		if len(changes) != 0 {
 			t.Fatalf("expected 0 cascade changes, got %d", len(changes))
@@ -783,7 +782,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		parentUpdated := parent.Updated
 		childUpdated := child.Updated
 
-		_ = sm.Cascades(tasks, &child, "reopen")
+		_ = Cascades(tasks, &child, "reopen")
 
 		if grandparent.Status != grandparentStatus {
 			t.Errorf("grandparent status mutated: %q -> %q", grandparentStatus, grandparent.Status)
@@ -809,7 +808,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		task := makeTestTask("tick-task1", StatusDone, "")
 		tasks := []Task{task}
 
-		changes := sm.Cascades(tasks, &task, "done")
+		changes := Cascades(tasks, &task, "done")
 
 		if len(changes) != 0 {
 			t.Errorf("expected 0 cascade changes, got %d", len(changes))
@@ -829,7 +828,7 @@ func TestStateMachine_Cascades(t *testing.T) {
 		childUpdated := child.Updated
 		grandchildUpdated := grandchild.Updated
 
-		_ = sm.Cascades(tasks, &parent, "done")
+		_ = Cascades(tasks, &parent, "done")
 
 		if parent.Status != parentStatus {
 			t.Errorf("parent status mutated: %q -> %q", parentStatus, parent.Status)

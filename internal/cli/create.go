@@ -216,12 +216,10 @@ func RunCreate(in Input) error {
 			Updated:     now,
 		}
 
-		var sm task.StateMachine
-
 		// Validate parent allows adding children (Rule 7: blocks cancelled parent).
 		// If parent is done, trigger reopen cascade (Rule 6).
 		if opts.parent != "" {
-			reopen, err := validateAndReopenParent(tasks, opts.parent, &sm)
+			reopen, err := validateAndReopenParent(tasks, opts.parent, now)
 			if err != nil {
 				return nil, err
 			}
@@ -238,13 +236,13 @@ func RunCreate(in Input) error {
 
 		if len(opts.blockedBy) > 0 {
 			for _, depID := range opts.blockedBy {
-				if err := sm.ValidateAddDep(tasks, id, depID); err != nil {
+				if err := task.ValidateAddDep(tasks, id, depID); err != nil {
 					return nil, err
 				}
 			}
 		}
 		for _, blockID := range opts.blocks {
-			if err := sm.ValidateAddDep(tasks, blockID, id); err != nil {
+			if err := task.ValidateAddDep(tasks, blockID, id); err != nil {
 				return nil, err
 			}
 		}

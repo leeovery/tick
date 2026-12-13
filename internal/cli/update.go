@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/leeovery/tick/internal/task"
 )
@@ -129,7 +130,7 @@ type rule3Result struct {
 // terminal after a child was reparented away. If so, it triggers auto-completion via
 // ApplySystemTransition: done if at least one child is done, cancelled if all children
 // are cancelled. Returns nil if auto-completion does not apply.
-func autoCompleteParentIfTerminal(tasks []task.Task, origParentID string, sm *task.StateMachine) *rule3Result {
+func autoCompleteParentIfTerminal(tasks []task.Task, origParentID string, now time.Time) *rule3Result {
 	action, shouldComplete := task.EvaluateParentCompletion(tasks, origParentID)
 	if !shouldComplete {
 		return nil
@@ -140,7 +141,7 @@ func autoCompleteParentIfTerminal(tasks []task.Task, origParentID string, sm *ta
 		return nil
 	}
 
-	result, cascades, err := sm.ApplySystemTransition(tasks, &tasks[parentIdx], action)
+	result, cascades, err := task.ApplySystemTransition(tasks, &tasks[parentIdx], action, now)
 	if err != nil {
 		return nil
 	}
@@ -259,7 +260,7 @@ func RunUpdate(in Input) error {
 			idSet[task.NormalizeID(t.ID)] = true
 		}
 
-		var sm task.StateMachine
+		now := in.Now()
 
 		// Validate referenced IDs exist and handle Rule 6 (reopen done parent).
 		if opts.parent != nil && *opts.parent != "" {
@@ -271,7 +272,7 @@ func RunUpdate(in Input) error {
 			}
 			// Validate parent allows adding children (Rule 7: blocks cancelled parent).
 			// If parent is done, trigger reopen cascade (Rule 6).
-			reopen, valErr := validateAndReopenParent(tasks, *opts.parent, &sm)
+			reopen, valErr := validateAndReopenParent(tasks, *opts.parent, now)
 			if valErr != nil {
 				return nil, valErr
 			}
@@ -284,8 +285,6 @@ func RunUpdate(in Input) error {
 				return nil, fmt.Errorf("task %q not found (referenced in --blocks)", blockID)
 			}
 		}
-
-		now := in.Now()
 
 		i, found := task.Find(tasks, opts.id)
 		if !found {
@@ -329,7 +328,7 @@ func RunUpdate(in Input) error {
 
 		// Evaluate Rule 3 on original parent if parent changed and original was non-empty.
 		if opts.parent != nil && !task.SameID(originalParent, *opts.parent) && originalParent != "" {
-			r3 := autoCompleteParentIfTerminal(tasks, originalParent, &sm)
+			r3 := autoCompleteParentIfTerminal(tasks, originalParent, now)
 			if r3 != nil {
 				blocks = append(blocks, buildCascadeResult(r3.parentID, r3.parentTitle, r3.result, r3.cascades, tasks))
 			}
@@ -339,7 +338,7 @@ func RunUpdate(in Input) error {
 			applyBlocks(tasks, opts.id, opts.blocks, now)
 
 			for _, blockID := range opts.blocks {
-				if err := sm.ValidateAddDep(tasks, blockID, opts.id); err != nil {
+				if err := task.ValidateAddDep(tasks, blockID, opts.id); err != nil {
 					return nil, err
 				}
 			}

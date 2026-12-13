@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"io"
 	"os"
@@ -1793,36 +1794,11 @@ func TestParseRemoveArgs(t *testing.T) {
 		}
 	})
 
-	t.Run("deduplicates identical IDs", func(t *testing.T) {
-		ids, _ := parseRemoveArgs([]string{"tick-aaa111", "tick-aaa111"}, nil)
-		if len(ids) != 1 {
-			t.Fatalf("len(ids) = %d, want 1", len(ids))
-		}
-		if ids[0] != "tick-aaa111" {
-			t.Errorf("ids[0] = %q, want %q", ids[0], "tick-aaa111")
-		}
-	})
-
-	t.Run("deduplicates case-variant IDs", func(t *testing.T) {
-		ids, _ := parseRemoveArgs([]string{"TICK-AAA111", "tick-aaa111"}, nil)
-		if len(ids) != 1 {
-			t.Fatalf("len(ids) = %d, want 1", len(ids))
-		}
-		if ids[0] != "TICK-AAA111" {
-			t.Errorf("ids[0] = %q, want %q", ids[0], "TICK-AAA111")
-		}
-	})
-
-	t.Run("preserves first-occurrence order after dedup", func(t *testing.T) {
-		ids, _ := parseRemoveArgs([]string{"tick-bbb222", "tick-aaa111", "tick-bbb222", "tick-ccc333"}, nil)
-		if len(ids) != 3 {
-			t.Fatalf("len(ids) = %d, want 3", len(ids))
-		}
-		want := []string{"tick-bbb222", "tick-aaa111", "tick-ccc333"}
-		for i, w := range want {
-			if ids[i] != w {
-				t.Errorf("ids[%d] = %q, want %q", i, ids[i], w)
-			}
+	t.Run("keeps repeats for resolution to drop", func(t *testing.T) {
+		ids, _ := parseRemoveArgs([]string{"tick-bbb222", "TICK-AAA111"}, []string{"tick-bbb222"})
+		want := []string{"tick-bbb222", "TICK-AAA111", "tick-bbb222"}
+		if !slices.Equal(ids, want) {
+			t.Errorf("parseRemoveArgs() ids = %v, want %v", ids, want)
 		}
 	})
 
@@ -2324,6 +2300,160 @@ func TestCollectDescendants(t *testing.T) {
 		}
 		if !got["tick-child"] {
 			t.Errorf("expected tick-child in result, got %v", got)
+		}
+	})
+}
+
+// childrenOutOfIDOrder is a parent whose three children are stored in an order
+// their IDs don't sort to, so a listing in either ID or map order shows up.
+func childrenOutOfIDOrder() []task.Task {
+	now := time.Date(2026, 3, 7, 12, 0, 0, 0, time.UTC)
+	child := func(id, title string) task.Task {
+		return task.Task{ID: id, Title: title, Status: task.StatusOpen, Priority: 2, Created: now, Updated: now, Parent: "tick-parent"}
+	}
+	return []task.Task{
+		{ID: "tick-parent", Title: "Parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+		child("tick-ccc333", "Third by ID"),
+		child("tick-aaa111", "First by ID"),
+		child("tick-bbb222", "Second by ID"),
+	}
+}
+
+func TestRemoveListsDescendantsInStoreOrder(t *testing.T) {
+	t.Run("it prompts with and reports the descendants in the store's order", func(t *testing.T) {
+		dir, _ := setupTickProjectWithTasks(t, childrenOutOfIDOrder())
+
+		stdout, stderr, exitCode := runRemoveWithStdin(t, dir, "y\n", "tick-parent")
+
+		if exitCode != 0 {
+			t.Fatalf("exit code = %d, want 0; stderr %q", exitCode, stderr)
+		}
+		wantPrompt := "Remove task tick-parent \"Parent\"?\n" +
+			"Will also remove descendants:\n" +
+			"  tick-ccc333 \"Third by ID\"\n" +
+			"  tick-aaa111 \"First by ID\"\n" +
+			"  tick-bbb222 \"Second by ID\"\n" +
+			"Proceed? [y/N] "
+		if stderr != wantPrompt {
+			t.Errorf("stderr = %q, want %q", stderr, wantPrompt)
+		}
+		wantResult := "Removed tick-parent \"Parent\"\n" +
+			"Removed tick-ccc333 \"Third by ID\"\n" +
+			"Removed tick-aaa111 \"First by ID\"\n" +
+			"Removed tick-bbb222 \"Second by ID\"\n"
+		if stdout != wantResult {
+			t.Errorf("stdout = %q, want %q", stdout, wantResult)
+		}
+	})
+
+	t.Run("it reports the descendants in the store's order in JSON", func(t *testing.T) {
+		dir, _ := setupTickProjectWithTasks(t, childrenOutOfIDOrder())
+
+		stdout, stderr, exitCode := runRemove(t, dir, "tick-parent", "--force", "--json")
+
+		if exitCode != 0 {
+			t.Fatalf("exit code = %d, want 0; stderr %q", exitCode, stderr)
+		}
+		want := []string{"tick-parent", "tick-ccc333", "tick-aaa111", "tick-bbb222"}
+		if got := removedIDs(t, stdout); !slices.Equal(got, want) {
+			t.Errorf("removed = %v, want %v", got, want)
+		}
+	})
+}
+
+// removedIDs decodes a remove --json document's removed IDs in order.
+func removedIDs(t *testing.T, stdout string) []string {
+	t.Helper()
+	var got struct {
+		Removed []struct {
+			ID string `json:"id"`
+		} `json:"removed"`
+	}
+	if err := json.Unmarshal([]byte(stdout), &got); err != nil {
+		t.Fatalf("decode %q: %v", stdout, err)
+	}
+	var ids []string
+	for _, r := range got.Removed {
+		ids = append(ids, r.ID)
+	}
+	return ids
+}
+
+func TestRemoveNamesEachTaskOnce(t *testing.T) {
+	now := time.Date(2026, 3, 7, 12, 0, 0, 0, time.UTC)
+	tasks := []task.Task{
+		{ID: "tick-531e6e", Title: "Doomed", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+		{ID: "tick-aaa111", Title: "Kept", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+	}
+	args := [][]string{
+		{"tick-531e", "tick-531e6e"},
+		{"TICK-531E6E", "tick-531e6e"},
+		{"531e6e", "tick-531", "tick-531e6e"},
+	}
+	for _, given := range args {
+		t.Run("it prompts for and removes "+strings.Join(given, " ")+" once", func(t *testing.T) {
+			dir, _ := setupTickProjectWithTasks(t, tasks)
+
+			_, stderr, exitCode := runRemoveWithStdin(t, dir, "y\n", given...)
+
+			if exitCode != 0 {
+				t.Fatalf("exit code = %d, want 0; stderr %q", exitCode, stderr)
+			}
+			if want := "Remove task tick-531e6e \"Doomed\"? [y/N] "; stderr != want {
+				t.Errorf("stderr = %q, want %q", stderr, want)
+			}
+		})
+		t.Run("it reports "+strings.Join(given, " ")+" once in JSON", func(t *testing.T) {
+			dir, _ := setupTickProjectWithTasks(t, tasks)
+
+			stdout, stderr, exitCode := runRemove(t, dir, append([]string{"--force", "--json"}, given...)...)
+
+			if exitCode != 0 {
+				t.Fatalf("exit code = %d, want 0; stderr %q", exitCode, stderr)
+			}
+			if got, want := removedIDs(t, stdout), []string{"tick-531e6e"}; !slices.Equal(got, want) {
+				t.Errorf("removed = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
+func TestRemoveListsTargetsInTheOrderGiven(t *testing.T) {
+	now := time.Date(2026, 3, 7, 12, 0, 0, 0, time.UTC)
+	tasks := []task.Task{
+		{ID: "tick-aaa111", Title: "A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+		{ID: "tick-bbb222", Title: "B", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+		{ID: "tick-ccc333", Title: "C", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+		{ID: "tick-ddd444", Title: "Child of A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now, Parent: "tick-aaa111"},
+	}
+
+	t.Run("it prompts with the targets as given, then the descendants", func(t *testing.T) {
+		dir, _ := setupTickProjectWithTasks(t, tasks)
+
+		_, stderr, _ := runRemoveWithStdin(t, dir, "n\n", "tick-ccc333", "tick-aaa111")
+
+		want := "Remove 2 tasks?\n" +
+			"  tick-ccc333 \"C\"\n" +
+			"  tick-aaa111 \"A\"\n" +
+			"Will also remove descendants:\n" +
+			"  tick-ddd444 \"Child of A\"\n" +
+			"Proceed? [y/N] Aborted.\n"
+		if stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
+		}
+	})
+
+	t.Run("it reports the targets as given, then the descendants, in JSON", func(t *testing.T) {
+		dir, _ := setupTickProjectWithTasks(t, tasks)
+
+		stdout, stderr, exitCode := runRemove(t, dir, "--force", "--json", "tick-ccc333", "tick-aaa111")
+
+		if exitCode != 0 {
+			t.Fatalf("exit code = %d, want 0; stderr %q", exitCode, stderr)
+		}
+		want := []string{"tick-ccc333", "tick-aaa111", "tick-ddd444"}
+		if got := removedIDs(t, stdout); !slices.Equal(got, want) {
+			t.Errorf("removed = %v, want %v", got, want)
 		}
 	})
 }

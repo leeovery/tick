@@ -20,10 +20,12 @@ func assertTransition(t *testing.T, task Task, index int, from, to Status, auto 
 	if tr.Auto != auto {
 		t.Errorf("Transitions[%d].Auto = %v, want %v", index, tr.Auto, auto)
 	}
+	if !tr.At.Equal(transitionAt()) {
+		t.Errorf("Transitions[%d].At = %v, want %v", index, tr.At, transitionAt())
+	}
 }
 
-func TestStateMachine_ApplyUserTransition(t *testing.T) {
-	var sm StateMachine
+func TestApplyUserTransition(t *testing.T) {
 	now := time.Date(2026, 1, 15, 10, 0, 0, 0, time.UTC)
 
 	makeTask := func(id string, status Status, parent string) Task {
@@ -42,7 +44,7 @@ func TestStateMachine_ApplyUserTransition(t *testing.T) {
 		child := makeTask("tick-child1", StatusOpen, "")
 		tasks := []Task{child}
 
-		result, cascades, err := sm.ApplyUserTransition(tasks, &tasks[0], "start")
+		result, cascades, err := ApplyUserTransition(tasks, &tasks[0], "start", transitionAt())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -65,15 +67,12 @@ func TestStateMachine_ApplyUserTransition(t *testing.T) {
 		child := makeTask("tick-child1", StatusOpen, "")
 		tasks := []Task{child}
 
-		_, _, err := sm.ApplyUserTransition(tasks, &tasks[0], "start")
+		_, _, err := ApplyUserTransition(tasks, &tasks[0], "start", transitionAt())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
 
 		assertTransition(t, tasks[0], 0, StatusOpen, StatusInProgress, false)
-		if tasks[0].Transitions[0].At.IsZero() {
-			t.Error("transition At should not be zero")
-		}
 	})
 
 	t.Run("it applies single-level upward start cascade", func(t *testing.T) {
@@ -81,7 +80,7 @@ func TestStateMachine_ApplyUserTransition(t *testing.T) {
 		child := makeTask("tick-child1", StatusOpen, "tick-parent1")
 		tasks := []Task{parent, child}
 
-		result, cascades, err := sm.ApplyUserTransition(tasks, &tasks[1], "start")
+		result, cascades, err := ApplyUserTransition(tasks, &tasks[1], "start", transitionAt())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -112,7 +111,7 @@ func TestStateMachine_ApplyUserTransition(t *testing.T) {
 		child := makeTask("tick-child1", StatusOpen, "tick-parent1")
 		tasks := []Task{grandparent, parent, child}
 
-		_, cascades, err := sm.ApplyUserTransition(tasks, &tasks[0], "cancel")
+		_, cascades, err := ApplyUserTransition(tasks, &tasks[0], "cancel", transitionAt())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -146,7 +145,7 @@ func TestStateMachine_ApplyUserTransition(t *testing.T) {
 		child2 := makeTask("tick-child2", StatusOpen, "tick-parent1")
 		tasks := []Task{grandparent, parent, child1, child2}
 
-		_, cascades, err := sm.ApplyUserTransition(tasks, &tasks[3], "done")
+		_, cascades, err := ApplyUserTransition(tasks, &tasks[3], "done", transitionAt())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -181,6 +180,26 @@ func TestStateMachine_ApplyUserTransition(t *testing.T) {
 		assertTransition(t, tasks[1], 0, StatusInProgress, StatusDone, true)
 	})
 
+	t.Run("it stamps every task it changes with the time it is given", func(t *testing.T) {
+		parent := makeTask("tick-parent1", StatusInProgress, "")
+		child := makeTask("tick-child1", StatusOpen, "tick-parent1")
+		tasks := []Task{parent, child}
+
+		_, _, err := ApplyUserTransition(tasks, &tasks[1], "done", transitionAt())
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+
+		for _, task := range tasks {
+			if !task.Updated.Equal(transitionAt()) {
+				t.Errorf("%s Updated = %v, want %v", task.ID, task.Updated, transitionAt())
+			}
+			if task.Closed == nil || !task.Closed.Equal(transitionAt()) {
+				t.Errorf("%s Closed = %v, want %v", task.ID, task.Closed, transitionAt())
+			}
+		}
+	})
+
 	t.Run("it deduplicates via seen-map", func(t *testing.T) {
 		// Parent with two children. When parent is cancelled, both children get cancel cascade.
 		// The seen-map should prevent processing either child twice even if somehow enqueued again.
@@ -189,7 +208,7 @@ func TestStateMachine_ApplyUserTransition(t *testing.T) {
 		child2 := makeTask("tick-child2", StatusOpen, "tick-parent1")
 		tasks := []Task{parent, child1, child2}
 
-		_, cascades, err := sm.ApplyUserTransition(tasks, &tasks[0], "cancel")
+		_, cascades, err := ApplyUserTransition(tasks, &tasks[0], "cancel", transitionAt())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -210,7 +229,7 @@ func TestStateMachine_ApplyUserTransition(t *testing.T) {
 		leaf := makeTask("tick-leaf1", StatusOpen, "")
 		tasks := []Task{leaf}
 
-		_, cascades, err := sm.ApplyUserTransition(tasks, &tasks[0], "start")
+		_, cascades, err := ApplyUserTransition(tasks, &tasks[0], "start", transitionAt())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -226,7 +245,7 @@ func TestStateMachine_ApplyUserTransition(t *testing.T) {
 		originalStatus := task.Status
 		tasks := []Task{task}
 
-		_, _, err := sm.ApplyUserTransition(tasks, &tasks[0], "start")
+		_, _, err := ApplyUserTransition(tasks, &tasks[0], "start", transitionAt())
 		if err == nil {
 			t.Fatal("expected error for invalid transition, got nil")
 		}
@@ -251,7 +270,7 @@ func TestStateMachine_ApplyUserTransition(t *testing.T) {
 		child.Closed = closedTime()
 		tasks := []Task{grandparent, parent, child}
 
-		_, cascades, err := sm.ApplyUserTransition(tasks, &tasks[2], "reopen")
+		_, cascades, err := ApplyUserTransition(tasks, &tasks[2], "reopen", transitionAt())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -293,7 +312,7 @@ func TestStateMachine_ApplyUserTransition(t *testing.T) {
 		child := makeTask("tick-child1", StatusOpen, "tick-parent1")
 		tasks := []Task{parent, child}
 
-		_, _, err := sm.ApplyUserTransition(tasks, &tasks[1], "start")
+		_, _, err := ApplyUserTransition(tasks, &tasks[1], "start", transitionAt())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -312,15 +331,12 @@ func TestStateMachine_ApplyUserTransition(t *testing.T) {
 		child.Closed = closedTime()
 		tasks := []Task{parent, child}
 
-		_, _, err := sm.ApplyUserTransition(tasks, &tasks[1], "reopen")
+		_, _, err := ApplyUserTransition(tasks, &tasks[1], "reopen", transitionAt())
 		if err == nil {
 			t.Fatal("expected error for reopen under cancelled parent, got nil")
 		}
 
-		expected := "cannot reopen task under cancelled parent, reopen parent first"
-		if err.Error() != expected {
-			t.Errorf("expected error %q, got %q", expected, err.Error())
-		}
+		assertRefusal(t, err, "cannot reopen task under cancelled parent", "Reopen tick-parent1 first.")
 
 		// Task should not be mutated
 		if tasks[1].Status != StatusCancelled {
@@ -336,7 +352,7 @@ func TestStateMachine_ApplyUserTransition(t *testing.T) {
 		child.Closed = closedTime()
 		tasks := []Task{child}
 
-		_, _, err := sm.ApplyUserTransition(tasks, &tasks[0], "reopen")
+		_, _, err := ApplyUserTransition(tasks, &tasks[0], "reopen", transitionAt())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -352,7 +368,7 @@ func TestStateMachine_ApplyUserTransition(t *testing.T) {
 		child.Closed = closedTime()
 		tasks := []Task{parent, child}
 
-		_, _, err := sm.ApplyUserTransition(tasks, &tasks[1], "reopen")
+		_, _, err := ApplyUserTransition(tasks, &tasks[1], "reopen", transitionAt())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -369,7 +385,7 @@ func TestStateMachine_ApplyUserTransition(t *testing.T) {
 		child.Closed = closedTime()
 		tasks := []Task{parent, child}
 
-		_, _, err := sm.ApplyUserTransition(tasks, &tasks[1], "reopen")
+		_, _, err := ApplyUserTransition(tasks, &tasks[1], "reopen", transitionAt())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -385,7 +401,7 @@ func TestStateMachine_ApplyUserTransition(t *testing.T) {
 		child.Closed = closedTime()
 		tasks := []Task{parent, child}
 
-		_, _, err := sm.ApplyUserTransition(tasks, &tasks[1], "reopen")
+		_, _, err := ApplyUserTransition(tasks, &tasks[1], "reopen", transitionAt())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -404,7 +420,7 @@ func TestStateMachine_ApplyUserTransition(t *testing.T) {
 		child.Closed = closedTime()
 		tasks := []Task{grandparent, parent, child}
 
-		_, _, err := sm.ApplyUserTransition(tasks, &tasks[2], "reopen")
+		_, _, err := ApplyUserTransition(tasks, &tasks[2], "reopen", transitionAt())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -419,7 +435,7 @@ func TestStateMachine_ApplyUserTransition(t *testing.T) {
 		child.Closed = closedTime()
 		tasks := []Task{child}
 
-		_, _, err := sm.ApplyUserTransition(tasks, &tasks[0], "reopen")
+		_, _, err := ApplyUserTransition(tasks, &tasks[0], "reopen", transitionAt())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -435,7 +451,7 @@ func TestStateMachine_ApplyUserTransition(t *testing.T) {
 		child := makeTask("tick-child1", StatusOpen, "tick-parent1")
 		tasks := []Task{parent, child}
 
-		_, _, err := sm.ApplyUserTransition(tasks, &tasks[1], "start")
+		_, _, err := ApplyUserTransition(tasks, &tasks[1], "start", transitionAt())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -450,7 +466,7 @@ func TestStateMachine_ApplyUserTransition(t *testing.T) {
 		child := makeTask("tick-child1", StatusOpen, "tick-parent1")
 		tasks := []Task{parent, child}
 
-		_, _, err := sm.ApplyUserTransition(tasks, &tasks[1], "start")
+		_, _, err := ApplyUserTransition(tasks, &tasks[1], "start", transitionAt())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -468,7 +484,7 @@ func TestStateMachine_ApplyUserTransition(t *testing.T) {
 		child := makeTask("tick-child1", StatusOpen, "tick-parent1")
 		tasks := []Task{parent, child}
 
-		_, _, err := sm.ApplySystemTransition(tasks, &tasks[0], "reopen")
+		_, _, err := ApplySystemTransition(tasks, &tasks[0], "reopen", transitionAt())
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}

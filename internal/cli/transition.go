@@ -30,14 +30,13 @@ func RunTransition(in TransitionInput) error {
 	}
 
 	var cascadeResult *CascadeResult
-	var sm task.StateMachine
 
 	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
 		i, found := task.Find(tasks, id)
 		if !found {
 			return nil, fmt.Errorf("task '%s' not found", id)
 		}
-		r, c, mutErr := sm.ApplyUserTransition(tasks, &tasks[i], in.Action)
+		r, c, mutErr := task.ApplyUserTransition(tasks, &tasks[i], in.Action, in.Now())
 		if mutErr != nil {
 			return nil, mutErr
 		}

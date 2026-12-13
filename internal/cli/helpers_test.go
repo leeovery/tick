@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -343,14 +344,13 @@ func TestOutputStatusChanges(t *testing.T) {
 
 func TestValidateAndReopenParent(t *testing.T) {
 	now := time.Date(2026, 3, 7, 12, 0, 0, 0, time.UTC)
+	later := now.Add(time.Hour)
 
 	t.Run("it returns no-op when parent is open", func(t *testing.T) {
 		tasks := []task.Task{
 			{ID: "tick-parent1", Title: "Parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
 		}
-		var sm task.StateMachine
-
-		reopen, err := validateAndReopenParent(tasks, "tick-parent1", &sm)
+		reopen, err := validateAndReopenParent(tasks, "tick-parent1", later)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -363,9 +363,7 @@ func TestValidateAndReopenParent(t *testing.T) {
 		tasks := []task.Task{
 			{ID: "tick-parent1", Title: "Parent", Status: task.StatusInProgress, Priority: 2, Created: now, Updated: now},
 		}
-		var sm task.StateMachine
-
-		reopen, err := validateAndReopenParent(tasks, "tick-parent1", &sm)
+		reopen, err := validateAndReopenParent(tasks, "tick-parent1", later)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -378,14 +376,16 @@ func TestValidateAndReopenParent(t *testing.T) {
 		tasks := []task.Task{
 			{ID: "tick-parent1", Title: "Parent", Status: task.StatusCancelled, Priority: 2, Created: now, Updated: now},
 		}
-		var sm task.StateMachine
-
-		_, err := validateAndReopenParent(tasks, "tick-parent1", &sm)
+		_, err := validateAndReopenParent(tasks, "tick-parent1", later)
 		if err == nil {
 			t.Fatal("expected error for cancelled parent")
 		}
-		if !strings.Contains(err.Error(), "cancelled") {
-			t.Errorf("error = %q, want it to mention cancelled", err.Error())
+		if err.Error() != "cannot add child to cancelled task" {
+			t.Errorf("error = %q, want %q", err.Error(), "cannot add child to cancelled task")
+		}
+		f, ok := errors.AsType[fixed](err)
+		if !ok || f.Fix() != "Reopen tick-parent1 first." {
+			t.Errorf("error %q fix = %v, want %q", err, f, "Reopen tick-parent1 first.")
 		}
 	})
 
@@ -393,9 +393,7 @@ func TestValidateAndReopenParent(t *testing.T) {
 		tasks := []task.Task{
 			{ID: "tick-parent1", Title: "Parent", Status: task.StatusDone, Priority: 2, Created: now, Updated: now},
 		}
-		var sm task.StateMachine
-
-		reopen, err := validateAndReopenParent(tasks, "tick-parent1", &sm)
+		reopen, err := validateAndReopenParent(tasks, "tick-parent1", later)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -414,15 +412,16 @@ func TestValidateAndReopenParent(t *testing.T) {
 		if tasks[0].Status != task.StatusOpen {
 			t.Errorf("tasks[0].Status = %v, want open after reopen", tasks[0].Status)
 		}
+		if !tasks[0].Updated.Equal(later) {
+			t.Errorf("tasks[0].Updated = %v, want %v", tasks[0].Updated, later)
+		}
 	})
 
 	t.Run("it finds parent by normalized ID", func(t *testing.T) {
 		tasks := []task.Task{
 			{ID: "tick-parent1", Title: "Parent", Status: task.StatusDone, Priority: 2, Created: now, Updated: now},
 		}
-		var sm task.StateMachine
-
-		reopen, err := validateAndReopenParent(tasks, "TICK-PARENT1", &sm)
+		reopen, err := validateAndReopenParent(tasks, "TICK-PARENT1", later)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -435,9 +434,7 @@ func TestValidateAndReopenParent(t *testing.T) {
 		tasks := []task.Task{
 			{ID: "tick-parent1", Title: "Parent", Status: task.StatusDone, Priority: 2, Created: now, Updated: now},
 		}
-		var sm task.StateMachine
-
-		reopen, err := validateAndReopenParent(tasks, "tick-nonexist", &sm)
+		reopen, err := validateAndReopenParent(tasks, "tick-nonexist", later)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}

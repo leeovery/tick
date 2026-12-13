@@ -238,8 +238,9 @@ func TestDepAdd(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "cannot add dependency on cancelled task") {
-			t.Errorf("stderr should contain cancelled task message, got %q", stderr)
+		want := "Error: cannot add dependency on cancelled task\nReopen tick-bbb222 first.\n"
+		if stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 	})
 
