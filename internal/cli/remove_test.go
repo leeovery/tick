@@ -30,7 +30,7 @@ func runRemoveWithReader(t *testing.T, dir string, stdin io.Reader, args ...stri
 		Stderr: &stderrBuf,
 		Stdin:  stdin,
 		Getwd:  func() (string, error) { return dir, nil },
-		Now:    testClock,
+		Clock:  testClock,
 		IsTTY:  true,
 	}
 	fullArgs := append([]string{"tick", "remove"}, args...)
@@ -273,7 +273,7 @@ func TestRunRemove(t *testing.T) {
 			Stderr: &stderrBuf,
 			Stdin:  strings.NewReader(""),
 			Getwd:  func() (string, error) { return dir, nil },
-			Now:    testClock,
+			Clock:  testClock,
 			IsTTY:  true,
 		}
 		code := app.Run([]string{"tick", "remove", "tick-abc123", "--force"})
@@ -327,7 +327,7 @@ func TestRunRemove(t *testing.T) {
 			Stderr: &stderrBuf,
 			Stdin:  stdinReader,
 			Getwd:  func() (string, error) { return dir, nil },
-			Now:    testClock,
+			Clock:  testClock,
 			IsTTY:  true,
 		}
 		code := app.Run([]string{"tick", "remove", "tick-abc123", "--force"})
@@ -349,7 +349,7 @@ func TestRunRemove(t *testing.T) {
 			Stdout: &stdoutBuf,
 			Stderr: &stderrBuf,
 			Getwd:  func() (string, error) { return dir, nil },
-			Now:    testClock,
+			Clock:  testClock,
 			IsTTY:  true,
 		}
 		// Run a non-remove command (list) with nil Stdin — should not panic or error.

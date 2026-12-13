@@ -18,7 +18,7 @@ func runDep(t *testing.T, dir string, args ...string) (stdout string, stderr str
 		Stdout: &stdoutBuf,
 		Stderr: &stderrBuf,
 		Getwd:  func() (string, error) { return dir, nil },
-		Now:    testClock,
+		Clock:  testClock,
 		IsTTY:  true,
 	}
 	fullArgs := append([]string{"tick", "dep"}, args...)

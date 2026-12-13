@@ -15,7 +15,7 @@ func main() {
 		Stdin:  os.Stdin,
 		Getwd:  os.Getwd,
 		IsTTY:  cli.DetectTTY(os.Stdout),
-		Now:    time.Now,
+		Clock:  time.Now,
 	}
 	os.Exit(app.Run(os.Args))
 }

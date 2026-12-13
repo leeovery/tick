@@ -5,11 +5,12 @@ import (
 	"slices"
 	"time"
 
+	"github.com/leeovery/tick/internal/doctor"
 	"github.com/leeovery/tick/internal/task"
 )
 
 // Input is what every command handler takes: the project directory, the
-// resolved format and its formatter, the output writers, the clock, and the
+// resolved format and its formatter, the standard streams, the clock, and the
 // command line's arguments split at the end-of-flags marker. App builds it
 // once per run; a command that takes no arguments gets it with both halves empty.
 type Input struct {
@@ -18,6 +19,7 @@ type Input struct {
 	Formatter Formatter
 	Stdout    io.Writer
 	Stderr    io.Writer
+	Stdin     io.Reader
 	Clock     func() time.Time
 	FlagArgs  []string
 	Literals  []string
@@ -61,4 +63,12 @@ type RemoveInput struct {
 	Input
 	IDs       []string
 	Confirmed *removalScope
+}
+
+// DoctorInput is the doctor command's input: the shared base, the runner
+// holding the checks, and the .tick directory they run against.
+type DoctorInput struct {
+	Input
+	Runner  *doctor.DiagnosticRunner
+	TickDir string
 }

@@ -355,7 +355,7 @@ func TestCLIDispatchRejectsConflictingFlags(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
-			Now:    testClock,
+			Clock:  testClock,
 		}
 		exitCode := app.Run([]string{"tick", "--toon", "--json", "init"})
 		if exitCode != 2 {

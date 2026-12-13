@@ -194,13 +194,63 @@ func applyRemoval(tasks []task.Task, ids []string, confirmed *removalScope) ([]t
 	return filtered, result, nil
 }
 
+// runRemoveCommand implements the remove subcommand.
+// It parses args once, resolves partial IDs via store.ResolveID, computes the blast radius
+// for non-force removals using Store.ReadTasks (shared lock, read-only), runs the interactive
+// confirmation prompt on the input's Stdin and Stderr, then delegates to RunRemove for
+// the actual mutation, handing it the confirmed scope so the write changes only what the
+// prompt showed.
+func runRemoveCommand(in Input) error {
+	rawIDs, force := parseRemoveArgs(in.FlagArgs, in.Literals)
+
+	if len(rawIDs) == 0 {
+		return missingArgument("task ID is required", "tick remove <id> [<id>...]")
+	}
+
+	store, err := openStore(in.Dir, in.Format)
+	if err != nil {
+		return err
+	}
+
+	ids := make([]string, len(rawIDs))
+	for i, raw := range rawIDs {
+		resolved, resolveErr := store.ResolveID(raw)
+		if resolveErr != nil {
+			store.Close()
+			return resolveErr
+		}
+		ids[i] = resolved
+	}
+
+	var confirmed *removalScope
+	if !force {
+		tasks, readErr := store.ReadTasks()
+		store.Close()
+		if readErr != nil {
+			return readErr
+		}
+		br, brErr := computeBlastRadius(tasks, ids)
+		if brErr != nil {
+			return brErr
+		}
+		if err := confirmRemovalWithCascade(br, in.Stdin, in.Stderr); err != nil {
+			return err
+		}
+		confirmed = &br.scope
+	} else {
+		store.Close()
+	}
+
+	return RunRemove(RemoveInput{Input: in, IDs: ids, Confirmed: confirmed})
+}
+
 // RunRemove executes the remove command with pre-parsed, validated task IDs.
 // It opens the store, applies the removal mutation (cascade + dep cleanup),
 // and outputs the result through the formatter.
 // in.Confirmed is the scope the confirmation prompt showed; if the scope recomputed inside
 // the write differs, nothing is removed. A nil confirmed scope (--force, nothing shown)
 // removes what the write finds.
-// Argument parsing and confirmation prompts are handled by handleRemove.
+// Argument parsing and confirmation prompts are handled by runRemoveCommand.
 func RunRemove(in RemoveInput) error {
 	store, err := openStore(in.Dir, in.Format)
 	if err != nil {

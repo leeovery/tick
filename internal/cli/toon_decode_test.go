@@ -118,7 +118,7 @@ func runToonCommand(t *testing.T, dir string, args ...string) string {
 		Stdout: &stdoutBuf,
 		Stderr: &stderrBuf,
 		Getwd:  func() (string, error) { return dir, nil },
-		Now:    testClock,
+		Clock:  testClock,
 	}
 	full := append([]string{"tick", "--toon"}, args...)
 	if code := app.Run(full); code != 0 {

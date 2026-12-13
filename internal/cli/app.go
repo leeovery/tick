@@ -32,8 +32,8 @@ type App struct {
 	Getwd func() (string, error)
 	// IsTTY indicates whether stdout is a terminal. Set during flag parsing.
 	IsTTY bool
-	// Now is the clock every timestamp a command stamps is read from.
-	Now func() time.Time
+	// Clock is the clock every timestamp a command stamps is read from.
+	Clock func() time.Time
 }
 
 // Run parses args, dispatches subcommands, and returns the exit code exitCode
@@ -45,6 +45,14 @@ func (a *App) Run(args []string) int {
 	}
 
 	flagArgs, literals := splitLiteralArgs(subArgs, flags.literals)
+	in := Input{
+		Stdout:   a.Stdout,
+		Stderr:   a.Stderr,
+		Stdin:    a.Stdin,
+		Clock:    a.Clock,
+		FlagArgs: flagArgs,
+		Literals: literals,
+	}
 
 	// --version global flag short-circuits before help and subcommand dispatch,
 	// mirroring the existing version subcommand output byte-for-byte.
@@ -78,11 +86,18 @@ func (a *App) Run(args []string) int {
 
 	// Plain-text commands bypass format/formatter machinery: they print the
 	// same text whatever format flag is given.
-	if run, ok := a.plainTextCommand(subcmd, a.verboseLogger(flags.verbose)); ok {
+	if cmd, ok := plainTextCommand(subcmd); ok {
 		if err := validateCommandLine(subcmd, flagArgs, literals); err != nil {
 			return a.exitCode(err)
 		}
-		return a.exitCode(run())
+		in.Format.Logger = a.verboseLogger(flags.verbose)
+		if cmd.readsProject {
+			var err error
+			if in.Dir, err = a.workingDir(); err != nil {
+				return a.exitCode(err)
+			}
+		}
+		return a.exitCode(cmd.run(in))
 	}
 
 	fc, err := NewFormatConfig(flags, a.IsTTY)
@@ -113,25 +128,25 @@ func (a *App) Run(args []string) int {
 		return a.exitCode(err)
 	}
 
+	in.Format, in.Formatter = fc, fmtr
+	if in.Dir, err = a.workingDir(); err != nil {
+		return a.exitCode(err)
+	}
+	return a.exitCode(dispatch(subcmd, in))
+}
+
+// workingDir returns the directory tick runs in, the start of its search for
+// the project.
+func (a *App) workingDir() (string, error) {
 	dir, err := a.Getwd()
 	if err != nil {
-		return a.exitCode(fmt.Errorf("could not determine working directory: %w", err))
+		return "", fmt.Errorf("could not determine working directory: %w", err)
 	}
-
-	return a.exitCode(a.dispatch(subcmd, Input{
-		Dir:       dir,
-		Format:    fc,
-		Formatter: fmtr,
-		Stdout:    a.Stdout,
-		Stderr:    a.Stderr,
-		Clock:     a.Now,
-		FlagArgs:  flagArgs,
-		Literals:  literals,
-	}))
+	return dir, nil
 }
 
 // dispatch runs the formatted command subcmd with its input.
-func (a *App) dispatch(subcmd string, in Input) error {
+func dispatch(subcmd string, in Input) error {
 	switch subcmd {
 	case "init":
 		return RunInit(in)
@@ -158,7 +173,7 @@ func (a *App) dispatch(subcmd string, in Input) error {
 	case "note":
 		return runNoteCommand(in)
 	case "remove":
-		return a.handleRemove(in)
+		return runRemoveCommand(in)
 	case "stats":
 		return RunStats(in)
 	case "rebuild":
@@ -168,28 +183,27 @@ func (a *App) dispatch(subcmd string, in Input) error {
 	}
 }
 
-// plainTextCommand returns the runner for a command that prints plain text
-// rather than a formatted document, with ok false for every other command.
-func (a *App) plainTextCommand(subcmd string, logger *VerboseLogger) (run func() error, ok bool) {
-	switch subcmd {
-	case "doctor":
-		return func() error { return a.handleDoctor(logger) }, true
-	case "setup":
-		return func() error { return RunSetup(a.Stdout) }, true
-	case "agent":
-		return a.handleAgent, true
-	default:
-		return nil, false
-	}
+// plainText is a command that prints plain text rather than a formatted
+// document: its runner, and whether it reads the project, so needs the
+// working directory.
+type plainText struct {
+	run          func(Input) error
+	readsProject bool
 }
 
-// handleAgent implements the agent subcommand.
-func (a *App) handleAgent() error {
-	dir, err := a.Getwd()
-	if err != nil {
-		return fmt.Errorf("could not determine working directory: %w", err)
+// plainTextCommand returns the plain-text command subcmd names, with ok false
+// for every other command.
+func plainTextCommand(subcmd string) (cmd plainText, ok bool) {
+	switch subcmd {
+	case "doctor":
+		return plainText{run: runDoctorCommand, readsProject: true}, true
+	case "setup":
+		return plainText{run: RunSetup}, true
+	case "agent":
+		return plainText{run: RunAgent, readsProject: true}, true
+	default:
+		return plainText{}, false
 	}
-	return RunAgent(dir, a.Stdout)
 }
 
 // runListCommand implements list, and ready and blocked as list with their
@@ -200,56 +214,6 @@ func runListCommand(in Input, preset ...string) error {
 		return usage(err)
 	}
 	return RunList(ListInput{Input: in, Filter: filter})
-}
-
-// handleRemove implements the remove subcommand.
-// It parses args once, resolves partial IDs via store.ResolveID, computes the blast radius
-// for non-force removals using Store.ReadTasks (shared lock, read-only), runs the interactive
-// confirmation prompt on App's Stdin and the input's Stderr, then delegates to RunRemove for
-// the actual mutation, handing it the confirmed scope so the write changes only what the
-// prompt showed.
-func (a *App) handleRemove(in Input) error {
-	rawIDs, force := parseRemoveArgs(in.FlagArgs, in.Literals)
-
-	if len(rawIDs) == 0 {
-		return missingArgument("task ID is required", "tick remove <id> [<id>...]")
-	}
-
-	store, err := openStore(in.Dir, in.Format)
-	if err != nil {
-		return err
-	}
-
-	ids := make([]string, len(rawIDs))
-	for i, raw := range rawIDs {
-		resolved, resolveErr := store.ResolveID(raw)
-		if resolveErr != nil {
-			store.Close()
-			return resolveErr
-		}
-		ids[i] = resolved
-	}
-
-	var confirmed *removalScope
-	if !force {
-		tasks, readErr := store.ReadTasks()
-		store.Close()
-		if readErr != nil {
-			return readErr
-		}
-		br, brErr := computeBlastRadius(tasks, ids)
-		if brErr != nil {
-			return brErr
-		}
-		if err := confirmRemovalWithCascade(br, a.Stdin, in.Stderr); err != nil {
-			return err
-		}
-		confirmed = &br.scope
-	} else {
-		store.Close()
-	}
-
-	return RunRemove(RemoveInput{Input: in, IDs: ids, Confirmed: confirmed})
 }
 
 // handleHelp implements the help command and --help/-h flag. Only an argument

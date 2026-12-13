@@ -21,7 +21,7 @@ func runNote(t *testing.T, dir string, args ...string) (stdout string, stderr st
 		Stdout: &stdoutBuf,
 		Stderr: &stderrBuf,
 		Getwd:  func() (string, error) { return dir, nil },
-		Now:    testClock,
+		Clock:  testClock,
 		IsTTY:  true,
 	}
 	fullArgs := append([]string{"tick", "note"}, args...)
@@ -528,7 +528,7 @@ func TestNoteTreeRejection(t *testing.T) {
 			Stdout: &stdoutBuf,
 			Stderr: &stderrBuf,
 			Getwd:  func() (string, error) { return dir, nil },
-			Now:    testClock,
+			Clock:  testClock,
 			IsTTY:  true,
 		}
 		exitCode := app.Run([]string{"tick", "note", "tree"})
@@ -549,7 +549,7 @@ func TestNoteTreeRejection(t *testing.T) {
 			Stdout: &stdoutBuf,
 			Stderr: &stderrBuf,
 			Getwd:  func() (string, error) { return dir, nil },
-			Now:    testClock,
+			Clock:  testClock,
 			IsTTY:  true,
 		}
 		exitCode := app.Run([]string{"tick", "note", "tree", "--foo"})

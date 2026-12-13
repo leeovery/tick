@@ -2,7 +2,6 @@ package cli
 
 import (
 	"fmt"
-	"io"
 
 	"github.com/leeovery/tick/internal/task"
 )
@@ -120,13 +119,14 @@ Upkeep:
 	task.JoinValues(task.Types(), ", ", " or "),
 )
 
-// RunAgent prints the agent guide. Where dir lies in no project set up for
-// Tick, it says so first, pointing to tick setup, and still prints the guide.
-func RunAgent(dir string, stdout io.Writer) error {
-	if _, err := DiscoverTickDir(dir); err != nil {
-		if err := printText(stdout, agentNotSetUp); err != nil {
+// RunAgent prints the agent guide. Where the input's directory lies in no
+// project set up for Tick, it says so first, pointing to tick setup, and still
+// prints the guide.
+func RunAgent(in Input) error {
+	if _, err := DiscoverTickDir(in.Dir); err != nil {
+		if err := printText(in.Stdout, agentNotSetUp); err != nil {
 			return err
 		}
 	}
-	return printText(stdout, agentGuide)
+	return printText(in.Stdout, agentGuide)
 }

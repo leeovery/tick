@@ -69,7 +69,7 @@ func TestFormatIntegration(t *testing.T) {
 					Stdout: &stdoutBuf,
 					Stderr: &stderrBuf,
 					Getwd:  func() (string, error) { return dir, nil },
-					Now:    testClock,
+					Clock:  testClock,
 				}
 				exitCode := app.Run([]string{"tick", tt.flag, "create", "Test task"})
 				if exitCode != 0 {
@@ -146,7 +146,7 @@ func TestFormatIntegration(t *testing.T) {
 					Stdout: &stdoutBuf,
 					Stderr: &stderrBuf,
 					Getwd:  func() (string, error) { return dir, nil },
-					Now:    testClock,
+					Clock:  testClock,
 				}
 				exitCode := app.Run([]string{"tick", tt.flag, "start", "tick-aaa111"})
 				if exitCode != 0 {
@@ -216,7 +216,7 @@ func TestFormatIntegration(t *testing.T) {
 					Stdout: &stdoutBuf,
 					Stderr: &stderrBuf,
 					Getwd:  func() (string, error) { return dir, nil },
-					Now:    testClock,
+					Clock:  testClock,
 				}
 				exitCode := app.Run([]string{"tick", tt.flag, "dep", "add", "tick-aaa111", "tick-bbb222"})
 				if exitCode != 0 {
@@ -286,7 +286,7 @@ func TestFormatIntegration(t *testing.T) {
 					Stdout: &stdoutBuf,
 					Stderr: &stderrBuf,
 					Getwd:  func() (string, error) { return dir, nil },
-					Now:    testClock,
+					Clock:  testClock,
 				}
 				exitCode := app.Run([]string{"tick", tt.flag, "list"})
 				if exitCode != 0 {
@@ -352,7 +352,7 @@ func TestFormatIntegration(t *testing.T) {
 					Stdout: &stdoutBuf,
 					Stderr: &stderrBuf,
 					Getwd:  func() (string, error) { return dir, nil },
-					Now:    testClock,
+					Clock:  testClock,
 				}
 				exitCode := app.Run([]string{"tick", tt.flag, "show", "tick-aaa111"})
 				if exitCode != 0 {
@@ -415,7 +415,7 @@ func TestFormatIntegration(t *testing.T) {
 					Stdout: &stdoutBuf,
 					Stderr: &stderrBuf,
 					Getwd:  func() (string, error) { return dir, nil },
-					Now:    testClock,
+					Clock:  testClock,
 				}
 				exitCode := app.Run([]string{"tick", tt.flag, "init"})
 				if exitCode != 0 {
@@ -434,7 +434,7 @@ func TestFormatIntegration(t *testing.T) {
 				Stdout: &stdoutBuf,
 				Stderr: &stderrBuf,
 				Getwd:  func() (string, error) { return dir, nil },
-				Now:    testClock,
+				Clock:  testClock,
 			}
 			exitCode := app.Run([]string{"tick", "--quiet", "create", "Quiet task"})
 			if exitCode != 0 {
@@ -458,7 +458,7 @@ func TestFormatIntegration(t *testing.T) {
 				Stdout: &stdoutBuf,
 				Stderr: &stderrBuf,
 				Getwd:  func() (string, error) { return dir, nil },
-				Now:    testClock,
+				Clock:  testClock,
 			}
 			exitCode := app.Run([]string{"tick", "--quiet", "start", "tick-aaa111"})
 			if exitCode != 0 {
@@ -484,7 +484,7 @@ func TestFormatIntegration(t *testing.T) {
 				Stdout: &stdoutBuf,
 				Stderr: &stderrBuf,
 				Getwd:  func() (string, error) { return dir, nil },
-				Now:    testClock,
+				Clock:  testClock,
 			}
 			exitCode := app.Run([]string{"tick", "--quiet", "dep", "add", "tick-aaa111", "tick-bbb222"})
 			if exitCode != 0 {
@@ -506,7 +506,7 @@ func TestFormatIntegration(t *testing.T) {
 				Stdout: &stdoutBuf,
 				Stderr: &stderrBuf,
 				Getwd:  func() (string, error) { return dir, nil },
-				Now:    testClock,
+				Clock:  testClock,
 			}
 			exitCode := app.Run([]string{"tick", "--quiet", "list"})
 			if exitCode != 0 {
@@ -528,7 +528,7 @@ func TestFormatIntegration(t *testing.T) {
 				Stdout: &stdoutBuf,
 				Stderr: &stderrBuf,
 				Getwd:  func() (string, error) { return dir, nil },
-				Now:    testClock,
+				Clock:  testClock,
 			}
 			exitCode := app.Run([]string{"tick", "--quiet", "show", "tick-aaa111"})
 			if exitCode != 0 {
@@ -547,7 +547,7 @@ func TestFormatIntegration(t *testing.T) {
 				Stdout: &stdoutBuf,
 				Stderr: &stderrBuf,
 				Getwd:  func() (string, error) { return dir, nil },
-				Now:    testClock,
+				Clock:  testClock,
 			}
 			exitCode := app.Run([]string{"tick", "--quiet", "init"})
 			if exitCode != 0 {
@@ -602,7 +602,7 @@ func TestFormatIntegration(t *testing.T) {
 					Stdout: &stdoutBuf,
 					Stderr: &stderrBuf,
 					Getwd:  func() (string, error) { return dir, nil },
-					Now:    testClock,
+					Clock:  testClock,
 				}
 				exitCode := app.Run([]string{"tick", tt.flag, "list"})
 				if exitCode != 0 {
@@ -625,7 +625,7 @@ func TestFormatIntegration(t *testing.T) {
 				Stdout: &stdoutBuf,
 				Stderr: &stderrBuf,
 				Getwd:  func() (string, error) { return dir, nil },
-				Now:    testClock,
+				Clock:  testClock,
 				IsTTY:  false,
 			}
 			exitCode := app.Run([]string{"tick", "show", "tick-aaa111"})
@@ -644,7 +644,7 @@ func TestFormatIntegration(t *testing.T) {
 				Stdout: &stdoutBuf,
 				Stderr: &stderrBuf,
 				Getwd:  func() (string, error) { return dir, nil },
-				Now:    testClock,
+				Clock:  testClock,
 				IsTTY:  true,
 			}
 			exitCode := app.Run([]string{"tick", "show", "tick-aaa111"})
@@ -670,7 +670,7 @@ func TestFormatIntegration(t *testing.T) {
 				Stdout: &stdoutBuf,
 				Stderr: &stderrBuf,
 				Getwd:  func() (string, error) { return dir, nil },
-				Now:    testClock,
+				Clock:  testClock,
 				IsTTY:  true, // Would default to pretty
 			}
 			exitCode := app.Run([]string{"tick", "--toon", "show", "tick-aaa111"})
@@ -689,7 +689,7 @@ func TestFormatIntegration(t *testing.T) {
 				Stdout: &stdoutBuf,
 				Stderr: &stderrBuf,
 				Getwd:  func() (string, error) { return dir, nil },
-				Now:    testClock,
+				Clock:  testClock,
 				IsTTY:  false, // Would default to toon
 			}
 			exitCode := app.Run([]string{"tick", "--pretty", "show", "tick-aaa111"})
@@ -708,7 +708,7 @@ func TestFormatIntegration(t *testing.T) {
 				Stdout: &stdoutBuf,
 				Stderr: &stderrBuf,
 				Getwd:  func() (string, error) { return dir, nil },
-				Now:    testClock,
+				Clock:  testClock,
 				IsTTY:  false, // Would default to toon
 			}
 			exitCode := app.Run([]string{"tick", "--json", "show", "tick-aaa111"})
@@ -733,7 +733,7 @@ func TestFormatIntegration(t *testing.T) {
 			Stdout: &stdoutBuf,
 			Stderr: &stderrBuf,
 			Getwd:  func() (string, error) { return dir, nil },
-			Now:    testClock,
+			Clock:  testClock,
 		}
 		// --quiet + --json on a transition => quiet wins, no output
 		exitCode := app.Run([]string{"tick", "--quiet", "--json", "start", "tick-aaa111"})
@@ -752,7 +752,7 @@ func TestFormatIntegration(t *testing.T) {
 			Stdout: &stdoutBuf,
 			Stderr: &stderrBuf,
 			Getwd:  func() (string, error) { return dir, nil },
-			Now:    testClock,
+			Clock:  testClock,
 		}
 		// --json with a command that errors (show with no args)
 		exitCode := app.Run([]string{"tick", "--json", "show"})

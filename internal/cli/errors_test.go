@@ -305,7 +305,7 @@ func TestErrorKinds(t *testing.T) {
 				Stderr: &stderr,
 				Stdin:  strings.NewReader(tt.stdin),
 				Getwd:  func() (string, error) { return dir, nil },
-				Now:    testClock,
+				Clock:  testClock,
 				IsTTY:  true,
 			}
 			code := app.Run(append([]string{"tick"}, tt.args...))
@@ -416,7 +416,7 @@ func TestExitCode(t *testing.T) {
 			Stdout: &bytes.Buffer{},
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return "", errors.New("gone") },
-			Now:    testClock,
+			Clock:  testClock,
 		}
 		code := app.Run([]string{"tick", "doctor"})
 		if code != 1 {

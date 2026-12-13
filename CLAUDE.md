@@ -27,7 +27,7 @@ golangci-lint run ./...   # config in .golangci.yml (standard set + modernize)
 ## Architecture
 
 ```
-cmd/tick/main.go          → entry point, injects Stdout/Stderr/Stdin/Getwd/IsTTY/Now into cli.App
+cmd/tick/main.go          → entry point, injects Stdout/Stderr/Stdin/Getwd/IsTTY/Clock into cli.App
 internal/cli/             → command handlers, flag parsing, formatters (Toon/Pretty/JSON)
 internal/task/            → domain model (Task, Status, StateMachine, cascades, transition history)
 internal/storage/         → JSONL persistence + SQLite cache, file locking via .tick/lock
@@ -44,8 +44,8 @@ release                   → runs mint release (see Releasing with mint)
 
 ## Key Patterns
 
-- **DI via struct fields:** App injects Stdout, Stderr, Stdin, Getwd, IsTTY and Now (the clock). Store uses functional options (`StoreOption`).
-- **Handler signature:** `Run<Command>(in Input) error`, `Input` in `input.go` — `App.Run` builds it once: the directory, `FormatConfig`, formatter, writers, clock, and the arguments split at the end-of-flags marker (empty for `init`, `stats`, `rebuild`, which take none). A command that needs more takes a struct embedding `Input` (`ListInput`, `TransitionInput`, `RemoveInput`). Fully-positional commands read `in.positional()`. Every timestamp a command stamps comes from `in.Now()` (the clock in UTC, truncated to the second); tests set `App.Now` to `testClock` and pin `testStamp`.
+- **DI via struct fields:** App injects Stdout, Stderr, Stdin, Getwd, IsTTY and Clock. Store uses functional options (`StoreOption`).
+- **Handler signature:** `Run<Command>(in Input) error`, `Input` in `input.go` — `App.Run` builds it once: the directory (from `workingDir`, the one `Getwd` call; `setup` reads no project and gets none), `FormatConfig`, formatter, standard streams, `Clock`, and the arguments split at the end-of-flags marker (empty for `init`, `stats`, `rebuild`, which take none). Plain-text commands (`doctor`, `setup`, `agent`) take it too, with only the verbose logger set in `FormatConfig`. A command that needs more takes a struct embedding `Input` (`ListInput`, `TransitionInput`, `RemoveInput`, `DoctorInput`). Fully-positional commands read `in.positional()`. Every timestamp a command stamps comes from `in.Now()` (`Clock` in UTC, truncated to the second); tests set `App.Clock` to `testClock` and pin `testStamp`.
 - **Formatter interface:** `Formatter` with methods FormatTaskList, FormatTaskDetail, FormatCascadeTransition, FormatDepChange, FormatDepTree, FormatStats, FormatMessage, FormatRemoval. Three implementations: ToonFormatter, PrettyFormatter, JSONFormatter. Document-producing methods return `(string, error)`; handlers write through `printDocument()` in `helpers.go`, which prints nothing on error. TOON output is library-encoded end to end (no hand-built sections) — a value the encoder refuses (C0 control char other than tab/newline/CR) fails the command with a diagnostic naming the field or section and the task, rather than emitting a document without it.
 - **Status change output:** every command that moves statuses renders one `changed{id,title,from,to,auto}` table in toon/JSON (`StatusChanges.Rows()` merges cascade blocks so a task appears at most once). `start`/`done`/`cancel`/`reopen` return only the table; `create`/`update` pass a non-nil `*StatusChanges` to `outputMutationResult` so the detail document always carries a `changed` section (count-zero when nothing moved); `note add`/`remove` pass nil and carry none. Pretty keeps its transition line and cascade tree.
 - **Field selection:** `show --field/--fields` is resolved by the `showFields` registry in `show_fields.go` (names are the detail document's own keys; list sections accept a `.N` position). One resolved value prints bare and ignores the format flags; anything else is the detail document narrowed via `TaskDetail.Fields`, in normal section order. `--quiet` with a selection is refused.

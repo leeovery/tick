@@ -107,7 +107,7 @@ func TestAppExitsOneWhenStdoutFails(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			dir := tt.project(t)
 			var stderr bytes.Buffer
-			app := &App{Stdout: failingWriter{}, Stderr: &stderr, Getwd: func() (string, error) { return dir, nil }, Now: testClock}
+			app := &App{Stdout: failingWriter{}, Stderr: &stderr, Getwd: func() (string, error) { return dir, nil }, Clock: testClock}
 
 			code := app.Run(append([]string{"tick"}, tt.args...))
 
@@ -127,7 +127,7 @@ func TestStoreWarningsReachAppStderr(t *testing.T) {
 		t.Fatalf("corrupt cache.db: %v", err)
 	}
 	var stdout, stderr bytes.Buffer
-	app := &App{Stdout: &stdout, Stderr: &stderr, Getwd: func() (string, error) { return dir, nil }, Now: testClock}
+	app := &App{Stdout: &stdout, Stderr: &stderr, Getwd: func() (string, error) { return dir, nil }, Clock: testClock}
 
 	code := app.Run([]string{"tick", "list"})
 

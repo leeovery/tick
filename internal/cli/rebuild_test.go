@@ -24,7 +24,7 @@ func runRebuild(t *testing.T, dir string, args ...string) (stdout string, stderr
 		Stdout: &stdoutBuf,
 		Stderr: &stderrBuf,
 		Getwd:  func() (string, error) { return dir, nil },
-		Now:    testClock,
+		Clock:  testClock,
 		IsTTY:  false, // default to TOON format
 	}
 	fullArgs := append([]string{"tick", "rebuild"}, args...)

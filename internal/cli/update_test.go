@@ -21,7 +21,7 @@ func runUpdate(t *testing.T, dir string, args ...string) (stdout string, stderr 
 		Stdout: &stdoutBuf,
 		Stderr: &stderrBuf,
 		Getwd:  func() (string, error) { return dir, nil },
-		Now:    testClock,
+		Clock:  testClock,
 		IsTTY:  true,
 	}
 	fullArgs := append([]string{"tick", "update"}, args...)

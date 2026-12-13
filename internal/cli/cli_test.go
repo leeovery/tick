@@ -384,7 +384,7 @@ func TestInit(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
-			Now:    testClock,
+			Clock:  testClock,
 		}
 		exitCode := app.Run([]string{"tick", "init"})
 		if exitCode != 0 {
@@ -402,7 +402,7 @@ func TestInit(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
-			Now:    testClock,
+			Clock:  testClock,
 		}
 		if exitCode := app.Run([]string{"tick", "--json", "init"}); exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr.String())
@@ -475,7 +475,7 @@ func TestDispatch(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
-			Now:    testClock,
+			Clock:  testClock,
 		}
 		exitCode := app.Run([]string{"tick", "foobar"})
 		if exitCode != 2 {
@@ -524,7 +524,7 @@ func TestDispatch(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
-			Now:    testClock,
+			Clock:  testClock,
 		}
 		exitCode := app.Run([]string{"tick"})
 		if exitCode != 0 {
@@ -545,7 +545,7 @@ func TestDispatch(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
-			Now:    testClock,
+			Clock:  testClock,
 		}
 		exitCode := app.Run([]string{"tick", "--quiet", "init"})
 		if exitCode != 0 {
@@ -563,7 +563,7 @@ func TestDispatch(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
-			Now:    testClock,
+			Clock:  testClock,
 		}
 		exitCode := app.Run([]string{"tick", "-q", "init"})
 		if exitCode != 0 {
@@ -581,7 +581,7 @@ func TestDispatch(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
-			Now:    testClock,
+			Clock:  testClock,
 		}
 		exitCode := app.Run([]string{"tick", "init", "--quiet"})
 		if exitCode != 0 {
@@ -866,7 +866,7 @@ func TestVersionFlag(t *testing.T) {
 					Stdout: &flagStdout,
 					Stderr: &flagStderr,
 					Getwd:  func() (string, error) { return dir, nil },
-					Now:    testClock,
+					Clock:  testClock,
 				}
 				flagExit := flagApp.Run(tt.args)
 
@@ -875,7 +875,7 @@ func TestVersionFlag(t *testing.T) {
 					Stdout: &subStdout,
 					Stderr: &subStderr,
 					Getwd:  func() (string, error) { return dir, nil },
-					Now:    testClock,
+					Clock:  testClock,
 				}
 				subExit := subApp.Run([]string{"tick", "version"})
 
@@ -906,7 +906,7 @@ func TestVersionFlag(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
-			Now:    testClock,
+			Clock:  testClock,
 		}
 		exit := app.Run([]string{"tick", "--version", "--json"})
 		if exit != 0 {
@@ -928,7 +928,7 @@ func TestVersionFlag(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
-			Now:    testClock,
+			Clock:  testClock,
 		}
 		exit := app.Run([]string{"tick", "--version"})
 		if exit != 0 {

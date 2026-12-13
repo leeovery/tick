@@ -74,7 +74,7 @@ func TestVerboseLogger(t *testing.T) {
 			Stdout: &stdoutBuf,
 			Stderr: &stderrBuf,
 			Getwd:  func() (string, error) { return dir, nil },
-			Now:    testClock,
+			Clock:  testClock,
 		}
 		// --quiet + --verbose: quiet silences stdout, verbose writes debug to stderr.
 		exitCode := app.Run([]string{"tick", "--quiet", "--verbose", "list"})
@@ -114,7 +114,7 @@ func TestVerboseLogger(t *testing.T) {
 					Stdout: &stdoutBuf,
 					Stderr: &stderrBuf,
 					Getwd:  func() (string, error) { return dir, nil },
-					Now:    testClock,
+					Clock:  testClock,
 				}
 				exitCode := app.Run([]string{"tick", "--verbose", flag, "list"})
 				if exitCode != 0 {
@@ -153,7 +153,7 @@ func TestVerboseLogger(t *testing.T) {
 			Stdout: &stdoutBuf,
 			Stderr: &stderrBuf,
 			Getwd:  func() (string, error) { return dir, nil },
-			Now:    testClock,
+			Clock:  testClock,
 			IsTTY:  false, // Simulates pipe
 		}
 		exitCode := app.Run([]string{"tick", "--verbose", "list"})
@@ -192,7 +192,7 @@ func TestVerboseLogger(t *testing.T) {
 			Stdout: &stdoutBuf,
 			Stderr: &stderrBuf,
 			Getwd:  func() (string, error) { return dir, nil },
-			Now:    testClock,
+			Clock:  testClock,
 		}
 		// No --verbose flag.
 		exitCode := app.Run([]string{"tick", "list"})
