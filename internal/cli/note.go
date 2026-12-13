@@ -66,19 +66,18 @@ func RunNoteAdd(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals 
 	}
 
 	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
-		for i := range tasks {
-			if tasks[i].ID == id {
-				now := time.Now().UTC().Truncate(time.Second)
-				note := task.Note{
-					Text:    text,
-					Created: now,
-				}
-				tasks[i].Notes = append(tasks[i].Notes, note)
-				tasks[i].Updated = now
-				return tasks, nil
-			}
+		i, found := task.Find(tasks, id)
+		if !found {
+			return nil, fmt.Errorf("task '%s' not found", id)
 		}
-		return nil, fmt.Errorf("task '%s' not found", id)
+		now := time.Now().UTC().Truncate(time.Second)
+		note := task.Note{
+			Text:    text,
+			Created: now,
+		}
+		tasks[i].Notes = append(tasks[i].Notes, note)
+		tasks[i].Updated = now
+		return tasks, nil
 	})
 	if err != nil {
 		return err
@@ -122,21 +121,20 @@ func RunNoteRemove(dir string, fc FormatConfig, fmtr Formatter, flagArgs, litera
 	}
 
 	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
-		for i := range tasks {
-			if tasks[i].ID == id {
-				if len(tasks[i].Notes) == 0 {
-					return nil, fmt.Errorf("task has no notes to remove")
-				}
-				if index > len(tasks[i].Notes) {
-					return nil, fmt.Errorf("index %d out of range: task has %d note(s)", index, len(tasks[i].Notes))
-				}
-				idx := index - 1
-				tasks[i].Notes = append(tasks[i].Notes[:idx], tasks[i].Notes[idx+1:]...)
-				tasks[i].Updated = time.Now().UTC().Truncate(time.Second)
-				return tasks, nil
-			}
+		i, found := task.Find(tasks, id)
+		if !found {
+			return nil, fmt.Errorf("task '%s' not found", id)
 		}
-		return nil, fmt.Errorf("task '%s' not found", id)
+		if len(tasks[i].Notes) == 0 {
+			return nil, fmt.Errorf("task has no notes to remove")
+		}
+		if index > len(tasks[i].Notes) {
+			return nil, fmt.Errorf("index %d out of range: task has %d note(s)", index, len(tasks[i].Notes))
+		}
+		idx := index - 1
+		tasks[i].Notes = append(tasks[i].Notes[:idx], tasks[i].Notes[idx+1:]...)
+		tasks[i].Updated = time.Now().UTC().Truncate(time.Second)
+		return tasks, nil
 	})
 	if err != nil {
 		return err

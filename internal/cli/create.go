@@ -237,16 +237,8 @@ func RunCreate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 				return nil, err
 			}
 			if reopened {
-				// Find parent title and build cascade result while tasks slice is valid.
-				normalizedParent := task.NormalizeID(opts.parent)
-				var parentTitle string
-				for _, tk := range tasks {
-					if task.NormalizeID(tk.ID) == normalizedParent {
-						parentTitle = tk.Title
-						break
-					}
-				}
-				blocks = append(blocks, buildCascadeResult(opts.parent, parentTitle, r, c, tasks))
+				parentIdx, _ := task.Find(tasks, opts.parent)
+				blocks = append(blocks, buildCascadeResult(opts.parent, tasks[parentIdx].Title, r, c, tasks))
 			}
 		}
 

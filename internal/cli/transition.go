@@ -34,18 +34,17 @@ func RunTransition(dir string, command string, fc FormatConfig, fmtr Formatter, 
 	var sm task.StateMachine
 
 	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
-		for i := range tasks {
-			if tasks[i].ID == id {
-				r, c, mutErr := sm.ApplyUserTransition(tasks, &tasks[i], command)
-				if mutErr != nil {
-					return nil, mutErr
-				}
-				cr := buildCascadeResult(id, tasks[i].Title, r, c, tasks)
-				cascadeResult = &cr
-				return tasks, nil
-			}
+		i, found := task.Find(tasks, id)
+		if !found {
+			return nil, fmt.Errorf("task '%s' not found", id)
 		}
-		return nil, fmt.Errorf("task '%s' not found", id)
+		r, c, mutErr := sm.ApplyUserTransition(tasks, &tasks[i], command)
+		if mutErr != nil {
+			return nil, mutErr
+		}
+		cr := buildCascadeResult(id, tasks[i].Title, r, c, tasks)
+		cascadeResult = &cr
+		return tasks, nil
 	})
 	if err != nil {
 		return err
@@ -74,19 +73,12 @@ func buildCascadeResult(id, title string, result task.TransitionResult, cascades
 	// the cascade went upward (child start triggers parent/grandparent start).
 	// Find the primary task's parent.
 	var primaryParent string
-	for i := range tasks {
-		if task.NormalizeID(tasks[i].ID) == task.NormalizeID(id) {
-			primaryParent = tasks[i].Parent
-			break
-		}
+	if i, found := task.Find(tasks, id); found {
+		primaryParent = tasks[i].Parent
 	}
-	isUpward := false
-	for _, c := range cascades {
-		if task.NormalizeID(c.Task.ID) == task.NormalizeID(primaryParent) {
-			isUpward = true
-			break
-		}
-	}
+	isUpward := slices.ContainsFunc(cascades, func(c task.CascadeChange) bool {
+		return task.SameID(c.Task.ID, primaryParent)
+	})
 
 	for _, c := range cascades {
 		parentID := c.Task.Parent

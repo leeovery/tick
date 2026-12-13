@@ -76,27 +76,12 @@ func RunDepAdd(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 	}
 
 	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
-		// Find task_id.
-		taskIdx := -1
-		for i := range tasks {
-			if tasks[i].ID == taskID {
-				taskIdx = i
-				break
-			}
-		}
-		if taskIdx == -1 {
+		taskIdx, found := task.Find(tasks, taskID)
+		if !found {
 			return nil, fmt.Errorf("task '%s' not found", taskID)
 		}
 
-		// Find blocked_by_id.
-		blockedByFound := false
-		for i := range tasks {
-			if tasks[i].ID == blockedByID {
-				blockedByFound = true
-				break
-			}
-		}
-		if !blockedByFound {
+		if _, found := task.Find(tasks, blockedByID); !found {
 			return nil, fmt.Errorf("task '%s' not found", blockedByID)
 		}
 
@@ -153,15 +138,8 @@ func RunDepRemove(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literal
 	}
 
 	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
-		// Find task_id.
-		taskIdx := -1
-		for i := range tasks {
-			if tasks[i].ID == taskID {
-				taskIdx = i
-				break
-			}
-		}
-		if taskIdx == -1 {
+		taskIdx, found := task.Find(tasks, taskID)
+		if !found {
 			return nil, fmt.Errorf("task '%s' not found", taskID)
 		}
 

@@ -846,3 +846,37 @@ func everyFieldTask() Task {
 		Closed:    &closed,
 	}
 }
+
+func TestFind(t *testing.T) {
+	tasks := []Task{{ID: "tick-aaa111"}, {ID: "tick-BBB222"}, {ID: "tick-ccc333"}}
+	tests := []struct {
+		name      string
+		tasks     []Task
+		id        string
+		wantIndex int
+		wantFound bool
+	}{
+		{"finds a task by its exact ID", tasks, "tick-ccc333", 2, true},
+		{"finds a task whose ID differs only in case", tasks, "TICK-bbb222", 1, true},
+		{"reports an absent ID as not found", tasks, "tick-ddd444", -1, false},
+		{"reports nothing found in an empty slice", nil, "tick-aaa111", -1, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			gotIndex, gotFound := Find(tt.tasks, tt.id)
+			if gotIndex != tt.wantIndex || gotFound != tt.wantFound {
+				t.Errorf("Find(%v, %q) = (%d, %v), want (%d, %v)", tt.tasks, tt.id, gotIndex, gotFound, tt.wantIndex, tt.wantFound)
+			}
+		})
+	}
+}
+
+func TestFindReturnsTheFirstOfTwoTasksSharingAnID(t *testing.T) {
+	tasks := []Task{{ID: "tick-aaa111", Title: "first"}, {ID: "tick-AAA111", Title: "second"}}
+
+	got, _ := Find(tasks, "tick-aaa111")
+
+	if got != 0 {
+		t.Errorf("Find(%v, %q) index = %d, want 0", tasks, "tick-aaa111", got)
+	}
+}

@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"time"
 
@@ -139,45 +140,32 @@ func outputStatusChanges(stdout io.Writer, fmtr Formatter, cr CascadeResult) err
 // triggers a reopen cascade (Rule 6). Returns the transition result, cascade changes,
 // whether a reopen occurred, and any error.
 func validateAndReopenParent(tasks []task.Task, parentID string, sm *task.StateMachine) (task.TransitionResult, []task.CascadeChange, bool, error) {
-	normalizedParent := task.NormalizeID(parentID)
-	for i := range tasks {
-		if task.NormalizeID(tasks[i].ID) != normalizedParent {
-			continue
-		}
-		if err := sm.ValidateAddChild(&tasks[i]); err != nil {
-			return task.TransitionResult{}, nil, false, err
-		}
-		if tasks[i].Status == task.StatusDone {
-			r, c, err := sm.ApplySystemTransition(tasks, &tasks[i], "reopen")
-			if err != nil {
-				return task.TransitionResult{}, nil, false, err
-			}
-			return r, c, true, nil
-		}
+	i, found := task.Find(tasks, parentID)
+	if !found {
 		return task.TransitionResult{}, nil, false, nil
 	}
-	return task.TransitionResult{}, nil, false, nil
+	if err := sm.ValidateAddChild(&tasks[i]); err != nil {
+		return task.TransitionResult{}, nil, false, err
+	}
+	if tasks[i].Status != task.StatusDone {
+		return task.TransitionResult{}, nil, false, nil
+	}
+	r, c, err := sm.ApplySystemTransition(tasks, &tasks[i], "reopen")
+	if err != nil {
+		return task.TransitionResult{}, nil, false, err
+	}
+	return r, c, true, nil
 }
 
-// applyBlocks iterates tasks and for each task whose ID appears in blockIDs,
-// appends sourceID to its BlockedBy slice and sets its Updated timestamp.
-// Skips the append if sourceID is already present in BlockedBy.
+// applyBlocks appends sourceID to the BlockedBy of each task named in blockIDs and
+// sets its Updated timestamp, skipping a task already blocked by sourceID.
 func applyBlocks(tasks []task.Task, sourceID string, blockIDs []string, now time.Time) {
-	for i := range tasks {
-		for _, blockID := range blockIDs {
-			if task.NormalizeID(tasks[i].ID) == task.NormalizeID(blockID) {
-				alreadyPresent := false
-				for _, dep := range tasks[i].BlockedBy {
-					if task.NormalizeID(dep) == task.NormalizeID(sourceID) {
-						alreadyPresent = true
-						break
-					}
-				}
-				if !alreadyPresent {
-					tasks[i].BlockedBy = append(tasks[i].BlockedBy, sourceID)
-					tasks[i].Updated = now
-				}
-			}
+	for _, blockID := range blockIDs {
+		i, found := task.Find(tasks, blockID)
+		if !found || slices.ContainsFunc(tasks[i].BlockedBy, func(dep string) bool { return task.SameID(dep, sourceID) }) {
+			continue
 		}
+		tasks[i].BlockedBy = append(tasks[i].BlockedBy, sourceID)
+		tasks[i].Updated = now
 	}
 }

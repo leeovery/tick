@@ -84,13 +84,8 @@ func (sm StateMachine) ValidateAddDep(tasks []Task, taskID, blockerID string) er
 	blockerID = NormalizeID(blockerID)
 
 	// Rule 8: reject dependency on a cancelled blocker.
-	for i := range tasks {
-		if NormalizeID(tasks[i].ID) == blockerID {
-			if tasks[i].Status == StatusCancelled {
-				return fmt.Errorf("cannot add dependency on cancelled task, reopen it first")
-			}
-			break
-		}
+	if i, found := Find(tasks, blockerID); found && tasks[i].Status == StatusCancelled {
+		return fmt.Errorf("cannot add dependency on cancelled task, reopen it first")
 	}
 
 	if err := smValidateChildBlockedByParent(tasks, taskID, blockerID); err != nil {
@@ -103,15 +98,14 @@ func (sm StateMachine) ValidateAddDep(tasks []Task, taskID, blockerID string) er
 // smValidateChildBlockedByParent rejects a dependency where a child task would be
 // blocked by its own parent, which creates a deadlock with the leaf-only ready rule.
 func smValidateChildBlockedByParent(tasks []Task, taskID, blockerID string) error {
-	for i := range tasks {
-		if NormalizeID(tasks[i].ID) == taskID && NormalizeID(tasks[i].Parent) == blockerID && blockerID != "" {
-			return fmt.Errorf(
-				"cannot add dependency - %s cannot be blocked by its parent %s\n(would create unworkable task due to leaf-only ready rule)",
-				taskID, blockerID,
-			)
-		}
+	i, found := Find(tasks, taskID)
+	if !found || blockerID == "" || !SameID(tasks[i].Parent, blockerID) {
+		return nil
 	}
-	return nil
+	return fmt.Errorf(
+		"cannot add dependency - %s cannot be blocked by its parent %s\n(would create unworkable task due to leaf-only ready rule)",
+		taskID, blockerID,
+	)
 }
 
 // smDetectCycle performs DFS from blockerID following blocked_by edges to

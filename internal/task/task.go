@@ -183,6 +183,22 @@ func NormalizeID(id string) string {
 	return strings.ToLower(id)
 }
 
+// SameID reports whether two task IDs name the same task, ignoring case.
+func SameID(a, b string) bool {
+	return NormalizeID(a) == NormalizeID(b)
+}
+
+// Find returns the index of the first task in tasks whose ID is the same as id,
+// ignoring case, and whether there is one.
+func Find(tasks []Task, id string) (int, bool) {
+	for i := range tasks {
+		if SameID(tasks[i].ID, id) {
+			return i, true
+		}
+	}
+	return -1, false
+}
+
 // ValidateTitle checks that a title is non-empty, has no newlines, and is at most 500 characters.
 // The title should be trimmed before validation using TrimTitle.
 func ValidateTitle(title string) error {

@@ -137,16 +137,8 @@ func autoCompleteParentIfTerminal(tasks []task.Task, origParentID string, sm *ta
 		return nil
 	}
 
-	// Find the parent to apply the transition.
-	normalizedParentID := task.NormalizeID(origParentID)
-	parentIdx := -1
-	for i := range tasks {
-		if task.NormalizeID(tasks[i].ID) == normalizedParentID {
-			parentIdx = i
-			break
-		}
-	}
-	if parentIdx < 0 {
+	parentIdx, found := task.Find(tasks, origParentID)
+	if !found {
 		return nil
 	}
 
@@ -299,17 +291,8 @@ func RunUpdate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 				return nil, valErr
 			}
 			if reopened {
-				// Find parent title and build cascade result while tasks slice is valid.
-				normalizedParent := task.NormalizeID(*opts.parent)
-				var parentID, parentTitle string
-				for _, tk := range tasks {
-					if task.NormalizeID(tk.ID) == normalizedParent {
-						parentID = tk.ID
-						parentTitle = tk.Title
-						break
-					}
-				}
-				blocks = append(blocks, buildCascadeResult(parentID, parentTitle, r, c, tasks))
+				parentIdx, _ := task.Find(tasks, *opts.parent)
+				blocks = append(blocks, buildCascadeResult(tasks[parentIdx].ID, tasks[parentIdx].Title, r, c, tasks))
 			}
 		}
 		for _, blockID := range opts.blocks {
@@ -320,63 +303,53 @@ func RunUpdate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 
 		now := time.Now().UTC().Truncate(time.Second)
 
-		// Find and update the target task.
-		found := false
-		for i := range tasks {
-			if task.NormalizeID(tasks[i].ID) != opts.id {
-				continue
-			}
-			found = true
-
-			if opts.title != nil {
-				tasks[i].Title = task.TrimTitle(*opts.title)
-			}
-			if opts.clearDescription {
-				tasks[i].Description = ""
-			} else if opts.description != nil {
-				tasks[i].Description = task.TrimDescription(*opts.description)
-			}
-			if opts.priority != nil {
-				tasks[i].Priority = *opts.priority
-			}
-			if opts.clearType {
-				tasks[i].Type = ""
-			} else if opts.taskType != nil {
-				tasks[i].Type = *opts.taskType
-			}
-			if opts.clearTags {
-				tasks[i].Tags = nil
-			} else if opts.tags != nil {
-				tasks[i].Tags = *opts.tags
-			}
-			if opts.clearRefs {
-				tasks[i].Refs = nil
-			} else if opts.refs != nil {
-				tasks[i].Refs = *opts.refs
-			}
-
-			// Capture original parent before updating.
-			originalParent := tasks[i].Parent
-
-			if opts.parent != nil {
-				tasks[i].Parent = *opts.parent
-			}
-			tasks[i].Updated = now
-			updatedID = tasks[i].ID
-
-			// Evaluate Rule 3 on original parent if parent changed and original was non-empty.
-			if opts.parent != nil && originalParent != *opts.parent && originalParent != "" {
-				r3 := autoCompleteParentIfTerminal(tasks, originalParent, &sm)
-				if r3 != nil {
-					blocks = append(blocks, buildCascadeResult(r3.parentID, r3.parentTitle, r3.result, r3.cascades, tasks))
-				}
-			}
-
-			break
-		}
-
+		i, found := task.Find(tasks, opts.id)
 		if !found {
 			return nil, fmt.Errorf("task '%s' not found", opts.id)
+		}
+
+		if opts.title != nil {
+			tasks[i].Title = task.TrimTitle(*opts.title)
+		}
+		if opts.clearDescription {
+			tasks[i].Description = ""
+		} else if opts.description != nil {
+			tasks[i].Description = task.TrimDescription(*opts.description)
+		}
+		if opts.priority != nil {
+			tasks[i].Priority = *opts.priority
+		}
+		if opts.clearType {
+			tasks[i].Type = ""
+		} else if opts.taskType != nil {
+			tasks[i].Type = *opts.taskType
+		}
+		if opts.clearTags {
+			tasks[i].Tags = nil
+		} else if opts.tags != nil {
+			tasks[i].Tags = *opts.tags
+		}
+		if opts.clearRefs {
+			tasks[i].Refs = nil
+		} else if opts.refs != nil {
+			tasks[i].Refs = *opts.refs
+		}
+
+		// Capture original parent before updating.
+		originalParent := tasks[i].Parent
+
+		if opts.parent != nil {
+			tasks[i].Parent = *opts.parent
+		}
+		tasks[i].Updated = now
+		updatedID = tasks[i].ID
+
+		// Evaluate Rule 3 on original parent if parent changed and original was non-empty.
+		if opts.parent != nil && originalParent != *opts.parent && originalParent != "" {
+			r3 := autoCompleteParentIfTerminal(tasks, originalParent, &sm)
+			if r3 != nil {
+				blocks = append(blocks, buildCascadeResult(r3.parentID, r3.parentTitle, r3.result, r3.cascades, tasks))
+			}
 		}
 
 		// For --blocks: add this task's ID to target tasks' blocked_by and refresh updated.
