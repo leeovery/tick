@@ -111,10 +111,9 @@ Upkeep:
 // Tick, it says so first, pointing to tick setup, and still prints the guide.
 func RunAgent(dir string, stdout io.Writer) error {
 	if _, err := DiscoverTickDir(dir); err != nil {
-		if _, err := io.WriteString(stdout, agentNotSetUp); err != nil {
+		if err := printText(stdout, agentNotSetUp); err != nil {
 			return err
 		}
 	}
-	_, err := io.WriteString(stdout, agentGuide)
-	return err
+	return printText(stdout, agentGuide)
 }

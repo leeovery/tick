@@ -24,24 +24,34 @@ func escapingOutputProject(t *testing.T) (dir, tickDir string) {
 	return setupTickProjectWithTasks(t, escapingOutputTasks(nil))
 }
 
-// escapingOutputTasks returns two open tasks, tick-aaa111 blocked by blockedBy.
-func escapingOutputTasks(blockedBy []string) []task.Task {
+// escapingOutputTasks returns two open tasks, tick-aaa111 and tick-bbb222, with
+// edit, when given, applied to tick-aaa111.
+func escapingOutputTasks(edit func(*task.Task)) []task.Task {
 	now := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
-	return []task.Task{
-		{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, BlockedBy: blockedBy, Created: now, Updated: now},
+	tasks := []task.Task{
+		{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
 		{ID: "tick-bbb222", Title: "Other", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+	}
+	if edit != nil {
+		edit(&tasks[0])
+	}
+	return tasks
+}
+
+// projectWith returns a builder of a project holding escapingOutputTasks(edit).
+func projectWith(edit func(*task.Task)) func(t *testing.T) string {
+	return func(t *testing.T) string {
+		dir, _ := setupTickProjectWithTasks(t, escapingOutputTasks(edit))
+		return dir
 	}
 }
 
-func seededProjectDir(t *testing.T) string {
-	dir, _ := escapingOutputProject(t)
-	return dir
-}
-
-func dependentProjectDir(t *testing.T) string {
-	dir, _ := setupTickProjectWithTasks(t, escapingOutputTasks([]string{"tick-bbb222"}))
-	return dir
-}
+var (
+	seededProjectDir    = projectWith(nil)
+	dependentProjectDir = projectWith(func(tk *task.Task) { tk.BlockedBy = []string{"tick-bbb222"} })
+	doneProjectDir      = projectWith(func(tk *task.Task) { tk.Status = task.StatusDone })
+	notedProjectDir     = projectWith(func(tk *task.Task) { tk.Notes = []task.Note{{Text: "A note", Created: tk.Created}} })
+)
 
 func emptyDir(t *testing.T) string { return t.TempDir() }
 
@@ -70,9 +80,21 @@ func TestAppExitsOneWhenStdoutFails(t *testing.T) {
 		{"dep add", seededProjectDir, []string{"dep", "add", "tick-aaa111", "tick-bbb222"}},
 		{"dep remove", dependentProjectDir, []string{"dep", "remove", "tick-aaa111", "tick-bbb222"}},
 		{"remove --force", seededProjectDir, []string{"remove", "tick-aaa111", "--force"}},
+		{"ready", seededProjectDir, []string{"ready"}},
+		{"blocked", dependentProjectDir, []string{"blocked"}},
+		{"stats", seededProjectDir, []string{"stats"}},
+		{"update", seededProjectDir, []string{"update", "tick-aaa111", "--title", "Renamed"}},
+		{"done", seededProjectDir, []string{"done", "tick-aaa111"}},
+		{"cancel", seededProjectDir, []string{"cancel", "tick-aaa111"}},
+		{"reopen", doneProjectDir, []string{"reopen", "tick-aaa111"}},
+		{"note add", seededProjectDir, []string{"note", "add", "tick-aaa111", "A note"}},
+		{"note remove", notedProjectDir, []string{"note", "remove", "tick-aaa111", "1"}},
+		{"dep tree", dependentProjectDir, []string{"dep", "tree"}},
 		{"rebuild", seededProjectDir, []string{"rebuild"}},
 		{"init", emptyDir, []string{"init"}},
 		{"doctor", seededProjectDir, []string{"doctor"}},
+		{"agent", emptyDir, []string{"agent"}},
+		{"setup", emptyDir, []string{"setup"}},
 		{"version", emptyDir, []string{"version"}},
 		{"--version", emptyDir, []string{"--version"}},
 		{"no command", emptyDir, nil},

@@ -53,8 +53,11 @@ func runDoctorWithOpener(t *testing.T, dir string, open func(string) (io.ReadClo
 	if open != nil {
 		ctx = doctor.WithTasksOpener(ctx, open)
 	}
-	var stdout, stderr bytes.Buffer
-	code := RunDoctor(ctx, &stdout, &stderr, filepath.Join(dir, ".tick"))
+	var stdout bytes.Buffer
+	code, err := RunDoctor(ctx, &stdout, filepath.Join(dir, ".tick"))
+	if err != nil {
+		t.Fatalf("RunDoctor: %v", err)
+	}
 	return stdout.String(), code
 }
 
