@@ -18,39 +18,69 @@ type linkedWorktree struct {
 }
 
 // DiscoverTickDir finds the .tick/ directory for startDir and returns its absolute path.
-// In a git linked worktree it is the main checkout's .tick/, found at or above the
-// directory matching startDir there, so every worktree shares the one list. Anywhere
-// else, or where the main checkout holds none, it is the nearest .tick/ at or above
-// startDir.
+// Inside a git linked worktree it is the main checkout's .tick/, found at or above the
+// directory matching startDir there, so every worktree shares the one list; a repository
+// nested in the worktree keeps a .tick/ of its own. Anywhere else, or where the main
+// checkout holds none, it is the nearest .tick/ at or above startDir.
 func DiscoverTickDir(startDir string) (string, error) {
 	dir, err := filepath.Abs(startDir)
 	if err != nil {
 		return "", err
 	}
 
-	if worktree, ok := findLinkedWorktree(dir); ok {
-		if tickDir, ok := findTickDir(worktree.mainCheckoutDir(dir), worktree.mainRoot); ok {
-			return tickDir, nil
-		}
+	if tickDir, ok := findRepositoryTickDir(dir); ok {
+		return tickDir, nil
 	}
-
 	if tickDir, ok := findTickDir(dir, ""); ok {
 		return tickDir, nil
 	}
 	return "", errors.New("not a tick project (no .tick directory found)")
 }
 
-// findLinkedWorktree reports the git linked worktree holding the absolute directory dir,
-// read from the worktree's .git file and git's common directory without running git.
-// Submodules are looked past to the work tree holding them. It reports false wherever
-// no main checkout can be found: outside git, in a main checkout, under a bare
-// repository, or where those files are unreadable or malformed.
+// findRepositoryTickDir searches the git repositories holding the absolute directory dir,
+// nearest first. A linked worktree settles it with its main checkout's .tick/. Any other
+// repository's own .tick/, between dir and that repository's root, is its list; with none,
+// the search moves on to the repository holding it. It reports false where no repository
+// settles it: outside git, where none holds a .tick/, or where a linked worktree's main
+// checkout holds none.
+func findRepositoryTickDir(dir string) (string, bool) {
+	low := dir
+	for {
+		root, ok := walkUp(low, "", hasNonSubmoduleGitEntry)
+		if !ok {
+			return "", false
+		}
+		if worktree, ok := linkedWorktreeAt(root); ok {
+			return findTickDir(worktree.mainCheckoutDir(dir), worktree.mainRoot)
+		}
+		if tickDir, ok := findTickDir(low, root); ok {
+			return tickDir, true
+		}
+
+		parent := filepath.Dir(root)
+		if parent == root {
+			return "", false
+		}
+		low = parent
+	}
+}
+
+// findLinkedWorktree reports the git linked worktree that is the nearest repository
+// holding the absolute directory dir, looking past submodules to the work tree holding
+// them.
 func findLinkedWorktree(dir string) (linkedWorktree, bool) {
 	root, ok := walkUp(dir, "", hasNonSubmoduleGitEntry)
 	if !ok {
 		return linkedWorktree{}, false
 	}
+	return linkedWorktreeAt(root)
+}
 
+// linkedWorktreeAt reports the git linked worktree whose .git file is in root, read from
+// that file and git's common directory without running git. It reports false wherever
+// no main checkout can be found: a .git directory, a bare repository, or files that are
+// unreadable or malformed.
+func linkedWorktreeAt(root string) (linkedWorktree, bool) {
 	gitDir, ok := readGitFile(root)
 	if !ok {
 		return linkedWorktree{}, false
@@ -117,8 +147,10 @@ func readGitPointer(file, prefix string) (string, bool) {
 	return filepath.Join(base, path), true
 }
 
-// isBareRepository reports whether the git config in commonDir sets core.bare to true;
-// as in git, a key with no value is true. An unreadable config counts as not bare.
+// isBareRepository reports whether the git config in commonDir sets core.bare to true.
+// It reads git's syntax only as far as that needs: comments, quoting, and a key on the
+// section header's line; as in git, a key with no value is true. Includes are not
+// followed, and an unreadable config counts as not bare.
 func isBareRepository(commonDir string) bool {
 	data, err := os.ReadFile(filepath.Join(commonDir, "config"))
 	if err != nil {
@@ -127,17 +159,52 @@ func isBareRepository(commonDir string) bool {
 
 	inCore, bare := false, false
 	for line := range strings.Lines(string(data)) {
-		line = strings.TrimSpace(line)
-		if strings.HasPrefix(line, "[") {
-			inCore = strings.EqualFold(line, "[core]")
-			continue
+		line = stripConfigComment(line)
+		if section, rest, isHeader := cutSectionHeader(line); isHeader {
+			inCore = strings.EqualFold(section, "core")
+			line = rest
 		}
 		key, value, found := strings.Cut(line, "=")
 		if inCore && strings.EqualFold(strings.TrimSpace(key), "bare") {
-			bare = !found || slices.Contains([]string{"true", "yes", "on", "1"}, strings.ToLower(strings.TrimSpace(value)))
+			bare = !found || isConfigTrue(value)
 		}
 	}
 	return bare
+}
+
+// stripConfigComment returns a git config line, trimmed, without the comment a # or ;
+// opens outside double quotes.
+func stripConfigComment(line string) string {
+	quoted := false
+	for i, r := range line {
+		switch {
+		case r == '"':
+			quoted = !quoted
+		case (r == '#' || r == ';') && !quoted:
+			return strings.TrimSpace(line[:i])
+		}
+	}
+	return strings.TrimSpace(line)
+}
+
+// cutSectionHeader splits a git config line opening with a [section] header into the
+// section's name and the rest of the line. An unclosed header names no section.
+func cutSectionHeader(line string) (section, rest string, isHeader bool) {
+	inner, isHeader := strings.CutPrefix(line, "[")
+	if !isHeader {
+		return "", line, false
+	}
+	section, rest, closed := strings.Cut(inner, "]")
+	if !closed {
+		return "", "", true
+	}
+	return strings.TrimSpace(section), strings.TrimSpace(rest), true
+}
+
+// isConfigTrue reports whether a git config value, its double quotes dropped, spells true.
+func isConfigTrue(value string) bool {
+	unquoted := strings.TrimSpace(strings.ReplaceAll(value, `"`, ""))
+	return slices.Contains([]string{"true", "yes", "on", "1"}, strings.ToLower(unquoted))
 }
 
 // findTickDir returns the nearest .tick/ directory at or above dir, looking no higher than

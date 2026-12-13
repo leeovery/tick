@@ -28,7 +28,7 @@ func (vl *VerboseLogger) Log(msg string) {
 }
 
 // verboseLogger returns a VerboseLogger writing to the App's stderr when verbose is set,
-// and nil otherwise. It serves the commands that bypass FormatConfig.
+// and nil otherwise.
 func (a *App) verboseLogger(verbose bool) *VerboseLogger {
 	if !verbose {
 		return nil

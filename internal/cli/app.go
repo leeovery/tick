@@ -85,10 +85,7 @@ func (a *App) Run(args []string) int {
 		return 1
 	}
 
-	// Create verbose logger when --verbose is set.
-	if fc.Verbose {
-		fc.Logger = NewVerboseLogger(a.Stderr)
-	}
+	fc.Logger = a.verboseLogger(fc.Verbose)
 
 	fmtr := NewFormatter(fc.Format)
 

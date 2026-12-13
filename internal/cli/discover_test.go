@@ -266,18 +266,55 @@ func TestDiscoverTickDirInGit(t *testing.T) {
 		assertDiscovers(t, nested, mainTick)
 	})
 
-	t.Run("it looks upward from where it runs below a nested repository or malformed .git file in a linked worktree", func(t *testing.T) {
-		main := newMainCheckout(t)
-		addTickDir(t, main)
-		worktree := addLinkedWorktree(t, main, filepath.Join(filepath.Dir(main), "wt"))
-		worktreeTick := addTickDir(t, worktree)
-		nestedRepo := filepath.Join(worktree, "vendor", "repo")
-		mkdirAll(t, filepath.Join(nestedRepo, ".git"))
-		malformed := filepath.Join(worktree, "odd")
-		writeGitFile(t, malformed, "not a pointer\n")
+	t.Run("it reaches the main checkout's .tick/ from below another .git in a linked worktree, unless that repository has its own", func(t *testing.T) {
+		inner := map[string]func(t *testing.T, main, dir string){
+			"nested repository":   func(t *testing.T, _, dir string) { mkdirAll(t, filepath.Join(dir, ".git")) },
+			"malformed .git file": func(t *testing.T, _, dir string) { writeGitFile(t, dir, "not a pointer\n") },
+			"pruned worktree's .git file": func(t *testing.T, main, dir string) {
+				writeGitFile(t, dir, "gitdir: "+filepath.Join(main, ".git", "worktrees", "gone")+"\n")
+			},
+		}
+		for name, addGit := range inner {
+			t.Run(name, func(t *testing.T) {
+				main := newMainCheckout(t)
+				mainTick := addTickDir(t, main)
+				worktree := addLinkedWorktree(t, main, filepath.Join(filepath.Dir(main), "wt"))
+				addTickDir(t, worktree)
+				repo := filepath.Join(worktree, "vendor", "lib")
+				mkdirAll(t, repo)
+				addGit(t, main, repo)
+				sub := filepath.Join(repo, "src")
+				mkdirAll(t, sub)
 
-		assertDiscovers(t, nestedRepo, worktreeTick)
-		assertDiscovers(t, malformed, worktreeTick)
+				assertDiscovers(t, sub, mainTick)
+
+				repoTick := addTickDir(t, repo)
+				assertDiscovers(t, sub, repoTick)
+			})
+		}
+	})
+
+	t.Run("it finds the nearest .tick/ below a repository nested in a main checkout as before", func(t *testing.T) {
+		main := newMainCheckout(t)
+		mainTick := addTickDir(t, main)
+		repo := filepath.Join(main, "vendor", "lib")
+		mkdirAll(t, filepath.Join(repo, ".git"))
+		sub := filepath.Join(repo, "src")
+		mkdirAll(t, sub)
+
+		assertDiscovers(t, sub, mainTick)
+
+		repoTick := addTickDir(t, repo)
+		assertDiscovers(t, sub, repoTick)
+	})
+
+	t.Run("it finds a .tick/ above a main checkout that holds none", func(t *testing.T) {
+		main := newMainCheckout(t)
+		aboveTick := addTickDir(t, filepath.Dir(main))
+		sub := filepath.Join(main, "sub")
+		mkdirAll(t, sub)
+
+		assertDiscovers(t, sub, aboveTick)
 	})
 
 	t.Run("it looks upward from where it runs in a submodule of a main checkout", func(t *testing.T) {
@@ -323,6 +360,15 @@ func TestDiscoverTickDirInGit(t *testing.T) {
 			"a later bare = false":      {config: "[core]\n\tbare = true\n\tbare = false\n", bare: false},
 			"no config":                 {config: "", bare: false},
 			"bare without a value":      {config: "[core]\n\tbare\n", bare: true},
+			"inline # comment":          {config: "[core]\n\tbare = true # kept bare\n", bare: true},
+			"inline ; comment":          {config: "[core]\n\tbare = true ; kept bare\n", bare: true},
+			"commented-out bare":        {config: "[core]\n\t# bare = true\n\t; bare = true\n", bare: false},
+			"quoted value":              {config: "[core]\n\tbare = \"true\"\n", bare: true},
+			"; inside quotes":           {config: "[core]\n\tbare = \"on;\"\n", bare: false},
+			"header with a comment":     {config: "[core] # settings\n\tbare = true\n", bare: true},
+			"key on the header line":    {config: "[core] bare = true\n", bare: true},
+			"key on another header":     {config: "[remote \"origin\"] bare = true\n", bare: false},
+			"unclosed header":           {config: "[core\n\tbare = true\n", bare: false},
 		}
 		for name, tc := range cases {
 			t.Run(name, func(t *testing.T) {
@@ -485,8 +531,12 @@ func TestVerboseNamesTickDirInUse(t *testing.T) {
 
 	t.Run("it names the .tick/ doctor checks", func(t *testing.T) {
 		worktree, mainTick := newWorktreeProject(t)
+		runTickOK(t, worktree, "list")
 
-		_, stderr, _ := runTick(t, worktree, "--verbose", "doctor")
+		_, stderr, exitCode := runTick(t, worktree, "--verbose", "doctor")
+		if exitCode != 0 {
+			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+		}
 		assertStderrLine(t, stderr, "verbose: using "+mainTick)
 	})
 
@@ -542,12 +592,18 @@ func runTickOK(t *testing.T, dir string, args ...string) string {
 	return stdout
 }
 
+// gitInit makes dir a new git repository.
+func gitInit(t *testing.T, dir string) {
+	t.Helper()
+	mkdirAll(t, dir)
+	runGit(t, dir, "init", "--quiet")
+}
+
 // newGitProject creates a git repository at main with tick initialized and one task
 // committed in .tick/tasks.jsonl, and returns that task's ID.
 func newGitProject(t *testing.T, main string) string {
 	t.Helper()
-	mkdirAll(t, main)
-	runGit(t, main, "init", "--quiet")
+	gitInit(t, main)
 	runTickOK(t, main, "init")
 	id := strings.TrimSpace(runTickOK(t, main, "--quiet", "create", "Committed task"))
 	runGit(t, main, "add", ".tick/tasks.jsonl")
@@ -577,16 +633,78 @@ func assertSharesMainList(t *testing.T, main, worktree, startDir, committedID st
 	}
 }
 
+// newGitWorktree creates a git project at <temp>/main, as newGitProject does, with a
+// linked worktree at <temp>/feat, and returns the two roots and the committed task's ID.
+func newGitWorktree(t *testing.T) (main, worktree, committedID string) {
+	t.Helper()
+	root := realTempDir(t)
+	main = filepath.Join(root, "main")
+	committedID = newGitProject(t, main)
+	worktree = filepath.Join(root, "feat")
+	runGit(t, main, "worktree", "add", "--quiet", worktree)
+	return main, worktree, committedID
+}
+
 func TestLinkedWorktreeSharesMainList(t *testing.T) {
 	t.Run("it writes a task created in a linked worktree to the main checkout's list", func(t *testing.T) {
 		skipWithoutGit(t)
-		root := realTempDir(t)
-		main := filepath.Join(root, "main")
-		committedID := newGitProject(t, main)
-		worktree := filepath.Join(root, "wt")
-		runGit(t, main, "worktree", "add", "--quiet", worktree)
+		main, worktree, committedID := newGitWorktree(t)
 
 		assertSharesMainList(t, main, worktree, worktree, committedID)
+	})
+
+	t.Run("it writes to the main checkout's list from a plain repository nested in a linked worktree", func(t *testing.T) {
+		skipWithoutGit(t)
+		main, worktree, committedID := newGitWorktree(t)
+		repo := filepath.Join(worktree, "vendor", "lib")
+		gitInit(t, repo)
+
+		assertSharesMainList(t, main, worktree, repo, committedID)
+	})
+
+	t.Run("it writes to the main checkout's list from below a malformed .git file in a linked worktree", func(t *testing.T) {
+		skipWithoutGit(t)
+		main, worktree, committedID := newGitWorktree(t)
+		odd := filepath.Join(worktree, "odd")
+		writeGitFile(t, odd, "not a pointer\n")
+
+		assertSharesMainList(t, main, worktree, odd, committedID)
+	})
+
+	t.Run("it keeps the own list of a plain repository nested in a linked worktree", func(t *testing.T) {
+		skipWithoutGit(t)
+		main, worktree, committedID := newGitWorktree(t)
+		repo := filepath.Join(worktree, "vendor", "lib")
+		gitInit(t, repo)
+		runTickOK(t, repo, "init")
+
+		repoID := strings.TrimSpace(runTickOK(t, repo, "--quiet", "create", "Library task"))
+
+		if got := parseQuietIDs(runTickOK(t, repo, "--quiet", "list")); !slices.Equal(got, []string{repoID}) {
+			t.Errorf("nested repository lists %v, want [%s]", got, repoID)
+		}
+		if got := parseQuietIDs(runTickOK(t, main, "--quiet", "list")); !slices.Equal(got, []string{committedID}) {
+			t.Errorf("main checkout lists %v, want [%s]", got, committedID)
+		}
+	})
+
+	t.Run("it keeps today's lists for a plain repository nested in the main checkout", func(t *testing.T) {
+		skipWithoutGit(t)
+		main := filepath.Join(realTempDir(t), "main")
+		committedID := newGitProject(t, main)
+		repo := filepath.Join(main, "vendor", "lib")
+		gitInit(t, repo)
+
+		mainID := strings.TrimSpace(runTickOK(t, repo, "--quiet", "create", "Main task"))
+		runTickOK(t, repo, "init")
+		repoID := strings.TrimSpace(runTickOK(t, repo, "--quiet", "create", "Library task"))
+
+		if got := parseQuietIDs(runTickOK(t, main, "--quiet", "list")); !slices.Equal(got, []string{committedID, mainID}) {
+			t.Errorf("main checkout lists %v, want [%s %s]", got, committedID, mainID)
+		}
+		if got := parseQuietIDs(runTickOK(t, repo, "--quiet", "list")); !slices.Equal(got, []string{repoID}) {
+			t.Errorf("nested repository lists %v, want [%s]", got, repoID)
+		}
 	})
 
 	t.Run("it writes to the main checkout's list through a symlink to a worktree with relative paths", func(t *testing.T) {
