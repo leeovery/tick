@@ -110,11 +110,37 @@ func ParseJSONL(data []byte) ([]task.Task, error) {
 }
 
 // DecodeTaskLine loads one tasks.jsonl line as a task, the way the store reads
-// it. The error is the loader's reason alone; it does not name the line.
+// it. A value repeated within the task's own tags, refs or blocked_by list is
+// dropped, the first kept, since the cache holds each list's values unique; the
+// next write saves the line without it. The error is the loader's reason alone;
+// it does not name the line.
 func DecodeTaskLine(text []byte) (task.Task, error) {
 	var t task.Task
-	err := json.Unmarshal(text, &t)
-	return t, err
+	if err := json.Unmarshal(text, &t); err != nil {
+		return t, err
+	}
+	t.Tags = dropRepeats(t.Tags)
+	t.Refs = dropRepeats(t.Refs)
+	t.BlockedBy = dropRepeats(t.BlockedBy)
+	return t, nil
+}
+
+// dropRepeats returns values without any value seen earlier in the list,
+// matching exactly and keeping the order of first appearance. A list holding
+// no repeat is returned as it is.
+func dropRepeats(values []string) []string {
+	seen := make(map[string]struct{}, len(values))
+	kept := make([]string, 0, len(values))
+	for _, v := range values {
+		if _, repeated := seen[v]; !repeated {
+			seen[v] = struct{}{}
+			kept = append(kept, v)
+		}
+	}
+	if len(kept) == len(values) {
+		return values
+	}
+	return kept
 }
 
 // lineError names a line that failed to load by number and, when the line is

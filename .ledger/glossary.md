@@ -2,7 +2,7 @@
 
 Tick's own words, one meaning each.
 
-- **Task:** the one thing Tick tracks; a subtask is a task with a parent (D25).
+- **Task:** the one thing Tick tracks; a subtask is a task with a parent (D808).
 - **The store:** `.tick/tasks.jsonl`, one task a line, committed to git and the source of truth (D38, D33).
 - **The cache:** `.tick/cache.db`, a SQLite copy of the store for queries, ignored by git and rebuilt whenever it falls behind (D38, D46).
 - **Freshness:** whether the cache matches the store, judged by the SHA256 of tasks.jsonl it records (D40).

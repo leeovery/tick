@@ -17,19 +17,20 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 
 ## Tasks
 
-- One kind of task: a subtask is a task with a parent, and a task with children is in effect an epic (D25).
+- One kind of task: a subtask is a task with a parent, and a task with children is in effect an epic; type names the kind of work, never the level (D808, D806).
 - An ID is `tick-` and six lower-case hex characters from crypto/rand, retried up to five times on a collision (D7, D90, D94, D95). IDs match in any case and print in lower case (D97, D98).
 - A unique prefix of three or more hex characters stands for the task, with or without `tick-`, wherever an ID is taken; an ambiguous one errors, listing the matches (D333, D334, D340, D337, D383).
 - A title is required, one line, trimmed, and 500 characters at most (D8, D9, D10, D11).
 - Status is open, in_progress, done or cancelled, open by default (D12, D72). Priority runs from 0, the highest, to 4, default 2; backlog is priority 4, not a status (D13, D73).
 - A description is optional free text, capped at 50,000 characters (D14, D764).
 - A type is one of bug, feature, task or chore, stored in lower case (D363, D364).
-- Tags are strict kebab-case, 30 characters and 10 a task at most; refs are any text without commas or whitespace, 200 characters and 10 a task at most; repeats are dropped (D366, D368, D369, D370, D372, D385, D382).
+- Tags are strict kebab-case, 30 characters and 10 a task at most; refs are any text without commas or whitespace, 200 characters and 10 a task at most; repeats are dropped (D807, D366, D368, D369, D370, D372, D385, D382).
 - Notes are timestamped text, added and removed by position, never edited, beside the description (D799, D341, D343, D344), each capped at 2,000 characters (D801, D776).
 - Timestamps are ISO 8601 in UTC with Z: created at creation, updated on every change, closed on done or cancel and cleared by reopen (D21, D18, D19, D20).
 - Each task carries a creation sequence, `seq`, that orders tasks created in the same second; a task without one gets the next on read, in line order, and no command prints it (D664, D672, D678, D679).
 - Invalid values are refused before anything is written (D37, D365).
-- Open: what order a JSONL line's fields follow (Q8). Whether a task gains an assignee, worth it only if Tick becomes multi-user (Q154).
+- A task has sixteen fields, which its tasks.jsonl line writes in one fixed order (D809).
+- Open: whether a task gains an assignee, worth it only if Tick becomes multi-user (Q154).
 
 ## Storage
 
@@ -37,13 +38,13 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - One JSON object a line, empty optional fields left out (D33, D34). A line may be any length; the store and doctor read through one shared line reader (D731, D733).
 - Every operation reads the file once and hashes it with SHA256; a hash differing from the cache's own, a missing cache or a failing one rebuilds the cache from what was read (D40, D41, D46, D47, D48).
 - The cache carries a schema version, bumped with every schema change; a mismatch deletes and rebuilds it, with no ALTER TABLE migrations (D386, D389, D391, D393).
-- Every mutation rewrites the whole file through a temp file, fsync and rename, then updates the cache and its hash in one transaction (D42, D43, D44, D45).
+- Every mutation rewrites the whole file through a temp file, fsync and rename, done by hand, then updates the cache and its hash in one transaction (D42, D43, D44, D45, D817).
 - Writes take an exclusive lock and reads a shared one, giving up after 5 seconds (D51, D52, D53, D54).
 - `tick rebuild` forces a rebuild, parsing tasks.jsonl before it touches the cache (D49, D745).
 - A read error names its line, and the task ID where the line has one (D742, D743).
 - No archiving: done tasks stay in the one file (D126, D127).
-- Open: whether archiving comes back if large files prove slow (Q56), with an unarchive command, its metadata and its effect on dependencies (Q53, Q54, Q55). Whether atomic writes use natefinch/atomic or os.Rename by hand (Q18). Whether the store becomes an append-only log of events, worth it only if Tick becomes multi-user (Q155).
-- Open, for Claude: a repeated value in one task's tags, refs or blocked_by list loads, then breaks every command, while doctor advises a rebuild that fails too (Q219).
+- A value repeated within one task's tags, refs or blocked_by list is dropped on load, the first kept, so the store still opens; doctor warns of it (D822).
+- Open: whether archiving comes back if large files prove slow (Q56). Whether the store becomes an append-only log of events, worth it only if Tick becomes multi-user (Q155).
 
 ## Dependencies and ready
 
@@ -56,9 +57,9 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - Lists sort by priority, then created, then creation sequence, then ID (D667, D685).
 - A child can't be blocked by its parent; a parent may be blocked by its child; siblings and tasks across the hierarchy may depend on each other; every cycle is refused at write time (D112, D113, D114, D115, D116, D117).
 - The hierarchy has no depth limit, and a task whose parent is missing is a root (D121, D122).
-- A plan is scoped by `--parent <id>` on its root task, covering every descendant, on list, ready and blocked (D287, D289, D288). Open: whether the planning documents show the plan-root pattern (Q103).
+- A plan is scoped by `--parent <id>` on its root task, covering every descendant, on list, ready and blocked (D287, D289, D288).
 - `tick dep tree [id]` shows dependencies, not hierarchy: with no ID the whole graph from its roots, with an ID what blocks the task and what it blocks, to full depth (D500, D517, D502, D505, D509).
-- Open: the JSON shape of the dep tree, left to the build (Q159). Whether the misleading dep tree test is renamed (Q162).
+- Under `--json` the dep tree nests, each task with its children (D821).
 
 ## Status
 
@@ -74,11 +75,11 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - One stateless StateMachine holds all eleven rules; cascades run from a work queue and persist in one atomic write (D428, D434, D435, D440).
 - Each task keeps its transitions, each with from, to, at and auto (D413). A user's command records auto=false, through ApplyUserTransition; a side effect auto=true, through ApplySystemTransition (D474, D477, D478).
 - Cascade output lists only real changes, never unchanged tasks (D802, D486, D487).
-- Open: how toon would show the unchanged children the cascade spec required (Q138). Whether the two exported transition entry points that skip the history are closed (Q195).
+- Open: whether the two exported transition entry points that skip the history are closed (Q195).
 
 ## Commands
 
-- The commands: init, create, update, start, done, cancel, reopen, list, show, ready, blocked, dep add, dep remove, dep tree, note add, note remove, stats, doctor, rebuild, migrate and remove (D76, D803, D500, D341).
+- The commands: init, create, update, start, done, cancel, reopen, list, show, ready, blocked, dep add, dep remove, dep tree, note add, note remove, stats, doctor, rebuild, migrate and remove, with help and version (D813, D803, D500, D341). dep takes the task, then its blocker (D811, D812).
 - `tick ready` and `tick blocked` are list with `--ready` and `--blocked`, taking its other filters (D60, D460).
 - list filters by `--status`, `--priority`, `--parent`, `--type`, `--tag` and `--count`; commas in one `--tag` mean all, several `--tag` flags mean any (D459, D356, D357).
 - create and update set type, tags and refs; update replaces them, and `--clear-type`, `--clear-tags` and `--clear-refs` remove them (D351, D352, D354).
@@ -87,7 +88,8 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - `--` ends the flags, so free text may begin with a dash; `--flag=value` works too (D645, D646).
 - Exit 0 on success and 1 on any error; errors go to stderr as plain text (D66, D67).
 - tick init creates `.tick/` and an empty tasks.jsonl, and errors where `.tick/` exists (D83, D84).
-- No bulk create (D69). Open: a bulk import later (Q24). How flags interact, and which wins (Q32).
+- One format flag at most; a flag and its clear flag, or `--ready` and `--blocked`, refuse each other; a value flag given twice keeps the last, but `--tag` (D818).
+- No bulk create (D69). Open: a bulk import later (Q24).
 
 ## Output
 
@@ -128,5 +130,5 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - Installed once a machine, never a project (D198).
 - Installed, in order of preference, by the install script, Homebrew, a GitHub release or go install (D200).
 - The install script serves Linux: it detects the platform, installs the latest release to `/usr/local/bin` or else `~/.local/bin`, and has no fallbacks; on macOS it hands over to Homebrew (D209, D212, D213, D215).
-- press builds, signs and publishes releases, with binaries for macOS and Linux on amd64 and arm64, and macOS installs with `brew install leeovery/tools/tick` (D805, D204). No Windows support (D221). Open: whether releases carry Windows binaries (Q76).
-- No self-update: Tick updates the way it was installed (D222, D223). Ephemeral environments run the install script at session setup (D199). Open: whether agents can pin a version (Q78).
+- press builds, signs and publishes releases, with binaries for macOS and Linux on amd64 and arm64, and macOS installs with `brew install leeovery/tools/tick` (D805, D204). No Windows support and no Windows binaries (D221, D819).
+- No self-update: Tick updates the way it was installed (D222, D223). Ephemeral environments run the install script at session setup (D199). The install script installs the latest release, with no pin (D820).

@@ -24,6 +24,7 @@ func RunDoctor(ctx context.Context, stdout io.Writer, stderr io.Writer, tickDir 
 	runner.Register(&doctor.ChildBlockedByParentCheck{})
 	runner.Register(&doctor.ParentDoneWithOpenChildrenCheck{})
 	runner.Register(&doctor.DuplicateSeqCheck{})
+	runner.Register(&doctor.RepeatedListValueCheck{})
 
 	lines, err := doctor.ScanJSONLines(ctx, tickDir)
 	ctx = doctor.WithScan(ctx, lines, err)

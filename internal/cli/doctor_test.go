@@ -323,8 +323,8 @@ func TestDoctorFourChecks(t *testing.T) {
 		stdout, _, _ := runDoctor(t, dir)
 
 		checkCount := strings.Count(stdout, "\u2713")
-		if checkCount != 11 {
-			t.Errorf("expected 11 check marks, got %d; stdout = %q", checkCount, stdout)
+		if checkCount != 12 {
+			t.Errorf("expected 12 check marks, got %d; stdout = %q", checkCount, stdout)
 		}
 	})
 
@@ -549,10 +549,10 @@ func TestDoctorAllChecks(t *testing.T) {
 		"Orphaned parents", "Orphaned dependencies",
 		"Self-referential dependencies", "Dependency cycles",
 		"Child blocked by parent", "Parent done with open children",
-		"Sequence uniqueness",
+		"Sequence uniqueness", "Repeated list values",
 	}
 
-	t.Run("it registers all 11 checks", func(t *testing.T) {
+	t.Run("it registers all 12 checks", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContent(t, healthyAllChecksContent())
 
 		stdout, _, _ := runDoctor(t, dir)
@@ -564,18 +564,18 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it runs all 11 checks in a single tick doctor invocation", func(t *testing.T) {
+	t.Run("it runs all 12 checks in a single tick doctor invocation", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContent(t, healthyAllChecksContent())
 
 		stdout, _, _ := runDoctor(t, dir)
 
 		checkCount := strings.Count(stdout, "\u2713")
-		if checkCount != 11 {
-			t.Errorf("expected 11 check marks, got %d; stdout = %q", checkCount, stdout)
+		if checkCount != 12 {
+			t.Errorf("expected 12 check marks, got %d; stdout = %q", checkCount, stdout)
 		}
 	})
 
-	t.Run("it exits 0 when all 11 checks pass (healthy store)", func(t *testing.T) {
+	t.Run("it exits 0 when all 12 checks pass (healthy store)", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContent(t, healthyAllChecksContent())
 
 		_, _, exitCode := runDoctor(t, dir)
@@ -585,7 +585,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it exits 1 when only the orphaned parent check fails (other 10 pass)", func(t *testing.T) {
+	t.Run("it exits 1 when only the orphaned parent check fails (other 11 pass)", func(t *testing.T) {
 		content := `{"id":"tick-aaa111","title":"Task","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-ffffff"}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
 
@@ -596,7 +596,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it exits 1 when only the orphaned dependency check fails (other 10 pass)", func(t *testing.T) {
+	t.Run("it exits 1 when only the orphaned dependency check fails (other 11 pass)", func(t *testing.T) {
 		content := `{"id":"tick-aaa111","title":"Task","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","blocked_by":["tick-ffffff"]}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
 
@@ -607,7 +607,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it exits 1 when only the self-referential dependency check fails (other 10 pass)", func(t *testing.T) {
+	t.Run("it exits 1 when only the self-referential dependency check fails (other 11 pass)", func(t *testing.T) {
 		content := `{"id":"tick-aaa111","title":"Task","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","blocked_by":["tick-aaa111"]}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
 
@@ -618,7 +618,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it exits 1 when only the dependency cycle check fails (other 10 pass)", func(t *testing.T) {
+	t.Run("it exits 1 when only the dependency cycle check fails (other 11 pass)", func(t *testing.T) {
 		content := `{"id":"tick-aaa111","title":"Task A","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","blocked_by":["tick-bbb222"]}
 {"id":"tick-bbb222","title":"Task B","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","blocked_by":["tick-aaa111"]}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
@@ -630,7 +630,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it exits 1 when only the child-blocked-by-parent check fails (other 10 pass)", func(t *testing.T) {
+	t.Run("it exits 1 when only the child-blocked-by-parent check fails (other 11 pass)", func(t *testing.T) {
 		content := `{"id":"tick-aaa111","title":"Parent","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}
 {"id":"tick-bbb222","title":"Child","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-aaa111","blocked_by":["tick-aaa111"]}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
@@ -719,7 +719,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it displays results for all 11 checks in output (11 check labels visible when all pass)", func(t *testing.T) {
+	t.Run("it displays results for all 12 checks in output (11 check labels visible when all pass)", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContent(t, healthyAllChecksContent())
 
 		stdout, _, _ := runDoctor(t, dir)
@@ -759,7 +759,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it runs all 11 checks even when early checks fail (no short-circuit)", func(t *testing.T) {
+	t.Run("it runs all 12 checks even when early checks fail (no short-circuit)", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContentStale(t, healthyAllChecksContent())
 
 		stdout, _, _ := runDoctor(t, dir)
@@ -771,7 +771,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it handles empty tasks.jsonl - all 11 checks report their respective passing/failing results", func(t *testing.T) {
+	t.Run("it handles empty tasks.jsonl - all 12 checks report their respective passing/failing results", func(t *testing.T) {
 		dir, _ := setupDoctorProject(t) // Empty tasks.jsonl, fresh cache.
 
 		stdout, _, exitCode := runDoctor(t, dir)
@@ -820,7 +820,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it shows 'No issues found.' summary when all 11 checks pass", func(t *testing.T) {
+	t.Run("it shows 'No issues found.' summary when all 12 checks pass", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContent(t, healthyAllChecksContent())
 
 		stdout, _, _ := runDoctor(t, dir)
@@ -863,15 +863,15 @@ func TestDoctorDuplicateSequence(t *testing.T) {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("stdout should contain %q, got %q", want, stdout)
 		}
-		if got := strings.Count(stdout, "✓"); got != 10 {
-			t.Errorf("expected the 10 other checks passing, got %d check marks; stdout = %q", got, stdout)
+		if got := strings.Count(stdout, "✓"); got != 11 {
+			t.Errorf("expected the 11 other checks passing, got %d check marks; stdout = %q", got, stdout)
 		}
 		if !strings.HasSuffix(stdout, "\n1 issue found.\n") {
 			t.Errorf("stdout should end with the 1 issue summary, got %q", stdout)
 		}
 	})
 
-	t.Run("it passes the sequence check alongside the ten other checks when sequences are distinct", func(t *testing.T) {
+	t.Run("it passes the sequence check alongside the eleven other checks when sequences are distinct", func(t *testing.T) {
 		content := `{"id":"tick-aaa111","title":"First","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","seq":1}
 {"id":"tick-bbb222","title":"Second","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","seq":2}
 {"id":"tick-ccc333","title":"Third","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"done","seq":3}`
@@ -880,8 +880,8 @@ func TestDoctorDuplicateSequence(t *testing.T) {
 		assertSeqCheckPasses(t, dir)
 
 		stdout, _, _ := runDoctor(t, dir)
-		if got := strings.Count(stdout, "✓"); got != 11 {
-			t.Errorf("expected 11 check marks, got %d; stdout = %q", got, stdout)
+		if got := strings.Count(stdout, "✓"); got != 12 {
+			t.Errorf("expected 12 check marks, got %d; stdout = %q", got, stdout)
 		}
 	})
 
