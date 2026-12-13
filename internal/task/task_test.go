@@ -3,10 +3,13 @@ package task
 import (
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"regexp"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/leeovery/tick/internal/testutil"
 )
 
 func TestGenerateID(t *testing.T) {
@@ -394,44 +397,23 @@ func TestTaskMarshalJSON(t *testing.T) {
 		}
 	})
 
-	t.Run("it round-trips full task with closed timestamp", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		updated := time.Date(2026, 1, 19, 14, 0, 0, 0, time.UTC)
-		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
-		original := Task{
-			ID:          "tick-c3d4e5",
-			Title:       "Full task",
-			Status:      StatusDone,
-			Priority:    1,
-			Description: "Details here",
-			BlockedBy:   []string{"tick-a1b2c3"},
-			Parent:      "tick-e5f6a7",
-			Created:     created,
-			Updated:     updated,
-			Closed:      &closed,
+	t.Run("it round-trips a task with every field set", func(t *testing.T) {
+		original := everyFieldTask()
+		if zero := testutil.ZeroFields(original); len(zero) > 0 {
+			t.Fatalf("everyFieldTask leaves %v unset; set them so the round trip covers them", zero)
 		}
 
 		data, err := json.Marshal(original)
 		if err != nil {
 			t.Fatalf("Marshal error: %v", err)
 		}
-
 		var got Task
 		if err := json.Unmarshal(data, &got); err != nil {
-			t.Fatalf("Unmarshal error: %v", err)
+			t.Fatalf("Unmarshal(%s) error: %v", data, err)
 		}
 
-		if got.Status != StatusDone {
-			t.Errorf("Status = %q, want %q", got.Status, StatusDone)
-		}
-		if !got.Updated.Equal(updated) {
-			t.Errorf("Updated = %v, want %v", got.Updated, updated)
-		}
-		if got.Closed == nil {
-			t.Fatal("Closed is nil, want non-nil")
-		}
-		if !got.Closed.Equal(closed) {
-			t.Errorf("Closed = %v, want %v", got.Closed, closed)
+		if !reflect.DeepEqual(got, original) {
+			t.Errorf("Unmarshal(Marshal(task)) via %s\n got %+v\nwant %+v", data, got, original)
 		}
 	})
 
@@ -719,4 +701,32 @@ func TestValidateDescription(t *testing.T) {
 			t.Errorf("expected no error for empty description, got: %v", err)
 		}
 	})
+}
+
+// everyFieldTask returns a task with every field, and every field of its notes
+// and transitions, set to a value other than its zero.
+func everyFieldTask() Task {
+	at := func(hour int) time.Time { return time.Date(2026, 1, 19, hour, 0, 0, 0, time.UTC) }
+	closed := at(16)
+	return Task{
+		ID:          "tick-c3d4e5",
+		Title:       "Every field",
+		Status:      StatusDone,
+		Priority:    1,
+		Type:        "bug",
+		Tags:        []string{"backend", "ui"},
+		Refs:        []string{"gh-42"},
+		Description: "Details here",
+		Notes:       []Note{{Text: "First note", Created: at(11)}},
+		Transitions: []TransitionRecord{
+			{From: StatusOpen, To: StatusInProgress, At: at(12), Auto: true},
+			{From: StatusInProgress, To: StatusDone, At: closed, Auto: true},
+		},
+		BlockedBy: []string{"tick-a1b2c3"},
+		Parent:    "tick-e5f6a7",
+		Seq:       7,
+		Created:   at(10),
+		Updated:   at(14),
+		Closed:    &closed,
+	}
 }
