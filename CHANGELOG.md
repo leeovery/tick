@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-13
+
+✨ Added
+- `tick doctor` warns when a task's tags, refs or blocked_by list repeats a value — the warning shows what the next write will clean up.
+
+🔧 Changed
+- Tasks whose tags, refs or blocked_by lists repeat a value are now read with the repeat dropped (first kept) — the next write saves the cleaned list to the file.
+
 ## [0.3.2] - 2026-09-29
 
 ✨ Added
