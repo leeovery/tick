@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"strings"
 
 	"github.com/leeovery/tick/internal/task"
@@ -13,6 +14,10 @@ import (
 // errAborted is a sentinel error returned when the user declines a confirmation prompt.
 // App.Run detects this to return exit code 1 without the "Error: " prefix.
 var errAborted = errors.New("aborted")
+
+// errRemovalChanged is returned when the tasks to remove, recomputed inside the write,
+// differ from the set the confirmation prompt showed.
+var errRemovalChanged = errors.New("the tasks to remove changed after confirmation; run tick remove again")
 
 // parseRemoveArgs extracts raw task ID arguments and --force flag from remove command arguments.
 // Returns raw positional args (preserving first-occurrence order, deduped by lowercase) and whether --force was set.
@@ -48,6 +53,8 @@ type blastRadius struct {
 	targetTasks   []RemovedTask
 	cascadedTasks []RemovedTask
 	affectedDeps  []RemovedTask
+	// removeSet is the normalized IDs of the targets and their descendants: what the prompt shows will go.
+	removeSet map[string]bool
 }
 
 // validateAndExpand validates that all IDs exist, builds the target set, and expands
@@ -87,6 +94,7 @@ func computeBlastRadius(tasks []task.Task, ids []string) (blastRadius, error) {
 	if err != nil {
 		return br, err
 	}
+	br.removeSet = removeSet
 
 	// Collect target tasks.
 	for _, id := range ids {
@@ -131,12 +139,17 @@ func computeBlastRadius(tasks []task.Task, ids []string) (blastRadius, error) {
 
 // applyRemoval validates IDs, expands descendants, filters removed tasks from the slice,
 // cleans up BlockedBy references on surviving tasks, and returns the filtered slice and result.
-func applyRemoval(tasks []task.Task, ids []string) ([]task.Task, RemovalResult, error) {
+// A non-nil confirmed set must equal the expanded set, or nothing is removed and
+// errRemovalChanged is returned; a nil one removes whatever the expansion finds.
+func applyRemoval(tasks []task.Task, ids []string, confirmed map[string]bool) ([]task.Task, RemovalResult, error) {
 	var result RemovalResult
 
 	existingIDs, _, removeSet, err := validateAndExpand(tasks, ids)
 	if err != nil {
 		return nil, result, err
+	}
+	if confirmed != nil && !maps.Equal(confirmed, removeSet) {
+		return nil, result, errRemovalChanged
 	}
 
 	// Collect removal info from the expanded set.
@@ -172,8 +185,11 @@ func applyRemoval(tasks []task.Task, ids []string) ([]task.Task, RemovalResult, 
 // RunRemove executes the remove command with pre-parsed, validated task IDs.
 // It opens the store, applies the removal mutation (cascade + dep cleanup),
 // and outputs the result through the formatter.
+// confirmed is the set the confirmation prompt showed (blastRadius.removeSet); if the
+// set recomputed inside the write differs, nothing is removed. A nil confirmed set
+// (--force, nothing shown) removes what the write finds.
 // Argument parsing and confirmation prompts are handled by handleRemove.
-func RunRemove(dir string, fc FormatConfig, fmtr Formatter, ids []string, stdout io.Writer) error {
+func RunRemove(dir string, fc FormatConfig, fmtr Formatter, ids []string, confirmed map[string]bool, stdout io.Writer) error {
 	store, err := openStore(dir, fc)
 	if err != nil {
 		return err
@@ -182,7 +198,7 @@ func RunRemove(dir string, fc FormatConfig, fmtr Formatter, ids []string, stdout
 
 	var result RemovalResult
 	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
-		filtered, r, mutErr := applyRemoval(tasks, ids)
+		filtered, r, mutErr := applyRemoval(tasks, ids, confirmed)
 		result = r
 		return filtered, mutErr
 	})
