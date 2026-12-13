@@ -287,7 +287,7 @@ func (a *App) handleRebuild(fc FormatConfig, fmtr Formatter) error {
 // It parses args once, resolves partial IDs via store.ResolveID, computes the blast radius
 // for non-force removals using Store.ReadTasks (shared lock, read-only), runs the interactive
 // confirmation prompt using App's Stdin/Stderr, then delegates to RunRemove for the actual mutation,
-// handing it the confirmed set so the write removes only what the prompt showed.
+// handing it the confirmed scope so the write changes only what the prompt showed.
 func (a *App) handleRemove(fc FormatConfig, fmtr Formatter, flagArgs, literals []string) error {
 	dir, err := a.Getwd()
 	if err != nil {
@@ -316,7 +316,7 @@ func (a *App) handleRemove(fc FormatConfig, fmtr Formatter, flagArgs, literals [
 		ids[i] = resolved
 	}
 
-	var confirmed map[string]bool
+	var confirmed *removalScope
 	if !force {
 		tasks, readErr := store.ReadTasks()
 		store.Close()
@@ -330,7 +330,7 @@ func (a *App) handleRemove(fc FormatConfig, fmtr Formatter, flagArgs, literals [
 		if err := confirmRemovalWithCascade(br, a.Stdin, a.Stderr); err != nil {
 			return err
 		}
-		confirmed = br.removeSet
+		confirmed = &br.scope
 	} else {
 		store.Close()
 	}

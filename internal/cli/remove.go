@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"slices"
 	"strings"
 
 	"github.com/leeovery/tick/internal/task"
@@ -15,8 +16,8 @@ import (
 // App.Run detects this to return exit code 1 without the "Error: " prefix.
 var errAborted = errors.New("aborted")
 
-// errRemovalChanged is returned when the tasks to remove, recomputed inside the write,
-// differ from the set the confirmation prompt showed.
+// errRemovalChanged is returned when the tasks to remove or the dependencies to update,
+// recomputed inside the write, differ from those the confirmation prompt showed.
 var errRemovalChanged = errors.New("the tasks to remove changed after confirmation; run tick remove again")
 
 // parseRemoveArgs extracts raw task ID arguments and --force flag from remove command arguments.
@@ -53,8 +54,34 @@ type blastRadius struct {
 	targetTasks   []RemovedTask
 	cascadedTasks []RemovedTask
 	affectedDeps  []RemovedTask
-	// removeSet is the normalized IDs of the targets and their descendants: what the prompt shows will go.
-	removeSet map[string]bool
+	// scope is what the prompt shows the removal will touch.
+	scope removalScope
+}
+
+// removalScope is what a removal touches, by normalized ID: the tasks it deletes
+// (targets and their descendants) and the surviving tasks whose blocked_by it edits.
+type removalScope struct {
+	removed     map[string]bool
+	depsUpdated map[string]bool
+}
+
+// scopeOf returns the scope of removing removeSet from tasks.
+func scopeOf(tasks []task.Task, removeSet map[string]bool) removalScope {
+	depsUpdated := map[string]bool{}
+	for i := range tasks {
+		normID := task.NormalizeID(tasks[i].ID)
+		if removeSet[normID] {
+			continue
+		}
+		if slices.ContainsFunc(tasks[i].BlockedBy, func(dep string) bool { return removeSet[task.NormalizeID(dep)] }) {
+			depsUpdated[normID] = true
+		}
+	}
+	return removalScope{removed: removeSet, depsUpdated: depsUpdated}
+}
+
+func (s removalScope) equal(other removalScope) bool {
+	return maps.Equal(s.removed, other.removed) && maps.Equal(s.depsUpdated, other.depsUpdated)
 }
 
 // validateAndExpand validates that all IDs exist, builds the target set, and expands
@@ -94,7 +121,7 @@ func computeBlastRadius(tasks []task.Task, ids []string) (blastRadius, error) {
 	if err != nil {
 		return br, err
 	}
-	br.removeSet = removeSet
+	br.scope = scopeOf(tasks, removeSet)
 
 	// Collect target tasks.
 	for _, id := range ids {
@@ -119,18 +146,11 @@ func computeBlastRadius(tasks []task.Task, ids []string) (blastRadius, error) {
 
 	// Identify surviving tasks with dependency references to removed IDs.
 	for i := range tasks {
-		normID := task.NormalizeID(tasks[i].ID)
-		if removeSet[normID] {
-			continue
-		}
-		for _, dep := range tasks[i].BlockedBy {
-			if removeSet[task.NormalizeID(dep)] {
-				br.affectedDeps = append(br.affectedDeps, RemovedTask{
-					ID:    tasks[i].ID,
-					Title: tasks[i].Title,
-				})
-				break
-			}
+		if br.scope.depsUpdated[task.NormalizeID(tasks[i].ID)] {
+			br.affectedDeps = append(br.affectedDeps, RemovedTask{
+				ID:    tasks[i].ID,
+				Title: tasks[i].Title,
+			})
 		}
 	}
 
@@ -139,16 +159,16 @@ func computeBlastRadius(tasks []task.Task, ids []string) (blastRadius, error) {
 
 // applyRemoval validates IDs, expands descendants, filters removed tasks from the slice,
 // cleans up BlockedBy references on surviving tasks, and returns the filtered slice and result.
-// A non-nil confirmed set must equal the expanded set, or nothing is removed and
-// errRemovalChanged is returned; a nil one removes whatever the expansion finds.
-func applyRemoval(tasks []task.Task, ids []string, confirmed map[string]bool) ([]task.Task, RemovalResult, error) {
+// A non-nil confirmed scope must equal the scope recomputed from tasks, or nothing is
+// removed and errRemovalChanged is returned; a nil one removes whatever the expansion finds.
+func applyRemoval(tasks []task.Task, ids []string, confirmed *removalScope) ([]task.Task, RemovalResult, error) {
 	var result RemovalResult
 
 	existingIDs, _, removeSet, err := validateAndExpand(tasks, ids)
 	if err != nil {
 		return nil, result, err
 	}
-	if confirmed != nil && !maps.Equal(confirmed, removeSet) {
+	if confirmed != nil && !confirmed.equal(scopeOf(tasks, removeSet)) {
 		return nil, result, errRemovalChanged
 	}
 
@@ -185,11 +205,11 @@ func applyRemoval(tasks []task.Task, ids []string, confirmed map[string]bool) ([
 // RunRemove executes the remove command with pre-parsed, validated task IDs.
 // It opens the store, applies the removal mutation (cascade + dep cleanup),
 // and outputs the result through the formatter.
-// confirmed is the set the confirmation prompt showed (blastRadius.removeSet); if the
-// set recomputed inside the write differs, nothing is removed. A nil confirmed set
-// (--force, nothing shown) removes what the write finds.
+// confirmed is the scope the confirmation prompt showed; if the scope recomputed inside
+// the write differs, nothing is removed. A nil confirmed scope (--force, nothing shown)
+// removes what the write finds.
 // Argument parsing and confirmation prompts are handled by handleRemove.
-func RunRemove(dir string, fc FormatConfig, fmtr Formatter, ids []string, confirmed map[string]bool, stdout io.Writer) error {
+func RunRemove(dir string, fc FormatConfig, fmtr Formatter, ids []string, confirmed *removalScope, stdout io.Writer) error {
 	store, err := openStore(dir, fc)
 	if err != nil {
 		return err
