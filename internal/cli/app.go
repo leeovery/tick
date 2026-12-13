@@ -68,20 +68,14 @@ func (a *App) Run(args []string) int {
 		return a.handleHelp([]string{subcmd})
 	}
 
-	// Doctor and migrate bypass format/formatter machinery — always human-readable text.
-	if subcmd == "doctor" {
-		if err := ValidateFlags("doctor", flagArgs, commandFlags); err != nil {
+	// Plain-text commands bypass format/formatter machinery: they print the
+	// same text whatever format flag is given.
+	if run, ok := a.plainTextCommand(subcmd, flagArgs, literals); ok {
+		if err := ValidateFlags(subcmd, flagArgs, commandFlags); err != nil {
 			fmt.Fprintf(a.Stderr, "Error: %s\n", err)
 			return 1
 		}
-		return a.handleDoctor()
-	}
-	if subcmd == "migrate" {
-		if err := ValidateFlags("migrate", flagArgs, commandFlags); err != nil {
-			fmt.Fprintf(a.Stderr, "Error: %s\n", err)
-			return 1
-		}
-		return a.handleMigrate(flagArgs, literals)
+		return run()
 	}
 
 	// Resolve format once in dispatcher.
@@ -151,14 +145,46 @@ func (a *App) Run(args []string) int {
 		return 1
 	}
 
-	if err != nil {
-		if errors.Is(err, errAborted) {
-			return 1
-		}
-		fmt.Fprintf(a.Stderr, "Error: %s\n", err)
-		return 1
+	return a.exitCode(err)
+}
+
+// exitCode reports err on stderr and returns the exit code it maps to: 0 for
+// nil, 1 otherwise. An aborted confirmation has already said so and prints
+// nothing more.
+func (a *App) exitCode(err error) int {
+	if err == nil {
+		return 0
 	}
-	return 0
+	if !errors.Is(err, errAborted) {
+		fmt.Fprintf(a.Stderr, "Error: %s\n", err)
+	}
+	return 1
+}
+
+// plainTextCommand returns the runner for a command that prints plain text
+// rather than a formatted document, with ok false for every other command.
+func (a *App) plainTextCommand(subcmd string, flagArgs, literals []string) (run func() int, ok bool) {
+	switch subcmd {
+	case "doctor":
+		return a.handleDoctor, true
+	case "migrate":
+		return func() int { return a.handleMigrate(flagArgs, literals) }, true
+	case "setup":
+		return func() int { return a.exitCode(RunSetup(a.Stdout)) }, true
+	case "agent":
+		return a.handleAgent, true
+	default:
+		return nil, false
+	}
+}
+
+// handleAgent implements the agent subcommand.
+func (a *App) handleAgent() int {
+	dir, err := a.Getwd()
+	if err != nil {
+		return a.exitCode(fmt.Errorf("could not determine working directory: %w", err))
+	}
+	return a.exitCode(RunAgent(dir, a.Stdout))
 }
 
 // handleInit implements the init subcommand.

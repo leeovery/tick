@@ -1591,8 +1591,8 @@ func conformanceDriverProseCommands(driver string) []string {
 }
 
 // conformanceOutOfScopeCommands are the commands that bypass the formatter and
-// print straight to the terminal.
-var conformanceOutOfScopeCommands = []string{"doctor", "migrate"}
+// print plain text whatever format flag is given.
+var conformanceOutOfScopeCommands = []string{"doctor", "migrate", "setup", "agent"}
 
 // conformanceMustParseCommands returns the commands the named driver runs, in
 // the order the inventory first names them.

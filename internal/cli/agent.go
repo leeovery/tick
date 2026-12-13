@@ -1,0 +1,115 @@
+package cli
+
+import "io"
+
+// agentNotSetUp opens the agent guide where no .tick/ directory is found.
+const agentNotSetUp = "This project isn't set up for Tick: run `tick setup` and follow it.\n\n"
+
+// agentGuide is written for Claude and other agents. It teaches how Tick
+// works, never when to use it nor a caller's conventions, and carries no
+// state of any project's list.
+const agentGuide = `# How Tick works
+
+Tick is a task tracker for the command line: tasks with a status, a priority, a place in a hierarchy and dependencies on each other, kept in the repository.
+
+## The store
+- .tick/tasks.jsonl is the list, one task a line, committed to git. It is the source of truth.
+- .tick/cache.db is a SQLite cache of the list, for queries. It is expendable: Tick rebuilds it whenever the list has changed.
+- Only tick writes the list. Never edit tasks.jsonl by hand.
+- tick doctor checks the list and the cache and reports what's wrong; it changes nothing. tick rebuild rebuilds the cache from the list.
+- Every worktree of a repository reads and writes the main checkout's list.
+
+## Tasks
+- id: tick- and six hex characters, as tick-a1b2c3. Wherever a command takes an ID, a unique prefix of three or more hex characters will do, with or without tick-: a1b or tick-a1b.
+- title: one line, required.
+- status: open, in_progress, done or cancelled. A new task is open.
+- priority: 0 to 4, 0 highest. The default is 2.
+- type: bug, feature, task or chore. Optional.
+- tags: kebab-case labels, as auth or tech-debt.
+- refs: external references, as a URL or an issue key, with no spaces or commas.
+- description: free text, over several lines if need be.
+- notes: timestamped notes, kept in the order added and removed by their position, counting from 1.
+- parent and blocked_by: see The hierarchy and Dependencies.
+
+## Commands
+Setting up:
+- tick setup: prints the guide for setting a project up for Tick.
+- tick init: creates .tick/ in the current directory.
+- tick agent: prints this guide.
+
+Creating and changing tasks:
+- tick create <title>, with --priority N, --type T, --description TEXT, --tags a,b, --refs a,b, --parent ID, --blocked-by ID,... and --blocks ID,... Prints the new task's detail.
+- tick update <id>, with at least one of --title, --description, --priority, --type, --tags, --refs, --parent and --blocks. --tags and --refs replace the whole list; --clear-description, --clear-type, --clear-tags and --clear-refs remove a field; --parent "" removes the parent.
+- tick note add <id> <text>, and tick note remove <id> <position>.
+- tick remove <id>...: deletes tasks for good, with their descendants, and takes them out of other tasks' blocked_by. It asks for confirmation on stdin; --force (-f) skips the question, and is needed where nothing can answer it.
+
+Moving status:
+- tick start <id>: open to in_progress.
+- tick done <id>: open or in_progress to done.
+- tick cancel <id>: open or in_progress to cancelled.
+- tick reopen <id>: done or cancelled to open.
+
+Reading:
+- tick list: every task, by priority, then oldest first. Filters: --status S, --priority N, --type T, --parent ID (all its descendants), --ready, --blocked, --count N, and --tag a,b, which matches tasks carrying both; repeat --tag to match either.
+- tick ready and tick blocked: see Ready and blocked.
+- tick show <id>: a task's full detail, with its blockers, children, tags, refs and notes.
+- tick show <id> --field NAME (or --fields) selects by the detail's own names: id, title, status, priority, type, parent, created, updated, closed, description, blocked_by, children, tags, refs, notes. One name prints its value bare, unquoted and whatever the format flags: tick show a1b --field description. A list section takes a position, as notes.2. Several names, comma-separated, print the detail narrowed to them.
+- tick dep tree [id]: the whole dependency graph, or one task's blockers and what it blocks.
+- tick stats: counts by status, ready and blocked, and priority.
+
+Dependencies:
+- tick dep add <id> <blocker-id>: <id> is now blocked by <blocker-id>.
+- tick dep remove <id> <blocker-id>.
+
+Upkeep:
+- tick doctor and tick rebuild: see The store.
+- tick migrate --from beads, with --dry-run to preview and --pending-only to import only what isn't finished: imports tasks from another tool. beads is the one supported.
+- tick help [command] and tick help --all: usage. tick version: the version.
+
+## The hierarchy
+- A task's parent is set with --parent on create or update, to any depth. A parent groups its children.
+- A parent with an open or in-progress child isn't ready: its work is in its children.
+- A child can't be blocked by its own parent.
+
+## Dependencies
+- A task's blocked_by lists the tasks it waits on. Set it with --blocked-by on create or with tick dep add. --blocks on create or update makes the task a blocker of the tasks named.
+- A dependency is met once its blocker is done or cancelled.
+- Tick refuses a dependency that would make a cycle, a task blocked by itself, a child blocked by its parent, or one on a cancelled task.
+
+## Status and cascades
+- start takes an open task to in_progress. done and cancel take an open or in_progress task to done or cancelled. reopen takes a done or cancelled task back to open.
+- A change carries along the hierarchy:
+  - start: every open ancestor goes in_progress.
+  - done or cancel: every unfinished descendant follows it.
+  - Once every child of a parent is done or cancelled, the parent completes: done if any child is done, cancelled if all were cancelled. This carries on upward.
+  - reopen: done ancestors reopen, up to the first that isn't done.
+  - Creating a child under a done parent, or moving one there, reopens the parent. Moving a task away completes its old parent if every child left is finished.
+  - Nothing can be created or moved under a cancelled task, depend on one, or be reopened under a cancelled parent.
+- start, done, cancel and reopen print a changed table: id, title, from, to and auto, a row for each task that moved. auto is false for the task you named and true for those the cascade moved. create and update add the same table to the task's detail, with no rows when nothing moved.
+
+## Ready and blocked
+- Ready: open or in_progress, every blocker done or cancelled, no open or in-progress child, and no ancestor with an unmet dependency. tick ready lists in-progress tasks first, then by priority and age.
+- Blocked: open or in_progress, and not ready.
+- tick ready and tick blocked take list's filters, as tick ready --tag auth --count 1.
+
+## Output
+- Piped, as an agent reads it, output is TOON, a compact tabular format. On a terminal it is pretty, aligned tables. --toon, --pretty or --json force one.
+- tick doctor, tick migrate, tick setup, tick agent, tick help and tick version print plain text whatever is given.
+- --quiet (-q): create, update, note and show print the task's ID alone; list, ready and blocked print one ID a line; the rest print nothing.
+- --verbose (-v) logs what Tick does to stderr.
+- A flag's value may follow it or be attached: --priority 1 or --priority=1.
+- -- ends the flags: everything after it is text, so a title or note may begin with a dash, as tick create -- "-x flag fails".
+- Errors go to stderr, with a non-zero exit.
+`
+
+// RunAgent prints the agent guide. Where dir lies in no project set up for
+// Tick, it says so first, pointing to tick setup, and still prints the guide.
+func RunAgent(dir string, stdout io.Writer) error {
+	if _, err := DiscoverTickDir(dir); err != nil {
+		if _, err := io.WriteString(stdout, agentNotSetUp); err != nil {
+			return err
+		}
+	}
+	_, err := io.WriteString(stdout, agentGuide)
+	return err
+}

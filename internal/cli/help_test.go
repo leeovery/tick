@@ -29,7 +29,7 @@ func TestHelp(t *testing.T) {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
 		for _, name := range []string{
-			"init", "create", "list", "show", "update",
+			"setup", "init", "agent", "create", "list", "show", "update",
 			"start", "done", "cancel", "reopen", "remove",
 			"dep", "ready", "blocked", "stats", "rebuild",
 			"doctor", "migrate", "help",
@@ -526,6 +526,53 @@ func TestHelpDocumentsEndOfFlagsMarker(t *testing.T) {
 					t.Errorf("help for %q lists %q in its Flags block", cmd.Name, endOfFlagsMarker)
 				}
 			}
+		}
+	})
+}
+
+func TestHelpSetupAndAgent(t *testing.T) {
+	t.Run("it lists setup and agent in the root help with their summaries", func(t *testing.T) {
+		stdout, _, code := runHelp(t, "help")
+		if code != 0 {
+			t.Fatalf("exit code = %d, want 0", code)
+		}
+		for _, name := range []string{"setup", "agent"} {
+			row := fmt.Sprintf("  %-14s%s\n", name, findCommand(name).Summary)
+			if !strings.Contains(stdout, row) {
+				t.Errorf("root help missing command row %q", row)
+			}
+		}
+	})
+
+	t.Run("it points agents to tick agent near the top of the root help", func(t *testing.T) {
+		for name, args := range map[string][]string{"tick help": {"help"}, "tick": nil} {
+			t.Run(name, func(t *testing.T) {
+				stdout, _, code := runHelp(t, args...)
+				if code != 0 {
+					t.Fatalf("exit code = %d, want 0", code)
+				}
+				lines := strings.Split(stdout, "\n")
+				want := "Claude and other agents: run 'tick agent' to learn how Tick works."
+				if len(lines) < 3 || lines[2] != want {
+					t.Errorf("root help's third line = %q, want %q", lines[min(2, len(lines)-1)], want)
+				}
+			})
+		}
+	})
+
+	t.Run("it prints detailed help for setup and agent", func(t *testing.T) {
+		for _, name := range []string{"setup", "agent"} {
+			t.Run(name, func(t *testing.T) {
+				stdout, stderr, code := runHelp(t, "help", name)
+				if code != 0 {
+					t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
+				}
+				cmd := findCommand(name)
+				want := "Usage: tick " + name + "\n\n" + cmd.Description + "\n"
+				if stdout != want {
+					t.Errorf("tick help %s = %q, want %q", name, stdout, want)
+				}
+			})
 		}
 	})
 }

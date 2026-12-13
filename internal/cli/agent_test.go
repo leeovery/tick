@@ -1,0 +1,89 @@
+package cli
+
+import (
+	"maps"
+	"regexp"
+	"slices"
+	"testing"
+)
+
+func TestAgent(t *testing.T) {
+	t.Run("it prints the agent guide alone in a project", func(t *testing.T) {
+		dir, _ := setupTickProject(t)
+
+		stdout, stderr, exitCode := runTick(t, dir, "agent")
+
+		if exitCode != 0 || stdout != agentGuide || stderr != "" {
+			t.Errorf("tick agent = %d, stdout %q, stderr %q; want 0, the guide alone and nothing", exitCode, stdout, stderr)
+		}
+	})
+
+	t.Run("it says the project isn't set up, then prints the guide, outside a project", func(t *testing.T) {
+		stdout, stderr, exitCode := runTick(t, t.TempDir(), "agent")
+
+		want := "This project isn't set up for Tick: run `tick setup` and follow it.\n\n" + agentGuide
+		if exitCode != 0 || stdout != want || stderr != "" {
+			t.Errorf("tick agent = %d, stdout %q, stderr %q; want 0, %q and nothing", exitCode, stdout, stderr, want)
+		}
+	})
+
+	t.Run("it reads no state of the project's list", func(t *testing.T) {
+		dir, _ := setupTickProject(t)
+		before := dirSnapshot(t, dir)
+
+		if _, stderr, exitCode := runTick(t, dir, "agent"); exitCode != 0 {
+			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+		}
+
+		if after := dirSnapshot(t, dir); !maps.Equal(before, after) {
+			t.Errorf("tick agent changed the project, as opening the store would: before %v, after %v", before, after)
+		}
+	})
+
+	t.Run("it prints the same whatever format flag is given", func(t *testing.T) {
+		for _, flag := range []string{"--json", "--toon", "--pretty"} {
+			t.Run(flag, func(t *testing.T) {
+				dir, _ := setupTickProject(t)
+
+				stdout, stderr, exitCode := runTick(t, dir, "agent", flag)
+
+				if exitCode != 0 || stdout != agentGuide || stderr != "" {
+					t.Errorf("tick agent %s = %d, stdout %q, stderr %q; want 0, the guide and nothing", flag, exitCode, stdout, stderr)
+				}
+			})
+		}
+	})
+
+	t.Run("it rejects a flag of its own", func(t *testing.T) {
+		_, stderr, exitCode := runTick(t, t.TempDir(), "agent", "--all")
+
+		if exitCode != 1 {
+			t.Errorf("exit code = %d, want 1", exitCode)
+		}
+		if want := `Error: unknown flag "--all" for "agent". Run 'tick help agent' for usage.` + "\n"; stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
+		}
+	})
+}
+
+func TestAgentGuideNamesEveryCommand(t *testing.T) {
+	t.Run("it names every registered command", func(t *testing.T) {
+		for _, command := range slices.Sorted(maps.Keys(commandFlags)) {
+			if !guideNamesCommand(agentGuide, command) {
+				t.Errorf("agent guide never names %q", "tick "+command)
+			}
+		}
+	})
+
+	t.Run("it fails for a command the guide leaves out", func(t *testing.T) {
+		if guideNamesCommand("- tick started: nothing\n", "start") {
+			t.Error(`guideNamesCommand found "tick start" in a guide naming only "tick started"`)
+		}
+	})
+}
+
+// guideNamesCommand reports whether guide names command as a whole word after
+// "tick ".
+func guideNamesCommand(guide, command string) bool {
+	return regexp.MustCompile(`\btick ` + regexp.QuoteMeta(command) + `\b`).MatchString(guide)
+}
