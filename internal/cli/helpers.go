@@ -137,24 +137,25 @@ func outputStatusChanges(stdout io.Writer, fmtr Formatter, cr CascadeResult) err
 
 // validateAndReopenParent finds the parent task in tasks by parentID, validates that
 // a child can be added (Rule 7: blocks cancelled parent), and if the parent is done,
-// triggers a reopen cascade (Rule 6). Returns the transition result, cascade changes,
-// whether a reopen occurred, and any error.
-func validateAndReopenParent(tasks []task.Task, parentID string, sm *task.StateMachine) (task.TransitionResult, []task.CascadeChange, bool, error) {
+// triggers a reopen cascade (Rule 6). It returns the reopen's cascade result, built
+// while the tasks slice is valid, or nil when the parent was not reopened.
+func validateAndReopenParent(tasks []task.Task, parentID string, sm *task.StateMachine) (*CascadeResult, error) {
 	i, found := task.Find(tasks, parentID)
 	if !found {
-		return task.TransitionResult{}, nil, false, nil
+		return nil, nil
 	}
 	if err := sm.ValidateAddChild(&tasks[i]); err != nil {
-		return task.TransitionResult{}, nil, false, err
+		return nil, err
 	}
 	if tasks[i].Status != task.StatusDone {
-		return task.TransitionResult{}, nil, false, nil
+		return nil, nil
 	}
 	r, c, err := sm.ApplySystemTransition(tasks, &tasks[i], "reopen")
 	if err != nil {
-		return task.TransitionResult{}, nil, false, err
+		return nil, err
 	}
-	return r, c, true, nil
+	cr := buildCascadeResult(tasks[i].ID, tasks[i].Title, r, c, tasks)
+	return &cr, nil
 }
 
 // applyBlocks appends sourceID to the BlockedBy of each task named in blockIDs and

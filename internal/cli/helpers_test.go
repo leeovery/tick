@@ -340,12 +340,12 @@ func TestValidateAndReopenParent(t *testing.T) {
 		}
 		var sm task.StateMachine
 
-		_, _, reopened, err := validateAndReopenParent(tasks, "tick-parent1", &sm)
+		reopen, err := validateAndReopenParent(tasks, "tick-parent1", &sm)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		if reopened {
-			t.Error("reopened should be false for open parent")
+		if reopen != nil {
+			t.Errorf("reopen = %+v, want nil for open parent", reopen)
 		}
 	})
 
@@ -355,12 +355,12 @@ func TestValidateAndReopenParent(t *testing.T) {
 		}
 		var sm task.StateMachine
 
-		_, _, reopened, err := validateAndReopenParent(tasks, "tick-parent1", &sm)
+		reopen, err := validateAndReopenParent(tasks, "tick-parent1", &sm)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		if reopened {
-			t.Error("reopened should be false for in_progress parent")
+		if reopen != nil {
+			t.Errorf("reopen = %+v, want nil for in_progress parent", reopen)
 		}
 	})
 
@@ -370,7 +370,7 @@ func TestValidateAndReopenParent(t *testing.T) {
 		}
 		var sm task.StateMachine
 
-		_, _, _, err := validateAndReopenParent(tasks, "tick-parent1", &sm)
+		_, err := validateAndReopenParent(tasks, "tick-parent1", &sm)
 		if err == nil {
 			t.Fatal("expected error for cancelled parent")
 		}
@@ -385,18 +385,21 @@ func TestValidateAndReopenParent(t *testing.T) {
 		}
 		var sm task.StateMachine
 
-		result, _, reopened, err := validateAndReopenParent(tasks, "tick-parent1", &sm)
+		reopen, err := validateAndReopenParent(tasks, "tick-parent1", &sm)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		if !reopened {
-			t.Error("reopened should be true for done parent")
+		if reopen == nil {
+			t.Fatal("reopen = nil, want the parent's reopen for a done parent")
 		}
-		if result.OldStatus != task.StatusDone {
-			t.Errorf("result.OldStatus = %v, want done", result.OldStatus)
+		if reopen.TaskID != "tick-parent1" || reopen.TaskTitle != "Parent" {
+			t.Errorf("reopen task = (%q, %q), want (tick-parent1, Parent)", reopen.TaskID, reopen.TaskTitle)
 		}
-		if result.NewStatus != task.StatusOpen {
-			t.Errorf("result.NewStatus = %v, want open", result.NewStatus)
+		if reopen.OldStatus != string(task.StatusDone) {
+			t.Errorf("reopen.OldStatus = %v, want done", reopen.OldStatus)
+		}
+		if reopen.NewStatus != string(task.StatusOpen) {
+			t.Errorf("reopen.NewStatus = %v, want open", reopen.NewStatus)
 		}
 		if tasks[0].Status != task.StatusOpen {
 			t.Errorf("tasks[0].Status = %v, want open after reopen", tasks[0].Status)
@@ -409,12 +412,12 @@ func TestValidateAndReopenParent(t *testing.T) {
 		}
 		var sm task.StateMachine
 
-		_, _, reopened, err := validateAndReopenParent(tasks, "TICK-PARENT1", &sm)
+		reopen, err := validateAndReopenParent(tasks, "TICK-PARENT1", &sm)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		if !reopened {
-			t.Error("reopened should be true")
+		if reopen == nil || reopen.TaskID != "tick-parent1" {
+			t.Errorf("reopen = %+v, want the reopen of tick-parent1", reopen)
 		}
 	})
 
@@ -424,12 +427,12 @@ func TestValidateAndReopenParent(t *testing.T) {
 		}
 		var sm task.StateMachine
 
-		_, _, reopened, err := validateAndReopenParent(tasks, "tick-nonexist", &sm)
+		reopen, err := validateAndReopenParent(tasks, "tick-nonexist", &sm)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		if reopened {
-			t.Error("reopened should be false when parent not found")
+		if reopen != nil {
+			t.Errorf("reopen = %+v, want nil when parent not found", reopen)
 		}
 	})
 }

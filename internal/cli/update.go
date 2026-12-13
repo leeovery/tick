@@ -278,7 +278,7 @@ func RunUpdate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 
 		// Validate referenced IDs exist and handle Rule 6 (reopen done parent).
 		if opts.parent != nil && *opts.parent != "" {
-			if *opts.parent == opts.id {
+			if task.SameID(*opts.parent, opts.id) {
 				return nil, fmt.Errorf("task %s cannot be its own parent", opts.id)
 			}
 			if !idSet[*opts.parent] {
@@ -286,13 +286,12 @@ func RunUpdate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 			}
 			// Validate parent allows adding children (Rule 7: blocks cancelled parent).
 			// If parent is done, trigger reopen cascade (Rule 6).
-			r, c, reopened, valErr := validateAndReopenParent(tasks, *opts.parent, &sm)
+			reopen, valErr := validateAndReopenParent(tasks, *opts.parent, &sm)
 			if valErr != nil {
 				return nil, valErr
 			}
-			if reopened {
-				parentIdx, _ := task.Find(tasks, *opts.parent)
-				blocks = append(blocks, buildCascadeResult(tasks[parentIdx].ID, tasks[parentIdx].Title, r, c, tasks))
+			if reopen != nil {
+				blocks = append(blocks, *reopen)
 			}
 		}
 		for _, blockID := range opts.blocks {
@@ -345,7 +344,7 @@ func RunUpdate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 		updatedID = tasks[i].ID
 
 		// Evaluate Rule 3 on original parent if parent changed and original was non-empty.
-		if opts.parent != nil && originalParent != *opts.parent && originalParent != "" {
+		if opts.parent != nil && !task.SameID(originalParent, *opts.parent) && originalParent != "" {
 			r3 := autoCompleteParentIfTerminal(tasks, originalParent, &sm)
 			if r3 != nil {
 				blocks = append(blocks, buildCascadeResult(r3.parentID, r3.parentTitle, r3.result, r3.cascades, tasks))

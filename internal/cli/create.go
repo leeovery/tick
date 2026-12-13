@@ -232,13 +232,12 @@ func RunCreate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 		// Validate parent allows adding children (Rule 7: blocks cancelled parent).
 		// If parent is done, trigger reopen cascade (Rule 6).
 		if opts.parent != "" {
-			r, c, reopened, err := validateAndReopenParent(tasks, opts.parent, &sm)
+			reopen, err := validateAndReopenParent(tasks, opts.parent, &sm)
 			if err != nil {
 				return nil, err
 			}
-			if reopened {
-				parentIdx, _ := task.Find(tasks, opts.parent)
-				blocks = append(blocks, buildCascadeResult(opts.parent, tasks[parentIdx].Title, r, c, tasks))
+			if reopen != nil {
+				blocks = append(blocks, *reopen)
 			}
 		}
 

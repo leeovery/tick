@@ -255,7 +255,7 @@ func ValidatePriority(priority int) error {
 // ValidateBlockedBy checks that a task does not reference itself in its blocked_by list.
 func ValidateBlockedBy(taskID string, blockedBy []string) error {
 	for _, dep := range blockedBy {
-		if NormalizeID(dep) == NormalizeID(taskID) {
+		if SameID(dep, taskID) {
 			return fmt.Errorf("task %s cannot be blocked by itself", taskID)
 		}
 	}
@@ -267,7 +267,7 @@ func ValidateParent(taskID string, parent string) error {
 	if parent == "" {
 		return nil
 	}
-	if NormalizeID(parent) == NormalizeID(taskID) {
+	if SameID(parent, taskID) {
 		return fmt.Errorf("task %s cannot be its own parent", taskID)
 	}
 	return nil

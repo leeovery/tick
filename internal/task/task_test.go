@@ -874,9 +874,30 @@ func TestFind(t *testing.T) {
 func TestFindReturnsTheFirstOfTwoTasksSharingAnID(t *testing.T) {
 	tasks := []Task{{ID: "tick-aaa111", Title: "first"}, {ID: "tick-AAA111", Title: "second"}}
 
-	got, _ := Find(tasks, "tick-aaa111")
+	got, _ := Find(tasks, "tick-AAA111")
 
 	if got != 0 {
-		t.Errorf("Find(%v, %q) index = %d, want 0", tasks, "tick-aaa111", got)
+		t.Errorf("Find(%v, %q) index = %d, want 0", tasks, "tick-AAA111", got)
+	}
+}
+
+func TestSameID(t *testing.T) {
+	tests := []struct {
+		name string
+		a, b string
+		want bool
+	}{
+		{"matches identical IDs", "tick-aaa111", "tick-aaa111", true},
+		{"matches IDs that differ only in case", "TICK-AAA111", "tick-aaa111", true},
+		{"tells different IDs apart", "tick-aaa111", "tick-aaa112", false},
+		{"tells a prefix from the whole ID", "tick-aaa", "tick-aaa111", false},
+		{"matches two empty IDs", "", "", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := SameID(tt.a, tt.b); got != tt.want {
+				t.Errorf("SameID(%q, %q) = %v, want %v", tt.a, tt.b, got, tt.want)
+			}
+		})
 	}
 }
