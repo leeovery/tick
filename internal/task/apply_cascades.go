@@ -37,14 +37,8 @@ func (sm StateMachine) ApplySystemTransition(tasks []Task, target *Task, action 
 func (sm StateMachine) applyWithCascades(tasks []Task, target *Task, action string, auto bool) (TransitionResult, []CascadeChange, error) {
 	// Rule 9: block reopen if direct parent is cancelled.
 	if action == "reopen" && target.Parent != "" {
-		parentNorm := NormalizeID(target.Parent)
-		for i := range tasks {
-			if NormalizeID(tasks[i].ID) == parentNorm {
-				if tasks[i].Status == StatusCancelled {
-					return TransitionResult{}, nil, fmt.Errorf("cannot reopen task under cancelled parent, reopen parent first")
-				}
-				break
-			}
+		if i, found := Find(tasks, target.Parent); found && tasks[i].Status == StatusCancelled {
+			return TransitionResult{}, nil, fmt.Errorf("cannot reopen task under cancelled parent, reopen parent first")
 		}
 	}
 

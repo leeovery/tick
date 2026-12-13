@@ -44,9 +44,8 @@ Refactoring, apart from the error wording in 2.4.
 - `task.Type` with constants and `ParseType`; `task.Priority` with exported minimum, maximum and default and a `Valid` method, replacing the four copies of 0–4 and the three of the default.
 - Switches over these are exhaustive, with no default standing in for a case.
 
-### 2.2 One finder, one clock
-- One way to find a task by ID in a slice replaces the hand-written loops, with one equality rule.
-- `App` gains a `Now func() time.Time`, set in main, passed to what stamps time; the nine copies of `time.Now().UTC().Truncate(time.Second)` go. Timestamp tests pin exact values.
+### 2.2 One finder
+One way to find a task by ID in a slice replaces the hand-written loops, with one equality rule. The clock moved to phase 3, where the handlers' input struct carries it.
 
 ### 2.3 One error renderer, exit codes and fix lines
 - Every path returns its error to `exitCode`, which alone prints `Error:` and picks the code. Doctor's own "not a tick project" wording goes.
@@ -58,19 +57,21 @@ Refactoring, apart from the error wording in 2.4.
 One voice for the whole program, without "failed to" and without a cause restated at every layer: the storage chain "failed to ensure cache freshness: failed to rebuild cache: failed to …" becomes one line. A helper returns bare and its caller wraps once; paths the os error already names aren't repeated. The status and priority errors get one wording each.
 
 ### 2.5 Doctor's inputs as arguments
-The scan and the file opener stop riding in `context.WithValue`: the scan is passed to each check, and the opener is a field the tests set. Nothing in doctor needs a context then.
+- The scan and the file opener stop riding in `context.WithValue`: the scan is passed to each check, and the opener is a field the tests set. Nothing in doctor needs a context then.
+- Every check reads a line's fields the way loading does, through the decoded task, never `Parsed["…"]` by exact key (found in phase 1: the ID, relationship and repeated-value checks).
+- Names the linters flag: `IdFormatCheck`, `DuplicateIdCheck`.
 
 ### 2.6 Tidying
 - The `init()` in `flags.go` becomes an initialiser.
 - Dead code goes: `task.Transition` and its duplicate tests, `task.NewTask`, `ValidateDependency` and `ValidateDependencies`, exports used only by tests.
 - `StubFormatter` moves into the test files.
-- Names the linters flag: `IdFormatCheck`, `DuplicateIdCheck`.
 - The dead `json` tags on `Task` go; the wire structs carry them.
 - `ListFilter`'s priority becomes a `*int`.
 - Comments that narrate go; comments say why.
 - `errors.As` and `os.IsNotExist` give way to `errors.AsType` and `errors.Is`.
 - Pretty's dates get a display function of their own, not the storage format.
 - Cycle errors print IDs lower-cased, as D98 says.
+- A stored `seq` at the largest int makes the next sequence overflow; loading refuses it, naming the task, rather than handing out a negative.
 
 ## 3. The operations, out of the command code
 
@@ -79,6 +80,7 @@ Refactoring.
 - create, update, dep add, dep remove, note add, note remove and remove become operations in `internal/task`: pure functions over the task slice taking typed input and the time, returning the new slice and what changed. Handlers parse, call one operation inside `Store.Mutate`, and render. The blocks create and update share today (parent lookup, the not-found checks) exist once.
 - ID resolution moves out of the handlers into the operation's input or a store method used inside the write.
 - `task.ID` is a named type, parsed (lower-cased and checked) at the edges, so the `NormalizeID` calls inside the domain go (D97, D98).
+- One clock: `App` gains a `Now func() time.Time`, set in main and carried by the input struct to what stamps time, the state machine's functions included; the eight copies of `time.Now().UTC().Truncate(time.Second)` go, and timestamp tests pin exact values.
 - Handlers take one input struct in place of the positional `Run<Command>(dir, fc, fmtr, flagArgs, literals, stdout)` (D838); CLAUDE.md's handler-signature line changes with it.
 - The state machine becomes package functions in `internal/task`, with no `StateMachine` struct (D839). D435 and D438, which describe its API, are replaced or kept once the new API exists, with Lee's word.
 

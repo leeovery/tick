@@ -176,19 +176,11 @@ func (sm StateMachine) cascadeUpwardReopen(tasks []Task, changed *Task) []Cascad
 // has children, and all children are terminal. Action is "done" if any child is done,
 // "cancel" if all children are cancelled.
 func EvaluateParentCompletion(tasks []Task, parentID string) (action string, shouldComplete bool) {
-	normalizedParentID := NormalizeID(parentID)
-
-	// Find parent.
-	var parent *Task
-	for i := range tasks {
-		if NormalizeID(tasks[i].ID) == normalizedParentID {
-			parent = &tasks[i]
-			break
-		}
-	}
-	if parent == nil {
+	parentIdx, found := Find(tasks, parentID)
+	if !found {
 		return "", false
 	}
+	parent := &tasks[parentIdx]
 
 	// Parent must be non-terminal.
 	if parent.Status == StatusDone || parent.Status == StatusCancelled {
@@ -200,7 +192,7 @@ func EvaluateParentCompletion(tasks []Task, parentID string) (action string, sho
 	anyDone := false
 	hasChildren := false
 	for i := range tasks {
-		if NormalizeID(tasks[i].Parent) != normalizedParentID {
+		if !SameID(tasks[i].Parent, parentID) {
 			continue
 		}
 		hasChildren = true

@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"time"
 
@@ -136,48 +137,36 @@ func outputStatusChanges(stdout io.Writer, fmtr Formatter, cr CascadeResult) err
 
 // validateAndReopenParent finds the parent task in tasks by parentID, validates that
 // a child can be added (Rule 7: blocks cancelled parent), and if the parent is done,
-// triggers a reopen cascade (Rule 6). Returns the transition result, cascade changes,
-// whether a reopen occurred, and any error.
-func validateAndReopenParent(tasks []task.Task, parentID string, sm *task.StateMachine) (task.TransitionResult, []task.CascadeChange, bool, error) {
-	normalizedParent := task.NormalizeID(parentID)
-	for i := range tasks {
-		if task.NormalizeID(tasks[i].ID) != normalizedParent {
-			continue
-		}
-		if err := sm.ValidateAddChild(&tasks[i]); err != nil {
-			return task.TransitionResult{}, nil, false, err
-		}
-		if tasks[i].Status == task.StatusDone {
-			r, c, err := sm.ApplySystemTransition(tasks, &tasks[i], "reopen")
-			if err != nil {
-				return task.TransitionResult{}, nil, false, err
-			}
-			return r, c, true, nil
-		}
-		return task.TransitionResult{}, nil, false, nil
+// triggers a reopen cascade (Rule 6). It returns the reopen's cascade result, built
+// while the tasks slice is valid, or nil when the parent was not reopened.
+func validateAndReopenParent(tasks []task.Task, parentID string, sm *task.StateMachine) (*CascadeResult, error) {
+	i, found := task.Find(tasks, parentID)
+	if !found {
+		return nil, nil
 	}
-	return task.TransitionResult{}, nil, false, nil
+	if err := sm.ValidateAddChild(&tasks[i]); err != nil {
+		return nil, err
+	}
+	if tasks[i].Status != task.StatusDone {
+		return nil, nil
+	}
+	r, c, err := sm.ApplySystemTransition(tasks, &tasks[i], "reopen")
+	if err != nil {
+		return nil, err
+	}
+	cr := buildCascadeResult(tasks[i].ID, tasks[i].Title, r, c, tasks)
+	return &cr, nil
 }
 
-// applyBlocks iterates tasks and for each task whose ID appears in blockIDs,
-// appends sourceID to its BlockedBy slice and sets its Updated timestamp.
-// Skips the append if sourceID is already present in BlockedBy.
+// applyBlocks appends sourceID to the BlockedBy of each task named in blockIDs and
+// sets its Updated timestamp, skipping a task already blocked by sourceID.
 func applyBlocks(tasks []task.Task, sourceID string, blockIDs []string, now time.Time) {
-	for i := range tasks {
-		for _, blockID := range blockIDs {
-			if task.NormalizeID(tasks[i].ID) == task.NormalizeID(blockID) {
-				alreadyPresent := false
-				for _, dep := range tasks[i].BlockedBy {
-					if task.NormalizeID(dep) == task.NormalizeID(sourceID) {
-						alreadyPresent = true
-						break
-					}
-				}
-				if !alreadyPresent {
-					tasks[i].BlockedBy = append(tasks[i].BlockedBy, sourceID)
-					tasks[i].Updated = now
-				}
-			}
+	for _, blockID := range blockIDs {
+		i, found := task.Find(tasks, blockID)
+		if !found || slices.ContainsFunc(tasks[i].BlockedBy, func(dep string) bool { return task.SameID(dep, sourceID) }) {
+			continue
 		}
+		tasks[i].BlockedBy = append(tasks[i].BlockedBy, sourceID)
+		tasks[i].Updated = now
 	}
 }
