@@ -27,7 +27,7 @@ func TestAgent(t *testing.T) {
 		}
 	})
 
-	t.Run("it reads no state of the project's list", func(t *testing.T) {
+	t.Run("it changes nothing in the project", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		before := dirSnapshot(t, dir)
 
@@ -36,7 +36,7 @@ func TestAgent(t *testing.T) {
 		}
 
 		if after := dirSnapshot(t, dir); !maps.Equal(before, after) {
-			t.Errorf("tick agent changed the project, as opening the store would: before %v, after %v", before, after)
+			t.Errorf("tick agent changed the project: before %v, after %v", before, after)
 		}
 	})
 
@@ -69,21 +69,37 @@ func TestAgent(t *testing.T) {
 func TestAgentGuideNamesEveryCommand(t *testing.T) {
 	t.Run("it names every registered command", func(t *testing.T) {
 		for _, command := range slices.Sorted(maps.Keys(commandFlags)) {
-			if !guideNamesCommand(agentGuide, command) {
+			if !guideNames(agentGuide, "tick "+command) {
 				t.Errorf("agent guide never names %q", "tick "+command)
 			}
 		}
 	})
 
+	t.Run("it names every registered command's flags", func(t *testing.T) {
+		for _, command := range slices.Sorted(maps.Keys(commandFlags)) {
+			for _, flag := range slices.Sorted(maps.Keys(commandFlags[command])) {
+				if !guideNames(agentGuide, flag) {
+					t.Errorf("agent guide never names %q, a flag of %q", flag, command)
+				}
+			}
+		}
+	})
+
 	t.Run("it fails for a command the guide leaves out", func(t *testing.T) {
-		if guideNamesCommand("- tick started: nothing\n", "start") {
-			t.Error(`guideNamesCommand found "tick start" in a guide naming only "tick started"`)
+		if guideNames("- tick started: nothing\n", "tick start") {
+			t.Error(`guideNames found "tick start" in a guide naming only "tick started"`)
+		}
+	})
+
+	t.Run("it fails for a flag the guide names only within a longer one", func(t *testing.T) {
+		if guideNames("- --blocked-by ID\n", "--blocked") {
+			t.Error(`guideNames found "--blocked" in a guide naming only "--blocked-by"`)
 		}
 	})
 }
 
-// guideNamesCommand reports whether guide names command as a whole word after
-// "tick ".
-func guideNamesCommand(guide, command string) bool {
-	return regexp.MustCompile(`\btick ` + regexp.QuoteMeta(command) + `\b`).MatchString(guide)
+// guideNames reports whether guide holds term as a whole word: neither a
+// letter, digit, underscore nor hyphen adjoins it on either side.
+func guideNames(guide, term string) bool {
+	return regexp.MustCompile(`(^|[^\w-])` + regexp.QuoteMeta(term) + `([^\w-]|$)`).MatchString(guide)
 }

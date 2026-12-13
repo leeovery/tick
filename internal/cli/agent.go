@@ -34,12 +34,12 @@ Tick is a task tracker for the command line: tasks with a status, a priority, a 
 ## Commands
 Setting up:
 - tick setup: prints the guide for setting a project up for Tick.
-- tick init: creates .tick/ in the current directory.
+- tick init: creates .tick/ holding tasks.jsonl and a .gitignore, and adds the "Tasks in Tick" section to CLAUDE.md. Where .tick/ exists, it adds only what's missing. In a linked worktree it refuses, naming the main checkout.
 - tick agent: prints this guide.
 
 Creating and changing tasks:
 - tick create <title>, with --priority N, --type T, --description TEXT, --tags a,b, --refs a,b, --parent ID, --blocked-by ID,... and --blocks ID,... Prints the new task's detail.
-- tick update <id>, with at least one of --title, --description, --priority, --type, --tags, --refs, --parent and --blocks. --tags and --refs replace the whole list; --clear-description, --clear-type, --clear-tags and --clear-refs remove a field; --parent "" removes the parent.
+- tick update <id>, with at least one of --title, --description, --clear-description, --priority, --type, --clear-type, --tags, --clear-tags, --refs, --clear-refs, --parent and --blocks. --tags and --refs replace the whole list; each --clear- flag removes its field; --parent "" removes the parent.
 - tick note add <id> <text>, and tick note remove <id> <position>.
 - tick remove <id>...: deletes tasks for good, with their descendants, and takes them out of other tasks' blocked_by. It asks for confirmation on stdin; --force (-f) skips the question, and is needed where nothing can answer it.
 
@@ -53,7 +53,12 @@ Reading:
 - tick list: every task, by priority, then oldest first. Filters: --status S, --priority N, --type T, --parent ID (all its descendants), --ready, --blocked, --count N, and --tag a,b, which matches tasks carrying both; repeat --tag to match either.
 - tick ready and tick blocked: see Ready and blocked.
 - tick show <id>: a task's full detail, with its blockers, children, tags, refs and notes.
-- tick show <id> --field NAME (or --fields) selects by the detail's own names: id, title, status, priority, type, parent, created, updated, closed, description, blocked_by, children, tags, refs, notes. One name prints its value bare, unquoted and whatever the format flags: tick show a1b --field description. A list section takes a position, as notes.2. Several names, comma-separated, print the detail narrowed to them.
+- tick show <id> --field NAME (or --fields) selects by the detail's own names: id, title, status, priority, type, parent, created, updated, closed, description, blocked_by, children, tags, refs, notes.
+  - One single-value name (id, title, status, priority, type, parent, created, updated, closed, description) prints its value bare, unquoted and whatever the format flags: tick show a1b --field description.
+  - A list section (blocked_by, children, tags, refs, notes) takes a position, counting from 1. tags, refs and notes print one value bare with a position, as tags.2 or notes.2.
+  - Named alone, a list section prints the detail narrowed to it. blocked_by and children never print bare: with a position, as blocked_by.1, they print a one-row table.
+  - Several names, comma-separated, print the detail narrowed to them.
+  - Whatever doesn't print bare follows the format flags.
 - tick dep tree [id]: the whole dependency graph, or one task's blockers and what it blocks.
 - tick stats: counts by status, ready and blocked, and priority.
 
@@ -83,7 +88,7 @@ Upkeep:
   - done or cancel: every unfinished descendant follows it.
   - Once every child of a parent is done or cancelled, the parent completes: done if any child is done, cancelled if all were cancelled. This carries on upward.
   - reopen: done ancestors reopen, up to the first that isn't done.
-  - Creating a child under a done parent, or moving one there, reopens the parent. Moving a task away completes its old parent if every child left is finished.
+  - Creating a child under a done parent, or moving one there, reopens the parent. Moving a task away completes its old parent if it still has children and every one is finished.
   - Nothing can be created or moved under a cancelled task, depend on one, or be reopened under a cancelled parent.
 - start, done, cancel and reopen print a changed table: id, title, from, to and auto, a row for each task that moved. auto is false for the task you named and true for those the cascade moved. create and update add the same table to the task's detail, with no rows when nothing moved.
 
@@ -95,7 +100,7 @@ Upkeep:
 ## Output
 - Piped, as an agent reads it, output is TOON, a compact tabular format. On a terminal it is pretty, aligned tables. --toon, --pretty or --json force one.
 - tick doctor, tick migrate, tick setup, tick agent, tick help and tick version print plain text whatever is given.
-- --quiet (-q): create, update, note and show print the task's ID alone; list, ready and blocked print one ID a line; the rest print nothing.
+- --quiet (-q): create, update, note and show print the task's ID alone; list, ready and blocked print one ID a line; the other commands that print a document print nothing. It doesn't apply to doctor, migrate, setup, agent, help and version, which print as normal.
 - --verbose (-v) logs what Tick does to stderr.
 - A flag's value may follow it or be attached: --priority 1 or --priority=1.
 - -- ends the flags: everything after it is text, so a title or note may begin with a dash, as tick create -- "-x flag fails".
