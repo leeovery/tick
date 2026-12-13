@@ -3,8 +3,11 @@ package doctor
 import (
 	"bytes"
 	"io"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/leeovery/tick/internal/testutil"
 )
 
 func FuzzScanJSONLines(f *testing.F) {
@@ -31,29 +34,12 @@ func FuzzScanJSONLines(f *testing.F) {
 			t.Fatalf("ScanJSONLines(%q) error = %v", content, err)
 		}
 
-		physical := strings.Split(string(content), "\n")
-		next := 1
-		for _, line := range lines {
-			if line.LineNum < next || line.LineNum > len(physical) {
-				t.Fatalf("ScanJSONLines(%q) gave line %d after line %d, of %d", content, line.LineNum, next-1, len(physical))
-			}
-			assertSkippedLinesEmpty(t, content, physical[next-1:line.LineNum-1], next)
-			if want := strings.TrimSuffix(physical[line.LineNum-1], "\r"); line.Raw != want {
-				t.Errorf("ScanJSONLines(%q) line %d = %q, want %q", content, line.LineNum, line.Raw, want)
-			}
-			next = line.LineNum + 1
+		got := make([]testutil.NumberedLine, len(lines))
+		for i, line := range lines {
+			got[i] = testutil.NumberedLine{Num: line.LineNum, Text: line.Raw}
 		}
-		assertSkippedLinesEmpty(t, content, physical[next-1:], next)
+		if want := testutil.ReferenceLines(string(content)); !slices.Equal(got, want) {
+			t.Errorf("ScanJSONLines(%q) = %+v, want %+v", content, got, want)
+		}
 	})
-}
-
-// assertSkippedLinesEmpty checks that every line a scan passed over, numbered
-// from first, is empty once one "\r" is dropped from its end.
-func assertSkippedLinesEmpty(t *testing.T, content []byte, skipped []string, first int) {
-	t.Helper()
-	for i, text := range skipped {
-		if strings.TrimSuffix(text, "\r") != "" {
-			t.Errorf("ScanJSONLines(%q) skipped line %d, %q", content, first+i, text)
-		}
-	}
 }

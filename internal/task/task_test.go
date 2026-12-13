@@ -435,6 +435,48 @@ func TestParseTimestampRefusesATimestampOutsideTheFormat(t *testing.T) {
 	}
 }
 
+func TestUnmarshalJSONLoadsEveryTimestampTruncatedToTheSecond(t *testing.T) {
+	want := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
+	const stamp = `"2026-01-19T10:00:00.5Z"`
+	loadTask := func(t *testing.T) Task {
+		line := `{"id":"tick-a1b2c3","title":"T","status":"done","priority":2,"created":` + stamp + `,"updated":` + stamp + `,"closed":` + stamp + `}`
+		var tk Task
+		if err := json.Unmarshal([]byte(line), &tk); err != nil {
+			t.Fatalf("json.Unmarshal(%s) error = %v", line, err)
+		}
+		return tk
+	}
+	tests := []struct {
+		name string
+		load func(t *testing.T) time.Time
+	}{
+		{"a task's created", func(t *testing.T) time.Time { return loadTask(t).Created }},
+		{"a task's updated", func(t *testing.T) time.Time { return loadTask(t).Updated }},
+		{"a task's closed", func(t *testing.T) time.Time { return *loadTask(t).Closed }},
+		{"a note's created", func(t *testing.T) time.Time {
+			var n Note
+			if err := json.Unmarshal([]byte(`{"text":"N","created":`+stamp+`}`), &n); err != nil {
+				t.Fatalf("json.Unmarshal(note) error = %v", err)
+			}
+			return n.Created
+		}},
+		{"a transition's at", func(t *testing.T) time.Time {
+			var tr TransitionRecord
+			if err := json.Unmarshal([]byte(`{"from":"open","to":"done","at":`+stamp+`,"auto":false}`), &tr); err != nil {
+				t.Fatalf("json.Unmarshal(transition) error = %v", err)
+			}
+			return tr.At
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.load(t); !got.Equal(want) {
+				t.Errorf("%s loaded from %s = %v, want %v", tt.name, stamp, got, want)
+			}
+		})
+	}
+}
+
 func TestTaskMarshalJSON(t *testing.T) {
 	t.Run("it round-trips minimal task through JSON", func(t *testing.T) {
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)

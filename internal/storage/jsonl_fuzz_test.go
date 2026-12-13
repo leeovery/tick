@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/testutil"
 )
 
 // everyFieldLine is a task line carrying every stored field.
@@ -75,7 +76,7 @@ func FuzzParseJSONL(f *testing.F) {
 		if err != nil {
 			return
 		}
-		if want := countNonEmptyLines(data); len(parsed) != want {
+		if want := len(testutil.ReferenceLines(string(data))); len(parsed) != want {
 			t.Fatalf("ParseJSONL(%q) = %d tasks, want one for each of its %d non-empty lines", data, len(parsed), want)
 		}
 		written, err := MarshalJSONL(parsed)
@@ -90,18 +91,6 @@ func FuzzParseJSONL(f *testing.F) {
 			t.Errorf("ParseJSONL(%q) = %+v, which writes as %q and loads back as %+v", data, parsed, written, again)
 		}
 	})
-}
-
-// countNonEmptyLines counts the lines of data, split at each "\n", that are
-// not empty once one "\r" is dropped from their end.
-func countNonEmptyLines(data []byte) int {
-	count := 0
-	for line := range bytes.SplitSeq(data, []byte("\n")) {
-		if len(bytes.TrimSuffix(line, []byte("\r"))) > 0 {
-			count++
-		}
-	}
-	return count
 }
 
 // sameTasks reports whether a and b hold the same tasks field for field. An

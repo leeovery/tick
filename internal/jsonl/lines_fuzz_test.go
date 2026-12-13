@@ -1,8 +1,11 @@
 package jsonl
 
 import (
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/leeovery/tick/internal/testutil"
 )
 
 func FuzzLines(f *testing.F) {
@@ -22,31 +25,15 @@ func FuzzLines(f *testing.F) {
 		f.Add(seed)
 	}
 	f.Fuzz(func(t *testing.T, input string) {
-		got, err := collectLines(t, strings.NewReader(input))
-		if err != nil {
-			t.Fatalf("Lines(%q) error = %v", input, err)
-		}
-		want := splitLines(input)
-		if len(got) != len(want) {
-			t.Fatalf("Lines(%q) = %v, want %v", input, got, want)
-		}
-		for i := range want {
-			if got[i] != want[i] {
-				t.Errorf("Lines(%q) line %d = {%d, %q}, want {%d, %q}", input, i, got[i].num, got[i].text, want[i].num, want[i].text)
+		var got []testutil.NumberedLine
+		for line, err := range Lines(strings.NewReader(input)) {
+			if err != nil {
+				t.Fatalf("Lines(%q) error = %v", input, err)
 			}
+			got = append(got, testutil.NumberedLine{Num: line.Num, Text: string(line.Text)})
+		}
+		if want := testutil.ReferenceLines(input); !slices.Equal(got, want) {
+			t.Errorf("Lines(%q) = %+v, want %+v", input, got, want)
 		}
 	})
-}
-
-// splitLines is Lines' contract read the simple way: split at each "\n",
-// drop one "\r" from each line's end, and keep the lines left non-empty, each
-// numbered by its place in the input.
-func splitLines(input string) []gotLine {
-	var lines []gotLine
-	for i, text := range strings.Split(input, "\n") {
-		if text = strings.TrimSuffix(text, "\r"); text != "" {
-			lines = append(lines, gotLine{num: i + 1, text: text})
-		}
-	}
-	return lines
 }
