@@ -234,7 +234,7 @@ func (s *FieldSelection) addValue(value string) error {
 			return unknownFieldError(name)
 		}
 		if pos < 1 {
-			return fmt.Errorf("%s out of range: positions start at 1", name)
+			return withFix(fmt.Errorf("%s out of range: positions start at 1", name), helpFix("show"))
 		}
 		s.addPosition(base, pos)
 	}

@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/leeovery/tick/internal/task"
@@ -63,10 +64,10 @@ func (a *App) Run(args []string) int {
 
 	// Help bypasses format/formatter machinery — always plain text.
 	if subcmd == "help" {
-		return a.handleHelp(subArgs)
+		return a.handleHelp(flagArgs, literals)
 	}
 	if flags.help {
-		return a.handleHelp([]string{subcmd})
+		return a.handleHelp([]string{subcmd}, nil)
 	}
 
 	if !knownCommand(commandFlags, subcmd) {
@@ -331,16 +332,18 @@ func (a *App) handleTransition(action task.Action, fc FormatConfig, fmtr Formatt
 	return RunTransition(dir, action, fc, fmtr, flagArgs, literals, a.Stdout)
 }
 
-// handleHelp implements the help command and --help/-h flag.
-func (a *App) handleHelp(args []string) int {
+// handleHelp implements the help command and --help/-h flag. Only an argument
+// before the end-of-flags marker can be a flag; a literal names a command.
+func (a *App) handleHelp(flagArgs, literals []string) int {
+	args := slices.Concat(flagArgs, literals)
 	if len(args) == 0 {
 		return a.exitCode(printText(a.Stdout, topLevelHelp()))
 	}
-	if args[0] == "--all" {
+	if len(flagArgs) > 0 && flagArgs[0] == "--all" {
 		return a.exitCode(printText(a.Stdout, allHelp()))
 	}
-	if strings.HasPrefix(args[0], "-") {
-		return a.exitCode(unknownFlagError(args[0], "help"))
+	if len(flagArgs) > 0 && strings.HasPrefix(flagArgs[0], "-") {
+		return a.exitCode(unknownFlagError(flagArgs[0], "help"))
 	}
 	cmd := findCommand(args[0])
 	if cmd == nil {

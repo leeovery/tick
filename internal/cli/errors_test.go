@@ -170,25 +170,43 @@ func TestErrorKinds(t *testing.T) {
 			name:       "an ID too short to name any task is a usage error",
 			args:       []string{"show", "ti"},
 			wantCode:   2,
-			wantStderr: "Error: partial ID must be at least 3 hex characters\n",
+			wantStderr: "Error: partial ID must be at least 3 hex characters\nGive at least 3 hex characters of the ID, as in tick-a3f.\n",
 		},
 		{
 			name:       "a prefixed ID too short to name any task is a usage error",
 			args:       []string{"show", "tick-zz"},
 			wantCode:   2,
-			wantStderr: "Error: partial ID must be at least 3 hex characters\n",
+			wantStderr: "Error: partial ID must be at least 3 hex characters\nGive at least 3 hex characters of the ID, as in tick-a3f.\n",
 		},
 		{
 			name:       "a show position below 1 is a usage error",
 			args:       []string{"show", "tick-aaa111", "--field", "notes.0"},
 			wantCode:   2,
-			wantStderr: "Error: notes.0 out of range: positions start at 1\n",
+			wantStderr: "Error: notes.0 out of range: positions start at 1\nRun 'tick help show' for usage.\n",
 		},
 		{
 			name:       "an argument to a command that takes none is a usage error",
 			args:       []string{"stats", "extra"},
 			wantCode:   2,
 			wantStderr: "Error: unexpected argument \"extra\" for \"stats\"\nRun 'tick help stats' for usage.\n",
+		},
+		{
+			name:       "an argument to init, which takes none, is a usage error",
+			args:       []string{"init", "x"},
+			wantCode:   2,
+			wantStderr: "Error: unexpected argument \"x\" for \"init\"\nRun 'tick help init' for usage.\n",
+		},
+		{
+			name:       "an argument to a plain-text command that takes none is a usage error",
+			args:       []string{"doctor", "x"},
+			wantCode:   2,
+			wantStderr: "Error: unexpected argument \"x\" for \"doctor\"\nRun 'tick help doctor' for usage.\n",
+		},
+		{
+			name:       "an argument to version, which takes none, is a usage error",
+			args:       []string{"version", "x"},
+			wantCode:   2,
+			wantStderr: "Error: unexpected argument \"x\" for \"version\"\nRun 'tick help version' for usage.\n",
 		},
 		{
 			name:       "an argument after the marker to a command that takes none is a usage error",
@@ -207,6 +225,12 @@ func TestErrorKinds(t *testing.T) {
 			args:       []string{"help", "--bogus"},
 			wantCode:   2,
 			wantStderr: "Error: unknown flag \"--bogus\" for \"help\"\nRun 'tick help help' for usage.\n",
+		},
+		{
+			name:       "text after the marker given to help is a command name, not a flag",
+			args:       []string{"help", "--", "-x"},
+			wantCode:   2,
+			wantStderr: "Error: unknown command \"-x\"\nRun 'tick help' for usage.\n",
 		},
 		{
 			name:       "a well-formed ID no task has is a failure",
@@ -321,12 +345,26 @@ func TestEmptyFlagValueFixes(t *testing.T) {
 }
 
 func TestArgumentFreeCommandsMatchHelp(t *testing.T) {
-	for _, cmd := range commands {
-		takesNone := cmd.Usage == "tick "+cmd.Name
-		if argumentFreeCommands[cmd.Name] != takesNone {
-			t.Errorf("argumentFreeCommands[%q] = %v, but its usage %q says %v", cmd.Name, argumentFreeCommands[cmd.Name], cmd.Usage, takesNone)
+	t.Run("every help entry whose usage takes nothing is argument-free", func(t *testing.T) {
+		for _, cmd := range commands {
+			if cmd.Usage == "tick "+cmd.Name && !argumentFreeCommands[cmd.Name] {
+				t.Errorf("%q has usage %q but is missing from argumentFreeCommands", cmd.Name, cmd.Usage)
+			}
 		}
-	}
+	})
+
+	t.Run("every argument-free command has a help entry whose usage takes nothing", func(t *testing.T) {
+		for name := range argumentFreeCommands {
+			cmd := findCommand(name)
+			if cmd == nil {
+				t.Errorf("argumentFreeCommands holds %q, which has no help entry", name)
+				continue
+			}
+			if cmd.Usage != "tick "+name {
+				t.Errorf("argumentFreeCommands holds %q, but its usage %q takes arguments", name, cmd.Usage)
+			}
+		}
+	})
 }
 
 func TestExitCode(t *testing.T) {

@@ -1350,11 +1350,11 @@ func TestShowFieldPositionOutOfRange(t *testing.T) {
 	})
 
 	t.Run("it rejects position zero as a wrong call", func(t *testing.T) {
-		assertRejected(t, richProject(t), "notes.0", "notes.0 out of range: positions start at 1", 2)
+		assertRejected(t, richProject(t), "notes.0", "notes.0 out of range: positions start at 1\nRun 'tick help show' for usage.", 2)
 	})
 
 	t.Run("it rejects a negative position as a wrong call", func(t *testing.T) {
-		assertRejected(t, richProject(t), "notes.-1", "notes.-1 out of range: positions start at 1", 2)
+		assertRejected(t, richProject(t), "notes.-1", "notes.-1 out of range: positions start at 1\nRun 'tick help show' for usage.", 2)
 	})
 
 	t.Run("it rejects a position on a section the task does not carry", func(t *testing.T) {

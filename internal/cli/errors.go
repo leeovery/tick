@@ -90,21 +90,29 @@ func (a *App) exitCode(err error) int {
 	if errors.Is(err, errReported) {
 		return 1
 	}
+	err = classify(err)
 	fmt.Fprintf(a.Stderr, "Error: %s\n", err)
 	if f, ok := errors.AsType[fixed](err); ok {
 		fmt.Fprintln(a.Stderr, f.Fix())
 	}
-	if isUsageError(err) {
+	if _, ok := errors.AsType[*usageError](err); ok {
 		return 2
 	}
 	return 1
 }
 
-// isUsageError reports whether err is a wrong call: a usageError, or an ID too
-// short to name any task, which storage reports as ErrIDTooShort.
-func isUsageError(err error) bool {
+// classify marks the wrong calls other packages report, which know nothing of
+// usage errors or fixes: storage's ErrIDTooShort becomes a usage error with
+// shortIDFix. Any other err is returned as it is.
+func classify(err error) error {
 	if _, ok := errors.AsType[*usageError](err); ok {
-		return true
+		return err
 	}
-	return errors.Is(err, storage.ErrIDTooShort)
+	if errors.Is(err, storage.ErrIDTooShort) {
+		return usageWithFix(err, shortIDFix)
+	}
+	return err
 }
+
+// shortIDFix is the fix for an ID too short to name any task.
+const shortIDFix = "Give at least 3 hex characters of the ID, as in tick-a3f."
