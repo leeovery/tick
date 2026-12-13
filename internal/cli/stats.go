@@ -3,19 +3,18 @@ package cli
 import (
 	"database/sql"
 	"fmt"
-	"io"
 
 	"github.com/leeovery/tick/internal/task"
 )
 
 // RunStats executes the stats command: queries aggregate counts by status, priority,
 // and workflow state (ready/blocked), then outputs via the Formatter interface.
-func RunStats(dir string, fc FormatConfig, fmtr Formatter, stdout io.Writer) error {
-	if fc.Quiet {
+func RunStats(in Input) error {
+	if in.Format.Quiet {
 		return nil
 	}
 
-	store, err := openStore(dir, fc)
+	store, err := openStore(in.Dir, in.Format)
 	if err != nil {
 		return err
 	}
@@ -92,6 +91,6 @@ func RunStats(dir string, fc FormatConfig, fmtr Formatter, stdout io.Writer) err
 		return err
 	}
 
-	document, err := fmtr.FormatStats(stats)
-	return printDocument(stdout, document, err)
+	document, err := in.Formatter.FormatStats(stats)
+	return printDocument(in.Stdout, document, err)
 }

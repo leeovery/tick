@@ -27,7 +27,7 @@ golangci-lint run ./...   # config in .golangci.yml (standard set + modernize)
 ## Architecture
 
 ```
-cmd/tick/main.go          → entry point, injects Stdout/Stderr/Getwd/IsTTY into cli.App
+cmd/tick/main.go          → entry point, injects Stdout/Stderr/Stdin/Getwd/IsTTY/Now into cli.App
 internal/cli/             → command handlers, flag parsing, formatters (Toon/Pretty/JSON)
 internal/task/            → domain model (Task, Status, StateMachine, cascades, transition history)
 internal/storage/         → JSONL persistence + SQLite cache, file locking via .tick/lock
@@ -38,14 +38,14 @@ scripts/install.sh        → platform-aware installer (Homebrew on macOS, binar
 release                   → runs mint release (see Releasing with mint)
 ```
 
-**Data flow:** `App.Run(args)` → parse flags → resolve format → dispatch to `Run<Command>(dir, fc, fmtr, flagArgs, literals, stdout)` → `Store.Mutate/Query` → JSONL + SQLite
+**Data flow:** `App.Run(args)` → parse flags → resolve format → build one `Input` → dispatch to `Run<Command>(in)` → `Store.Mutate/Query` → JSONL + SQLite
 
 **Storage model:** `.tick/` directory in project root contains `tasks.jsonl` (source of truth), `cache.db` (SQLite, rebuilt from JSONL via SHA256 hash comparison + schema version check), and `lock` (flock). Schema version stored in metadata table; mismatch triggers delete+rebuild.
 
 ## Key Patterns
 
-- **DI via struct fields:** App injects Stdout, Stderr, Getwd, IsTTY. Store uses functional options (`StoreOption`).
-- **Handler signature:** `Run<Command>(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals []string, stdout io.Writer) error` — `App.Run` splits arguments at the end-of-flags marker once and hands both halves to every handler that takes arguments (`init`, `stats`, `rebuild` take none); fully-positional commands concatenate them in order.
+- **DI via struct fields:** App injects Stdout, Stderr, Stdin, Getwd, IsTTY and Now (the clock). Store uses functional options (`StoreOption`).
+- **Handler signature:** `Run<Command>(in Input) error`, `Input` in `input.go` — `App.Run` builds it once: the directory, `FormatConfig`, formatter, writers, clock, and the arguments split at the end-of-flags marker (empty for `init`, `stats`, `rebuild`, which take none). A command that needs more takes a struct embedding `Input` (`ListInput`, `TransitionInput`, `RemoveInput`). Fully-positional commands read `in.positional()`. Every timestamp a command stamps comes from `in.Now()` (the clock in UTC, truncated to the second); tests set `App.Now` to `testClock` and pin `testStamp`.
 - **Formatter interface:** `Formatter` with methods FormatTaskList, FormatTaskDetail, FormatCascadeTransition, FormatDepChange, FormatDepTree, FormatStats, FormatMessage, FormatRemoval. Three implementations: ToonFormatter, PrettyFormatter, JSONFormatter. Document-producing methods return `(string, error)`; handlers write through `printDocument()` in `helpers.go`, which prints nothing on error. TOON output is library-encoded end to end (no hand-built sections) — a value the encoder refuses (C0 control char other than tab/newline/CR) fails the command with a diagnostic naming the field or section and the task, rather than emitting a document without it.
 - **Status change output:** every command that moves statuses renders one `changed{id,title,from,to,auto}` table in toon/JSON (`StatusChanges.Rows()` merges cascade blocks so a task appears at most once). `start`/`done`/`cancel`/`reopen` return only the table; `create`/`update` pass a non-nil `*StatusChanges` to `outputMutationResult` so the detail document always carries a `changed` section (count-zero when nothing moved); `note add`/`remove` pass nil and carry none. Pretty keeps its transition line and cascade tree.
 - **Field selection:** `show --field/--fields` is resolved by the `showFields` registry in `show_fields.go` (names are the detail document's own keys; list sections accept a `.N` position). One resolved value prints bare and ignores the format flags; anything else is the detail document narrowed via `TaskDetail.Fields`, in normal section order. `--quiet` with a selection is refused.

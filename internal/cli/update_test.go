@@ -21,6 +21,7 @@ func runUpdate(t *testing.T, dir string, args ...string) (stdout string, stderr 
 		Stdout: &stdoutBuf,
 		Stderr: &stderrBuf,
 		Getwd:  func() (string, error) { return dir, nil },
+		Now:    testClock,
 		IsTTY:  true,
 	}
 	fullArgs := append([]string{"tick", "update"}, args...)
@@ -273,8 +274,8 @@ func TestUpdate(t *testing.T) {
 			t.Errorf("target blocked_by = %v, want [tick-aaa111]", target.BlockedBy)
 		}
 		// Target's updated timestamp should be refreshed
-		if !target.Updated.After(now) {
-			t.Error("target's updated timestamp should be refreshed")
+		if !target.Updated.Equal(testStamp) {
+			t.Errorf("target updated = %v, want %v", target.Updated, testStamp)
 		}
 	})
 
@@ -330,8 +331,8 @@ func TestUpdate(t *testing.T) {
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
-		if !persisted[0].Updated.After(now) {
-			t.Errorf("updated = %v, should be after %v", persisted[0].Updated, now)
+		if !persisted[0].Updated.Equal(testStamp) {
+			t.Errorf("updated = %v, want %v", persisted[0].Updated, testStamp)
 		}
 		// Created should not change
 		if !persisted[0].Created.Equal(now) {

@@ -20,6 +20,7 @@ func runList(t *testing.T, dir string, args ...string) (stdout string, stderr st
 		Stdout: &stdoutBuf,
 		Stderr: &stderrBuf,
 		Getwd:  func() (string, error) { return dir, nil },
+		Now:    testClock,
 		IsTTY:  true,
 	}
 	fullArgs := append([]string{"tick", "list"}, args...)
@@ -36,6 +37,7 @@ func runShow(t *testing.T, dir string, args ...string) (stdout string, stderr st
 		Stdout: &stdoutBuf,
 		Stderr: &stderrBuf,
 		Getwd:  func() (string, error) { return dir, nil },
+		Now:    testClock,
 		IsTTY:  true,
 	}
 	fullArgs := append([]string{"tick", "show"}, args...)

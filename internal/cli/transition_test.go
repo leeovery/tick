@@ -18,6 +18,7 @@ func runTransition(t *testing.T, dir string, command string, args ...string) (st
 		Stdout: &stdoutBuf,
 		Stderr: &stderrBuf,
 		Getwd:  func() (string, error) { return dir, nil },
+		Now:    testClock,
 		IsTTY:  true,
 	}
 	fullArgs := append([]string{"tick", command}, args...)

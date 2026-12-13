@@ -197,12 +197,12 @@ func applyRemoval(tasks []task.Task, ids []string, confirmed *removalScope) ([]t
 // RunRemove executes the remove command with pre-parsed, validated task IDs.
 // It opens the store, applies the removal mutation (cascade + dep cleanup),
 // and outputs the result through the formatter.
-// confirmed is the scope the confirmation prompt showed; if the scope recomputed inside
+// in.Confirmed is the scope the confirmation prompt showed; if the scope recomputed inside
 // the write differs, nothing is removed. A nil confirmed scope (--force, nothing shown)
 // removes what the write finds.
 // Argument parsing and confirmation prompts are handled by handleRemove.
-func RunRemove(dir string, fc FormatConfig, fmtr Formatter, ids []string, confirmed *removalScope, stdout io.Writer) error {
-	store, err := openStore(dir, fc)
+func RunRemove(in RemoveInput) error {
+	store, err := openStore(in.Dir, in.Format)
 	if err != nil {
 		return err
 	}
@@ -210,7 +210,7 @@ func RunRemove(dir string, fc FormatConfig, fmtr Formatter, ids []string, confir
 
 	var result RemovalResult
 	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
-		filtered, r, mutErr := applyRemoval(tasks, ids, confirmed)
+		filtered, r, mutErr := applyRemoval(tasks, in.IDs, in.Confirmed)
 		result = r
 		return filtered, mutErr
 	})
@@ -218,10 +218,10 @@ func RunRemove(dir string, fc FormatConfig, fmtr Formatter, ids []string, confir
 		return err
 	}
 
-	if fc.Quiet {
+	if in.Format.Quiet {
 		return nil
 	}
-	return printLine(stdout, fmtr.FormatRemoval(result))
+	return printLine(in.Stdout, in.Formatter.FormatRemoval(result))
 }
 
 // confirmRemovalWithCascade shows the confirmation prompt with full blast radius information.

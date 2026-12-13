@@ -1,0 +1,64 @@
+package cli
+
+import (
+	"io"
+	"slices"
+	"time"
+
+	"github.com/leeovery/tick/internal/task"
+)
+
+// Input is what every command handler takes: the project directory, the
+// resolved format and its formatter, the output writers, the clock, and the
+// command line's arguments split at the end-of-flags marker. App builds it
+// once per run; a command that takes no arguments gets it with both halves empty.
+type Input struct {
+	Dir       string
+	Format    FormatConfig
+	Formatter Formatter
+	Stdout    io.Writer
+	Stderr    io.Writer
+	Clock     func() time.Time
+	FlagArgs  []string
+	Literals  []string
+}
+
+// Now returns the clock's time in UTC, truncated to the second: the form every
+// timestamp a command stamps is stored in.
+func (in Input) Now() time.Time {
+	return in.Clock().UTC().Truncate(time.Second)
+}
+
+// withFlagArgs returns in with its flag half replaced, for a command that
+// consumes a leading sub-command word before handing the rest on.
+func (in Input) withFlagArgs(flagArgs []string) Input {
+	in.FlagArgs = flagArgs
+	return in
+}
+
+// positional returns every argument in order, the flag half then the literals,
+// for a command whose arguments are all positional.
+func (in Input) positional() []string {
+	return slices.Concat(in.FlagArgs, in.Literals)
+}
+
+// ListInput is the list command's input: the shared base and the parsed filter.
+type ListInput struct {
+	Input
+	Filter ListFilter
+}
+
+// TransitionInput is a status transition command's input: the shared base and
+// the action the command names.
+type TransitionInput struct {
+	Input
+	Action task.Action
+}
+
+// RemoveInput is the remove command's input: the shared base, the resolved IDs,
+// and the scope the confirmation prompt showed (nil when nothing was shown).
+type RemoveInput struct {
+	Input
+	IDs       []string
+	Confirmed *removalScope
+}

@@ -39,6 +39,7 @@ func TestUnknownFlagRejection(t *testing.T) {
 				Stdout: &stdout,
 				Stderr: &stderr,
 				Getwd:  func() (string, error) { return dir, nil },
+				Now:    testClock,
 			}
 			exitCode := app.Run(tc.args)
 			if exitCode != 2 {
@@ -81,6 +82,7 @@ func TestUnknownFlagRejection(t *testing.T) {
 				Stdout: &stdout,
 				Stderr: &stderr,
 				Getwd:  func() (string, error) { return dir, nil },
+				Now:    testClock,
 			}
 			exitCode := app.Run(tc.args)
 			if exitCode != 2 {
@@ -114,6 +116,7 @@ func TestUnknownFlagRejection(t *testing.T) {
 				Stdout: &stdout,
 				Stderr: &stderr,
 				Getwd:  func() (string, error) { return dir, nil },
+				Now:    testClock,
 			}
 			exitCode := app.Run(tc.args)
 			if exitCode != 2 {
@@ -153,6 +156,7 @@ func TestUnknownShortFlagRejection(t *testing.T) {
 				Stdout: &stdout,
 				Stderr: &stderr,
 				Getwd:  func() (string, error) { return dir, nil },
+				Now:    testClock,
 			}
 			exitCode := app.Run(tc.args)
 			if exitCode != 2 {
@@ -182,6 +186,7 @@ func TestBugReportScenario(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
+			Now:    testClock,
 		}
 		exitCode := app.Run([]string{"tick", "dep", "add", "tick-aaa111", "--blocks", "tick-bbb222"})
 		if exitCode != 2 {
@@ -204,6 +209,7 @@ func TestCommandsWithFlagsAcceptKnownFlags(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
+			Now:    testClock,
 		}
 		exitCode := app.Run([]string{"tick", "--pretty", "list", "--status", "open"})
 		if exitCode != 0 {
@@ -218,6 +224,7 @@ func TestCommandsWithFlagsAcceptKnownFlags(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
+			Now:    testClock,
 		}
 		exitCode := app.Run([]string{"tick", "--pretty", "create", "Test task", "--priority", "1"})
 		if exitCode != 0 {
@@ -236,6 +243,7 @@ func TestFlagValidationExcludedCommands(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
+			Now:    testClock,
 		}
 		exitCode := app.Run([]string{"tick", "version"})
 		if exitCode != 0 {
@@ -253,6 +261,7 @@ func TestFlagValidationExcludedCommands(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
+			Now:    testClock,
 		}
 		exitCode := app.Run([]string{"tick", "help"})
 		if exitCode != 0 {
@@ -302,6 +311,7 @@ func TestGlobalFlagsNotRejected(t *testing.T) {
 					Stdout: &stdout,
 					Stderr: &stderr,
 					Getwd:  func() (string, error) { return dir, nil },
+					Now:    testClock,
 				}
 				fullArgs := append([]string{"tick", gf.flag}, cmd.args...)
 				exitCode := app.Run(fullArgs)

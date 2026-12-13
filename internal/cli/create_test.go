@@ -68,6 +68,7 @@ func runCreate(t *testing.T, dir string, args ...string) (stdout string, stderr 
 		Stdout: &stdoutBuf,
 		Stderr: &stderrBuf,
 		Getwd:  func() (string, error) { return dir, nil },
+		Now:    testClock,
 		IsTTY:  true,
 	}
 	fullArgs := append([]string{"tick", "create"}, args...)
@@ -113,6 +114,21 @@ func TestCreate(t *testing.T) {
 		// Verify output contains the task ID
 		if !strings.Contains(stdout, tk.ID) {
 			t.Errorf("stdout should contain task ID %q, got %q", tk.ID, stdout)
+		}
+	})
+
+	t.Run("it stamps created and updated with the clock's time", func(t *testing.T) {
+		dir, tickDir := setupTickProject(t)
+		if _, stderr, exitCode := runCreate(t, dir, "Stamped task"); exitCode != 0 {
+			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+		}
+
+		tk := readPersistedTasks(t, tickDir)[0]
+		if !tk.Created.Equal(testStamp) {
+			t.Errorf("created = %v, want %v", tk.Created, testStamp)
+		}
+		if !tk.Updated.Equal(testStamp) {
+			t.Errorf("updated = %v, want %v", tk.Updated, testStamp)
 		}
 	})
 
@@ -374,8 +390,8 @@ func TestCreate(t *testing.T) {
 			t.Errorf("target blocked_by = %v, want [%s]", target.BlockedBy, newTask.ID)
 		}
 		// Target's updated timestamp should be refreshed
-		if !target.Updated.After(now.Add(-time.Second)) {
-			t.Error("target's updated timestamp should be refreshed")
+		if !target.Updated.Equal(testStamp) {
+			t.Errorf("target updated = %v, want %v", target.Updated, testStamp)
 		}
 	})
 

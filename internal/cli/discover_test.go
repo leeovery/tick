@@ -615,7 +615,7 @@ func TestInitInLinkedWorktree(t *testing.T) {
 		worktree := addLinkedWorktree(t, main, filepath.Join(filepath.Dir(main), "wt"))
 
 		var stdout bytes.Buffer
-		err := RunInit(worktree, FormatConfig{}, &PrettyFormatter{}, &stdout)
+		err := RunInit(Input{Dir: worktree, Formatter: &PrettyFormatter{}, Stdout: &stdout})
 		if err == nil {
 			t.Fatal("expected RunInit to refuse in a linked worktree, got nil")
 		}
@@ -641,7 +641,7 @@ func TestInitInLinkedWorktree(t *testing.T) {
 		writeGitFile(t, worktree, "gitdir: "+gitDir+"\n")
 
 		var stdout bytes.Buffer
-		if err := RunInit(worktree, FormatConfig{}, &PrettyFormatter{}, &stdout); err != nil {
+		if err := RunInit(Input{Dir: worktree, Formatter: &PrettyFormatter{}, Stdout: &stdout}); err != nil {
 			t.Fatalf("RunInit returned error: %v", err)
 		}
 		if _, err := os.Stat(filepath.Join(worktree, ".tick", "tasks.jsonl")); err != nil {
@@ -658,7 +658,7 @@ func TestInitInLinkedWorktree(t *testing.T) {
 		writeGitFile(t, worktree, "gitdir: "+gitDir+"\n")
 
 		var stdout bytes.Buffer
-		if err := RunInit(worktree, FormatConfig{}, &PrettyFormatter{}, &stdout); err != nil {
+		if err := RunInit(Input{Dir: worktree, Formatter: &PrettyFormatter{}, Stdout: &stdout}); err != nil {
 			t.Fatalf("RunInit returned error: %v", err)
 		}
 		if _, err := os.Stat(filepath.Join(worktree, ".tick", "tasks.jsonl")); err != nil {
@@ -670,7 +670,7 @@ func TestInitInLinkedWorktree(t *testing.T) {
 		main := newMainCheckout(t)
 
 		var stdout bytes.Buffer
-		if err := RunInit(main, FormatConfig{}, &PrettyFormatter{}, &stdout); err != nil {
+		if err := RunInit(Input{Dir: main, Formatter: &PrettyFormatter{}, Stdout: &stdout}); err != nil {
 			t.Fatalf("RunInit returned error: %v", err)
 		}
 		if _, err := os.Stat(filepath.Join(main, ".tick", "tasks.jsonl")); err != nil {

@@ -2,9 +2,7 @@ package cli
 
 import (
 	"fmt"
-	"io"
 	"slices"
-	"time"
 
 	"github.com/leeovery/tick/internal/task"
 )
@@ -13,27 +11,22 @@ import (
 // with no sub-command or an unknown one.
 const depUsage = "tick dep <add|remove|tree> <task_id> <blocked_by_id>"
 
-// handleDep implements the dep subcommand, routing to add/remove sub-subcommands.
-func (a *App) handleDep(fc FormatConfig, fmtr Formatter, flagArgs, literals []string) error {
-	dir, err := a.Getwd()
-	if err != nil {
-		return fmt.Errorf("could not determine working directory: %w", err)
-	}
-
-	if len(flagArgs) == 0 {
+// runDepCommand implements the dep subcommand, routing to add/remove sub-subcommands.
+func runDepCommand(in Input) error {
+	if len(in.FlagArgs) == 0 {
 		return missingArgument("sub-command is required", depUsage)
 	}
 
-	subCmd := flagArgs[0]
-	rest := flagArgs[1:]
+	subCmd := in.FlagArgs[0]
+	rest := in.withFlagArgs(in.FlagArgs[1:])
 
 	switch subCmd {
 	case "add":
-		return RunDepAdd(dir, fc, fmtr, rest, literals, a.Stdout)
+		return RunDepAdd(rest)
 	case "remove":
-		return RunDepRemove(dir, fc, fmtr, rest, literals, a.Stdout)
+		return RunDepRemove(rest)
 	case "tree":
-		return RunDepTree(dir, fc, fmtr, rest, literals, a.Stdout)
+		return RunDepTree(rest)
 	default:
 		return usageWithFix(fmt.Errorf("unknown dep sub-command %q", subCmd), "Usage: "+depUsage)
 	}
@@ -58,13 +51,13 @@ func parseDepArgs(args []string, subCmd string) (string, string, error) {
 // adds the dependency, persists via the storage engine, and outputs confirmation via
 // the Formatter. Every argument is positional, so the post-marker literals follow the
 // flag half in order.
-func RunDepAdd(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals []string, stdout io.Writer) error {
-	taskID, blockedByID, err := parseDepArgs(slices.Concat(flagArgs, literals), "add")
+func RunDepAdd(in Input) error {
+	taskID, blockedByID, err := parseDepArgs(in.positional(), "add")
 	if err != nil {
 		return err
 	}
 
-	store, err := openStore(dir, fc)
+	store, err := openStore(in.Dir, in.Format)
 	if err != nil {
 		return err
 	}
@@ -99,7 +92,7 @@ func RunDepAdd(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 		}
 
 		tasks[taskIdx].BlockedBy = append(tasks[taskIdx].BlockedBy, blockedByID)
-		tasks[taskIdx].Updated = time.Now().UTC().Truncate(time.Second)
+		tasks[taskIdx].Updated = in.Now()
 
 		return tasks, nil
 	})
@@ -107,23 +100,23 @@ func RunDepAdd(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 		return err
 	}
 
-	if fc.Quiet {
+	if in.Format.Quiet {
 		return nil
 	}
-	return printLine(stdout, fmtr.FormatDepChange("added", taskID, blockedByID))
+	return printLine(in.Stdout, in.Formatter.FormatDepChange("added", taskID, blockedByID))
 }
 
 // RunDepRemove executes the dep remove command: resolves partial IDs, finds the task, removes
 // the dependency from blocked_by, persists via the storage engine, and outputs confirmation via
 // the Formatter. Every argument is positional, so the post-marker literals follow the flag half
 // in order.
-func RunDepRemove(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals []string, stdout io.Writer) error {
-	taskID, blockedByID, err := parseDepArgs(slices.Concat(flagArgs, literals), "remove")
+func RunDepRemove(in Input) error {
+	taskID, blockedByID, err := parseDepArgs(in.positional(), "remove")
 	if err != nil {
 		return err
 	}
 
-	store, err := openStore(dir, fc)
+	store, err := openStore(in.Dir, in.Format)
 	if err != nil {
 		return err
 	}
@@ -160,7 +153,7 @@ func RunDepRemove(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literal
 			tasks[taskIdx].BlockedBy[:depIdx],
 			tasks[taskIdx].BlockedBy[depIdx+1:]...,
 		)
-		tasks[taskIdx].Updated = time.Now().UTC().Truncate(time.Second)
+		tasks[taskIdx].Updated = in.Now()
 
 		return tasks, nil
 	})
@@ -168,8 +161,8 @@ func RunDepRemove(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literal
 		return err
 	}
 
-	if fc.Quiet {
+	if in.Format.Quiet {
 		return nil
 	}
-	return printLine(stdout, fmtr.FormatDepChange("removed", taskID, blockedByID))
+	return printLine(in.Stdout, in.Formatter.FormatDepChange("removed", taskID, blockedByID))
 }

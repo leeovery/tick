@@ -21,6 +21,7 @@ func runNote(t *testing.T, dir string, args ...string) (stdout string, stderr st
 		Stdout: &stdoutBuf,
 		Stderr: &stderrBuf,
 		Getwd:  func() (string, error) { return dir, nil },
+		Now:    testClock,
 		IsTTY:  true,
 	}
 	fullArgs := append([]string{"tick", "note"}, args...)
@@ -180,12 +181,10 @@ func TestNoteAdd(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		before := time.Now().UTC().Truncate(time.Second)
 		_, _, exitCode := runNote(t, dir, "add", "tick-aaa111", "Updating timestamp")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
-		after := time.Now().UTC().Truncate(time.Second).Add(time.Second)
 
 		tasks := readPersistedTasks(t, tickDir)
 		var found task.Task
@@ -195,24 +194,22 @@ func TestNoteAdd(t *testing.T) {
 				break
 			}
 		}
-		if found.Updated.Before(before) || found.Updated.After(after) {
-			t.Errorf("updated = %v, want between %v and %v", found.Updated, before, after)
+		if !found.Updated.Equal(testStamp) {
+			t.Errorf("updated = %v, want %v", found.Updated, testStamp)
 		}
 	})
 
-	t.Run("it appends note with current timestamp", func(t *testing.T) {
+	t.Run("it stamps the note with the clock's time", func(t *testing.T) {
 		taskA := task.Task{
 			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
 			Priority: 2, Created: now, Updated: now,
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		before := time.Now().UTC().Truncate(time.Second)
 		_, _, exitCode := runNote(t, dir, "add", "tick-aaa111", "Timestamped note")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
-		after := time.Now().UTC().Truncate(time.Second).Add(time.Second)
 
 		tasks := readPersistedTasks(t, tickDir)
 		var found task.Task
@@ -225,9 +222,8 @@ func TestNoteAdd(t *testing.T) {
 		if len(found.Notes) != 1 {
 			t.Fatalf("notes count = %d, want 1", len(found.Notes))
 		}
-		noteCreated := found.Notes[0].Created
-		if noteCreated.Before(before) || noteCreated.After(after) {
-			t.Errorf("note created = %v, want between %v and %v", noteCreated, before, after)
+		if got := found.Notes[0].Created; !got.Equal(testStamp) {
+			t.Errorf("note created = %v, want %v", got, testStamp)
 		}
 	})
 }
@@ -490,12 +486,10 @@ func TestNoteRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		before := time.Now().UTC().Truncate(time.Second)
 		_, _, exitCode := runNote(t, dir, "remove", "tick-aaa111", "1")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
-		after := time.Now().UTC().Truncate(time.Second).Add(time.Second)
 
 		tasks := readPersistedTasks(t, tickDir)
 		var found task.Task
@@ -505,8 +499,8 @@ func TestNoteRemove(t *testing.T) {
 				break
 			}
 		}
-		if found.Updated.Before(before) || found.Updated.After(after) {
-			t.Errorf("updated = %v, want between %v and %v", found.Updated, before, after)
+		if !found.Updated.Equal(testStamp) {
+			t.Errorf("updated = %v, want %v", found.Updated, testStamp)
 		}
 	})
 }
@@ -534,6 +528,7 @@ func TestNoteTreeRejection(t *testing.T) {
 			Stdout: &stdoutBuf,
 			Stderr: &stderrBuf,
 			Getwd:  func() (string, error) { return dir, nil },
+			Now:    testClock,
 			IsTTY:  true,
 		}
 		exitCode := app.Run([]string{"tick", "note", "tree"})
@@ -554,6 +549,7 @@ func TestNoteTreeRejection(t *testing.T) {
 			Stdout: &stdoutBuf,
 			Stderr: &stderrBuf,
 			Getwd:  func() (string, error) { return dir, nil },
+			Now:    testClock,
 			IsTTY:  true,
 		}
 		exitCode := app.Run([]string{"tick", "note", "tree", "--foo"})

@@ -18,6 +18,7 @@ func runReady(t *testing.T, dir string, args ...string) (stdout string, stderr s
 		Stdout: &stdoutBuf,
 		Stderr: &stderrBuf,
 		Getwd:  func() (string, error) { return dir, nil },
+		Now:    testClock,
 		IsTTY:  true,
 	}
 	fullArgs := append([]string{"tick", "ready"}, args...)

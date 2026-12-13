@@ -4,7 +4,6 @@ package cli
 import (
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -29,8 +28,8 @@ const tickGitignore = "cache.db\ncache.db-*\nlock\n.tasks-*.jsonl.tmp\n"
 // CLAUDE.md section is missing and never touches tasks.jsonl.
 // If quiet, no output is produced on success. Otherwise, a message reporting each
 // file is formatted via the Formatter.
-func RunInit(dir string, fc FormatConfig, fmtr Formatter, stdout io.Writer) error {
-	absDir, err := filepath.Abs(dir)
+func RunInit(in Input) error {
+	absDir, err := filepath.Abs(in.Dir)
 	if err != nil {
 		return fmt.Errorf("could not resolve absolute path: %w", err)
 	}
@@ -56,11 +55,11 @@ func RunInit(dir string, fc FormatConfig, fmtr Formatter, stdout io.Writer) erro
 		return err
 	}
 
-	if fc.Quiet {
+	if in.Format.Quiet {
 		return nil
 	}
 	msg := strings.Join([]string{tickLine, gitignoreLine, claudeLine}, "\n")
-	return printLine(stdout, fmtr.FormatMessage(msg))
+	return printLine(in.Stdout, in.Formatter.FormatMessage(msg))
 }
 
 // ensureTickDir creates .tick/ and an empty tasks.jsonl unless .tick/ already

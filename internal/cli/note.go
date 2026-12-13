@@ -2,11 +2,8 @@ package cli
 
 import (
 	"fmt"
-	"io"
-	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/leeovery/tick/internal/task"
 )
@@ -15,25 +12,20 @@ import (
 // with no sub-command or an unknown one.
 const noteUsage = "tick note <add|remove> <task_id> <text>"
 
-// handleNote implements the note subcommand, routing to add and remove sub-subcommands.
-func (a *App) handleNote(fc FormatConfig, fmtr Formatter, flagArgs, literals []string) error {
-	dir, err := a.Getwd()
-	if err != nil {
-		return fmt.Errorf("could not determine working directory: %w", err)
-	}
-
-	if len(flagArgs) == 0 {
+// runNoteCommand implements the note subcommand, routing to add and remove sub-subcommands.
+func runNoteCommand(in Input) error {
+	if len(in.FlagArgs) == 0 {
 		return missingArgument("sub-command is required", noteUsage)
 	}
 
-	subCmd := flagArgs[0]
-	rest := flagArgs[1:]
+	subCmd := in.FlagArgs[0]
+	rest := in.withFlagArgs(in.FlagArgs[1:])
 
 	switch subCmd {
 	case "add":
-		return RunNoteAdd(dir, fc, fmtr, rest, literals, a.Stdout)
+		return RunNoteAdd(rest)
 	case "remove":
-		return RunNoteRemove(dir, fc, fmtr, rest, literals, a.Stdout)
+		return RunNoteRemove(rest)
 	default:
 		return usageWithFix(fmt.Errorf("unknown note sub-command %q", subCmd), "Usage: "+noteUsage)
 	}
@@ -42,8 +34,8 @@ func (a *App) handleNote(fc FormatConfig, fmtr Formatter, flagArgs, literals []s
 // RunNoteAdd executes the note add command: parses args, validates text,
 // resolves partial ID, appends a Note to the task, and outputs the result. Every
 // argument is positional, so the post-marker literals follow the flag half in order.
-func RunNoteAdd(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals []string, stdout io.Writer) error {
-	positional := slices.Concat(flagArgs, literals)
+func RunNoteAdd(in Input) error {
+	positional := in.positional()
 
 	if len(positional) == 0 {
 		return missingArgument("task ID is required", "tick note add <task_id> <text>")
@@ -58,7 +50,7 @@ func RunNoteAdd(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals 
 		return usage(err)
 	}
 
-	store, err := openStore(dir, fc)
+	store, err := openStore(in.Dir, in.Format)
 	if err != nil {
 		return err
 	}
@@ -74,7 +66,7 @@ func RunNoteAdd(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals 
 		if !found {
 			return nil, fmt.Errorf("task '%s' not found", id)
 		}
-		now := time.Now().UTC().Truncate(time.Second)
+		now := in.Now()
 		note := task.Note{
 			Text:    text,
 			Created: now,
@@ -87,15 +79,15 @@ func RunNoteAdd(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals 
 		return err
 	}
 
-	return outputMutationResult(store, id, fc, fmtr, stdout, nil)
+	return outputMutationResult(store, id, in.Format, in.Formatter, in.Stdout, nil)
 }
 
 // RunNoteRemove executes the note remove command: parses args (task ID and 1-based index),
 // validates the index, resolves partial ID, removes the note at the given position,
 // and outputs the result. Every argument is positional, so the post-marker literals
 // follow the flag half in order.
-func RunNoteRemove(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals []string, stdout io.Writer) error {
-	args := slices.Concat(flagArgs, literals)
+func RunNoteRemove(in Input) error {
+	args := in.positional()
 	if len(args) < 1 {
 		return missingArgument("task ID is required", "tick note remove <task_id> <index>")
 	}
@@ -113,7 +105,7 @@ func RunNoteRemove(dir string, fc FormatConfig, fmtr Formatter, flagArgs, litera
 		return usage(fmt.Errorf("index must be >= 1, got %d", index))
 	}
 
-	store, err := openStore(dir, fc)
+	store, err := openStore(in.Dir, in.Format)
 	if err != nil {
 		return err
 	}
@@ -137,12 +129,12 @@ func RunNoteRemove(dir string, fc FormatConfig, fmtr Formatter, flagArgs, litera
 		}
 		idx := index - 1
 		tasks[i].Notes = append(tasks[i].Notes[:idx], tasks[i].Notes[idx+1:]...)
-		tasks[i].Updated = time.Now().UTC().Truncate(time.Second)
+		tasks[i].Updated = in.Now()
 		return tasks, nil
 	})
 	if err != nil {
 		return err
 	}
 
-	return outputMutationResult(store, id, fc, fmtr, stdout, nil)
+	return outputMutationResult(store, id, in.Format, in.Formatter, in.Stdout, nil)
 }

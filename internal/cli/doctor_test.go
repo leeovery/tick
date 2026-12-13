@@ -83,6 +83,7 @@ func runDoctor(t *testing.T, dir string, args ...string) (stdout string, stderr 
 		Stdout: &stdoutBuf,
 		Stderr: &stderrBuf,
 		Getwd:  func() (string, error) { return dir, nil },
+		Now:    testClock,
 		IsTTY:  false,
 	}
 	fullArgs := append([]string{"tick", "doctor"}, args...)

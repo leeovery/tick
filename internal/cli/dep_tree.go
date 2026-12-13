@@ -2,7 +2,6 @@ package cli
 
 import (
 	"io"
-	"slices"
 
 	"github.com/leeovery/tick/internal/task"
 )
@@ -10,13 +9,13 @@ import (
 // RunDepTree executes the dep tree command: displays the dependency tree
 // for all tasks (full graph mode) or a specific task (focused mode). Every
 // argument is positional, so the post-marker literals follow the flag half in order.
-func RunDepTree(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals []string, stdout io.Writer) error {
-	args := slices.Concat(flagArgs, literals)
-	if fc.Quiet {
+func RunDepTree(in Input) error {
+	args := in.positional()
+	if in.Format.Quiet {
 		return nil
 	}
 
-	store, err := openStore(dir, fc)
+	store, err := openStore(in.Dir, in.Format)
 	if err != nil {
 		return err
 	}
@@ -28,9 +27,9 @@ func RunDepTree(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals 
 	}
 
 	if len(args) == 0 {
-		return runFullDepTree(tasks, fmtr, stdout)
+		return runFullDepTree(tasks, in.Formatter, in.Stdout)
 	}
-	return runFocusedDepTree(store, tasks, args[0], fmtr, stdout)
+	return runFocusedDepTree(store, tasks, args[0], in.Formatter, in.Stdout)
 }
 
 // runFullDepTree builds and outputs the full dependency graph.

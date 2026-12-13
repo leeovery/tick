@@ -16,6 +16,7 @@ func runHelp(t *testing.T, args ...string) (string, string, int) {
 		Stdout: &stdout,
 		Stderr: &stderr,
 		Getwd:  func() (string, error) { return t.TempDir(), nil },
+		Now:    testClock,
 	}
 	full := append([]string{"tick"}, args...)
 	code := app.Run(full)

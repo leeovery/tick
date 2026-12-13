@@ -30,6 +30,7 @@ func runRemoveWithReader(t *testing.T, dir string, stdin io.Reader, args ...stri
 		Stderr: &stderrBuf,
 		Stdin:  stdin,
 		Getwd:  func() (string, error) { return dir, nil },
+		Now:    testClock,
 		IsTTY:  true,
 	}
 	fullArgs := append([]string{"tick", "remove"}, args...)
@@ -272,6 +273,7 @@ func TestRunRemove(t *testing.T) {
 			Stderr: &stderrBuf,
 			Stdin:  strings.NewReader(""),
 			Getwd:  func() (string, error) { return dir, nil },
+			Now:    testClock,
 			IsTTY:  true,
 		}
 		code := app.Run([]string{"tick", "remove", "tick-abc123", "--force"})
@@ -325,6 +327,7 @@ func TestRunRemove(t *testing.T) {
 			Stderr: &stderrBuf,
 			Stdin:  stdinReader,
 			Getwd:  func() (string, error) { return dir, nil },
+			Now:    testClock,
 			IsTTY:  true,
 		}
 		code := app.Run([]string{"tick", "remove", "tick-abc123", "--force"})
@@ -346,6 +349,7 @@ func TestRunRemove(t *testing.T) {
 			Stdout: &stdoutBuf,
 			Stderr: &stderrBuf,
 			Getwd:  func() (string, error) { return dir, nil },
+			Now:    testClock,
 			IsTTY:  true,
 		}
 		// Run a non-remove command (list) with nil Stdin — should not panic or error.
@@ -1984,7 +1988,11 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 	}
 	runRemoveConfirmed := func(dir string, confirmed *removalScope) (string, error) {
 		var buf bytes.Buffer
-		err := RunRemove(dir, FormatConfig{Format: FormatPretty}, NewFormatter(FormatPretty), ids, confirmed, &buf)
+		err := RunRemove(RemoveInput{
+			Input:     Input{Dir: dir, Format: FormatConfig{Format: FormatPretty}, Formatter: NewFormatter(FormatPretty), Stdout: &buf},
+			IDs:       ids,
+			Confirmed: confirmed,
+		})
 		return buf.String(), err
 	}
 
