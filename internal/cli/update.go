@@ -3,9 +3,7 @@ package cli
 import (
 	"errors"
 	"fmt"
-	"io"
 	"strings"
-	"time"
 
 	"github.com/leeovery/tick/internal/task"
 )
@@ -157,8 +155,8 @@ func autoCompleteParentIfTerminal(tasks []task.Task, origParentID string, sm *ta
 
 // RunUpdate executes the update command: validates inputs, applies changes via the storage engine,
 // and outputs the updated task details via the Formatter.
-func RunUpdate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals []string, stdout io.Writer) error {
-	opts, err := parseUpdateArgs(flagArgs, literals)
+func RunUpdate(in Input) error {
+	opts, err := parseUpdateArgs(in.FlagArgs, in.Literals)
 	if err != nil {
 		return usage(err)
 	}
@@ -225,7 +223,7 @@ func RunUpdate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 		opts.refs = &deduped
 	}
 
-	store, err := openStore(dir, fc)
+	store, err := openStore(in.Dir, in.Format)
 	if err != nil {
 		return err
 	}
@@ -287,7 +285,7 @@ func RunUpdate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 			}
 		}
 
-		now := time.Now().UTC().Truncate(time.Second)
+		now := in.Now()
 
 		i, found := task.Find(tasks, opts.id)
 		if !found {
@@ -354,5 +352,5 @@ func RunUpdate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 	}
 
 	changes := &StatusChanges{Blocks: blocks}
-	return outputMutationResult(store, updatedID, fc, fmtr, stdout, changes)
+	return outputMutationResult(store, updatedID, in.Format, in.Formatter, in.Stdout, changes)
 }

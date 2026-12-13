@@ -1,7 +1,5 @@
 package cli
 
-import "io"
-
 // setupGuide is written for Claude, who sets a project up for Tick on the
 // person's behalf.
 const setupGuide = `Setting up Tick
@@ -18,6 +16,6 @@ The person you're working with has asked you to set this project up with Tick. T
 `
 
 // RunSetup prints the setup guide. It reads no project and changes nothing.
-func RunSetup(stdout io.Writer) error {
-	return printText(stdout, setupGuide)
+func RunSetup(in Input) error {
+	return printText(in.Stdout, setupGuide)
 }

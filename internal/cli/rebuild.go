@@ -1,15 +1,12 @@
 package cli
 
-import (
-	"fmt"
-	"io"
-)
+import "fmt"
 
 // RunRebuild executes the rebuild command: forces a complete SQLite cache rebuild
 // from JSONL, bypassing the freshness check. All lock management and file operations
 // are delegated to the Store.
-func RunRebuild(dir string, fc FormatConfig, fmtr Formatter, stdout io.Writer) error {
-	store, err := openStore(dir, fc)
+func RunRebuild(in Input) error {
+	store, err := openStore(in.Dir, in.Format)
 	if err != nil {
 		return err
 	}
@@ -20,8 +17,8 @@ func RunRebuild(dir string, fc FormatConfig, fmtr Formatter, stdout io.Writer) e
 		return err
 	}
 
-	if fc.Quiet {
+	if in.Format.Quiet {
 		return nil
 	}
-	return printLine(stdout, fmtr.FormatMessage(fmt.Sprintf("Cache rebuilt: %d tasks", count)))
+	return printLine(in.Stdout, in.Formatter.FormatMessage(fmt.Sprintf("Cache rebuilt: %d tasks", count)))
 }

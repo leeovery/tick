@@ -17,7 +17,7 @@ func TestInit(t *testing.T) {
 		dir := t.TempDir()
 		var stdout bytes.Buffer
 
-		err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout)
+		err := RunInit(Input{Dir: dir, Formatter: &PrettyFormatter{}, Stdout: &stdout})
 		if err != nil {
 			t.Fatalf("RunInit returned error: %v", err)
 		}
@@ -36,7 +36,7 @@ func TestInit(t *testing.T) {
 		dir := t.TempDir()
 		var stdout bytes.Buffer
 
-		err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout)
+		err := RunInit(Input{Dir: dir, Formatter: &PrettyFormatter{}, Stdout: &stdout})
 		if err != nil {
 			t.Fatalf("RunInit returned error: %v", err)
 		}
@@ -58,7 +58,7 @@ func TestInit(t *testing.T) {
 		dir := t.TempDir()
 		var stdout bytes.Buffer
 
-		err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout)
+		err := RunInit(Input{Dir: dir, Formatter: &PrettyFormatter{}, Stdout: &stdout})
 		if err != nil {
 			t.Fatalf("RunInit returned error: %v", err)
 		}
@@ -77,7 +77,7 @@ func TestInit(t *testing.T) {
 		dir := t.TempDir()
 		var stdout bytes.Buffer
 
-		if err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout); err != nil {
+		if err := RunInit(Input{Dir: dir, Formatter: &PrettyFormatter{}, Stdout: &stdout}); err != nil {
 			t.Fatalf("RunInit returned error: %v", err)
 		}
 
@@ -90,7 +90,7 @@ func TestInit(t *testing.T) {
 		dir := t.TempDir()
 		var stdout bytes.Buffer
 
-		if err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout); err != nil {
+		if err := RunInit(Input{Dir: dir, Formatter: &PrettyFormatter{}, Stdout: &stdout}); err != nil {
 			t.Fatalf("RunInit returned error: %v", err)
 		}
 
@@ -107,7 +107,7 @@ func TestInit(t *testing.T) {
 		dir := t.TempDir()
 		var stdout bytes.Buffer
 
-		err := RunInit(dir, FormatConfig{Quiet: true}, &PrettyFormatter{}, &stdout)
+		err := RunInit(Input{Dir: dir, Format: FormatConfig{Quiet: true}, Formatter: &PrettyFormatter{}, Stdout: &stdout})
 		if err != nil {
 			t.Fatalf("RunInit returned error: %v", err)
 		}
@@ -124,7 +124,7 @@ func TestInit(t *testing.T) {
 		mkdirTick(t, dir)
 
 		var stdout bytes.Buffer
-		if err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout); err != nil {
+		if err := RunInit(Input{Dir: dir, Formatter: &PrettyFormatter{}, Stdout: &stdout}); err != nil {
 			t.Fatalf("RunInit returned error: %v", err)
 		}
 
@@ -147,7 +147,7 @@ func TestInit(t *testing.T) {
 		writeFile(t, gitignore, "something-else\n")
 
 		var stdout bytes.Buffer
-		if err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout); err != nil {
+		if err := RunInit(Input{Dir: dir, Formatter: &PrettyFormatter{}, Stdout: &stdout}); err != nil {
 			t.Fatalf("RunInit returned error: %v", err)
 		}
 
@@ -175,7 +175,7 @@ func TestInit(t *testing.T) {
 				writeFile(t, claude, tt.content)
 
 				var stdout bytes.Buffer
-				if err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout); err != nil {
+				if err := RunInit(Input{Dir: dir, Formatter: &PrettyFormatter{}, Stdout: &stdout}); err != nil {
 					t.Fatalf("RunInit returned error: %v", err)
 				}
 
@@ -211,7 +211,7 @@ func TestInit(t *testing.T) {
 				writeFile(t, claude, tt.content)
 
 				var stdout bytes.Buffer
-				if err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout); err != nil {
+				if err := RunInit(Input{Dir: dir, Formatter: &PrettyFormatter{}, Stdout: &stdout}); err != nil {
 					t.Fatalf("RunInit returned error: %v", err)
 				}
 
@@ -231,7 +231,7 @@ func TestInit(t *testing.T) {
 		}
 
 		var stdout bytes.Buffer
-		err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout)
+		err := RunInit(Input{Dir: dir, Formatter: &PrettyFormatter{}, Stdout: &stdout})
 		if err == nil {
 			t.Fatal("expected an error for a dangling CLAUDE.md link, got nil")
 		}
@@ -309,7 +309,7 @@ func TestInit(t *testing.T) {
 				tt.setup(t, dir)
 
 				var stdout bytes.Buffer
-				err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout)
+				err := RunInit(Input{Dir: dir, Formatter: &PrettyFormatter{}, Stdout: &stdout})
 				if err == nil {
 					t.Fatal("expected an error, got nil")
 				}
@@ -331,7 +331,7 @@ func TestInit(t *testing.T) {
 		writeFile(t, jsonl, content)
 
 		var stdout bytes.Buffer
-		if err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout); err != nil {
+		if err := RunInit(Input{Dir: dir, Formatter: &PrettyFormatter{}, Stdout: &stdout}); err != nil {
 			t.Fatalf("RunInit returned error: %v", err)
 		}
 
@@ -343,7 +343,7 @@ func TestInit(t *testing.T) {
 		mkdirTick(t, dir)
 
 		var stdout bytes.Buffer
-		if err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout); err != nil {
+		if err := RunInit(Input{Dir: dir, Formatter: &PrettyFormatter{}, Stdout: &stdout}); err != nil {
 			t.Fatalf("RunInit returned error: %v", err)
 		}
 
@@ -354,12 +354,12 @@ func TestInit(t *testing.T) {
 
 	t.Run("it reports everything already there on a re-run after a fresh init", func(t *testing.T) {
 		dir := t.TempDir()
-		if err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &bytes.Buffer{}); err != nil {
+		if err := RunInit(Input{Dir: dir, Formatter: &PrettyFormatter{}, Stdout: &bytes.Buffer{}}); err != nil {
 			t.Fatalf("first RunInit returned error: %v", err)
 		}
 
 		var stdout bytes.Buffer
-		if err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout); err != nil {
+		if err := RunInit(Input{Dir: dir, Formatter: &PrettyFormatter{}, Stdout: &stdout}); err != nil {
 			t.Fatalf("second RunInit returned error: %v", err)
 		}
 
@@ -384,6 +384,7 @@ func TestInit(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
+			Clock:  testClock,
 		}
 		exitCode := app.Run([]string{"tick", "init"})
 		if exitCode != 0 {
@@ -401,6 +402,7 @@ func TestInit(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
+			Clock:  testClock,
 		}
 		if exitCode := app.Run([]string{"tick", "--json", "init"}); exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr.String())
@@ -473,6 +475,7 @@ func TestDispatch(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
+			Clock:  testClock,
 		}
 		exitCode := app.Run([]string{"tick", "foobar"})
 		if exitCode != 2 {
@@ -521,6 +524,7 @@ func TestDispatch(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
+			Clock:  testClock,
 		}
 		exitCode := app.Run([]string{"tick"})
 		if exitCode != 0 {
@@ -541,6 +545,7 @@ func TestDispatch(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
+			Clock:  testClock,
 		}
 		exitCode := app.Run([]string{"tick", "--quiet", "init"})
 		if exitCode != 0 {
@@ -558,6 +563,7 @@ func TestDispatch(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
+			Clock:  testClock,
 		}
 		exitCode := app.Run([]string{"tick", "-q", "init"})
 		if exitCode != 0 {
@@ -575,6 +581,7 @@ func TestDispatch(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
+			Clock:  testClock,
 		}
 		exitCode := app.Run([]string{"tick", "init", "--quiet"})
 		if exitCode != 0 {
@@ -859,6 +866,7 @@ func TestVersionFlag(t *testing.T) {
 					Stdout: &flagStdout,
 					Stderr: &flagStderr,
 					Getwd:  func() (string, error) { return dir, nil },
+					Clock:  testClock,
 				}
 				flagExit := flagApp.Run(tt.args)
 
@@ -867,6 +875,7 @@ func TestVersionFlag(t *testing.T) {
 					Stdout: &subStdout,
 					Stderr: &subStderr,
 					Getwd:  func() (string, error) { return dir, nil },
+					Clock:  testClock,
 				}
 				subExit := subApp.Run([]string{"tick", "version"})
 
@@ -897,6 +906,7 @@ func TestVersionFlag(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
+			Clock:  testClock,
 		}
 		exit := app.Run([]string{"tick", "--version", "--json"})
 		if exit != 0 {
@@ -918,6 +928,7 @@ func TestVersionFlag(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
+			Clock:  testClock,
 		}
 		exit := app.Run([]string{"tick", "--version"})
 		if exit != 0 {

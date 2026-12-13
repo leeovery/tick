@@ -53,6 +53,7 @@ func TestDepTreeWiring(t *testing.T) {
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
+			Clock:  testClock,
 		}
 		exitCode := app.Run([]string{"tick", "--pretty", "dep", "tree"})
 		if exitCode != 0 {
@@ -138,6 +139,7 @@ func runDepTree(t *testing.T, dir string, args ...string) (stdout string, stderr
 		Stdout: &stdoutBuf,
 		Stderr: &stderrBuf,
 		Getwd:  func() (string, error) { return dir, nil },
+		Clock:  testClock,
 	}
 	fullArgs := append([]string{"tick", "--pretty", "dep", "tree"}, args...)
 	code := app.Run(fullArgs)
@@ -152,6 +154,7 @@ func runDepTreeJSON(t *testing.T, dir string, args ...string) map[string]any {
 		Stdout: &stdoutBuf,
 		Stderr: &stderrBuf,
 		Getwd:  func() (string, error) { return dir, nil },
+		Clock:  testClock,
 	}
 	fullArgs := append([]string{"tick", "--json", "dep", "tree"}, args...)
 	if code := app.Run(fullArgs); code != 0 {
@@ -922,6 +925,7 @@ func TestRunDepTree(t *testing.T) {
 			Stdout: &stdoutBuf,
 			Stderr: &stderrBuf,
 			Getwd:  func() (string, error) { return dir, nil },
+			Clock:  testClock,
 		}
 		exitCode := app.Run([]string{"tick", "--pretty", "dep", "tree", "tick-aaa111"})
 		if exitCode != 0 {

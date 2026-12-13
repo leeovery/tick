@@ -2,9 +2,7 @@ package cli
 
 import (
 	"fmt"
-	"io"
 	"strings"
-	"time"
 
 	"github.com/leeovery/tick/internal/task"
 )
@@ -108,8 +106,8 @@ func parseCreateArgs(flagArgs, literals []string) (createOpts, error) {
 
 // RunCreate executes the create command: validates inputs, generates an ID,
 // persists via the storage engine, and outputs the created task via the Formatter.
-func RunCreate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals []string, stdout io.Writer) error {
-	opts, err := parseCreateArgs(flagArgs, literals)
+func RunCreate(in Input) error {
+	opts, err := parseCreateArgs(in.FlagArgs, in.Literals)
 	if err != nil {
 		return usage(err)
 	}
@@ -149,7 +147,7 @@ func RunCreate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 		}
 	}
 
-	store, err := openStore(dir, fc)
+	store, err := openStore(in.Dir, in.Format)
 	if err != nil {
 		return err
 	}
@@ -200,7 +198,7 @@ func RunCreate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 			return nil, err
 		}
 
-		now := time.Now().UTC().Truncate(time.Second)
+		now := in.Now()
 
 		newTask := task.Task{
 			ID:          id,
@@ -260,7 +258,7 @@ func RunCreate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 	}
 
 	changes := &StatusChanges{Blocks: blocks}
-	return outputMutationResult(store, createdTask.ID, fc, fmtr, stdout, changes)
+	return outputMutationResult(store, createdTask.ID, in.Format, in.Formatter, in.Stdout, changes)
 }
 
 // validateRefs checks that all referenced IDs (blocked-by, blocks, parent) exist

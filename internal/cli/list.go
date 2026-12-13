@@ -3,7 +3,6 @@ package cli
 import (
 	"database/sql"
 	"fmt"
-	"io"
 	"strconv"
 	"strings"
 
@@ -136,8 +135,9 @@ func parseListFlags(flagArgs, _ []string) (ListFilter, error) {
 
 // RunList executes the list command: queries tasks from SQLite with optional filters
 // and outputs them via the Formatter.
-func RunList(dir string, fc FormatConfig, fmtr Formatter, filter ListFilter, stdout io.Writer) error {
-	store, err := openStore(dir, fc)
+func RunList(in ListInput) error {
+	filter := in.Filter
+	store, err := openStore(in.Dir, in.Format)
 	if err != nil {
 		return err
 	}
@@ -205,17 +205,17 @@ func RunList(dir string, fc FormatConfig, fmtr Formatter, filter ListFilter, std
 		}
 	}
 
-	if fc.Quiet {
+	if in.Format.Quiet {
 		for _, t := range tasks {
-			if err := printLine(stdout, t.ID); err != nil {
+			if err := printLine(in.Stdout, t.ID); err != nil {
 				return err
 			}
 		}
 		return nil
 	}
 
-	document, err := fmtr.FormatTaskList(tasks)
-	return printDocument(stdout, document, err)
+	document, err := in.Formatter.FormatTaskList(tasks)
+	return printDocument(in.Stdout, document, err)
 }
 
 // queryDescendantIDs executes a recursive CTE to collect all descendant task IDs

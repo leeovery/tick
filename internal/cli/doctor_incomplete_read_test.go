@@ -50,7 +50,7 @@ func runDoctorWithOpener(t *testing.T, dir string, open func(string) (io.ReadClo
 	runner := newDoctorRunner()
 	runner.OpenTasks = open
 	var stdout bytes.Buffer
-	err := RunDoctor(&stdout, runner, filepath.Join(dir, ".tick"))
+	err := RunDoctor(DoctorInput{Input: Input{Stdout: &stdout}, Runner: runner, TickDir: filepath.Join(dir, ".tick")})
 	return stdout.String(), err
 }
 

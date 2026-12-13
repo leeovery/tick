@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"io"
 
 	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
@@ -33,19 +32,19 @@ type showData struct {
 // RunShow executes the show command: queries a single task by ID from SQLite and
 // outputs the bare value of a single selected field, or the detail document —
 // narrowed to the selected fields when one was given — via the Formatter.
-func RunShow(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals []string, stdout io.Writer) error {
-	rawID, selection, err := parseShowArgs(flagArgs, literals)
+func RunShow(in Input) error {
+	rawID, selection, err := parseShowArgs(in.FlagArgs, in.Literals)
 	if err != nil {
 		return usage(err)
 	}
 	if rawID == "" {
 		return missingArgument("task ID is required", "tick show <id>")
 	}
-	if fc.Quiet && selection != nil {
+	if in.Format.Quiet && selection != nil {
 		return usage(errors.New("--quiet cannot be combined with --field"))
 	}
 
-	store, err := openStore(dir, fc)
+	store, err := openStore(in.Dir, in.Format)
 	if err != nil {
 		return err
 	}
@@ -71,19 +70,19 @@ func RunShow(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals []s
 		if value == "" {
 			return nil
 		}
-		return printLine(stdout, value)
+		return printLine(in.Stdout, value)
 	}
 
-	if fc.Quiet {
-		return printLine(stdout, data.id)
+	if in.Format.Quiet {
+		return printLine(in.Stdout, data.id)
 	}
 
 	detail.Fields = selection
-	document, err := fmtr.FormatTaskDetail(detail)
+	document, err := in.Formatter.FormatTaskDetail(detail)
 	if err != nil || document == "" {
 		return err
 	}
-	return printLine(stdout, document)
+	return printLine(in.Stdout, document)
 }
 
 // queryShowData queries a task by ID from SQLite and returns its full details

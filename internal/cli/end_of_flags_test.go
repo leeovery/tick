@@ -20,6 +20,7 @@ func runTick(t *testing.T, dir string, args ...string) (stdout string, stderr st
 		Stdout: &stdoutBuf,
 		Stderr: &stderrBuf,
 		Getwd:  func() (string, error) { return dir, nil },
+		Clock:  testClock,
 		IsTTY:  true,
 	}
 	code := app.Run(append([]string{"tick"}, args...))

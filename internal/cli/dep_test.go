@@ -18,6 +18,7 @@ func runDep(t *testing.T, dir string, args ...string) (stdout string, stderr str
 		Stdout: &stdoutBuf,
 		Stderr: &stderrBuf,
 		Getwd:  func() (string, error) { return dir, nil },
+		Clock:  testClock,
 		IsTTY:  true,
 	}
 	fullArgs := append([]string{"tick", "dep"}, args...)
@@ -91,12 +92,10 @@ func TestDepAdd(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		before := time.Now().UTC().Truncate(time.Second)
 		_, _, exitCode := runDep(t, dir, "add", "tick-aaa111", "tick-bbb222")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
-		after := time.Now().UTC().Truncate(time.Second).Add(time.Second)
 
 		tasks := readPersistedTasks(t, tickDir)
 		var found task.Task
@@ -106,8 +105,8 @@ func TestDepAdd(t *testing.T) {
 				break
 			}
 		}
-		if found.Updated.Before(before) || found.Updated.After(after) {
-			t.Errorf("updated = %v, want between %v and %v", found.Updated, before, after)
+		if !found.Updated.Equal(testStamp) {
+			t.Errorf("updated = %v, want %v", found.Updated, testStamp)
 		}
 	})
 
@@ -427,12 +426,10 @@ func TestDepRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		before := time.Now().UTC().Truncate(time.Second)
 		_, _, exitCode := runDep(t, dir, "remove", "tick-aaa111", "tick-bbb222")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
-		after := time.Now().UTC().Truncate(time.Second).Add(time.Second)
 
 		tasks := readPersistedTasks(t, tickDir)
 		var found task.Task
@@ -442,8 +439,8 @@ func TestDepRemove(t *testing.T) {
 				break
 			}
 		}
-		if found.Updated.Before(before) || found.Updated.After(after) {
-			t.Errorf("updated = %v, want between %v and %v", found.Updated, before, after)
+		if !found.Updated.Equal(testStamp) {
+			t.Errorf("updated = %v, want %v", found.Updated, testStamp)
 		}
 	})
 

@@ -275,6 +275,7 @@ func TestSequenceNotSurfaced(t *testing.T) {
 			Stdout: &stdoutBuf,
 			Stderr: &stderrBuf,
 			Getwd:  func() (string, error) { return dir, nil },
+			Clock:  testClock,
 		}
 		if code := app.Run([]string{"tick", "--json", "show", phaseStep1ID}); code != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderrBuf.String())

@@ -421,6 +421,7 @@ func runREADMECommand(t *testing.T, dir string, format string, args []string) st
 		Stdout: &stdoutBuf,
 		Stderr: &stderrBuf,
 		Getwd:  func() (string, error) { return dir, nil },
+		Clock:  testClock,
 	}
 	full := append([]string{"tick", format}, args...)
 	if code := app.Run(full); code != 0 {

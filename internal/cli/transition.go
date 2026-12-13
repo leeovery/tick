@@ -2,7 +2,6 @@ package cli
 
 import (
 	"fmt"
-	"io"
 	"slices"
 
 	"github.com/leeovery/tick/internal/task"
@@ -13,13 +12,13 @@ import (
 // transition and any cascading status changes, persists all changes atomically, and
 // outputs the result via the Formatter. Every argument is positional, so the
 // post-marker literals follow the flag half in order.
-func RunTransition(dir string, action task.Action, fc FormatConfig, fmtr Formatter, flagArgs, literals []string, stdout io.Writer) error {
-	args := slices.Concat(flagArgs, literals)
+func RunTransition(in TransitionInput) error {
+	args := in.positional()
 	if len(args) == 0 {
-		return missingArgument("task ID is required", fmt.Sprintf("tick %s <id>", action))
+		return missingArgument("task ID is required", fmt.Sprintf("tick %s <id>", in.Action))
 	}
 
-	store, err := openStore(dir, fc)
+	store, err := openStore(in.Dir, in.Format)
 	if err != nil {
 		return err
 	}
@@ -38,7 +37,7 @@ func RunTransition(dir string, action task.Action, fc FormatConfig, fmtr Formatt
 		if !found {
 			return nil, fmt.Errorf("task '%s' not found", id)
 		}
-		r, c, mutErr := sm.ApplyUserTransition(tasks, &tasks[i], action)
+		r, c, mutErr := sm.ApplyUserTransition(tasks, &tasks[i], in.Action)
 		if mutErr != nil {
 			return nil, mutErr
 		}
@@ -50,11 +49,11 @@ func RunTransition(dir string, action task.Action, fc FormatConfig, fmtr Formatt
 		return err
 	}
 
-	if fc.Quiet {
+	if in.Format.Quiet {
 		return nil
 	}
 
-	return outputStatusChanges(stdout, fmtr, *cascadeResult)
+	return outputStatusChanges(in.Stdout, in.Formatter, *cascadeResult)
 }
 
 // buildCascadeResult constructs a CascadeResult from the primary transition, cascade

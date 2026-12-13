@@ -5,6 +5,7 @@ import (
 	"io"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/leeovery/tick/internal/task"
 )
@@ -31,6 +32,8 @@ type App struct {
 	Getwd func() (string, error)
 	// IsTTY indicates whether stdout is a terminal. Set during flag parsing.
 	IsTTY bool
+	// Clock is the clock every timestamp a command stamps is read from.
+	Clock func() time.Time
 }
 
 // Run parses args, dispatches subcommands, and returns the exit code exitCode
@@ -42,6 +45,14 @@ func (a *App) Run(args []string) int {
 	}
 
 	flagArgs, literals := splitLiteralArgs(subArgs, flags.literals)
+	in := Input{
+		Stdout:   a.Stdout,
+		Stderr:   a.Stderr,
+		Stdin:    a.Stdin,
+		Clock:    a.Clock,
+		FlagArgs: flagArgs,
+		Literals: literals,
+	}
 
 	// --version global flag short-circuits before help and subcommand dispatch,
 	// mirroring the existing version subcommand output byte-for-byte.
@@ -75,11 +86,18 @@ func (a *App) Run(args []string) int {
 
 	// Plain-text commands bypass format/formatter machinery: they print the
 	// same text whatever format flag is given.
-	if run, ok := a.plainTextCommand(subcmd, a.verboseLogger(flags.verbose)); ok {
+	if cmd, ok := plainTextCommand(subcmd); ok {
 		if err := validateCommandLine(subcmd, flagArgs, literals); err != nil {
 			return a.exitCode(err)
 		}
-		return a.exitCode(run())
+		in.Format.Logger = a.verboseLogger(flags.verbose)
+		if cmd.readsProject {
+			var err error
+			if in.Dir, err = a.workingDir(); err != nil {
+				return a.exitCode(err)
+			}
+		}
+		return a.exitCode(cmd.run(in))
 	}
 
 	fc, err := NewFormatConfig(flags, a.IsTTY)
@@ -110,221 +128,92 @@ func (a *App) Run(args []string) int {
 		return a.exitCode(err)
 	}
 
+	in.Format, in.Formatter = fc, fmtr
+	if in.Dir, err = a.workingDir(); err != nil {
+		return a.exitCode(err)
+	}
+	return a.exitCode(dispatch(subcmd, in))
+}
+
+// workingDir returns the directory tick runs in, the start of its search for
+// the project.
+func (a *App) workingDir() (string, error) {
+	dir, err := a.Getwd()
+	if err != nil {
+		return "", fmt.Errorf("could not determine working directory: %w", err)
+	}
+	return dir, nil
+}
+
+// dispatch runs the formatted command subcmd with its input.
+func dispatch(subcmd string, in Input) error {
 	switch subcmd {
 	case "init":
-		err = a.handleInit(fc, fmtr, flagArgs, literals)
+		return RunInit(in)
 	case "create":
-		err = a.handleCreate(fc, fmtr, flagArgs, literals)
+		return RunCreate(in)
 	case "list":
-		err = a.handleList(fc, fmtr, flagArgs, literals)
+		return runListCommand(in)
 	case "show":
-		err = a.handleShow(fc, fmtr, flagArgs, literals)
+		return RunShow(in)
 	case "update":
-		err = a.handleUpdate(fc, fmtr, flagArgs, literals)
+		return RunUpdate(in)
 	case string(task.ActionStart), string(task.ActionDone), string(task.ActionCancel), string(task.ActionReopen):
-		var action task.Action
-		if action, err = task.ParseAction(subcmd); err == nil {
-			err = a.handleTransition(action, fc, fmtr, flagArgs, literals)
-		}
-	case "ready":
-		err = a.handleReady(fc, fmtr, flagArgs, literals)
-	case "blocked":
-		err = a.handleBlocked(fc, fmtr, flagArgs, literals)
-	case "dep":
-		err = a.handleDep(fc, fmtr, flagArgs, literals)
-	case "note":
-		err = a.handleNote(fc, fmtr, flagArgs, literals)
-	case "remove":
-		err = a.handleRemove(fc, fmtr, flagArgs, literals)
-	case "stats":
-		err = a.handleStats(fc, fmtr)
-	case "rebuild":
-		err = a.handleRebuild(fc, fmtr)
-	default:
-		err = unknownCommandError(subcmd)
-	}
-
-	return a.exitCode(err)
-}
-
-// plainTextCommand returns the runner for a command that prints plain text
-// rather than a formatted document, with ok false for every other command.
-func (a *App) plainTextCommand(subcmd string, logger *VerboseLogger) (run func() error, ok bool) {
-	switch subcmd {
-	case "doctor":
-		return func() error { return a.handleDoctor(logger) }, true
-	case "setup":
-		return func() error { return RunSetup(a.Stdout) }, true
-	case "agent":
-		return a.handleAgent, true
-	default:
-		return nil, false
-	}
-}
-
-// handleAgent implements the agent subcommand.
-func (a *App) handleAgent() error {
-	dir, err := a.Getwd()
-	if err != nil {
-		return fmt.Errorf("could not determine working directory: %w", err)
-	}
-	return RunAgent(dir, a.Stdout)
-}
-
-// handleInit implements the init subcommand.
-func (a *App) handleInit(fc FormatConfig, fmtr Formatter, _, _ []string) error {
-	dir, err := a.Getwd()
-	if err != nil {
-		return fmt.Errorf("could not determine working directory: %w", err)
-	}
-	return RunInit(dir, fc, fmtr, a.Stdout)
-}
-
-// handleCreate implements the create subcommand.
-func (a *App) handleCreate(fc FormatConfig, fmtr Formatter, flagArgs, literals []string) error {
-	dir, err := a.Getwd()
-	if err != nil {
-		return fmt.Errorf("could not determine working directory: %w", err)
-	}
-	return RunCreate(dir, fc, fmtr, flagArgs, literals, a.Stdout)
-}
-
-// handleList implements the list subcommand.
-func (a *App) handleList(fc FormatConfig, fmtr Formatter, flagArgs, literals []string) error {
-	dir, err := a.Getwd()
-	if err != nil {
-		return fmt.Errorf("could not determine working directory: %w", err)
-	}
-	filter, err := parseListFlags(flagArgs, literals)
-	if err != nil {
-		return usage(err)
-	}
-	return RunList(dir, fc, fmtr, filter, a.Stdout)
-}
-
-// handleShow implements the show subcommand.
-func (a *App) handleShow(fc FormatConfig, fmtr Formatter, flagArgs, literals []string) error {
-	dir, err := a.Getwd()
-	if err != nil {
-		return fmt.Errorf("could not determine working directory: %w", err)
-	}
-	return RunShow(dir, fc, fmtr, flagArgs, literals, a.Stdout)
-}
-
-// handleUpdate implements the update subcommand.
-func (a *App) handleUpdate(fc FormatConfig, fmtr Formatter, flagArgs, literals []string) error {
-	dir, err := a.Getwd()
-	if err != nil {
-		return fmt.Errorf("could not determine working directory: %w", err)
-	}
-	return RunUpdate(dir, fc, fmtr, flagArgs, literals, a.Stdout)
-}
-
-// handleReady implements the ready subcommand (alias for list --ready).
-func (a *App) handleReady(fc FormatConfig, fmtr Formatter, flagArgs, literals []string) error {
-	dir, err := a.Getwd()
-	if err != nil {
-		return fmt.Errorf("could not determine working directory: %w", err)
-	}
-	filter, err := parseListFlags(append([]string{"--ready"}, flagArgs...), literals)
-	if err != nil {
-		return usage(err)
-	}
-	return RunList(dir, fc, fmtr, filter, a.Stdout)
-}
-
-// handleBlocked implements the blocked subcommand (alias for list --blocked).
-func (a *App) handleBlocked(fc FormatConfig, fmtr Formatter, flagArgs, literals []string) error {
-	dir, err := a.Getwd()
-	if err != nil {
-		return fmt.Errorf("could not determine working directory: %w", err)
-	}
-	filter, err := parseListFlags(append([]string{"--blocked"}, flagArgs...), literals)
-	if err != nil {
-		return usage(err)
-	}
-	return RunList(dir, fc, fmtr, filter, a.Stdout)
-}
-
-// handleStats implements the stats subcommand.
-func (a *App) handleStats(fc FormatConfig, fmtr Formatter) error {
-	dir, err := a.Getwd()
-	if err != nil {
-		return fmt.Errorf("could not determine working directory: %w", err)
-	}
-	return RunStats(dir, fc, fmtr, a.Stdout)
-}
-
-// handleRebuild implements the rebuild subcommand.
-func (a *App) handleRebuild(fc FormatConfig, fmtr Formatter) error {
-	dir, err := a.Getwd()
-	if err != nil {
-		return fmt.Errorf("could not determine working directory: %w", err)
-	}
-	return RunRebuild(dir, fc, fmtr, a.Stdout)
-}
-
-// handleRemove implements the remove subcommand.
-// It parses args once, resolves partial IDs via store.ResolveID, computes the blast radius
-// for non-force removals using Store.ReadTasks (shared lock, read-only), runs the interactive
-// confirmation prompt using App's Stdin/Stderr, then delegates to RunRemove for the actual mutation,
-// handing it the confirmed scope so the write changes only what the prompt showed.
-func (a *App) handleRemove(fc FormatConfig, fmtr Formatter, flagArgs, literals []string) error {
-	dir, err := a.Getwd()
-	if err != nil {
-		return fmt.Errorf("could not determine working directory: %w", err)
-	}
-
-	rawIDs, force := parseRemoveArgs(flagArgs, literals)
-
-	if len(rawIDs) == 0 {
-		return missingArgument("task ID is required", "tick remove <id> [<id>...]")
-	}
-
-	store, err := openStore(dir, fc)
-	if err != nil {
-		return err
-	}
-
-	ids := make([]string, len(rawIDs))
-	for i, raw := range rawIDs {
-		resolved, resolveErr := store.ResolveID(raw)
-		if resolveErr != nil {
-			store.Close()
-			return resolveErr
-		}
-		ids[i] = resolved
-	}
-
-	var confirmed *removalScope
-	if !force {
-		tasks, readErr := store.ReadTasks()
-		store.Close()
-		if readErr != nil {
-			return readErr
-		}
-		br, brErr := computeBlastRadius(tasks, ids)
-		if brErr != nil {
-			return brErr
-		}
-		if err := confirmRemovalWithCascade(br, a.Stdin, a.Stderr); err != nil {
+		action, err := task.ParseAction(subcmd)
+		if err != nil {
 			return err
 		}
-		confirmed = &br.scope
-	} else {
-		store.Close()
+		return RunTransition(TransitionInput{Input: in, Action: action})
+	case "ready":
+		return runListCommand(in, "--ready")
+	case "blocked":
+		return runListCommand(in, "--blocked")
+	case "dep":
+		return runDepCommand(in)
+	case "note":
+		return runNoteCommand(in)
+	case "remove":
+		return runRemoveCommand(in)
+	case "stats":
+		return RunStats(in)
+	case "rebuild":
+		return RunRebuild(in)
+	default:
+		return unknownCommandError(subcmd)
 	}
-
-	return RunRemove(dir, fc, fmtr, ids, confirmed, a.Stdout)
 }
 
-// handleTransition implements the start/done/cancel/reopen subcommands.
-func (a *App) handleTransition(action task.Action, fc FormatConfig, fmtr Formatter, flagArgs, literals []string) error {
-	dir, err := a.Getwd()
-	if err != nil {
-		return fmt.Errorf("could not determine working directory: %w", err)
+// plainText is a command that prints plain text rather than a formatted
+// document: its runner, and whether it reads the project, so needs the
+// working directory.
+type plainText struct {
+	run          func(Input) error
+	readsProject bool
+}
+
+// plainTextCommand returns the plain-text command subcmd names, with ok false
+// for every other command.
+func plainTextCommand(subcmd string) (cmd plainText, ok bool) {
+	switch subcmd {
+	case "doctor":
+		return plainText{run: runDoctorCommand, readsProject: true}, true
+	case "setup":
+		return plainText{run: RunSetup}, true
+	case "agent":
+		return plainText{run: RunAgent, readsProject: true}, true
+	default:
+		return plainText{}, false
 	}
-	return RunTransition(dir, action, fc, fmtr, flagArgs, literals, a.Stdout)
+}
+
+// runListCommand implements list, and ready and blocked as list with their
+// filter flag preset.
+func runListCommand(in Input, preset ...string) error {
+	filter, err := parseListFlags(append(preset, in.FlagArgs...), in.Literals)
+	if err != nil {
+		return usage(err)
+	}
+	return RunList(ListInput{Input: in, Filter: filter})
 }
 
 // handleHelp implements the help command and --help/-h flag. Only an argument

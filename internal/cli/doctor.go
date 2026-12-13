@@ -2,7 +2,6 @@ package cli
 
 import (
 	"fmt"
-	"io"
 	"strings"
 
 	"github.com/leeovery/tick/internal/doctor"
@@ -33,16 +32,16 @@ func newDoctorRunner() *doctor.DiagnosticRunner {
 // found an error-severity problem.
 var errDoctorFoundErrors = fmt.Errorf("doctor found errors: %w", errReported)
 
-// RunDoctor runs runner's checks against tickDir and writes the report to
-// stdout. It returns errDoctorFoundErrors when the report holds an error,
+// RunDoctor runs the input's checks against its tick directory and writes the
+// report to the input's stdout. It returns errDoctorFoundErrors when the report holds an error,
 // warnings alone passing, or the error of a failed write. Doctor is read-only
 // and never modifies data.
-func RunDoctor(stdout io.Writer, runner *doctor.DiagnosticRunner, tickDir string) error {
-	report := runner.RunAll(tickDir)
+func RunDoctor(in DoctorInput) error {
+	report := in.Runner.RunAll(in.TickDir)
 
 	var b strings.Builder
 	doctor.FormatReport(&b, report)
-	if err := printText(stdout, b.String()); err != nil {
+	if err := printText(in.Stdout, b.String()); err != nil {
 		return err
 	}
 
@@ -52,19 +51,14 @@ func RunDoctor(stdout io.Writer, runner *doctor.DiagnosticRunner, tickDir string
 	return nil
 }
 
-// handleDoctor implements the doctor subcommand. It discovers the .tick directory, naming
-// it through logger, and delegates to RunDoctor. Unlike other commands, doctor bypasses
-// the format/formatter machinery and always outputs human-readable text.
-func (a *App) handleDoctor(logger *VerboseLogger) error {
-	dir, err := a.Getwd()
-	if err != nil {
-		return fmt.Errorf("could not determine working directory: %w", err)
-	}
-
-	tickDir, err := locateTickDir(dir, logger)
+// runDoctorCommand implements the doctor subcommand. It discovers the .tick directory,
+// naming it through the input's logger, and delegates to RunDoctor. Unlike other commands,
+// doctor bypasses the format/formatter machinery and always outputs human-readable text.
+func runDoctorCommand(in Input) error {
+	tickDir, err := locateTickDir(in.Dir, in.Format.Logger)
 	if err != nil {
 		return err
 	}
 
-	return RunDoctor(a.Stdout, newDoctorRunner(), tickDir)
+	return RunDoctor(DoctorInput{Input: in, Runner: newDoctorRunner(), TickDir: tickDir})
 }
