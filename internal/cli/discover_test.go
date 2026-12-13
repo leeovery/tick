@@ -158,6 +158,54 @@ func TestDiscoverTickDirInGit(t *testing.T) {
 		assertDiscovers(t, sub, nestedTick)
 	})
 
+	t.Run("it passes over a .tick/ inside a repository nested in the main checkout", func(t *testing.T) {
+		main := newMainCheckout(t)
+		mainTick := addTickDir(t, main)
+		for _, repo := range []string{"vendor/lib", "nr", "a", "a/b/c"} {
+			mkdirAll(t, filepath.Join(main, filepath.FromSlash(repo), ".git"))
+		}
+		for _, owner := range []string{"vendor/lib", "nr", "a/b", "a/b/c"} {
+			addTickDir(t, filepath.Join(main, filepath.FromSlash(owner)))
+		}
+		worktree := addLinkedWorktree(t, main, filepath.Join(filepath.Dir(main), "wt"))
+		separateClone := filepath.Join(worktree, "vendor", "lib")
+		mkdirAll(t, filepath.Join(separateClone, ".git"))
+		for _, start := range []string{"vendor/lib/src", "nr", "a/b/c/x"} {
+			dir := filepath.Join(worktree, filepath.FromSlash(start))
+			mkdirAll(t, dir)
+
+			assertDiscovers(t, dir, mainTick)
+		}
+	})
+
+	t.Run("it reaches a submodule's .tick/ in the main checkout from the worktree's checkout of it", func(t *testing.T) {
+		main := newMainCheckout(t)
+		addTickDir(t, main)
+		addSubmodule(t, filepath.Join(main, "sub"), filepath.Join(main, ".git", "modules", "sub"))
+		submoduleTick := addTickDir(t, filepath.Join(main, "sub"))
+		worktree := addLinkedWorktree(t, main, filepath.Join(filepath.Dir(main), "wt"))
+		worktreeSubmodule := filepath.Join(worktree, "sub")
+		addSubmodule(t, worktreeSubmodule, filepath.Join(main, ".git", "worktrees", "wt", "modules", "sub"))
+		addTickDir(t, worktreeSubmodule)
+		sub := filepath.Join(worktreeSubmodule, "src")
+		mkdirAll(t, sub)
+
+		assertDiscovers(t, sub, submoduleTick)
+	})
+
+	t.Run("it maps where it runs into the main checkout, even from inside a repository nested in the worktree", func(t *testing.T) {
+		main := newMainCheckout(t)
+		addTickDir(t, main)
+		subProjectTick := addTickDir(t, filepath.Join(main, "pkg", "x"))
+		worktree := addLinkedWorktree(t, main, filepath.Join(filepath.Dir(main), "wt"))
+		repo := filepath.Join(worktree, "pkg", "x")
+		mkdirAll(t, filepath.Join(repo, ".git"))
+		sub := filepath.Join(repo, "src")
+		mkdirAll(t, sub)
+
+		assertDiscovers(t, sub, subProjectTick)
+	})
+
 	t.Run("it finds the main checkout's .tick/ from a linked worktree inside the main checkout", func(t *testing.T) {
 		main := newMainCheckout(t)
 		mainTick := addTickDir(t, main)
@@ -347,28 +395,29 @@ func TestDiscoverTickDirInGit(t *testing.T) {
 			config string
 			bare   bool
 		}{
-			"bare = true":               {config: "[core]\n\tbare = true\n", bare: true},
-			"mixed case":                {config: "[Core]\n\tBare = TRUE\n", bare: true},
-			"yes":                       {config: "[core]\n\tbare = yes\n", bare: true},
-			"on":                        {config: "[core]\n\tbare = on\n", bare: true},
-			"1":                         {config: "[core]\n\tbare=1\n", bare: true},
-			"among other settings":      {config: "[core]\n\trepositoryformatversion = 0\n\tbare = true\n[remote \"origin\"]\n\turl = /src\n", bare: true},
-			"crlf":                      {config: "[core]\r\n\tbare = true\r\n", bare: true},
-			"bare = false":              {config: "[core]\n\tbare = false\n", bare: false},
-			"bare outside core":         {config: "[core]\n\tfilemode = true\n[remote \"origin\"]\n\tbare = true\n", bare: false},
-			"bare in a core subsection": {config: "[core \"sub\"]\n\tbare = true\n", bare: false},
-			"a later bare = false":      {config: "[core]\n\tbare = true\n\tbare = false\n", bare: false},
-			"no config":                 {config: "", bare: false},
-			"bare without a value":      {config: "[core]\n\tbare\n", bare: true},
-			"inline # comment":          {config: "[core]\n\tbare = true # kept bare\n", bare: true},
-			"inline ; comment":          {config: "[core]\n\tbare = true ; kept bare\n", bare: true},
-			"commented-out bare":        {config: "[core]\n\t# bare = true\n\t; bare = true\n", bare: false},
-			"quoted value":              {config: "[core]\n\tbare = \"true\"\n", bare: true},
-			"; inside quotes":           {config: "[core]\n\tbare = \"on;\"\n", bare: false},
-			"header with a comment":     {config: "[core] # settings\n\tbare = true\n", bare: true},
-			"key on the header line":    {config: "[core] bare = true\n", bare: true},
-			"key on another header":     {config: "[remote \"origin\"] bare = true\n", bare: false},
-			"unclosed header":           {config: "[core\n\tbare = true\n", bare: false},
+			"bare = true":                {config: "[core]\n\tbare = true\n", bare: true},
+			"mixed case":                 {config: "[Core]\n\tBare = TRUE\n", bare: true},
+			"yes":                        {config: "[core]\n\tbare = yes\n", bare: true},
+			"on":                         {config: "[core]\n\tbare = on\n", bare: true},
+			"1":                          {config: "[core]\n\tbare=1\n", bare: true},
+			"among other settings":       {config: "[core]\n\trepositoryformatversion = 0\n\tbare = true\n[remote \"origin\"]\n\turl = /src\n", bare: true},
+			"crlf":                       {config: "[core]\r\n\tbare = true\r\n", bare: true},
+			"bare = false":               {config: "[core]\n\tbare = false\n", bare: false},
+			"bare outside core":          {config: "[core]\n\tfilemode = true\n[remote \"origin\"]\n\tbare = true\n", bare: false},
+			"bare in a core subsection":  {config: "[core \"sub\"]\n\tbare = true\n", bare: false},
+			"a later bare = false":       {config: "[core]\n\tbare = true\n\tbare = false\n", bare: false},
+			"no config":                  {config: "", bare: false},
+			"bare without a value":       {config: "[core]\n\tbare\n", bare: true},
+			"inline # comment":           {config: "[core]\n\tbare = true # kept bare\n", bare: true},
+			"inline ; comment":           {config: "[core]\n\tbare = true ; kept bare\n", bare: true},
+			"commented-out bare":         {config: "[core]\n\t# bare = true\n\t; bare = true\n", bare: false},
+			"quoted value":               {config: "[core]\n\tbare = \"true\"\n", bare: true},
+			"; inside quotes":            {config: "[core]\n\tbare = \"on;\"\n", bare: false},
+			"header with a comment":      {config: "[core] # settings\n\tbare = true\n", bare: true},
+			"key on the header line":     {config: "[core] bare = true\n", bare: true},
+			"key on another header":      {config: "[remote \"origin\"] bare = true\n", bare: false},
+			"unclosed header":            {config: "[core\n\tbare = true\n", bare: false},
+			"unclosed header after core": {config: "[core]\n[core\n\tbare = true\n", bare: false},
 		}
 		for name, tc := range cases {
 			t.Run(name, func(t *testing.T) {
@@ -599,15 +648,22 @@ func gitInit(t *testing.T, dir string) {
 	runGit(t, dir, "init", "--quiet")
 }
 
-// newGitProject creates a git repository at main with tick initialized and one task
-// committed in .tick/tasks.jsonl, and returns that task's ID.
+// newGitProject creates a git repository at main with a committed task list, as
+// commitTickList makes it, and returns the task's ID.
 func newGitProject(t *testing.T, main string) string {
 	t.Helper()
 	gitInit(t, main)
-	runTickOK(t, main, "init")
-	id := strings.TrimSpace(runTickOK(t, main, "--quiet", "create", "Committed task"))
-	runGit(t, main, "add", ".tick/tasks.jsonl")
-	runGit(t, main, "commit", "--quiet", "-m", "Track tasks")
+	return commitTickList(t, main, "Committed task")
+}
+
+// commitTickList initializes tick in dir, inside a git repository, creates one task titled
+// title, commits dir's .tick/tasks.jsonl, and returns the task's ID.
+func commitTickList(t *testing.T, dir, title string) string {
+	t.Helper()
+	runTickOK(t, dir, "init")
+	id := strings.TrimSpace(runTickOK(t, dir, "--quiet", "create", title))
+	runGit(t, dir, "add", ".tick/tasks.jsonl")
+	runGit(t, dir, "commit", "--quiet", "-m", "Track tasks")
 	return id
 }
 
@@ -637,12 +693,17 @@ func assertSharesMainList(t *testing.T, main, worktree, startDir, committedID st
 // linked worktree at <temp>/feat, and returns the two roots and the committed task's ID.
 func newGitWorktree(t *testing.T) (main, worktree, committedID string) {
 	t.Helper()
-	root := realTempDir(t)
-	main = filepath.Join(root, "main")
+	main = filepath.Join(realTempDir(t), "main")
 	committedID = newGitProject(t, main)
-	worktree = filepath.Join(root, "feat")
+	return main, addGitWorktree(t, main), committedID
+}
+
+// addGitWorktree adds a linked worktree of main beside it, at feat, and returns its root.
+func addGitWorktree(t *testing.T, main string) string {
+	t.Helper()
+	worktree := filepath.Join(filepath.Dir(main), "feat")
 	runGit(t, main, "worktree", "add", "--quiet", worktree)
-	return main, worktree, committedID
+	return worktree
 }
 
 func TestLinkedWorktreeSharesMainList(t *testing.T) {
@@ -669,6 +730,67 @@ func TestLinkedWorktreeSharesMainList(t *testing.T) {
 		writeGitFile(t, odd, "not a pointer\n")
 
 		assertSharesMainList(t, main, worktree, odd, committedID)
+	})
+
+	t.Run("it passes over the list of a repository nested in the main checkout", func(t *testing.T) {
+		skipWithoutGit(t)
+		cases := map[string]struct {
+			worktreeRepo string // a repository made in the worktree, or empty
+			start        string
+		}{
+			"from a separate clone at the same place":  {worktreeRepo: "vendor/lib", start: "vendor/lib/src"},
+			"from a plain directory at the same place": {start: "vendor/lib"},
+		}
+		for name, tc := range cases {
+			t.Run(name, func(t *testing.T) {
+				main, worktree, committedID := newGitWorktree(t)
+				nested := filepath.Join(main, "vendor", "lib")
+				gitInit(t, nested)
+				runTickOK(t, nested, "init")
+				nestedJSONL := filepath.Join(nested, ".tick", "tasks.jsonl")
+				nestedList := readFileBytes(t, nestedJSONL)
+				if tc.worktreeRepo != "" {
+					gitInit(t, filepath.Join(worktree, filepath.FromSlash(tc.worktreeRepo)))
+				}
+				start := filepath.Join(worktree, filepath.FromSlash(tc.start))
+				mkdirAll(t, start)
+
+				assertSharesMainList(t, main, worktree, start, committedID)
+				if got := readFileBytes(t, nestedJSONL); !bytes.Equal(got, nestedList) {
+					t.Errorf("nested repository's tasks.jsonl changed:\ngot  %q\nwant %q", got, nestedList)
+				}
+			})
+		}
+	})
+
+	t.Run("it writes to a submodule's list in the main checkout from the worktree's checkout of it", func(t *testing.T) {
+		skipWithoutGit(t)
+		root := realTempDir(t)
+		lib := filepath.Join(root, "lib")
+		gitInit(t, lib)
+		libID := commitTickList(t, lib, "Library task")
+		main := filepath.Join(root, "main")
+		newGitProject(t, main)
+		runGit(t, main, "-c", "protocol.file.allow=always", "submodule", "add", "--quiet", lib, "sub")
+		runGit(t, main, "commit", "--quiet", "-m", "Add sub")
+		worktree := addGitWorktree(t, main)
+		runGit(t, worktree, "-c", "protocol.file.allow=always", "submodule", "update", "--init", "--quiet")
+
+		submodule := filepath.Join(worktree, "sub")
+		assertSharesMainList(t, filepath.Join(main, "sub"), submodule, submodule, libID)
+	})
+
+	t.Run("it writes to a sub-project's list in the main checkout from the worktree", func(t *testing.T) {
+		skipWithoutGit(t)
+		main := filepath.Join(realTempDir(t), "main")
+		newGitProject(t, main)
+		subProject := filepath.Join(main, "pkg")
+		mkdirAll(t, subProject)
+		subProjectID := commitTickList(t, subProject, "Package task")
+		worktree := addGitWorktree(t, main)
+
+		worktreeSubProject := filepath.Join(worktree, "pkg")
+		assertSharesMainList(t, subProject, worktreeSubProject, worktreeSubProject, subProjectID)
 	})
 
 	t.Run("it keeps the own list of a plain repository nested in a linked worktree", func(t *testing.T) {

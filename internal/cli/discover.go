@@ -51,7 +51,7 @@ func findRepositoryTickDir(dir string) (string, bool) {
 			return "", false
 		}
 		if worktree, ok := linkedWorktreeAt(root); ok {
-			return findTickDir(worktree.mainCheckoutDir(dir), worktree.mainRoot)
+			return findMainCheckoutTickDir(worktree.mainCheckoutDir(dir), worktree.mainRoot)
 		}
 		if tickDir, ok := findTickDir(low, root); ok {
 			return tickDir, true
@@ -62,6 +62,21 @@ func findRepositoryTickDir(dir string) (string, bool) {
 			return "", false
 		}
 		low = parent
+	}
+}
+
+// findMainCheckoutTickDir returns the nearest .tick/ at or above dir, a directory in the
+// main checkout rooted at mainRoot, looking no higher than mainRoot. A .tick/ inside a
+// repository nested in the main checkout is that repository's list, so the search passes
+// over every .tick/ at or below the outermost such repository's root.
+func findMainCheckoutTickDir(dir, mainRoot string) (string, bool) {
+	low := dir
+	for {
+		root, ok := walkUp(low, mainRoot, hasNonSubmoduleGitEntry)
+		if !ok || root == mainRoot {
+			return findTickDir(low, mainRoot)
+		}
+		low = filepath.Dir(root)
 	}
 }
 
