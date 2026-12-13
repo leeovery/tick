@@ -592,7 +592,7 @@ func TestRunMigrateFailureDetail(t *testing.T) {
 		}
 
 		var buf bytes.Buffer
-		err := RunMigrate(dir, provider, true, false, &buf)
+		err := RunMigrate(dir, provider, true, false, &buf, nil)
 
 		if err != nil {
 			t.Fatalf("RunMigrate returned error: %v", err)
@@ -632,7 +632,7 @@ func TestRunMigrateFailureDetail(t *testing.T) {
 		}
 
 		var buf bytes.Buffer
-		err := RunMigrate(dir, provider, true, false, &buf)
+		err := RunMigrate(dir, provider, true, false, &buf, nil)
 
 		if err != nil {
 			t.Fatalf("RunMigrate returned error: %v", err)

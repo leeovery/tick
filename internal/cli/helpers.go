@@ -44,11 +44,22 @@ func printDocument(stdout io.Writer, document string, err error) error {
 // openStore discovers the .tick directory from the given dir and opens a Store.
 // Callers must defer store.Close() themselves since Go defers are scope-bound.
 func openStore(dir string, fc FormatConfig) (*storage.Store, error) {
-	tickDir, err := DiscoverTickDir(dir)
+	tickDir, err := locateTickDir(dir, fc.Logger)
 	if err != nil {
 		return nil, err
 	}
 	return storage.NewStore(tickDir, storeOpts(fc)...)
+}
+
+// locateTickDir discovers the .tick directory from the given dir and names it through
+// logger, which may be nil.
+func locateTickDir(dir string, logger *VerboseLogger) (string, error) {
+	tickDir, err := DiscoverTickDir(dir)
+	if err != nil {
+		return "", err
+	}
+	logger.Log("using " + tickDir)
+	return tickDir, nil
 }
 
 // parseCommaSeparatedIDs splits a comma-separated string of task IDs,

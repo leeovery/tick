@@ -43,7 +43,9 @@ var commands = []commandInfo{
 			"agents at tick agent, creating CLAUDE.md where there is none.\n" +
 			"Where .tick/ already exists, adds whichever of .tick/.gitignore and the\n" +
 			"CLAUDE.md section is missing, reports what it wrote and what it left,\n" +
-			"and never touches tasks.jsonl.",
+			"and never touches tasks.jsonl.\n" +
+			"In a linked git worktree it refuses, naming the main checkout: every\n" +
+			"worktree reads and writes the main checkout's list.",
 	},
 	{
 		Name:    "agent",

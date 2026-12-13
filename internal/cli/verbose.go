@@ -27,6 +27,15 @@ func (vl *VerboseLogger) Log(msg string) {
 	fmt.Fprintf(vl.w, "verbose: %s\n", msg)
 }
 
+// verboseLogger returns a VerboseLogger writing to the App's stderr when verbose is set,
+// and nil otherwise.
+func (a *App) verboseLogger(verbose bool) *VerboseLogger {
+	if !verbose {
+		return nil
+	}
+	return NewVerboseLogger(a.Stderr)
+}
+
 // storeOpts returns storage.StoreOption(s) that configure verbose logging
 // based on the FormatConfig. Returns nil if verbose is not enabled.
 func storeOpts(fc FormatConfig) []storage.StoreOption {

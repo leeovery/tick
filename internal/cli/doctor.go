@@ -36,17 +36,17 @@ func RunDoctor(ctx context.Context, stdout io.Writer, stderr io.Writer, tickDir 
 	return doctor.ExitCode(report)
 }
 
-// handleDoctor implements the doctor subcommand. It discovers the .tick directory
-// and delegates to RunDoctor. Unlike other commands, doctor bypasses the format/formatter
-// machinery and always outputs human-readable text.
-func (a *App) handleDoctor() int {
+// handleDoctor implements the doctor subcommand. It discovers the .tick directory, naming
+// it through logger, and delegates to RunDoctor. Unlike other commands, doctor bypasses
+// the format/formatter machinery and always outputs human-readable text.
+func (a *App) handleDoctor(logger *VerboseLogger) int {
 	dir, err := a.Getwd()
 	if err != nil {
 		fmt.Fprintf(a.Stderr, "Error: could not determine working directory: %s\n", err)
 		return 1
 	}
 
-	tickDir, err := DiscoverTickDir(dir)
+	tickDir, err := locateTickDir(dir, logger)
 	if err != nil {
 		fmt.Fprintf(a.Stderr, "Error: Not a tick project (no .tick directory found)\n")
 		return 1
