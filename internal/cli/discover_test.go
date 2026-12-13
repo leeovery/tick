@@ -717,20 +717,6 @@ func TestVerboseNamesTickDirInUse(t *testing.T) {
 		}
 		assertStderrLine(t, stderr, "verbose: using "+mainTick)
 	})
-
-	t.Run("it names the .tick/ migrate imports into", func(t *testing.T) {
-		worktree, mainTick := newWorktreeProject(t)
-		setupBeadsIssues(t, worktree, beadsIssueLine("Imported", ""))
-
-		_, stderr, exitCode := runTick(t, worktree, "--verbose", "migrate", "--from", "beads")
-		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
-		}
-		assertStderrLine(t, stderr, "verbose: using "+mainTick)
-		if got := len(readPersistedTasks(t, mainTick)); got != 1 {
-			t.Errorf("main checkout holds %d tasks, want 1", got)
-		}
-	})
 }
 
 func skipWithoutGit(t *testing.T) {

@@ -243,18 +243,6 @@ var commands = []commandInfo{
 		Description: "Runs diagnostic checks on the tick data: JSONL syntax, ID format,\nduplicates, orphaned references, dependency cycles, and cache staleness.",
 	},
 	{
-		Name:    "migrate",
-		Summary: "Import tasks from external tools",
-		Usage:   "tick migrate --from <provider> [flags]",
-		Description: "Imports tasks from an external tool into tick.\n" +
-			"Currently supported providers: beads.",
-		Flags: []flagInfo{
-			{"--from", "<provider>", "Source provider (required)", true},
-			{"--dry-run", "", "Preview without importing", false},
-			{"--pending-only", "", "Import only pending/open tasks", false},
-		},
-	},
-	{
 		Name:        "version",
 		Summary:     "Show tick version",
 		Usage:       "tick version",

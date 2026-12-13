@@ -26,4 +26,3 @@ Tick's own words, one meaning each.
 - **Field selection:** `tick show --field`, printing one field bare or several as a narrowed document (D629).
 - **The changed table:** the one table a status change prints, a row for each task that moved (D617).
 - **End-of-flags marker:** `--`, after which nothing is read as a flag (D645).
-- **Provider:** what `tick migrate` imports from, such as beads, mapping its tasks to Tick's contract (D235).

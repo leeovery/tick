@@ -469,6 +469,33 @@ func TestDispatch(t *testing.T) {
 		}
 	})
 
+	t.Run("it refuses an unknown command as unknown whatever follows it", func(t *testing.T) {
+		for _, args := range [][]string{
+			{"migrate"},
+			{"migrate", "beads"},
+			{"migrate", "--from", "beads"},
+			{"bogus", "--x"},
+		} {
+			dir, _ := setupTickProject(t)
+			stdout, stderr, exitCode := runTick(t, dir, args...)
+			want := "Error: Unknown command '" + args[0] + "'. Run 'tick help' for usage.\n"
+			if exitCode != 1 || stdout != "" || stderr != want {
+				t.Errorf("tick %v = %d, stdout %q, stderr %q; want 1, nothing and %q", args, exitCode, stdout, stderr, want)
+			}
+		}
+	})
+
+	t.Run("it reports an unknown flag on a command whose sub-command is unknown", func(t *testing.T) {
+		for _, parent := range []string{"dep", "note"} {
+			dir, _ := setupTickProject(t)
+			stdout, stderr, exitCode := runTick(t, dir, parent, "bogus", "--x")
+			want := `Error: unknown flag "--x" for "` + parent + `". Run 'tick help ` + parent + `' for usage.` + "\n"
+			if exitCode != 1 || stdout != "" || stderr != want {
+				t.Errorf("tick %s bogus --x = %d, stdout %q, stderr %q; want 1, nothing and %q", parent, exitCode, stdout, stderr, want)
+			}
+		}
+	})
+
 	t.Run("it prints usage with exit code 0 when no subcommand given", func(t *testing.T) {
 		dir := t.TempDir()
 		var stdout, stderr bytes.Buffer

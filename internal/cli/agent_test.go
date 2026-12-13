@@ -4,6 +4,7 @@ import (
 	"maps"
 	"regexp"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -82,6 +83,12 @@ func TestAgentGuideNamesEveryCommand(t *testing.T) {
 					t.Errorf("agent guide never names %q, a flag of %q", flag, command)
 				}
 			}
+		}
+	})
+
+	t.Run("it names no migrate command", func(t *testing.T) {
+		if strings.Contains(agentGuide, "migrate") {
+			t.Error("agent guide names migrate, a command Tick no longer has")
 		}
 	})
 

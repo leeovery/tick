@@ -46,6 +46,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - A read error names its line, and the task ID where the line has one (D742, D743).
 - No archiving: done tasks stay in the one file (D126, D127).
 - A value repeated within one task's tags, refs or blocked_by list is dropped on load, the first kept, so the store still opens; doctor warns of it (D822).
+- A status other than open, in_progress, done or cancelled loads as it is, and doctor reports it as an error to correct (D835).
 - Open: whether archiving comes back if large files prove slow (Q56). Whether the store becomes an append-only log of events, worth it only if Tick becomes multi-user (Q155).
 
 ## Dependencies and ready
@@ -74,28 +75,28 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
   - adding an unfinished child to a done parent reopens it (D410).
 - Cancelled is a hard stop and done can be revisited: nothing is added under or made to depend on a cancelled task, and nothing reopens under one (D421, D422, D423, D425).
 - Dependencies stay advisory and gate no status change (D427).
-- One stateless StateMachine holds all eleven rules; cascades run from a work queue and persist in one atomic write (D428, D434, D435, D440).
+- The eleven rules live together in internal/task as plain functions, not a struct's methods; cascades run from a work queue and persist in one atomic write (D428, D839, D435, D440).
 - Each task keeps its transitions, each with from, to, at and auto (D413). A user's command records auto=false, through ApplyUserTransition; a side effect auto=true, through ApplySystemTransition (D474, D477, D478).
 - Cascade output lists only real changes, never unchanged tasks (D802, D486, D487).
 - Open: whether the two exported transition entry points that skip the history are closed (Q195).
 
 ## Commands
 
-- The commands: init, create, update, start, done, cancel, reopen, list, show, ready, blocked, dep add, dep remove, dep tree, note add, note remove, stats, doctor, rebuild, migrate and remove, with setup, agent, help and version (D813, D823, D824, D803, D500, D341). dep takes the task, then its blocker (D811, D812).
+- The commands: init, create, update, start, done, cancel, reopen, list, show, ready, blocked, dep add, dep remove, dep tree, note add, note remove, stats, doctor, rebuild and remove, with setup, agent, help and version (D813, D823, D824, D803, D500, D341, D836). dep takes the task, then its blocker (D811, D812).
 - `tick ready` and `tick blocked` are list with `--ready` and `--blocked`, taking its other filters (D60, D460).
 - list filters by `--status`, `--priority`, `--parent`, `--type`, `--tag` and `--count`; commas in one `--tag` mean all, several `--tag` flags mean any (D459, D356, D357).
 - create and update set type, tags and refs; update replaces them, and `--clear-type`, `--clear-tags` and `--clear-refs` remove them (D351, D352, D354).
 - `tick remove` deletes for good, with its descendants, scrubbing the IDs from every blocked_by; it takes several IDs, all or nothing (D294, D300, D298, D309, D311). It asks first unless `--force`, whatever the terminal, and git history is the undo (D303, D308, D295).
 - Every command rejects an unknown flag, naming it and pointing at help; global flags pass (D452, D453, D464).
 - `--` ends the flags, so free text may begin with a dash; `--flag=value` works too (D645, D646).
-- Exit 0 on success and 1 on any error; errors go to stderr as plain text (D66, D67).
+- Exit 0 on success, 2 for a usage error and 1 for any other error; errors go to stderr as plain text whatever the format, an error's fix on a line of its own (D840, D67, D841).
 - tick init creates `.tick/`, an empty tasks.jsonl, `.tick/.gitignore` and Tick's section of CLAUDE.md; where `.tick/` exists it adds whichever of the last two is missing, and in a linked worktree it refuses, naming the main checkout (D83, D826, D829, D825, D828, D830).
 - One format flag at most; a flag and its clear flag, or `--ready` and `--blocked`, refuse each other; a value flag given twice keeps the last, but `--tag` (D818).
 - No bulk create (D69). Open: a bulk import later (Q24).
 
 ## Output
 
-- The format follows the terminal: TOON when piped, pretty on a terminal; `--toon`, `--pretty` and `--json` override it, but for doctor, migrate, setup, agent, help and version, which print plain text (D57, D833).
+- The format follows the terminal: TOON when piped, pretty on a terminal; `--toon`, `--pretty` and `--json` override it, but for doctor, setup, agent, help and version, which print plain text (D57, D833, D836).
 - Every data command's TOON output reads with a standard TOON reader, encoded by toon-go (D577, D160).
 - A document puts a task's own fields at its top level and each list in a table with its count, even when empty; related tasks carry their title and status (D607, D141, D140).
 - Free text survives a read-edit-write round trip byte for byte: the description is one TOON-quoted value, and every free-text field is trimmed before it's stored (D579, D612, D584).
@@ -118,13 +119,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 
 ## Migration
 
-- `tick migrate --from <provider>` imports tasks once, only adding, from beads first (D226, D227, D229, D233).
-- `--dry-run` previews and `--pending-only` imports only unfinished tasks (D230, D232).
-- Each provider maps its source to a normalised contract, which a core knowing no provider validates and inserts; providers handle their own credentials (D235, D237, D239).
-- Title is the only field required; missing data takes defaults, and fields with no place in Tick are dropped (D240, D242, D243).
-- A failed task is reported and the rest import, with no rollback; running it again makes duplicates (D244, D245, D228).
-- It prints each task as it goes, then a summary and the failures (D247, D248).
-- Imports keep the CLI's rules: free text trimmed, and an issue over the description cap or the title rules skipped with its reason (D581, D772, D773).
+- Tick has no import command: `tick migrate` went with the beads import, its only provider (D836, D837).
 
 ## Setup
 

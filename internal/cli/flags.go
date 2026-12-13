@@ -90,11 +90,6 @@ var commandFlags = CommandFlags{
 	"stats":   {},
 	"doctor":  {},
 	"rebuild": {},
-	"migrate": {
-		"--from":         {TakesValue: true},
-		"--dry-run":      {TakesValue: false},
-		"--pending-only": {TakesValue: false},
-	},
 }
 
 // flagScanLimit caps how many leading arguments ValidateFlags inspects for a
@@ -164,6 +159,17 @@ func ValidateFlags(command string, args []string, flags CommandFlags) error {
 	}
 
 	return nil
+}
+
+// knownCommand reports whether flags registers name as a command, alone or as
+// the parent of its sub-commands ("dep" for "dep add").
+func knownCommand(flags CommandFlags, name string) bool {
+	for command := range flags {
+		if command == name || strings.HasPrefix(command, name+" ") {
+			return true
+		}
+	}
+	return false
 }
 
 // helpCommand returns the command name to use in help references.

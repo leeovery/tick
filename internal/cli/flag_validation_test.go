@@ -102,15 +102,6 @@ func TestFlagValidationAllCommands(t *testing.T) {
 			},
 			flagCount: 2,
 		},
-		{
-			command: "migrate",
-			validArgs: []string{
-				"--from", "beads",
-				"--dry-run",
-				"--pending-only",
-			},
-			flagCount: 3,
-		},
 	}
 
 	for _, tc := range commandsWithFlags {
@@ -168,6 +159,24 @@ func TestFlagValidationAllCommands(t *testing.T) {
 	}
 }
 
+func TestKnownCommand(t *testing.T) {
+	flags := CommandFlags{"list": {}, "dep add": {}}
+	for name, want := range map[string]bool{
+		"list":    true,
+		"dep":     true,
+		"dep add": true,
+		"de":      false,
+		"lis":     false,
+		"migrate": false,
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got := knownCommand(flags, name); got != want {
+				t.Errorf("knownCommand(%q) = %v, want %v", name, got, want)
+			}
+		})
+	}
+}
+
 func TestReadyRejectsReady(t *testing.T) {
 	t.Run("ready rejects --ready", func(t *testing.T) {
 		err := ValidateFlags("ready", []string{"--ready"}, commandFlags)
@@ -196,7 +205,7 @@ func TestBlockedRejectsBlocked(t *testing.T) {
 
 func TestGlobalFlagsAcceptedOnAnyCommand(t *testing.T) {
 	globalFlags := []string{"--quiet", "-q", "--verbose", "-v", "--toon", "--pretty", "--json", "--help", "-h", "--version", "-V"}
-	commands := []string{"create", "list", "show", "dep add", "dep remove", "dep tree", "update", "remove", "ready", "blocked", "migrate", "start", "done", "cancel", "reopen", "init", "stats", "doctor", "rebuild", "note add", "note remove"}
+	commands := []string{"create", "list", "show", "dep add", "dep remove", "dep tree", "update", "remove", "ready", "blocked", "start", "done", "cancel", "reopen", "init", "stats", "doctor", "rebuild", "note add", "note remove"}
 
 	for _, cmd := range commands {
 		for _, gf := range globalFlags {

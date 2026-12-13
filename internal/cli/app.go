@@ -68,9 +68,13 @@ func (a *App) Run(args []string) int {
 		return a.handleHelp([]string{subcmd})
 	}
 
+	if !knownCommand(commandFlags, subcmd) {
+		return a.unknownCommand(subcmd)
+	}
+
 	// Plain-text commands bypass format/formatter machinery: they print the
 	// same text whatever format flag is given.
-	if run, ok := a.plainTextCommand(subcmd, flagArgs, literals, a.verboseLogger(flags.verbose)); ok {
+	if run, ok := a.plainTextCommand(subcmd, a.verboseLogger(flags.verbose)); ok {
 		if err := ValidateFlags(subcmd, flagArgs, commandFlags); err != nil {
 			fmt.Fprintf(a.Stderr, "Error: %s\n", err)
 			return 1
@@ -138,11 +142,17 @@ func (a *App) Run(args []string) int {
 	case "rebuild":
 		err = a.handleRebuild(fc, fmtr)
 	default:
-		fmt.Fprintf(a.Stderr, "Error: Unknown command '%s'. Run 'tick help' for usage.\n", subcmd)
-		return 1
+		return a.unknownCommand(subcmd)
 	}
 
 	return a.exitCode(err)
+}
+
+// unknownCommand reports that Tick has no command named name and returns the
+// exit code for it.
+func (a *App) unknownCommand(name string) int {
+	fmt.Fprintf(a.Stderr, "Error: Unknown command '%s'. Run 'tick help' for usage.\n", name)
+	return 1
 }
 
 // exitCode reports err on stderr and returns the exit code it maps to: 0 for
@@ -160,12 +170,10 @@ func (a *App) exitCode(err error) int {
 
 // plainTextCommand returns the runner for a command that prints plain text
 // rather than a formatted document, with ok false for every other command.
-func (a *App) plainTextCommand(subcmd string, flagArgs, literals []string, logger *VerboseLogger) (run func() int, ok bool) {
+func (a *App) plainTextCommand(subcmd string, logger *VerboseLogger) (run func() int, ok bool) {
 	switch subcmd {
 	case "doctor":
 		return func() int { return a.handleDoctor(logger) }, true
-	case "migrate":
-		return func() int { return a.handleMigrate(flagArgs, literals, logger) }, true
 	case "setup":
 		return func() int { return a.exitCode(RunSetup(a.Stdout)) }, true
 	case "agent":
@@ -350,8 +358,7 @@ func (a *App) handleHelp(args []string) int {
 	}
 	cmd := findCommand(args[0])
 	if cmd == nil {
-		fmt.Fprintf(a.Stderr, "Error: Unknown command '%s'. Run 'tick help' for usage.\n", args[0])
-		return 1
+		return a.unknownCommand(args[0])
 	}
 	printCommandHelp(a.Stdout, cmd)
 	return 0
