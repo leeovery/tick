@@ -46,6 +46,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - A read error names its line, and the task ID where the line has one (D742, D743).
 - No archiving: done tasks stay in the one file (D126, D127).
 - A value repeated within one task's tags, refs or blocked_by list is dropped on load, the first kept, so the store still opens; doctor warns of it (D822).
+- A status other than open, in_progress, done or cancelled loads as it is, and doctor reports it as an error to correct (D835).
 - Open: whether archiving comes back if large files prove slow (Q56). Whether the store becomes an append-only log of events, worth it only if Tick becomes multi-user (Q155).
 
 ## Dependencies and ready
@@ -81,7 +82,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 
 ## Commands
 
-- The commands: init, create, update, start, done, cancel, reopen, list, show, ready, blocked, dep add, dep remove, dep tree, note add, note remove, stats, doctor, rebuild, migrate and remove, with setup, agent, help and version (D813, D823, D824, D803, D500, D341). dep takes the task, then its blocker (D811, D812).
+- The commands: init, create, update, start, done, cancel, reopen, list, show, ready, blocked, dep add, dep remove, dep tree, note add, note remove, stats, doctor, rebuild and remove, with setup, agent, help and version (D813, D823, D824, D803, D500, D341, D836). dep takes the task, then its blocker (D811, D812).
 - `tick ready` and `tick blocked` are list with `--ready` and `--blocked`, taking its other filters (D60, D460).
 - list filters by `--status`, `--priority`, `--parent`, `--type`, `--tag` and `--count`; commas in one `--tag` mean all, several `--tag` flags mean any (D459, D356, D357).
 - create and update set type, tags and refs; update replaces them, and `--clear-type`, `--clear-tags` and `--clear-refs` remove them (D351, D352, D354).
@@ -95,7 +96,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 
 ## Output
 
-- The format follows the terminal: TOON when piped, pretty on a terminal; `--toon`, `--pretty` and `--json` override it, but for doctor, migrate, setup, agent, help and version, which print plain text (D57, D833).
+- The format follows the terminal: TOON when piped, pretty on a terminal; `--toon`, `--pretty` and `--json` override it, but for doctor, setup, agent, help and version, which print plain text (D57, D833, D836).
 - Every data command's TOON output reads with a standard TOON reader, encoded by toon-go (D577, D160).
 - A document puts a task's own fields at its top level and each list in a table with its count, even when empty; related tasks carry their title and status (D607, D141, D140).
 - Free text survives a read-edit-write round trip byte for byte: the description is one TOON-quoted value, and every free-text field is trimmed before it's stored (D579, D612, D584).
@@ -118,13 +119,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 
 ## Migration
 
-- `tick migrate --from <provider>` imports tasks once, only adding, from beads first (D226, D227, D229, D233).
-- `--dry-run` previews and `--pending-only` imports only unfinished tasks (D230, D232).
-- Each provider maps its source to a normalised contract, which a core knowing no provider validates and inserts; providers handle their own credentials (D235, D237, D239).
-- Title is the only field required; missing data takes defaults, and fields with no place in Tick are dropped (D240, D242, D243).
-- A failed task is reported and the rest import, with no rollback; running it again makes duplicates (D244, D245, D228).
-- It prints each task as it goes, then a summary and the failures (D247, D248).
-- Imports keep the CLI's rules: free text trimmed, and an issue over the description cap or the title rules skipped with its reason (D581, D772, D773).
+- Tick has no import command: `tick migrate` went with the beads import, its only provider (D836, D837).
 
 ## Setup
 
