@@ -77,7 +77,9 @@ tick done tick-a1b2                 # in_progress → done
 
 ### `init`
 
-Initialize a new tick project in the current directory. Creates a `.tick/` directory with an empty `tasks.jsonl` file.
+Initialize a new tick project in the current directory. Creates a `.tick/` directory holding an empty `tasks.jsonl` and a `.gitignore` that keeps the SQLite cache and lock file out of git (`tasks.jsonl` is committed). It also adds a short section headed `## Tasks in Tick` to the project's `CLAUDE.md`, pointing agents at `tick agent`, and creates `CLAUDE.md` where there is none; a `CLAUDE.md` that already has the heading is left as it is.
+
+Run in a project that already has `.tick/`, init fills in whichever of `.tick/.gitignore` and the `CLAUDE.md` section is missing, reports what it wrote and what it left, and never touches `tasks.jsonl`. It exits 0 either way.
 
 ```bash
 tick init

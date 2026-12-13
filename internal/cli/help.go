@@ -28,8 +28,13 @@ var commands = []commandInfo{
 		Name:    "init",
 		Summary: "Initialize a new tick project",
 		Usage:   "tick init",
-		Description: "Creates a .tick/ directory in the current working directory with an\n" +
-			"empty tasks.jsonl file. Errors if already initialized.",
+		Description: "Creates a .tick/ directory in the current working directory holding an\n" +
+			"empty tasks.jsonl and a .gitignore that keeps the cache and lock out of\n" +
+			"git, and adds a short \"## Tasks in Tick\" section to CLAUDE.md pointing\n" +
+			"agents at tick agent, creating CLAUDE.md where there is none.\n" +
+			"Where .tick/ already exists, adds whichever of .tick/.gitignore and the\n" +
+			"CLAUDE.md section is missing, reports what it wrote and what it left,\n" +
+			"and never touches tasks.jsonl.",
 	},
 	{
 		Name:    "create",

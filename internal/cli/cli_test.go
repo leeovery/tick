@@ -2,8 +2,11 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -68,17 +71,31 @@ func TestInit(t *testing.T) {
 		}
 	})
 
-	t.Run("it prints confirmation with absolute path on success", func(t *testing.T) {
+	t.Run("it writes .tick/.gitignore and CLAUDE.md with exact bytes on a fresh init", func(t *testing.T) {
 		dir := t.TempDir()
 		var stdout bytes.Buffer
 
-		err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout)
-		if err != nil {
+		if err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout); err != nil {
+			t.Fatalf("RunInit returned error: %v", err)
+		}
+
+		assertFileBytes(t, filepath.Join(dir, ".tick", "tasks.jsonl"), "")
+		assertFileBytes(t, filepath.Join(dir, ".tick", ".gitignore"), wantTickGitignore)
+		assertFileBytes(t, filepath.Join(dir, "CLAUDE.md"), wantClaudeSection)
+	})
+
+	t.Run("it reports each file it created on a fresh init", func(t *testing.T) {
+		dir := t.TempDir()
+		var stdout bytes.Buffer
+
+		if err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout); err != nil {
 			t.Fatalf("RunInit returned error: %v", err)
 		}
 
 		absDir, _ := filepath.Abs(dir)
-		expected := "Initialized tick in " + absDir + "/.tick/\n"
+		expected := "Initialized tick in " + absDir + "/.tick/\n" +
+			".tick/.gitignore: created\n" +
+			"CLAUDE.md: created with Tick's section\n"
 		if stdout.String() != expected {
 			t.Errorf("stdout = %q, want %q", stdout.String(), expected)
 		}
@@ -96,34 +113,160 @@ func TestInit(t *testing.T) {
 		if stdout.String() != "" {
 			t.Errorf("stdout should be empty with quiet=true, got %q", stdout.String())
 		}
+		assertFileBytes(t, filepath.Join(dir, ".tick", ".gitignore"), wantTickGitignore)
+		assertFileBytes(t, filepath.Join(dir, "CLAUDE.md"), wantClaudeSection)
 	})
 
-	t.Run("it errors when .tick/ already exists", func(t *testing.T) {
+	t.Run("it adds a missing .gitignore and CLAUDE.md section to an existing .tick/, reporting each", func(t *testing.T) {
 		dir := t.TempDir()
-		tickDir := filepath.Join(dir, ".tick")
-		if err := os.Mkdir(tickDir, 0755); err != nil {
-			t.Fatalf("failed to create .tick/ for test setup: %v", err)
+		mkdirTick(t, dir)
+
+		var stdout bytes.Buffer
+		if err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout); err != nil {
+			t.Fatalf("RunInit returned error: %v", err)
+		}
+
+		assertFileBytes(t, filepath.Join(dir, ".tick", ".gitignore"), wantTickGitignore)
+		assertFileBytes(t, filepath.Join(dir, "CLAUDE.md"), wantClaudeSection)
+
+		absDir, _ := filepath.Abs(dir)
+		expected := "Tick already initialized in " + absDir + "/.tick/\n" +
+			".tick/.gitignore: created\n" +
+			"CLAUDE.md: created with Tick's section\n"
+		if stdout.String() != expected {
+			t.Errorf("stdout = %q, want %q", stdout.String(), expected)
+		}
+	})
+
+	t.Run("it leaves an existing .gitignore with other content alone", func(t *testing.T) {
+		dir := t.TempDir()
+		mkdirTick(t, dir)
+		gitignore := filepath.Join(dir, ".tick", ".gitignore")
+		writeFile(t, gitignore, "something-else\n")
+
+		var stdout bytes.Buffer
+		if err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout); err != nil {
+			t.Fatalf("RunInit returned error: %v", err)
+		}
+
+		assertFileBytes(t, gitignore, "something-else\n")
+		if !strings.Contains(stdout.String(), "\n.tick/.gitignore: already there, left as it is\n") {
+			t.Errorf("stdout should report .gitignore left alone, got %q", stdout.String())
+		}
+	})
+
+	t.Run("it leaves a CLAUDE.md that has the heading byte-identical", func(t *testing.T) {
+		tests := []struct {
+			name    string
+			content string
+		}{
+			{"LF endings", "# Project\n\n## Tasks in Tick\n\nOur own words.\n"},
+			{"CRLF endings", "# Project\r\n\r\n## Tasks in Tick\r\n\r\nOur own words.\r\n"},
+			{"heading on the last line without newline", "# Project\n\n## Tasks in Tick"},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				dir := t.TempDir()
+				claude := filepath.Join(dir, "CLAUDE.md")
+				writeFile(t, claude, tt.content)
+
+				var stdout bytes.Buffer
+				if err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout); err != nil {
+					t.Fatalf("RunInit returned error: %v", err)
+				}
+
+				assertFileBytes(t, claude, tt.content)
+				if !strings.HasSuffix(stdout.String(), "\nCLAUDE.md: Tick's section already there\n") {
+					t.Errorf("stdout should report the section already there, got %q", stdout.String())
+				}
+			})
+		}
+	})
+
+	t.Run("it appends the section after exactly one blank line to a CLAUDE.md without the heading", func(t *testing.T) {
+		tests := []struct {
+			name     string
+			content  string
+			expected string
+		}{
+			{"with a trailing newline", "# Project\n", "# Project\n\n" + wantClaudeSection},
+			{"without a trailing newline", "# Project", "# Project\n\n" + wantClaudeSection},
+			{"with the heading text only inside a line", "See ## Tasks in Tick later\n", "See ## Tasks in Tick later\n\n" + wantClaudeSection},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				dir := t.TempDir()
+				claude := filepath.Join(dir, "CLAUDE.md")
+				writeFile(t, claude, tt.content)
+
+				var stdout bytes.Buffer
+				if err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout); err != nil {
+					t.Fatalf("RunInit returned error: %v", err)
+				}
+
+				assertFileBytes(t, claude, tt.expected)
+				if !strings.HasSuffix(stdout.String(), "\nCLAUDE.md: Tick's section added\n") {
+					t.Errorf("stdout should report the section added, got %q", stdout.String())
+				}
+			})
+		}
+	})
+
+	t.Run("it never touches tasks.jsonl on an existing .tick/", func(t *testing.T) {
+		dir := t.TempDir()
+		mkdirTick(t, dir)
+		jsonl := filepath.Join(dir, ".tick", "tasks.jsonl")
+		content := `{"id":"tick-aaa111","title":"Keep me"}` + "\n"
+		writeFile(t, jsonl, content)
+
+		var stdout bytes.Buffer
+		if err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout); err != nil {
+			t.Fatalf("RunInit returned error: %v", err)
+		}
+
+		assertFileBytes(t, jsonl, content)
+	})
+
+	t.Run("it does not create tasks.jsonl when an existing .tick/ lacks it", func(t *testing.T) {
+		dir := t.TempDir()
+		mkdirTick(t, dir)
+
+		var stdout bytes.Buffer
+		if err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout); err != nil {
+			t.Fatalf("RunInit returned error: %v", err)
+		}
+
+		if _, err := os.Stat(filepath.Join(dir, ".tick", "tasks.jsonl")); !os.IsNotExist(err) {
+			t.Errorf("tasks.jsonl should not be created on an existing .tick/, stat error = %v", err)
+		}
+	})
+
+	t.Run("it reports everything already there on a re-run after a fresh init", func(t *testing.T) {
+		dir := t.TempDir()
+		if err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &bytes.Buffer{}); err != nil {
+			t.Fatalf("first RunInit returned error: %v", err)
 		}
 
 		var stdout bytes.Buffer
-		err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout)
-		if err == nil {
-			t.Fatal("expected error when .tick/ already exists, got nil")
+		if err := RunInit(dir, FormatConfig{}, &PrettyFormatter{}, &stdout); err != nil {
+			t.Fatalf("second RunInit returned error: %v", err)
 		}
 
 		absDir, _ := filepath.Abs(dir)
-		expected := "tick already initialized in " + absDir
-		if err.Error() != expected {
-			t.Errorf("error = %q, want %q", err.Error(), expected)
+		expected := "Tick already initialized in " + absDir + "/.tick/\n" +
+			".tick/.gitignore: already there, left as it is\n" +
+			"CLAUDE.md: Tick's section already there\n"
+		if stdout.String() != expected {
+			t.Errorf("stdout = %q, want %q", stdout.String(), expected)
 		}
+		assertFileBytes(t, filepath.Join(dir, ".tick", "tasks.jsonl"), "")
+		assertFileBytes(t, filepath.Join(dir, ".tick", ".gitignore"), wantTickGitignore)
+		assertFileBytes(t, filepath.Join(dir, "CLAUDE.md"), wantClaudeSection)
 	})
 
-	t.Run("it returns exit code 1 when .tick/ already exists", func(t *testing.T) {
+	t.Run("it exits 0 with nothing on stderr when .tick/ already exists", func(t *testing.T) {
 		dir := t.TempDir()
-		tickDir := filepath.Join(dir, ".tick")
-		if err := os.Mkdir(tickDir, 0755); err != nil {
-			t.Fatalf("failed to create .tick/ for test setup: %v", err)
-		}
+		mkdirTick(t, dir)
 
 		var stdout, stderr bytes.Buffer
 		app := &App{
@@ -132,36 +275,81 @@ func TestInit(t *testing.T) {
 			Getwd:  func() (string, error) { return dir, nil },
 		}
 		exitCode := app.Run([]string{"tick", "init"})
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 0 {
+			t.Errorf("exit code = %d, want 0; stderr = %q", exitCode, stderr.String())
+		}
+		if stderr.String() != "" {
+			t.Errorf("stderr should be empty, got %q", stderr.String())
 		}
 	})
 
-	t.Run("it writes error messages to stderr, not stdout", func(t *testing.T) {
+	t.Run("it renders the whole report as one JSON document", func(t *testing.T) {
 		dir := t.TempDir()
-		tickDir := filepath.Join(dir, ".tick")
-		if err := os.Mkdir(tickDir, 0755); err != nil {
-			t.Fatalf("failed to create .tick/ for test setup: %v", err)
-		}
-
 		var stdout, stderr bytes.Buffer
 		app := &App{
 			Stdout: &stdout,
 			Stderr: &stderr,
 			Getwd:  func() (string, error) { return dir, nil },
 		}
-		app.Run([]string{"tick", "init"})
+		if exitCode := app.Run([]string{"tick", "--json", "init"}); exitCode != 0 {
+			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr.String())
+		}
 
-		if stdout.String() != "" {
-			t.Errorf("stdout should be empty on error, got %q", stdout.String())
+		dec := json.NewDecoder(&stdout)
+		var doc struct {
+			Message string `json:"message"`
+		}
+		if err := dec.Decode(&doc); err != nil {
+			t.Fatalf("output is not valid JSON: %v", err)
+		}
+		if _, err := dec.Token(); err != io.EOF {
+			t.Errorf("output should hold one JSON document, found more after it (err = %v)", err)
 		}
 
 		absDir, _ := filepath.Abs(dir)
-		expectedErr := "Error: tick already initialized in " + absDir + "\n"
-		if stderr.String() != expectedErr {
-			t.Errorf("stderr = %q, want %q", stderr.String(), expectedErr)
+		expected := "Initialized tick in " + absDir + "/.tick/\n" +
+			".tick/.gitignore: created\n" +
+			"CLAUDE.md: created with Tick's section"
+		if doc.Message != expected {
+			t.Errorf("message = %q, want %q", doc.Message, expected)
 		}
 	})
+}
+
+// wantTickGitignore and wantClaudeSection are the exact bytes tick init writes,
+// spelled out here so a change to either constant fails the tests.
+const (
+	wantTickGitignore = "cache.db\ncache.db-*\nlock\n.tasks-*.jsonl.tmp\n"
+	wantClaudeSection = "## Tasks in Tick\n\n" +
+		"This repo keeps a task list with Tick, in `.tick/`. Before reading or changing it, run `tick agent`.\n"
+)
+
+// mkdirTick creates an empty .tick/ directory in dir.
+func mkdirTick(t *testing.T, dir string) {
+	t.Helper()
+	if err := os.Mkdir(filepath.Join(dir, ".tick"), 0755); err != nil {
+		t.Fatalf("failed to create .tick/ for test setup: %v", err)
+	}
+}
+
+// writeFile writes content to path for test setup.
+func writeFile(t *testing.T, path, content string) {
+	t.Helper()
+	if err := os.WriteFile(path, []byte(content), 0644); err != nil {
+		t.Fatalf("failed to write %s for test setup: %v", path, err)
+	}
+}
+
+// assertFileBytes fails unless the file at path holds exactly want.
+func assertFileBytes(t *testing.T, path, want string) {
+	t.Helper()
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("could not read %s: %v", path, err)
+	}
+	if string(got) != want {
+		t.Errorf("%s = %q, want %q", filepath.Base(path), got, want)
+	}
 }
 
 func TestDispatch(t *testing.T) {
