@@ -34,11 +34,8 @@ func (c *RepeatedListValueCheck) Run(ctx context.Context, tickDir string) []Chec
 			continue
 		}
 
-		where := fmt.Sprintf("line %d", line.LineNum)
-		if id, ok := line.Parsed["id"].(string); ok {
-			where = fmt.Sprintf("%s (line %d)", id, line.LineNum)
-		}
-
+		id, _ := line.Parsed["id"].(string)
+		where := lineLabel(id, line.LineNum)
 		for _, field := range repeatedListFields {
 			for _, value := range repeatedValues(line.Parsed[field]) {
 				failures = append(failures, CheckResult{
