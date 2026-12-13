@@ -7,4 +7,3 @@ node_modules/
 .tick/.tasks-*.jsonl.tmp
 
 .claude/settings.local.json
-.agentic-workflows/
