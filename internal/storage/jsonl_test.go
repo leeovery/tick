@@ -222,7 +222,7 @@ func TestReadJSONL(t *testing.T) {
 		}
 		ids := make([]string, len(tasks))
 		for i, tk := range tasks {
-			ids[i] = tk.ID
+			ids[i] = string(tk.ID)
 		}
 		assertIDs(t, ids, []string{"tick-aaa111", "tick-bbb222", "tick-ccc333"})
 	})
@@ -348,7 +348,7 @@ func everyFieldTask() task.Task {
 			{From: task.StatusOpen, To: task.StatusInProgress, At: at(12), Auto: true},
 			{From: task.StatusInProgress, To: task.StatusDone, At: closed, Auto: true},
 		},
-		BlockedBy: []string{"tick-a1b2c3"},
+		BlockedBy: []task.ID{"tick-a1b2c3"},
 		Parent:    "tick-e5f6a7",
 		Seq:       7,
 		Created:   at(10),
@@ -378,7 +378,7 @@ func TestParseJSONLReadsTheOldestLineShapes(t *testing.T) {
 			Status:      task.StatusDone,
 			Priority:    1,
 			Description: "Stored by the first release",
-			BlockedBy:   []string{"tick-d4e5f6"},
+			BlockedBy:   []task.ID{"tick-d4e5f6"},
 			Parent:      "tick-f7a8b9",
 			Seq:         1,
 			Created:     stamp(time.February, 10, 9, 0),
@@ -395,7 +395,7 @@ func TestParseJSONLReadsTheOldestLineShapes(t *testing.T) {
 			Refs:        []string{"gh-7"},
 			Description: "Stored before cascades kept history",
 			Notes:       []task.Note{{Text: "Dropped for now", Created: stamp(time.March, 2, 10, 30)}},
-			BlockedBy:   []string{"tick-f7a8b9"},
+			BlockedBy:   []task.ID{"tick-f7a8b9"},
 			Parent:      "tick-f7a8b9",
 			Seq:         2,
 			Created:     stamp(time.March, 2, 10, 0),
@@ -541,7 +541,7 @@ func parsedIDs(t *testing.T, content string) []string {
 	}
 	ids := make([]string, len(tasks))
 	for i, tk := range tasks {
-		ids[i] = tk.ID
+		ids[i] = string(tk.ID)
 	}
 	return ids
 }
@@ -617,7 +617,7 @@ func TestParseJSONL(t *testing.T) {
 			t.Fatalf("expected %d tasks, got %d", len(ids), len(tasks))
 		}
 		for i, tk := range tasks {
-			if tk.ID != ids[i] {
+			if string(tk.ID) != ids[i] {
 				t.Errorf("tasks[%d].ID = %q, want %q", i, tk.ID, ids[i])
 			}
 			wantDesc := strings.Repeat("d", sizes[i]-taskLineOverhead(ids[i]))
@@ -787,7 +787,7 @@ func TestMarshalJSONL(t *testing.T) {
 				Status:      task.StatusDone,
 				Priority:    1,
 				Description: "Description here",
-				BlockedBy:   []string{"tick-x1y2z3"},
+				BlockedBy:   []task.ID{"tick-x1y2z3"},
 				Parent:      "tick-p1a2b3",
 				Created:     created,
 				Updated:     updated,
@@ -843,7 +843,7 @@ func TestFieldVariations(t *testing.T) {
 			Status:      task.StatusDone,
 			Priority:    0,
 			Description: "Full description with details",
-			BlockedBy:   []string{"tick-x1y2z3", "tick-m4n5o6"},
+			BlockedBy:   []task.ID{"tick-x1y2z3", "tick-m4n5o6"},
 			Parent:      "tick-p1a2b3",
 			Created:     created,
 			Updated:     updated,

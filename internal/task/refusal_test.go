@@ -26,9 +26,3 @@ func assertRefusal(t *testing.T, err error, message, fix string) {
 		t.Errorf("Fix() = %q, want %q", f.Fix(), fix)
 	}
 }
-
-func TestReopenFirstNamesTheTaskLowerCased(t *testing.T) {
-	err := reopenFirst("cannot add child to cancelled task", "TICK-ABC123")
-
-	assertRefusal(t, err, "cannot add child to cancelled task", "Reopen tick-abc123 first.")
-}

@@ -145,7 +145,7 @@ func TestDepAdd(t *testing.T) {
 	t.Run("it errors on duplicate dependency (add)", func(t *testing.T) {
 		taskA := task.Task{
 			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []string{"tick-bbb222"},
+			Priority: 2, BlockedBy: []task.ID{"tick-bbb222"},
 			Created: now, Updated: now,
 		}
 		taskB := task.Task{
@@ -183,7 +183,7 @@ func TestDepAdd(t *testing.T) {
 		// A blocked by B, now trying to add B blocked by A => cycle
 		taskA := task.Task{
 			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []string{"tick-bbb222"},
+			Priority: 2, BlockedBy: []task.ID{"tick-bbb222"},
 			Created: now, Updated: now,
 		}
 		taskB := task.Task{
@@ -364,7 +364,7 @@ func TestDepRemove(t *testing.T) {
 	t.Run("it removes an existing dependency", func(t *testing.T) {
 		taskA := task.Task{
 			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []string{"tick-bbb222"},
+			Priority: 2, BlockedBy: []task.ID{"tick-bbb222"},
 			Created: now, Updated: now,
 		}
 		taskB := task.Task{
@@ -394,7 +394,7 @@ func TestDepRemove(t *testing.T) {
 	t.Run("it outputs confirmation on success (remove)", func(t *testing.T) {
 		taskA := task.Task{
 			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []string{"tick-bbb222"},
+			Priority: 2, BlockedBy: []task.ID{"tick-bbb222"},
 			Created: now, Updated: now,
 		}
 		taskB := task.Task{
@@ -418,7 +418,7 @@ func TestDepRemove(t *testing.T) {
 		pastTime := now.Add(-1 * time.Hour)
 		taskA := task.Task{
 			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []string{"tick-bbb222"},
+			Priority: 2, BlockedBy: []task.ID{"tick-bbb222"},
 			Created: pastTime, Updated: pastTime,
 		}
 		taskB := task.Task{
@@ -484,7 +484,7 @@ func TestDepRemove(t *testing.T) {
 	t.Run("it normalizes IDs to lowercase (remove)", func(t *testing.T) {
 		taskA := task.Task{
 			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []string{"tick-bbb222"},
+			Priority: 2, BlockedBy: []task.ID{"tick-bbb222"},
 			Created: now, Updated: now,
 		}
 		taskB := task.Task{
@@ -518,7 +518,7 @@ func TestDepRemove(t *testing.T) {
 	t.Run("it suppresses output with --quiet (remove)", func(t *testing.T) {
 		taskA := task.Task{
 			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []string{"tick-bbb222"},
+			Priority: 2, BlockedBy: []task.ID{"tick-bbb222"},
 			Created: now, Updated: now,
 		}
 		taskB := task.Task{
@@ -566,7 +566,7 @@ func TestDepRemove(t *testing.T) {
 	t.Run("it persists via atomic write (remove)", func(t *testing.T) {
 		taskA := task.Task{
 			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []string{"tick-bbb222"},
+			Priority: 2, BlockedBy: []task.ID{"tick-bbb222"},
 			Created: now, Updated: now,
 		}
 		taskB := task.Task{
@@ -602,7 +602,7 @@ func TestDepRemove(t *testing.T) {
 		// ResolveID catches this before the mutation.
 		taskA := task.Task{
 			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []string{"tick-delete"},
+			Priority: 2, BlockedBy: []task.ID{"tick-delete"},
 			Created: now, Updated: now,
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
@@ -794,7 +794,7 @@ func TestDepRemovePartialID(t *testing.T) {
 	t.Run("it removes a dependency using partial IDs for both args", func(t *testing.T) {
 		taskA := task.Task{
 			ID: "tick-a3f1b2", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []string{"tick-b2c3d4"},
+			Priority: 2, BlockedBy: []task.ID{"tick-b2c3d4"},
 			Created: now, Updated: now,
 		}
 		taskB := task.Task{
@@ -824,7 +824,7 @@ func TestDepRemovePartialID(t *testing.T) {
 	t.Run("it errors with not-found prefix in dep remove", func(t *testing.T) {
 		taskA := task.Task{
 			ID: "tick-a3f1b2", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []string{"tick-b2c3d4"},
+			Priority: 2, BlockedBy: []task.ID{"tick-b2c3d4"},
 			Created: now, Updated: now,
 		}
 		taskB := task.Task{
@@ -845,7 +845,7 @@ func TestDepRemovePartialID(t *testing.T) {
 	t.Run("it still works with full IDs in dep remove", func(t *testing.T) {
 		taskA := task.Task{
 			ID: "tick-a3f1b2", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []string{"tick-b2c3d4"},
+			Priority: 2, BlockedBy: []task.ID{"tick-b2c3d4"},
 			Created: now, Updated: now,
 		}
 		taskB := task.Task{
@@ -878,7 +878,7 @@ func TestDepRmReturnsError(t *testing.T) {
 		now := time.Now().UTC().Truncate(time.Second)
 		taskA := task.Task{
 			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []string{"tick-bbb222"},
+			Priority: 2, BlockedBy: []task.ID{"tick-bbb222"},
 			Created: now, Updated: now,
 		}
 		taskB := task.Task{

@@ -54,7 +54,7 @@ func TestEndOfFlagsMarker(t *testing.T) {
 	t.Run("it accepts dash-leading note text after the marker", func(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		_, stderr, exitCode := runNote(t, dir, "add", existingTask.ID, "--", "- text")
+		_, stderr, exitCode := runNote(t, dir, "add", string(existingTask.ID), "--", "- text")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -71,8 +71,8 @@ func TestEndOfFlagsMarker(t *testing.T) {
 	t.Run("it accepts the marker on a command with no flags", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		want, _, wantCode := runShow(t, dir, existingTask.ID)
-		got, stderr, exitCode := runShow(t, dir, existingTask.ID, "--")
+		want, _, wantCode := runShow(t, dir, string(existingTask.ID))
+		got, stderr, exitCode := runShow(t, dir, string(existingTask.ID), "--")
 		if exitCode != wantCode {
 			t.Fatalf("exit code = %d, want %d; stderr = %q", exitCode, wantCode, stderr)
 		}
@@ -116,11 +116,11 @@ func TestEndOfFlagsMarker(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{existingTask, blocker})
 
-		_, stderr, exitCode := runNote(t, dir, "add", existingTask.ID, "--", "- text")
+		_, stderr, exitCode := runNote(t, dir, "add", string(existingTask.ID), "--", "- text")
 		if exitCode != 0 {
 			t.Fatalf("note add exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
-		_, stderr, exitCode = runDep(t, dir, "add", "--", existingTask.ID, blocker.ID)
+		_, stderr, exitCode = runDep(t, dir, "add", "--", string(existingTask.ID), string(blocker.ID))
 		if exitCode != 0 {
 			t.Fatalf("dep add exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -129,7 +129,7 @@ func TestEndOfFlagsMarker(t *testing.T) {
 		if len(tasks[0].Notes) != 1 || tasks[0].Notes[0].Text != "- text" {
 			t.Errorf("notes = %v, want a single %q note", tasks[0].Notes, "- text")
 		}
-		if !slices.Equal(tasks[0].BlockedBy, []string{blocker.ID}) {
+		if !slices.Equal(tasks[0].BlockedBy, []task.ID{blocker.ID}) {
 			t.Errorf("blocked_by = %v, want [%s]", tasks[0].BlockedBy, blocker.ID)
 		}
 	})
@@ -171,7 +171,7 @@ func TestEndOfFlagsMarker(t *testing.T) {
 	t.Run("it drops the marker from the arguments", func(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		_, stderr, exitCode := runNote(t, dir, "add", existingTask.ID, "--", "text")
+		_, stderr, exitCode := runNote(t, dir, "add", string(existingTask.ID), "--", "text")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -374,7 +374,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Second)
 	newTask := func(id, title string) task.Task {
 		return task.Task{
-			ID: id, Title: title, Status: task.StatusOpen,
+			ID: task.ID(id), Title: title, Status: task.StatusOpen,
 			Priority: 2, Created: now, Updated: now,
 		}
 	}
@@ -456,7 +456,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 	t.Run("it treats a post-marker field flag as text on show", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		got, stderr, exitCode := runShow(t, dir, existingTask.ID, "--", "--field", "title")
+		got, stderr, exitCode := runShow(t, dir, string(existingTask.ID), "--", "--field", "title")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
@@ -471,8 +471,8 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 	t.Run("it resolves a post-marker task id on show", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		want, _, wantCode := runShow(t, dir, existingTask.ID)
-		got, stderr, exitCode := runShow(t, dir, "--", existingTask.ID)
+		want, _, wantCode := runShow(t, dir, string(existingTask.ID))
+		got, stderr, exitCode := runShow(t, dir, "--", string(existingTask.ID))
 		if exitCode != wantCode {
 			t.Fatalf("exit code = %d, want %d; stderr = %q", exitCode, wantCode, stderr)
 		}
@@ -484,7 +484,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 	t.Run("it treats a post-marker global flag as text on update", func(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		_, stderr, exitCode := runUpdate(t, dir, existingTask.ID, "--title", "x", "--", "--json")
+		_, stderr, exitCode := runUpdate(t, dir, string(existingTask.ID), "--title", "x", "--", "--json")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
@@ -528,7 +528,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 	t.Run("it joins note text without the marker", func(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		_, stderr, exitCode := runNote(t, dir, "add", existingTask.ID, "--", "- a", "b")
+		_, stderr, exitCode := runNote(t, dir, "add", string(existingTask.ID), "--", "- a", "b")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -545,7 +545,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 	t.Run("it passes post-marker arguments to a command that scans no flags", func(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		_, stderr, exitCode := runTransition(t, dir, "done", "--", existingTask.ID)
+		_, stderr, exitCode := runTransition(t, dir, "done", "--", string(existingTask.ID))
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -560,13 +560,13 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 		blocker := newTask("tick-bbb222", "Task B")
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{existingTask, blocker})
 
-		_, stderr, exitCode := runDep(t, dir, "add", "--", existingTask.ID, blocker.ID)
+		_, stderr, exitCode := runDep(t, dir, "add", "--", string(existingTask.ID), string(blocker.ID))
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
-		if !slices.Equal(tasks[0].BlockedBy, []string{blocker.ID}) {
+		if !slices.Equal(tasks[0].BlockedBy, []task.ID{blocker.ID}) {
 			t.Errorf("blocked_by = %v, want [%s]", tasks[0].BlockedBy, blocker.ID)
 		}
 	})
@@ -576,7 +576,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 		noted.Notes = []task.Note{{Text: "first", Created: now}, {Text: "second", Created: now}}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{noted})
 
-		_, stderr, exitCode := runNote(t, dir, "remove", "--", noted.ID, "1")
+		_, stderr, exitCode := runNote(t, dir, "remove", "--", string(noted.ID), "1")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -590,7 +590,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 	t.Run("it still reports a missing flag value", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		_, stderr, exitCode := runShow(t, dir, existingTask.ID, "--field", "--", "title")
+		_, stderr, exitCode := runShow(t, dir, string(existingTask.ID), "--field", "--", "title")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}

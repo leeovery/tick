@@ -293,7 +293,7 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 		}
 	})
 
-	t.Run("it does not normalize IDs (compares as-is)", func(t *testing.T) {
+	t.Run("it compares IDs as loading reads them, lower-cased", func(t *testing.T) {
 		tickDir := setupTickDir(t)
 		content := `{"id":"tick-AAA111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-aaa111"]}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
@@ -304,8 +304,8 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
 		}
-		if !results[0].Passed {
-			t.Errorf("expected Passed true -- IDs should not be normalized; details: %s", results[0].Details)
+		if want := "tick-aaa111 depends on itself"; results[0].Passed || results[0].Details != want {
+			t.Errorf("result = {Passed: %v, Details: %q}, want {Passed: false, Details: %q}", results[0].Passed, results[0].Details, want)
 		}
 	})
 

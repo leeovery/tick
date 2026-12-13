@@ -3,10 +3,12 @@ package doctor
 import (
 	"fmt"
 	"strings"
+
+	"github.com/leeovery/tick/internal/task"
 )
 
 type seqOccurrence struct {
-	id         string
+	id         task.ID
 	lineNumber int
 }
 

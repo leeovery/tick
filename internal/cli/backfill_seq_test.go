@@ -250,7 +250,7 @@ func TestBackfillSequence(t *testing.T) {
 			t.Fatalf("ReadTasks returned error: %v", err)
 		}
 		for _, tk := range tasks {
-			if want := mergeShapeSeqs[tk.ID]; tk.Seq != want {
+			if want := mergeShapeSeqs[string(tk.ID)]; tk.Seq != want {
 				t.Errorf("ReadTasks seq for %s = %d, want %d", tk.ID, tk.Seq, want)
 			}
 		}

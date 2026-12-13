@@ -6,6 +6,8 @@ import (
 	"maps"
 	"slices"
 	"strings"
+
+	"github.com/leeovery/tick/internal/task"
 )
 
 // DependencyCycleCheck validates that no circular dependency chains exist in the
@@ -27,16 +29,16 @@ func (c *DependencyCycleCheck) Run(_ string, scan Scan) []CheckResult {
 	knownIDs := scan.knownIDs()
 
 	// Build adjacency list, excluding self-references and orphaned targets.
-	adj := make(map[string][]string, len(tasks))
-	for _, task := range tasks {
-		for _, depID := range task.BlockedBy {
-			if depID == task.ID {
+	adj := make(map[task.ID][]task.ID, len(tasks))
+	for _, t := range tasks {
+		for _, depID := range t.BlockedBy {
+			if depID == t.ID {
 				continue
 			}
 			if _, exists := knownIDs[depID]; !exists {
 				continue
 			}
-			adj[task.ID] = append(adj[task.ID], depID)
+			adj[t.ID] = append(adj[t.ID], depID)
 		}
 	}
 
@@ -47,17 +49,17 @@ func (c *DependencyCycleCheck) Run(_ string, scan Scan) []CheckResult {
 		black = 2 // done
 	)
 
-	color := make(map[string]int, len(tasks))
-	for _, task := range tasks {
-		color[task.ID] = white
+	color := make(map[task.ID]int, len(tasks))
+	for _, t := range tasks {
+		color[t.ID] = white
 	}
 
 	seen := make(map[string]struct{})
 	var cycles [][]string
-	var path []string
+	var path []task.ID
 
-	var dfs func(node string)
-	dfs = func(node string) {
+	var dfs func(node task.ID)
+	dfs = func(node task.ID) {
 		color[node] = gray
 		path = append(path, node)
 
@@ -123,11 +125,13 @@ func (c *DependencyCycleCheck) Run(_ string, scan Scan) []CheckResult {
 // extractCycle extracts the cycle portion from the DFS path when a back-edge
 // to a gray node is found. The cycle starts at the gray node's position in the
 // path through the current node.
-func extractCycle(path []string, target string) []string {
+func extractCycle(path []task.ID, target task.ID) []string {
 	for i, node := range path {
 		if node == target {
 			cycle := make([]string, len(path)-i)
-			copy(cycle, path[i:])
+			for j, id := range path[i:] {
+				cycle[j] = string(id)
+			}
 			return cycle
 		}
 	}

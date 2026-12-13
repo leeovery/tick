@@ -207,11 +207,11 @@ func plainTextCommand(subcmd string) (cmd plainText, ok bool) {
 // runListCommand implements list, and ready and blocked as list with their
 // filter flag preset.
 func runListCommand(in Input, preset ...string) error {
-	filter, err := parseListFlags(append(preset, in.FlagArgs...), in.Literals)
+	filter, parent, err := parseListFlags(append(preset, in.FlagArgs...), in.Literals)
 	if err != nil {
 		return usage(err)
 	}
-	return RunList(ListInput{Input: in, Filter: filter})
+	return RunList(ListInput{Input: in, Filter: filter, Parent: parent})
 }
 
 // handleHelp implements the help command and --help/-h flag. Only an argument

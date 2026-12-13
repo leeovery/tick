@@ -1,6 +1,8 @@
 package task
 
 import (
+	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -302,6 +304,44 @@ func TestTransition_UpdatedTimestamp(t *testing.T) {
 	})
 }
 
+func TestValidateAddDepOverAStoreHeldInMixedCase(t *testing.T) {
+	line := func(id, status, parent string, blockedBy ...string) string {
+		deps, _ := json.Marshal(blockedBy)
+		return fmt.Sprintf(`{"id":%q,"title":"T","status":%q,"priority":2,"parent":%q,"blocked_by":%s,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`, id, status, parent, deps)
+	}
+	tasks := decodeTasks(t,
+		line("TICK-AAA111", "open", "", "Tick-Ccc333"),
+		line("tick-bbb222", "open", "", "TICK-AAA111"),
+		line("Tick-Ccc333", "open", "TICK-PPP000"),
+		line("TICK-PPP000", "open", ""),
+		line("TICK-XXX999", "cancelled", ""),
+	)
+
+	t.Run("it finds a cycle through mixed-case references and prints it lower-cased", func(t *testing.T) {
+		err := ValidateAddDep(tasks, ParseID("TICK-CCC333"), ParseID("tick-BBB222"))
+
+		want := "cannot add dependency - creates cycle: tick-ccc333 → tick-bbb222 → tick-aaa111 → tick-ccc333"
+		if err == nil || err.Error() != want {
+			t.Errorf("ValidateAddDep() = %v, want %q", err, want)
+		}
+	})
+
+	t.Run("it refuses a child blocked by its mixed-case parent", func(t *testing.T) {
+		err := ValidateAddDep(tasks, "tick-ccc333", "tick-ppp000")
+
+		want := "cannot add dependency - tick-ccc333 cannot be blocked by its parent tick-ppp000 (would create unworkable task due to leaf-only ready rule)"
+		if err == nil || err.Error() != want {
+			t.Errorf("ValidateAddDep() = %v, want %q", err, want)
+		}
+	})
+
+	t.Run("it refuses a mixed-case cancelled blocker, naming it lower-cased", func(t *testing.T) {
+		err := ValidateAddDep(tasks, "tick-bbb222", "tick-xxx999")
+
+		assertRefusal(t, err, "cannot add dependency on cancelled task", "Reopen tick-xxx999 first.")
+	})
+}
+
 func TestValidateAddDep(t *testing.T) {
 	t.Run("it allows valid dependency between unrelated tasks", func(t *testing.T) {
 		tasks := []Task{
@@ -333,7 +373,7 @@ func TestValidateAddDep(t *testing.T) {
 
 	t.Run("it rejects 2-node cycle with path", func(t *testing.T) {
 		tasks := []Task{
-			{ID: "tick-aaa", BlockedBy: []string{"tick-bbb"}},
+			{ID: "tick-aaa", BlockedBy: []ID{"tick-bbb"}},
 			{ID: "tick-bbb"},
 		}
 
@@ -350,8 +390,8 @@ func TestValidateAddDep(t *testing.T) {
 
 	t.Run("it rejects 3+ node cycle with full path", func(t *testing.T) {
 		tasks := []Task{
-			{ID: "tick-aaa", BlockedBy: []string{"tick-bbb"}},
-			{ID: "tick-bbb", BlockedBy: []string{"tick-ccc"}},
+			{ID: "tick-aaa", BlockedBy: []ID{"tick-bbb"}},
+			{ID: "tick-bbb", BlockedBy: []ID{"tick-ccc"}},
 			{ID: "tick-ccc"},
 		}
 
@@ -426,9 +466,9 @@ func TestValidateAddDep(t *testing.T) {
 		// Chain: tick-a -> tick-b -> tick-c -> tick-d (existing)
 		// Adding tick-d blocked by tick-a would create cycle
 		tasks := []Task{
-			{ID: "tick-a", BlockedBy: []string{"tick-b"}},
-			{ID: "tick-b", BlockedBy: []string{"tick-c"}},
-			{ID: "tick-c", BlockedBy: []string{"tick-d"}},
+			{ID: "tick-a", BlockedBy: []ID{"tick-b"}},
+			{ID: "tick-b", BlockedBy: []ID{"tick-c"}},
+			{ID: "tick-c", BlockedBy: []ID{"tick-d"}},
 			{ID: "tick-d", BlockedBy: nil},
 		}
 
@@ -440,59 +480,6 @@ func TestValidateAddDep(t *testing.T) {
 		expected := "cannot add dependency - creates cycle: tick-d \u2192 tick-a \u2192 tick-b \u2192 tick-c \u2192 tick-d"
 		if err.Error() != expected {
 			t.Errorf("expected error %q, got %q", expected, err.Error())
-		}
-	})
-
-	t.Run("it allows valid dependency with mixed-case IDs", func(t *testing.T) {
-		tasks := []Task{
-			{ID: "tick-aaa", BlockedBy: nil},
-			{ID: "tick-bbb", BlockedBy: nil},
-		}
-
-		err := ValidateAddDep(tasks, "TICK-AAA", "TICK-BBB")
-		if err != nil {
-			t.Errorf("expected no error for valid mixed-case dependency, got: %v", err)
-		}
-	})
-
-	t.Run("it prints a cycle's IDs lower-cased whatever case they are stored in", func(t *testing.T) {
-		tasks := []Task{
-			{ID: "TICK-AAA", BlockedBy: []string{"Tick-Ccc"}},
-			{ID: "tick-bbb", BlockedBy: []string{"TICK-AAA"}},
-			{ID: "Tick-Ccc"},
-		}
-
-		err := ValidateAddDep(tasks, "TICK-CCC", "tick-bbb")
-
-		want := "cannot add dependency - creates cycle: tick-ccc \u2192 tick-bbb \u2192 tick-aaa \u2192 tick-ccc"
-		if err == nil || err.Error() != want {
-			t.Errorf("ValidateAddDep() = %v, want %q", err, want)
-		}
-	})
-
-	t.Run("it prints a self-referencing ID lower-cased", func(t *testing.T) {
-		tasks := []Task{{ID: "TICK-AAA"}}
-
-		err := ValidateAddDep(tasks, "TICK-AAA", "Tick-Aaa")
-
-		want := "cannot add dependency - creates cycle: tick-aaa \u2192 tick-aaa"
-		if err == nil || err.Error() != want {
-			t.Errorf("ValidateAddDep() = %v, want %q", err, want)
-		}
-	})
-
-	t.Run("it detects cycle with mixed-case IDs", func(t *testing.T) {
-		tasks := []Task{
-			{ID: "tick-aaa", BlockedBy: []string{"tick-bbb"}},
-			{ID: "tick-bbb"},
-		}
-
-		err := ValidateAddDep(tasks, "TICK-BBB", "TICK-AAA")
-		if err == nil {
-			t.Fatal("expected error for mixed-case cycle, got nil")
-		}
-		if !strings.Contains(err.Error(), "creates cycle") {
-			t.Errorf("expected cycle error, got: %v", err)
 		}
 	})
 
@@ -548,7 +535,7 @@ func TestValidateAddDep(t *testing.T) {
 
 	t.Run("it still detects cycles after cancelled check passes", func(t *testing.T) {
 		tasks := []Task{
-			{ID: "tick-aaa", Status: StatusOpen, BlockedBy: []string{"tick-bbb"}},
+			{ID: "tick-aaa", Status: StatusOpen, BlockedBy: []ID{"tick-bbb"}},
 			{ID: "tick-bbb", Status: StatusOpen},
 		}
 
@@ -561,20 +548,6 @@ func TestValidateAddDep(t *testing.T) {
 		}
 	})
 
-	t.Run("it detects child-blocked-by-parent with mixed-case IDs", func(t *testing.T) {
-		tasks := []Task{
-			{ID: "tick-parent"},
-			{ID: "tick-child", Parent: "tick-parent"},
-		}
-
-		err := ValidateAddDep(tasks, "TICK-CHILD", "TICK-PARENT")
-		if err == nil {
-			t.Fatal("expected error for mixed-case child-blocked-by-parent, got nil")
-		}
-		if !strings.Contains(err.Error(), "cannot be blocked by its parent") {
-			t.Errorf("expected parent error, got: %v", err)
-		}
-	})
 }
 
 func TestTransition_DoesNotCheckParentStatus(t *testing.T) {

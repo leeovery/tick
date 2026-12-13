@@ -25,8 +25,8 @@ func (c *ParentDoneWithOpenChildrenCheck) Run(_ string, scan Scan) []CheckResult
 		return unreadableTasksResult("Parent done with open children", err)
 	}
 
-	statusMap := make(map[string]task.Status, len(tasks))
-	childrenMap := make(map[string][]string)
+	statusMap := make(map[task.ID]task.Status, len(tasks))
+	childrenMap := make(map[task.ID][]task.ID)
 
 	for _, t := range tasks {
 		statusMap[t.ID] = t.Status

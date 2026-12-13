@@ -48,7 +48,7 @@ func projectWith(edit func(*task.Task)) func(t *testing.T) string {
 
 var (
 	seededProjectDir    = projectWith(nil)
-	dependentProjectDir = projectWith(func(tk *task.Task) { tk.BlockedBy = []string{"tick-bbb222"} })
+	dependentProjectDir = projectWith(func(tk *task.Task) { tk.BlockedBy = []task.ID{"tick-bbb222"} })
 	doneProjectDir      = projectWith(func(tk *task.Task) { tk.Status = task.StatusDone })
 	notedProjectDir     = projectWith(func(tk *task.Task) { tk.Notes = []task.Note{{Text: "A note", Created: tk.Created}} })
 )

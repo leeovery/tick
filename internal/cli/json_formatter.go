@@ -29,7 +29,7 @@ func (f *JSONFormatter) FormatTaskList(tasks []task.Task) (string, error) {
 	items := make([]jsonTaskListItem, 0, len(tasks))
 	for _, t := range tasks {
 		items = append(items, jsonTaskListItem{
-			ID:       t.ID,
+			ID:       string(t.ID),
 			Title:    t.Title,
 			Status:   string(t.Status),
 			Priority: int(t.Priority),
@@ -113,7 +113,7 @@ func taskDetailJSONObject(detail TaskDetail) jsonObject {
 		}
 	}
 
-	add(fieldID, t.ID)
+	add(fieldID, string(t.ID))
 	add(fieldTitle, t.Title)
 	add(fieldStatus, string(t.Status))
 	add(fieldPriority, int(t.Priority))
@@ -123,7 +123,7 @@ func taskDetailJSONObject(detail TaskDetail) jsonObject {
 	add(fieldNotes, toJSONNotes(sections.Notes, sections.NotePositions))
 	add(fieldDescription, t.Description)
 	if t.Parent != "" {
-		add(fieldParent, t.Parent)
+		add(fieldParent, string(t.Parent))
 	}
 	add(fieldCreated, task.FormatTimestamp(t.Created))
 	add(fieldUpdated, task.FormatTimestamp(t.Updated))

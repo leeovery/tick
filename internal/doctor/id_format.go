@@ -14,7 +14,10 @@ var idFormatRegex = regexp.MustCompile(`^tick-[0-9a-f]{6}$`)
 type IDFormatCheck struct{}
 
 // Run executes the ID format check against the scan of tasks.jsonl, judging
-// the ID each line loads with, whatever spelling of the key carried it. Lines
+// the ID each line loads with, whatever spelling of the key carried it.
+// Loading lower-cases an ID, so one written in another case passes: every
+// command reads it lower-cased, and the next write stores it so. A failure
+// names the ID as the line writes it. Lines
 // that do not load are skipped (the JSONL syntax check reports those). Returns
 // a single passing result if all IDs are valid, or one failing result per
 // invalid ID.
@@ -32,8 +35,8 @@ func (c *IDFormatCheck) Run(_ string, scan Scan) []CheckResult {
 		switch {
 		case !named:
 			details = fmt.Sprintf("Line %d: missing id field", line.LineNum)
-		case !idFormatRegex.MatchString(id):
-			details = fmt.Sprintf("Line %d: invalid ID '%s' — expected format tick-{6 hex}", line.LineNum, id)
+		case !idFormatRegex.MatchString(string(id)):
+			details = fmt.Sprintf("Line %d: invalid ID '%s' — expected format tick-{6 hex}", line.LineNum, line.rawID)
 		default:
 			continue
 		}

@@ -184,8 +184,8 @@ func TestTagFilter(t *testing.T) {
 	t.Run("it filters blocked tasks by tag", func(t *testing.T) {
 		tasks := []task.Task{
 			{ID: "tick-blk000", Title: "Blocker", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-ui1111", Title: "UI blocked", Status: task.StatusOpen, Priority: 2, Tags: []string{"ui"}, BlockedBy: []string{"tick-blk000"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-api111", Title: "API blocked", Status: task.StatusOpen, Priority: 2, Tags: []string{"api"}, BlockedBy: []string{"tick-blk000"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+			{ID: "tick-ui1111", Title: "UI blocked", Status: task.StatusOpen, Priority: 2, Tags: []string{"ui"}, BlockedBy: []task.ID{"tick-blk000"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			{ID: "tick-api111", Title: "API blocked", Status: task.StatusOpen, Priority: 2, Tags: []string{"api"}, BlockedBy: []task.ID{"tick-blk000"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 

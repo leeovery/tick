@@ -303,7 +303,7 @@ func TestScanRelationships(t *testing.T) {
 		if err != nil {
 			t.Fatalf("relationships() error = %v", err)
 		}
-		want := []TaskRelationshipData{{ID: "tick-aaa111", BlockedBy: []string{}, Status: "open", Line: 1}}
+		want := []TaskRelationshipData{{ID: "tick-aaa111", BlockedBy: []task.ID{}, Status: "open", Line: 1}}
 		if !reflect.DeepEqual(tasks, want) {
 			t.Errorf("relationships() = %+v, want %+v", tasks, want)
 		}

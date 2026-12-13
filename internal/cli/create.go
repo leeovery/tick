@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
 )
 
@@ -53,7 +54,7 @@ func parseCreateArgs(flagArgs, literals []string) (createOpts, error) {
 		case "--blocks":
 			opts.blocks = parseCommaSeparatedIDs(s.value)
 		case "--parent":
-			opts.parent = strings.ToLower(strings.TrimSpace(s.value))
+			opts.parent = strings.TrimSpace(s.value)
 		case "--type":
 			opts.taskType = s.value
 			opts.hasType = true
@@ -124,34 +125,17 @@ func RunCreate(in Input) error {
 	}
 	defer store.Close()
 
-	if opts.parent != "" {
-		opts.parent, err = store.ResolveID(opts.parent)
-		if err != nil {
-			return err
-		}
-	}
-	for i, id := range opts.blockedBy {
-		opts.blockedBy[i], err = store.ResolveID(id)
-		if err != nil {
-			return err
-		}
-	}
-	for i, id := range opts.blocks {
-		opts.blocks[i], err = store.ResolveID(id)
-		if err != nil {
-			return err
-		}
+	rel, err := resolveCreateRelations(store, opts)
+	if err != nil {
+		return err
 	}
 
 	var createdTask task.Task
 	var blocks []CascadeResult
 
 	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
-		idSet := make(map[string]bool, len(tasks))
-		for _, t := range tasks {
-			idSet[task.NormalizeID(t.ID)] = true
-		}
-		exists := func(id string) bool {
+		idSet := idsOf(tasks)
+		exists := func(id task.ID) bool {
 			return idSet[id]
 		}
 
@@ -160,7 +144,7 @@ func RunCreate(in Input) error {
 			return nil, err
 		}
 
-		if err := validateRefs(id, opts, idSet); err != nil {
+		if err := validateRefs(id, rel, idSet); err != nil {
 			return nil, err
 		}
 
@@ -180,8 +164,8 @@ func RunCreate(in Input) error {
 			Tags:        opts.tags,
 			Refs:        opts.refs,
 			Description: task.TrimDescription(opts.description),
-			BlockedBy:   opts.blockedBy,
-			Parent:      opts.parent,
+			BlockedBy:   rel.blockedBy,
+			Parent:      rel.parent,
 			Seq:         seq,
 			Created:     now,
 			Updated:     now,
@@ -189,8 +173,8 @@ func RunCreate(in Input) error {
 
 		// Validate parent allows adding children (Rule 7: blocks cancelled parent).
 		// If parent is done, trigger reopen cascade (Rule 6).
-		if opts.parent != "" {
-			reopen, err := validateAndReopenParent(tasks, opts.parent, now)
+		if rel.parent != "" {
+			reopen, err := validateAndReopenParent(tasks, rel.parent, now)
 			if err != nil {
 				return nil, err
 			}
@@ -199,20 +183,18 @@ func RunCreate(in Input) error {
 			}
 		}
 
-		if len(opts.blocks) > 0 {
-			applyBlocks(tasks, id, opts.blocks, now)
+		if len(rel.blocks) > 0 {
+			applyBlocks(tasks, id, rel.blocks, now)
 		}
 
 		tasks = append(tasks, newTask)
 
-		if len(opts.blockedBy) > 0 {
-			for _, depID := range opts.blockedBy {
-				if err := task.ValidateAddDep(tasks, id, depID); err != nil {
-					return nil, err
-				}
+		for _, depID := range rel.blockedBy {
+			if err := task.ValidateAddDep(tasks, id, depID); err != nil {
+				return nil, err
 			}
 		}
-		for _, blockID := range opts.blocks {
+		for _, blockID := range rel.blocks {
 			if err := task.ValidateAddDep(tasks, blockID, id); err != nil {
 				return nil, err
 			}
@@ -230,10 +212,33 @@ func RunCreate(in Input) error {
 	return outputMutationResult(store, createdTask.ID, in.Format, in.Formatter, in.Stdout, changes)
 }
 
+// createRelations are the tasks a new task's flags name, resolved.
+type createRelations struct {
+	parent    task.ID
+	blockedBy []task.ID
+	blocks    []task.ID
+}
+
+// resolveCreateRelations resolves the IDs create's flags name, as typed.
+func resolveCreateRelations(store *storage.Store, opts createOpts) (createRelations, error) {
+	var rel createRelations
+	var err error
+	if opts.parent != "" {
+		if rel.parent, err = store.ResolveID(opts.parent); err != nil {
+			return rel, err
+		}
+	}
+	if rel.blockedBy, err = resolveIDs(store, opts.blockedBy); err != nil {
+		return rel, err
+	}
+	rel.blocks, err = resolveIDs(store, opts.blocks)
+	return rel, err
+}
+
 // validateRefs checks that all referenced IDs (blocked-by, blocks, parent) exist
 // in the task set and that none reference the new task itself.
-func validateRefs(newID string, opts createOpts, idSet map[string]bool) error {
-	for _, depID := range opts.blockedBy {
+func validateRefs(newID task.ID, rel createRelations, idSet map[task.ID]bool) error {
+	for _, depID := range rel.blockedBy {
 		if depID == newID {
 			return fmt.Errorf("task %s cannot be blocked by itself", newID)
 		}
@@ -241,7 +246,7 @@ func validateRefs(newID string, opts createOpts, idSet map[string]bool) error {
 			return referencedNotFound(depID, "--blocked-by")
 		}
 	}
-	for _, blockID := range opts.blocks {
+	for _, blockID := range rel.blocks {
 		if blockID == newID {
 			return fmt.Errorf("task %s cannot block itself", newID)
 		}
@@ -249,12 +254,12 @@ func validateRefs(newID string, opts createOpts, idSet map[string]bool) error {
 			return referencedNotFound(blockID, "--blocks")
 		}
 	}
-	if opts.parent != "" {
-		if opts.parent == newID {
+	if rel.parent != "" {
+		if rel.parent == newID {
 			return fmt.Errorf("task %s cannot be its own parent", newID)
 		}
-		if !idSet[opts.parent] {
-			return referencedNotFound(opts.parent, "--parent")
+		if !idSet[rel.parent] {
+			return referencedNotFound(rel.parent, "--parent")
 		}
 	}
 	return nil

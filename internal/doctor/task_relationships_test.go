@@ -233,7 +233,7 @@ func TestParseTaskRelationships(t *testing.T) {
 		if len(data[0].BlockedBy) != 3 {
 			t.Fatalf("expected 3 blocked_by entries, got %d", len(data[0].BlockedBy))
 		}
-		expected := []string{"tick-bbb222", "tick-ccc333", "tick-ddd444"}
+		expected := []task.ID{"tick-bbb222", "tick-ccc333", "tick-ddd444"}
 		for i, want := range expected {
 			if data[0].BlockedBy[i] != want {
 				t.Errorf("BlockedBy[%d] = %q, want %q", i, data[0].BlockedBy[i], want)
@@ -299,7 +299,7 @@ func TestTaskRelationshipsFromLines(t *testing.T) {
 				Task: task.Task{
 					ID:        "tick-aaa111",
 					Parent:    "tick-bbb222",
-					BlockedBy: []string{"tick-ccc333"},
+					BlockedBy: []task.ID{"tick-ccc333"},
 					Status:    task.StatusOpen,
 				},
 			},

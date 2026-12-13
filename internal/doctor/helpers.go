@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+
+	"github.com/leeovery/tick/internal/task"
 )
 
 // unreadableTasksResult returns the failure a check that reads tasks.jsonl
@@ -30,7 +32,7 @@ func unreadableTasksResult(checkName string, err error) []CheckResult {
 
 // lineLabel names a line in a check's details: by its task ID and line
 // number, or by the line number alone when the line has no ID.
-func lineLabel(id string, lineNum int) string {
+func lineLabel(id task.ID, lineNum int) string {
 	if id == "" {
 		return fmt.Sprintf("line %d", lineNum)
 	}

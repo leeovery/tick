@@ -267,8 +267,8 @@ func readmeSampleGroups(t *testing.T) []readmeSampleGroup {
 
 	depTreeTasks := []task.Task{
 		{ID: "tick-a1b2", Title: "Setup auth", Status: task.StatusDone, Priority: 1, Type: "feature", Created: at("2026-01-19T10:00:00Z"), Updated: at("2026-01-19T10:00:00Z")},
-		{ID: "tick-c3d4", Title: "Login endpoint", Status: task.StatusOpen, Priority: 1, Type: "task", BlockedBy: []string{"tick-a1b2"}, Created: at("2026-01-19T10:01:00Z"), Updated: at("2026-01-19T10:01:00Z")},
-		{ID: "tick-f3e4", Title: "Write tests", Status: task.StatusOpen, Priority: 2, Type: "task", BlockedBy: []string{"tick-c3d4"}, Created: at("2026-01-19T10:02:00Z"), Updated: at("2026-01-19T10:02:00Z")},
+		{ID: "tick-c3d4", Title: "Login endpoint", Status: task.StatusOpen, Priority: 1, Type: "task", BlockedBy: []task.ID{"tick-a1b2"}, Created: at("2026-01-19T10:01:00Z"), Updated: at("2026-01-19T10:01:00Z")},
+		{ID: "tick-f3e4", Title: "Write tests", Status: task.StatusOpen, Priority: 2, Type: "task", BlockedBy: []task.ID{"tick-c3d4"}, Created: at("2026-01-19T10:02:00Z"), Updated: at("2026-01-19T10:02:00Z")},
 	}
 
 	threeTaskList := []task.Task{
@@ -293,7 +293,7 @@ func readmeSampleGroups(t *testing.T) []readmeSampleGroup {
 			Refs:        []string{"https://github.com/org/repo/issues/42"},
 			Description: "Full task description here.\nCan be multiple lines.",
 			Notes:       []task.Note{{Text: "Discussed approach with team", Created: at("2026-01-19T14:00:00Z")}},
-			BlockedBy:   []string{"tick-c3d4"},
+			BlockedBy:   []task.ID{"tick-c3d4"},
 			Created:     at("2026-01-19T10:00:00Z"),
 			Updated:     at("2026-01-19T14:30:00Z"),
 		},
@@ -323,7 +323,7 @@ func readmeSampleGroups(t *testing.T) []readmeSampleGroup {
 				{Text: "Discussed approach with team", Created: at("2026-01-19T14:00:00Z")},
 				{Text: "Blocked on the migration landing", Created: at("2026-01-19T15:00:00Z")},
 			},
-			BlockedBy: []string{"tick-c3d4"},
+			BlockedBy: []task.ID{"tick-c3d4"},
 			Created:   at("2026-01-19T10:00:00Z"),
 			Updated:   at("2026-01-19T14:30:00Z"),
 		},

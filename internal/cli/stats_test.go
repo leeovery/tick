@@ -82,7 +82,7 @@ func TestStats(t *testing.T) {
 		// tick-ddd111: done => neither
 		tasks := []task.Task{
 			{ID: "tick-aaa111", Title: "Ready leaf", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-aaa222", Title: "Blocked by dep", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-bbb111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			{ID: "tick-aaa222", Title: "Blocked by dep", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-bbb111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
 			{ID: "tick-bbb111", Title: "In progress blocker", Status: task.StatusInProgress, Priority: 1, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
 			{ID: "tick-ccc111", Title: "Parent with open child", Status: task.StatusOpen, Priority: 2, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
 			{ID: "tick-ccc222", Title: "Open child leaf", Status: task.StatusOpen, Priority: 2, Parent: "tick-ccc111", Created: now.Add(4 * time.Second), Updated: now.Add(4 * time.Second)},

@@ -44,10 +44,12 @@ func (in Input) positional() []string {
 	return slices.Concat(in.FlagArgs, in.Literals)
 }
 
-// ListInput is the list command's input: the shared base and the parsed filter.
+// ListInput is the list command's input: the shared base, the parsed filter,
+// and --parent's value as typed, which RunList resolves into the filter.
 type ListInput struct {
 	Input
 	Filter ListFilter
+	Parent string
 }
 
 // TransitionInput is a status transition command's input: the shared base and
@@ -61,7 +63,7 @@ type TransitionInput struct {
 // and the scope the confirmation prompt showed (nil when nothing was shown).
 type RemoveInput struct {
 	Input
-	IDs       []string
+	IDs       []task.ID
 	Confirmed *removalScope
 }
 

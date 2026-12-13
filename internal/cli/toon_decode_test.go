@@ -202,7 +202,7 @@ func TestToonTaskDetailConformance(t *testing.T) {
 		Refs:        []string{"https://x.dev/issues/3"},
 		Description: "Line one\nLine two",
 		Notes:       notes,
-		BlockedBy:   []string{"tick-ddd444"},
+		BlockedBy:   []task.ID{"tick-ddd444"},
 		Created:     created,
 		Updated:     updated,
 		Closed:      &closed,
@@ -403,8 +403,8 @@ func assertToonEdgeRows(t *testing.T, doc map[string]any, key string, want []too
 func TestToonDepTreeFocusedConformance(t *testing.T) {
 	now := time.Date(2026, 4, 2, 9, 0, 0, 0, time.UTC)
 	upstream := task.Task{ID: "tick-aaa111", Title: "Upstream", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now}
-	middle := task.Task{ID: "tick-bbb222", Title: "Middle, with a comma", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-aaa111"}, Created: now, Updated: now}
-	downstream := task.Task{ID: "tick-ccc333", Title: "Downstream", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-bbb222"}, Created: now, Updated: now}
+	middle := task.Task{ID: "tick-bbb222", Title: "Middle, with a comma", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-aaa111"}, Created: now, Updated: now}
+	downstream := task.Task{ID: "tick-ccc333", Title: "Downstream", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-bbb222"}, Created: now, Updated: now}
 	lone := task.Task{ID: "tick-ddd444", Title: "Lone", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now}
 
 	seed := []task.Task{upstream, middle, downstream, lone}

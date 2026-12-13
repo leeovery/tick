@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/leeovery/tick/internal/storage"
 )
 
 const sameSecond = "2026-01-19T10:00:00Z"
@@ -185,7 +187,7 @@ func createV2Cache(t *testing.T, tickDir string) {
 }
 
 func TestSchemaV2CacheUpgrade(t *testing.T) {
-	t.Run("it rebuilds a version 2 cache at version 3 with seq populated", func(t *testing.T) {
+	t.Run("it rebuilds a version 2 cache at the current version with seq populated", func(t *testing.T) {
 		dir, tickDir := setupRawProject(t, phaseLines()...)
 		createV2Cache(t, tickDir)
 
@@ -201,8 +203,8 @@ func TestSchemaV2CacheUpgrade(t *testing.T) {
 		if err := db.QueryRow(`SELECT value FROM metadata WHERE key = 'schema_version'`).Scan(&version); err != nil {
 			t.Fatalf("failed to read schema_version: %v", err)
 		}
-		if version != "3" {
-			t.Errorf("schema_version = %q, want %q", version, "3")
+		if want := strconv.Itoa(storage.CurrentSchemaVersion()); version != want {
+			t.Errorf("schema_version = %q, want %q", version, want)
 		}
 
 		rows, err := db.Query(`SELECT id, seq FROM tasks`)

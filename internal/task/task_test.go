@@ -18,18 +18,18 @@ func TestGenerateID(t *testing.T) {
 	t.Run("it generates IDs matching tick-{6 hex} pattern", func(t *testing.T) {
 		pattern := regexp.MustCompile(`^tick-[0-9a-f]{6}$`)
 
-		id, err := GenerateID(func(id string) bool { return false })
+		id, err := GenerateID(func(ID) bool { return false })
 		if err != nil {
 			t.Fatalf("GenerateID returned error: %v", err)
 		}
-		if !pattern.MatchString(id) {
+		if !pattern.MatchString(string(id)) {
 			t.Errorf("ID %q does not match pattern tick-{6 hex}", id)
 		}
 	})
 
 	t.Run("it retries on collision up to 5 times", func(t *testing.T) {
 		attempts := 0
-		exists := func(id string) bool {
+		exists := func(ID) bool {
 			attempts++
 			// Collide on first 4 attempts, succeed on 5th
 			return attempts < 5
@@ -48,7 +48,7 @@ func TestGenerateID(t *testing.T) {
 	})
 
 	t.Run("it errors after 5 collision retries", func(t *testing.T) {
-		exists := func(id string) bool { return true }
+		exists := func(ID) bool { return true }
 
 		_, err := GenerateID(exists)
 		if err == nil {
@@ -61,13 +61,6 @@ func TestGenerateID(t *testing.T) {
 		}
 	})
 
-	t.Run("it normalizes IDs to lowercase", func(t *testing.T) {
-		result := NormalizeID("TICK-A3F2B7")
-		expected := "tick-a3f2b7"
-		if result != expected {
-			t.Errorf("NormalizeID(%q) = %q, want %q", "TICK-A3F2B7", result, expected)
-		}
-	})
 }
 
 func TestValidateTitle(t *testing.T) {
@@ -462,6 +455,32 @@ func TestUnmarshalJSONLoadsEveryTimestampTruncatedToTheSecond(t *testing.T) {
 	}
 }
 
+func TestUnmarshalJSONLowerCasesEveryID(t *testing.T) {
+	got := decodeTasks(t, `{"id":"TICK-A1B2C3","parent":"Tick-D4e5F6","blocked_by":["TICK-AAA111","tick-Bbb222"],"title":"T","status":"open","priority":2,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`)[0]
+
+	if got.ID != "tick-a1b2c3" {
+		t.Errorf("ID = %q, want %q", got.ID, "tick-a1b2c3")
+	}
+	if got.Parent != "tick-d4e5f6" {
+		t.Errorf("Parent = %q, want %q", got.Parent, "tick-d4e5f6")
+	}
+	if want := []ID{"tick-aaa111", "tick-bbb222"}; !slices.Equal(got.BlockedBy, want) {
+		t.Errorf("BlockedBy = %q, want %q", got.BlockedBy, want)
+	}
+}
+
+// decodeTasks loads each JSON line as a task, the way tasks.jsonl is read.
+func decodeTasks(t *testing.T, lines ...string) []Task {
+	t.Helper()
+	tasks := make([]Task, len(lines))
+	for i, line := range lines {
+		if err := json.Unmarshal([]byte(line), &tasks[i]); err != nil {
+			t.Fatalf("json.Unmarshal(%s) error = %v", line, err)
+		}
+	}
+	return tasks
+}
+
 func TestTaskMarshalJSON(t *testing.T) {
 	t.Run("it round-trips minimal task through JSON", func(t *testing.T) {
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
@@ -853,7 +872,7 @@ func TestValidateNewSeqRoom(t *testing.T) {
 func tasksWithSeqs(seqs ...int) []Task {
 	tasks := make([]Task, len(seqs))
 	for i, s := range seqs {
-		tasks[i] = Task{ID: fmt.Sprintf("tick-%06d", i), Seq: s}
+		tasks[i] = Task{ID: ID(fmt.Sprintf("tick-%06d", i)), Seq: s}
 	}
 	return tasks
 }
@@ -935,7 +954,7 @@ func everyFieldTask() Task {
 			{From: StatusOpen, To: StatusInProgress, At: at(12), Auto: true},
 			{From: StatusInProgress, To: StatusDone, At: closed, Auto: true},
 		},
-		BlockedBy: []string{"tick-a1b2c3"},
+		BlockedBy: []ID{"tick-a1b2c3"},
 		Parent:    "tick-e5f6a7",
 		Seq:       7,
 		Created:   at(10),
@@ -945,16 +964,16 @@ func everyFieldTask() Task {
 }
 
 func TestFind(t *testing.T) {
-	tasks := []Task{{ID: "tick-aaa111"}, {ID: "tick-BBB222"}, {ID: "tick-ccc333"}}
+	tasks := []Task{{ID: "tick-aaa111"}, {ID: "tick-bbb222"}, {ID: "tick-ccc333"}}
 	tests := []struct {
 		name      string
 		tasks     []Task
-		id        string
+		id        ID
 		wantIndex int
 		wantFound bool
 	}{
-		{"finds a task by its exact ID", tasks, "tick-ccc333", 2, true},
-		{"finds a task whose ID differs only in case", tasks, "TICK-bbb222", 1, true},
+		{"finds a task by its ID", tasks, "tick-ccc333", 2, true},
+		{"finds a task by an ID read from mixed-case text", tasks, ParseID("TICK-bbb222"), 1, true},
 		{"reports an absent ID as not found", tasks, "tick-ddd444", -1, false},
 		{"reports nothing found in an empty slice", nil, "tick-aaa111", -1, false},
 	}
@@ -969,31 +988,31 @@ func TestFind(t *testing.T) {
 }
 
 func TestFindReturnsTheFirstOfTwoTasksSharingAnID(t *testing.T) {
-	tasks := []Task{{ID: "tick-aaa111", Title: "first"}, {ID: "tick-AAA111", Title: "second"}}
+	tasks := []Task{{ID: "tick-aaa111", Title: "first"}, {ID: "tick-aaa111", Title: "second"}}
 
-	got, _ := Find(tasks, "tick-AAA111")
+	got, _ := Find(tasks, "tick-aaa111")
 
 	if got != 0 {
-		t.Errorf("Find(%v, %q) index = %d, want 0", tasks, "tick-AAA111", got)
+		t.Errorf("Find(%v, %q) index = %d, want 0", tasks, "tick-aaa111", got)
 	}
 }
 
-func TestSameID(t *testing.T) {
+func TestParseID(t *testing.T) {
 	tests := []struct {
 		name string
-		a, b string
-		want bool
+		text string
+		want ID
 	}{
-		{"matches identical IDs", "tick-aaa111", "tick-aaa111", true},
-		{"matches IDs that differ only in case", "TICK-AAA111", "tick-aaa111", true},
-		{"tells different IDs apart", "tick-aaa111", "tick-aaa112", false},
-		{"tells a prefix from the whole ID", "tick-aaa", "tick-aaa111", false},
-		{"matches two empty IDs", "", "", true},
+		{"keeps a lower-case ID as it is", "tick-a3f2b7", "tick-a3f2b7"},
+		{"lower-cases an upper-case ID", "TICK-A3F2B7", "tick-a3f2b7"},
+		{"lower-cases a mixed-case ID", "Tick-A3f2B7", "tick-a3f2b7"},
+		{"refuses nothing, lower-casing a malformed ID", "TASK-XYZ", "task-xyz"},
+		{"reads empty text as the empty ID", "", ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := SameID(tt.a, tt.b); got != tt.want {
-				t.Errorf("SameID(%q, %q) = %v, want %v", tt.a, tt.b, got, tt.want)
+			if got := ParseID(tt.text); got != tt.want {
+				t.Errorf("ParseID(%q) = %q, want %q", tt.text, got, tt.want)
 			}
 		})
 	}

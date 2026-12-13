@@ -17,9 +17,9 @@ import (
 // detail. In quiet mode it prints only the task ID; otherwise it queries the full task
 // detail from the store and formats it via the Formatter. A nil changes leaves the
 // document without a changed section.
-func outputMutationResult(store *storage.Store, id string, fc FormatConfig, fmtr Formatter, stdout io.Writer, changes *StatusChanges) error {
+func outputMutationResult(store *storage.Store, id task.ID, fc FormatConfig, fmtr Formatter, stdout io.Writer, changes *StatusChanges) error {
 	if fc.Quiet {
-		return printLine(stdout, id)
+		return printLine(stdout, string(id))
 	}
 
 	data, err := queryShowData(store, id)
@@ -50,8 +50,34 @@ func ordinalError(what, s string) error {
 }
 
 // referencedNotFound is task.NotFound for an ID the flag named.
-func referencedNotFound(id, flag string) error {
+func referencedNotFound(id task.ID, flag string) error {
 	return fmt.Errorf("%w (referenced in %s)", task.NotFound(id), flag)
+}
+
+// idsOf returns the set of the IDs tasks hold.
+func idsOf(tasks []task.Task) map[task.ID]bool {
+	ids := make(map[task.ID]bool, len(tasks))
+	for i := range tasks {
+		ids[tasks[i].ID] = true
+	}
+	return ids
+}
+
+// resolveIDs resolves each of inputs, as typed, to the ID of the task it names,
+// in order. No inputs resolve to nil.
+func resolveIDs(store *storage.Store, inputs []string) ([]task.ID, error) {
+	if len(inputs) == 0 {
+		return nil, nil
+	}
+	ids := make([]task.ID, len(inputs))
+	for i, input := range inputs {
+		id, err := store.ResolveID(input)
+		if err != nil {
+			return nil, err
+		}
+		ids[i] = id
+	}
+	return ids, nil
 }
 
 // printDocument writes a rendered document to stdout, or returns the error that
@@ -99,12 +125,12 @@ func locateTickDir(dir string, logger *VerboseLogger) (string, error) {
 }
 
 // parseCommaSeparatedIDs splits a comma-separated string of task IDs,
-// trims whitespace, lowercases, and filters empty values.
-// Does not normalize to full IDs — callers resolve via store.ResolveID.
+// trims whitespace, and filters empty values.
+// Does not resolve them to full IDs: callers resolve them through resolveIDs.
 func parseCommaSeparatedIDs(s string) []string {
 	var ids []string
 	for part := range strings.SplitSeq(s, ",") {
-		trimmed := strings.ToLower(strings.TrimSpace(part))
+		trimmed := strings.TrimSpace(part)
 		if trimmed != "" {
 			ids = append(ids, trimmed)
 		}
@@ -159,7 +185,7 @@ func outputStatusChanges(stdout io.Writer, fmtr Formatter, cr CascadeResult) err
 // a child can be added (Rule 7: blocks cancelled parent), and if the parent is done,
 // triggers a reopen cascade (Rule 6). It returns the reopen's cascade result, built
 // while the tasks slice is valid, or nil when the parent was not reopened.
-func validateAndReopenParent(tasks []task.Task, parentID string, now time.Time) (*CascadeResult, error) {
+func validateAndReopenParent(tasks []task.Task, parentID task.ID, now time.Time) (*CascadeResult, error) {
 	i, found := task.Find(tasks, parentID)
 	if !found {
 		return nil, nil
@@ -180,10 +206,10 @@ func validateAndReopenParent(tasks []task.Task, parentID string, now time.Time) 
 
 // applyBlocks appends sourceID to the BlockedBy of each task named in blockIDs and
 // sets its Updated timestamp, skipping a task already blocked by sourceID.
-func applyBlocks(tasks []task.Task, sourceID string, blockIDs []string, now time.Time) {
+func applyBlocks(tasks []task.Task, sourceID task.ID, blockIDs []task.ID, now time.Time) {
 	for _, blockID := range blockIDs {
 		i, found := task.Find(tasks, blockID)
-		if !found || slices.ContainsFunc(tasks[i].BlockedBy, func(dep string) bool { return task.SameID(dep, sourceID) }) {
+		if !found || slices.Contains(tasks[i].BlockedBy, sourceID) {
 			continue
 		}
 		tasks[i].BlockedBy = append(tasks[i].BlockedBy, sourceID)

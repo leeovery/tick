@@ -57,7 +57,7 @@ func TestStatusAndDependencyGrowthCrossingOldCeiling(t *testing.T) {
 	now := time.Date(2026, 4, 1, 9, 0, 0, 0, time.UTC)
 	closed := now.Add(time.Hour)
 	plain := func(id, title string, status task.Status) task.Task {
-		tk := task.Task{ID: id, Title: title, Status: status, Priority: 2, Created: now, Updated: now}
+		tk := task.Task{ID: task.ID(id), Title: title, Status: status, Priority: 2, Created: now, Updated: now}
 		if status == task.StatusDone || status == task.StatusCancelled {
 			tk.Closed = &closed
 		}
@@ -68,31 +68,31 @@ func TestStatusAndDependencyGrowthCrossingOldCeiling(t *testing.T) {
 		parent := nearCeiling(t, plain("tick-aaa111", "Parent", task.StatusOpen))
 		child := plain("tick-bbb222", "Child", task.StatusOpen)
 		child.Parent = parent.ID
-		dir := setupNearCeilingProject(t, parent.ID, parent, child)
+		dir := setupNearCeilingProject(t, string(parent.ID), parent, child)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "start", child.ID))
+		doc := decodeToonDoc(t, runToonCommand(t, dir, "start", string(child.ID)))
 
 		assertChangedRows(t, doc,
-			map[string]any{"id": child.ID, "from": "open", "to": "in_progress", "auto": false},
-			map[string]any{"id": parent.ID, "from": "open", "to": "in_progress", "auto": true},
+			map[string]any{"id": string(child.ID), "from": "open", "to": "in_progress", "auto": false},
+			map[string]any{"id": string(parent.ID), "from": "open", "to": "in_progress", "auto": true},
 		)
-		assertLineAtLeastOldCeiling(t, dir, parent.ID)
-		assertListedIDs(t, dir, parent.ID, child.ID)
-		assertShownStatus(t, dir, parent.ID, task.StatusInProgress)
+		assertLineAtLeastOldCeiling(t, dir, string(parent.ID))
+		assertListedIDs(t, dir, string(parent.ID), string(child.ID))
+		assertShownStatus(t, dir, string(parent.ID), task.StatusInProgress)
 	})
 
 	t.Run("it adds a dependency that takes the task past the old ceiling", func(t *testing.T) {
 		blocked := nearCeiling(t, plain("tick-aaa111", "Blocked", task.StatusOpen))
 		blocker := plain("tick-bbb222", "Blocker", task.StatusOpen)
-		dir := setupNearCeilingProject(t, blocked.ID, blocked, blocker)
+		dir := setupNearCeilingProject(t, string(blocked.ID), blocked, blocker)
 
-		got := runToonCommand(t, dir, "dep", "add", blocked.ID, blocker.ID)
+		got := runToonCommand(t, dir, "dep", "add", string(blocked.ID), string(blocker.ID))
 
 		if want := "Dependency added: tick-aaa111 blocked by tick-bbb222\n"; got != want {
 			t.Errorf("dep add output = %q, want %q", got, want)
 		}
-		assertLineAtLeastOldCeiling(t, dir, blocked.ID)
-		assertListedIDs(t, dir, blocked.ID, blocker.ID)
+		assertLineAtLeastOldCeiling(t, dir, string(blocked.ID))
+		assertListedIDs(t, dir, string(blocked.ID), string(blocker.ID))
 	})
 
 	statusChanges := []struct {
@@ -109,44 +109,44 @@ func TestStatusAndDependencyGrowthCrossingOldCeiling(t *testing.T) {
 		t.Run("it reports "+sc.command+" whose transition takes the task past the old ceiling", func(t *testing.T) {
 			grows := nearCeiling(t, plain("tick-aaa111", "Grows", sc.from))
 			neighbour := plain("tick-bbb222", "Neighbour", task.StatusOpen)
-			dir := setupNearCeilingProject(t, grows.ID, grows, neighbour)
+			dir := setupNearCeilingProject(t, string(grows.ID), grows, neighbour)
 
-			doc := decodeToonDoc(t, runToonCommand(t, dir, sc.command, grows.ID))
+			doc := decodeToonDoc(t, runToonCommand(t, dir, sc.command, string(grows.ID)))
 
 			assertChangedRows(t, doc, map[string]any{
-				"id": grows.ID, "title": "Grows", "from": string(sc.from), "to": string(sc.to), "auto": false,
+				"id": string(grows.ID), "title": "Grows", "from": string(sc.from), "to": string(sc.to), "auto": false,
 			})
-			assertLineAtLeastOldCeiling(t, dir, grows.ID)
-			assertListedIDs(t, dir, grows.ID, neighbour.ID)
-			assertShownStatus(t, dir, grows.ID, sc.to)
+			assertLineAtLeastOldCeiling(t, dir, string(grows.ID))
+			assertListedIDs(t, dir, string(grows.ID), string(neighbour.ID))
+			assertShownStatus(t, dir, string(grows.ID), sc.to)
 		})
 	}
 
 	t.Run("it creates a child whose done-parent reopen takes the parent past the old ceiling", func(t *testing.T) {
 		parent := nearCeiling(t, plain("tick-aaa111", "Parent", task.StatusDone))
-		dir := setupNearCeilingProject(t, parent.ID, parent)
+		dir := setupNearCeilingProject(t, string(parent.ID), parent)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "create", "Child", "--parent", parent.ID))
+		doc := decodeToonDoc(t, runToonCommand(t, dir, "create", "Child", "--parent", string(parent.ID)))
 
 		childID, _ := doc["id"].(string)
-		assertToonFields(t, doc, map[string]any{"title": "Child", "parent": parent.ID})
-		assertChangedRows(t, doc, map[string]any{"id": parent.ID, "from": "done", "to": "open", "auto": true})
-		assertLineAtLeastOldCeiling(t, dir, parent.ID)
-		assertListedIDs(t, dir, parent.ID, childID)
-		assertShownStatus(t, dir, parent.ID, task.StatusOpen)
+		assertToonFields(t, doc, map[string]any{"title": "Child", "parent": string(parent.ID)})
+		assertChangedRows(t, doc, map[string]any{"id": string(parent.ID), "from": "done", "to": "open", "auto": true})
+		assertLineAtLeastOldCeiling(t, dir, string(parent.ID))
+		assertListedIDs(t, dir, string(parent.ID), childID)
+		assertShownStatus(t, dir, string(parent.ID), task.StatusOpen)
 	})
 
 	t.Run("it creates a task whose --blocks link takes the blocked task past the old ceiling", func(t *testing.T) {
 		target := nearCeiling(t, plain("tick-aaa111", "Target", task.StatusOpen))
-		dir := setupNearCeilingProject(t, target.ID, target)
+		dir := setupNearCeilingProject(t, string(target.ID), target)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "create", "Blocker", "--blocks", target.ID))
+		doc := decodeToonDoc(t, runToonCommand(t, dir, "create", "Blocker", "--blocks", string(target.ID)))
 
 		blockerID, _ := doc["id"].(string)
 		assertToonFields(t, doc, map[string]any{"title": "Blocker"})
-		assertLineAtLeastOldCeiling(t, dir, target.ID)
-		assertListedIDs(t, dir, target.ID, blockerID)
-		shown := decodeToonDoc(t, runToonCommand(t, dir, "show", target.ID))
+		assertLineAtLeastOldCeiling(t, dir, string(target.ID))
+		assertListedIDs(t, dir, string(target.ID), blockerID)
+		shown := decodeToonDoc(t, runToonCommand(t, dir, "show", string(target.ID)))
 		rows := toonRows(t, shown, "blocked_by")
 		if len(rows) != 1 || rows[0]["id"] != blockerID {
 			t.Errorf("blocked_by rows = %v, want one row for %s", rows, blockerID)

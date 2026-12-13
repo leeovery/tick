@@ -3,6 +3,8 @@ package doctor
 import (
 	"encoding/json"
 	"fmt"
+
+	"github.com/leeovery/tick/internal/task"
 )
 
 // rawLists holds a task line's tags, refs and blocked_by lists as the file
@@ -16,8 +18,10 @@ type rawLists struct {
 // RepeatedListValueCheck warns of a value repeated within one task's own tags,
 // refs or blocked_by list. The store drops such a repeat on read, keeping the
 // first, so it breaks nothing; the warning shows the repair, which the next
-// write saves to the file. Values match exactly, as the store matches them. It
-// is read-only and never modifies the file.
+// write saves to the file. Values match as the store matches them: tags and refs
+// exactly, and blocked_by's as IDs, lower-cased; a warning names the first
+// repeat dropped as the line writes it. It is read-only and never modifies the
+// file.
 type RepeatedListValueCheck struct{}
 
 // Run executes the repeated list value check against the scan of tasks.jsonl.
@@ -35,7 +39,7 @@ func (c *RepeatedListValueCheck) Run(_ string, scan Scan) []CheckResult {
 	for line := range scan.loaded() {
 		where := lineLabel(line.Task.ID, line.LineNum)
 		for _, list := range listsOf(line.Raw) {
-			for _, value := range repeatedValues(list.values) {
+			for _, value := range repeatedValues(list.values, list.key) {
 				failures = append(failures, CheckResult{
 					Name:       checkName,
 					Passed:     false,
@@ -57,9 +61,12 @@ func (c *RepeatedListValueCheck) Run(_ string, scan Scan) []CheckResult {
 	}}
 }
 
+// namedList is one of a line's lists as written, with key giving the value
+// the store matches each by.
 type namedList struct {
 	field  string
 	values []string
+	key    func(string) string
 }
 
 // listsOf returns the tags, refs and blocked_by lists of a line that loads, in
@@ -70,28 +77,36 @@ func listsOf(raw string) []namedList {
 	if err := json.Unmarshal([]byte(raw), &lists); err != nil {
 		return nil
 	}
+	exact := func(v string) string { return v }
+	asID := func(v string) string { return string(task.ParseID(v)) }
 	return []namedList{
-		{"tags", lists.Tags},
-		{"refs", lists.Refs},
-		{"blocked_by", lists.BlockedBy},
+		{"tags", lists.Tags, exact},
+		{"refs", lists.Refs, exact},
+		{"blocked_by", lists.BlockedBy, asID},
 	}
 }
 
-// repeatedValues returns each value a list holds more than once, once each, in
-// the order it first appears.
-func repeatedValues(values []string) []string {
-	counts := make(map[string]int, len(values))
+// repeatedValues returns, for each value a list holds more than once by key,
+// its first repeat as written, in the order the value first appears.
+func repeatedValues(values []string, key func(string) string) []string {
+	firstRepeat := make(map[string]string, len(values))
+	seen := make(map[string]bool, len(values))
 	var order []string
 	for _, v := range values {
-		if counts[v] == 0 {
-			order = append(order, v)
+		k := key(v)
+		if !seen[k] {
+			seen[k] = true
+			order = append(order, k)
+			continue
 		}
-		counts[v]++
+		if _, named := firstRepeat[k]; !named {
+			firstRepeat[k] = v
+		}
 	}
 
 	var repeated []string
-	for _, v := range order {
-		if counts[v] > 1 {
+	for _, k := range order {
+		if v, ok := firstRepeat[k]; ok {
 			repeated = append(repeated, v)
 		}
 	}

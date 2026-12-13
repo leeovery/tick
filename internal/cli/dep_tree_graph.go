@@ -9,8 +9,8 @@ import (
 
 // buildBlocksIndex inverts the BlockedBy relationships into a "blocks" direction map.
 // For each task T with BlockedBy = [X, Y], the result maps X -> [T.ID] and Y -> [T.ID].
-func buildBlocksIndex(tasks []task.Task) map[string][]string {
-	blocks := make(map[string][]string)
+func buildBlocksIndex(tasks []task.Task) map[task.ID][]task.ID {
+	blocks := make(map[task.ID][]task.ID)
 	for _, t := range tasks {
 		for _, dep := range t.BlockedBy {
 			blocks[dep] = append(blocks[dep], t.ID)
@@ -20,8 +20,8 @@ func buildBlocksIndex(tasks []task.Task) map[string][]string {
 }
 
 // buildTaskIndex creates a lookup map from task ID to task.
-func buildTaskIndex(tasks []task.Task) map[string]task.Task {
-	idx := make(map[string]task.Task, len(tasks))
+func buildTaskIndex(tasks []task.Task) map[task.ID]task.Task {
+	idx := make(map[task.ID]task.Task, len(tasks))
 	for _, t := range tasks {
 		idx[t.ID] = t
 	}
@@ -31,7 +31,7 @@ func buildTaskIndex(tasks []task.Task) map[string]task.Task {
 // toDepTreeTask converts a task.Task to the minimal DepTreeTask for rendering.
 func toDepTreeTask(t task.Task) DepTreeTask {
 	return DepTreeTask{
-		ID:     t.ID,
+		ID:     string(t.ID),
 		Title:  t.Title,
 		Status: string(t.Status),
 	}
@@ -41,7 +41,8 @@ func toDepTreeTask(t task.Task) DepTreeTask {
 // producing a tree of DepTreeNode. No deduplication — diamond dependencies are duplicated.
 // The ancestors set tracks the current path to prevent infinite recursion on cycles.
 // Nodes are removed from ancestors after processing so the same node can appear via different paths.
-func walkDownstream(id string, blocks map[string][]string, taskIdx map[string]task.Task, ancestors map[string]bool) []DepTreeNode {
+// Each task the walk draws is added to reached.
+func walkDownstream(id task.ID, blocks map[task.ID][]task.ID, taskIdx map[task.ID]task.Task, ancestors, reached map[task.ID]bool) []DepTreeNode {
 	if ancestors[id] {
 		return nil
 	}
@@ -58,9 +59,10 @@ func walkDownstream(id string, blocks map[string][]string, taskIdx map[string]ta
 		if !exists {
 			continue
 		}
+		reached[childID] = true
 		node := DepTreeNode{
 			Task:     toDepTreeTask(t),
-			Children: walkDownstream(childID, blocks, taskIdx, ancestors),
+			Children: walkDownstream(childID, blocks, taskIdx, ancestors, reached),
 		}
 		nodes = append(nodes, node)
 	}
@@ -72,7 +74,8 @@ func walkDownstream(id string, blocks map[string][]string, taskIdx map[string]ta
 // producing a tree of DepTreeNode. No deduplication — diamond dependencies are duplicated.
 // The ancestors set tracks the current path to prevent infinite recursion on cycles.
 // Nodes are removed from ancestors after processing so the same node can appear via different paths.
-func walkUpstream(id string, taskIdx map[string]task.Task, ancestors map[string]bool) []DepTreeNode {
+// Each task the walk draws is added to reached.
+func walkUpstream(id task.ID, taskIdx map[task.ID]task.Task, ancestors, reached map[task.ID]bool) []DepTreeNode {
 	if ancestors[id] {
 		return nil
 	}
@@ -93,9 +96,10 @@ func walkUpstream(id string, taskIdx map[string]task.Task, ancestors map[string]
 		if !exists {
 			continue
 		}
+		reached[depID] = true
 		node := DepTreeNode{
 			Task:     toDepTreeTask(dep),
-			Children: walkUpstream(depID, taskIdx, ancestors),
+			Children: walkUpstream(depID, taskIdx, ancestors, reached),
 		}
 		nodes = append(nodes, node)
 	}
@@ -121,6 +125,7 @@ func BuildFullDepTree(tasks []task.Task) DepTreeResult {
 	orderedParticipants, participants := collectParticipants(tasks)
 
 	// Roots are tasks that block others but are not themselves blocked
+	emitted := make(map[task.ID]bool)
 	var roots []DepTreeNode
 	for _, t := range tasks {
 		if !participants[t.ID] {
@@ -130,16 +135,15 @@ func BuildFullDepTree(tasks []task.Task) DepTreeResult {
 			continue
 		}
 		if _, blocksOthers := blocks[t.ID]; blocksOthers {
+			emitted[t.ID] = true
 			node := DepTreeNode{
 				Task:     toDepTreeTask(t),
-				Children: walkDownstream(t.ID, blocks, taskIdx, make(map[string]bool)),
+				Children: walkDownstream(t.ID, blocks, taskIdx, make(map[task.ID]bool), emitted),
 			}
 			roots = append(roots, node)
 		}
 	}
 
-	emitted := make(map[string]bool)
-	collectTreeIDs(roots, emitted)
 	unrooted := buildSeededTrees(orderedParticipants, emitted, blocks, taskIdx)
 
 	blocked := 0
@@ -186,8 +190,8 @@ func collectStoredEdges(tasks []task.Task) []DepTreeEdge {
 // collectScopedStoredEdges returns one edge per BlockedBy entry, tasks in slice order and each
 // task's blockers in stored order. A nil ids applies no scope and keeps every edge; a non-nil
 // ids keeps only the dependencies whose blocker and blocked task are both members.
-func collectScopedStoredEdges(tasks []task.Task, ids map[string]bool) []DepTreeEdge {
-	inScope := func(id string) bool { return ids == nil || ids[id] }
+func collectScopedStoredEdges(tasks []task.Task, ids map[task.ID]bool) []DepTreeEdge {
+	inScope := func(id task.ID) bool { return ids == nil || ids[id] }
 	var edges []DepTreeEdge
 	for _, t := range tasks {
 		if !inScope(t.ID) {
@@ -195,7 +199,7 @@ func collectScopedStoredEdges(tasks []task.Task, ids map[string]bool) []DepTreeE
 		}
 		for _, dep := range t.BlockedBy {
 			if inScope(dep) {
-				edges = append(edges, DepTreeEdge{From: dep, To: t.ID})
+				edges = append(edges, DepTreeEdge{From: string(dep), To: string(t.ID)})
 			}
 		}
 	}
@@ -205,10 +209,10 @@ func collectScopedStoredEdges(tasks []task.Task, ids map[string]bool) []DepTreeE
 // collectParticipants returns the IDs of every task that participates in a dependency
 // relationship, in first-seen order, alongside the same IDs as a set. A blocker ID that
 // no task record matches participates like any other.
-func collectParticipants(tasks []task.Task) ([]string, map[string]bool) {
-	var ordered []string
-	seen := make(map[string]bool)
-	add := func(id string) {
+func collectParticipants(tasks []task.Task) ([]task.ID, map[task.ID]bool) {
+	var ordered []task.ID
+	seen := make(map[task.ID]bool)
+	add := func(id task.ID) {
 		if seen[id] {
 			return
 		}
@@ -227,13 +231,6 @@ func collectParticipants(tasks []task.Task) ([]string, map[string]bool) {
 	return ordered, seen
 }
 
-func collectTreeIDs(nodes []DepTreeNode, seen map[string]bool) {
-	for _, n := range nodes {
-		seen[n.Task.ID] = true
-		collectTreeIDs(n.Children, seen)
-	}
-}
-
 // depTreeMissingStatus is the status carried by a dependency participant no task record matches.
 const depTreeMissingStatus = "missing"
 
@@ -243,21 +240,20 @@ const depTreeMissingStatus = "missing"
 // A participant whose blockers are not yet emitted is held back until they are; when every remaining
 // participant is blocked by another that is also unemitted, the first in order is seeded so it is
 // drawn at all.
-func buildSeededTrees(participants []string, emitted map[string]bool, blocks map[string][]string, taskIdx map[string]task.Task) []DepTreeNode {
+func buildSeededTrees(participants []task.ID, emitted map[task.ID]bool, blocks map[task.ID][]task.ID, taskIdx map[task.ID]task.Task) []DepTreeNode {
 	var unrooted []DepTreeNode
-	seed := func(id string) {
+	seed := func(id task.ID) {
+		emitted[id] = true
 		node := DepTreeNode{
-			Task:     DepTreeTask{ID: id, Status: depTreeMissingStatus},
-			Children: walkDownstream(id, blocks, taskIdx, make(map[string]bool)),
+			Task:     DepTreeTask{ID: string(id), Status: depTreeMissingStatus},
+			Children: walkDownstream(id, blocks, taskIdx, make(map[task.ID]bool), emitted),
 		}
 		if t, exists := taskIdx[id]; exists {
 			node.Task = toDepTreeTask(t)
 		}
 		unrooted = append(unrooted, node)
-		emitted[id] = true
-		collectTreeIDs(node.Children, emitted)
 	}
-	needsSeed := func(id string) bool { return !emitted[id] && len(blocks[id]) > 0 }
+	needsSeed := func(id task.ID) bool { return !emitted[id] && len(blocks[id]) > 0 }
 	for {
 		seeded := false
 		for _, id := range participants {
@@ -280,18 +276,18 @@ func buildSeededTrees(participants []string, emitted map[string]bool, blocks map
 
 // blockedByUnemitted reports whether any blocker of the given participant has yet to be emitted.
 // A participant no task record matches carries no blockers.
-func blockedByUnemitted(id string, emitted map[string]bool, taskIdx map[string]task.Task) bool {
-	return slices.ContainsFunc(taskIdx[id].BlockedBy, func(dep string) bool { return !emitted[dep] })
+func blockedByUnemitted(id task.ID, emitted map[task.ID]bool, taskIdx map[task.ID]task.Task) bool {
+	return slices.ContainsFunc(taskIdx[id].BlockedBy, func(dep task.ID) bool { return !emitted[dep] })
 }
 
 // countChains counts connected components among tasks that participate in dependencies.
-func countChains(tasks []task.Task, participants map[string]bool) int {
+func countChains(tasks []task.Task, participants map[task.ID]bool) int {
 	if len(participants) == 0 {
 		return 0
 	}
 
 	// Build adjacency list (undirected) for participants only
-	adj := make(map[string][]string)
+	adj := make(map[task.ID][]task.ID)
 	for _, t := range tasks {
 		if !participants[t.ID] {
 			continue
@@ -304,7 +300,7 @@ func countChains(tasks []task.Task, participants map[string]bool) int {
 		}
 	}
 
-	visited := make(map[string]bool)
+	visited := make(map[task.ID]bool)
 	components := 0
 
 	for id := range participants {
@@ -312,7 +308,7 @@ func countChains(tasks []task.Task, participants map[string]bool) int {
 			continue
 		}
 		components++
-		queue := []string{id}
+		queue := []task.ID{id}
 		visited[id] = true
 		for len(queue) > 0 {
 			cur := queue[0]
@@ -332,7 +328,7 @@ func countChains(tasks []task.Task, participants map[string]bool) int {
 // BuildFocusedDepTree builds a dependency tree focused on a specific task,
 // showing both upstream (blocked by) and downstream (blocks) transitive dependencies.
 // Returns an error if the target task ID is not found.
-func BuildFocusedDepTree(tasks []task.Task, targetID string) (DepTreeResult, error) {
+func BuildFocusedDepTree(tasks []task.Task, targetID task.ID) (DepTreeResult, error) {
 	taskIdx := buildTaskIndex(tasks)
 
 	target, exists := taskIdx[targetID]
@@ -343,8 +339,10 @@ func BuildFocusedDepTree(tasks []task.Task, targetID string) (DepTreeResult, err
 	blocks := buildBlocksIndex(tasks)
 
 	targetDTT := toDepTreeTask(target)
-	blockedBy := walkUpstream(targetID, taskIdx, make(map[string]bool))
-	downstream := walkDownstream(targetID, blocks, taskIdx, make(map[string]bool))
+	upstreamIDs := map[task.ID]bool{targetID: true}
+	blockedBy := walkUpstream(targetID, taskIdx, make(map[task.ID]bool), upstreamIDs)
+	downstreamIDs := map[task.ID]bool{targetID: true}
+	downstream := walkDownstream(targetID, blocks, taskIdx, make(map[task.ID]bool), downstreamIDs)
 
 	var message string
 	if len(blockedBy) == 0 && len(downstream) == 0 {
@@ -355,14 +353,8 @@ func BuildFocusedDepTree(tasks []task.Task, targetID string) (DepTreeResult, err
 		Target:         &targetDTT,
 		BlockedBy:      blockedBy,
 		Blocks:         downstream,
-		BlockedByEdges: collectScopedStoredEdges(tasks, neighbourhoodIDs(targetID, blockedBy)),
-		BlocksEdges:    collectScopedStoredEdges(tasks, neighbourhoodIDs(targetID, downstream)),
+		BlockedByEdges: collectScopedStoredEdges(tasks, upstreamIDs),
+		BlocksEdges:    collectScopedStoredEdges(tasks, downstreamIDs),
 		Message:        message,
 	}, nil
-}
-
-func neighbourhoodIDs(targetID string, nodes []DepTreeNode) map[string]bool {
-	ids := map[string]bool{targetID: true}
-	collectTreeIDs(nodes, ids)
-	return ids
 }

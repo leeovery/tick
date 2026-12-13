@@ -32,7 +32,7 @@ func unnumberedTask(t *testing.T, id string) task.Task {
 	if err != nil {
 		t.Fatalf("failed to parse %q: %v", sameSecond, err)
 	}
-	return task.Task{ID: id, Title: id, Status: task.StatusOpen, Priority: 2, Created: created, Updated: created}
+	return task.Task{ID: task.ID(id), Title: id, Status: task.StatusOpen, Priority: 2, Created: created, Updated: created}
 }
 
 func mutateStore(t *testing.T, tickDir string, fn func(tasks []task.Task) ([]task.Task, error)) {
@@ -67,7 +67,7 @@ func readStoreSeqs(t *testing.T, tickDir string) map[string]int {
 	}
 	seqs := map[string]int{}
 	for _, tk := range tasks {
-		seqs[tk.ID] = tk.Seq
+		seqs[string(tk.ID)] = tk.Seq
 	}
 	return seqs
 }

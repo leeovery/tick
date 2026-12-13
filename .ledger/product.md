@@ -18,7 +18,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 ## Tasks
 
 - One kind of task: a subtask is a task with a parent, and a task with children is in effect an epic; type names the kind of work, never the level (D808, D806).
-- An ID is `tick-` and six lower-case hex characters from crypto/rand, retried up to five times on a collision (D7, D90, D94, D95). IDs match in any case and print in lower case (D97, D98).
+- An ID is `tick-` and six lower-case hex characters from crypto/rand, retried up to five times on a collision (D7, D90, D94, D95). IDs match in any case and print in lower case; a stored ID, parent or blocker in another case loads lower-cased (D97, D98, D848 (Claude's call)).
 - A unique prefix of three or more hex characters stands for the task, with or without `tick-`, wherever an ID is taken; an ambiguous one errors, listing the matches (D333, D334, D340, D337, D383).
 - A title is required, one line, trimmed, and 500 characters at most (D8, D9, D10, D11).
 - Status is open, in_progress, done or cancelled, open by default (D12, D72). Priority runs from 0, the highest, to 4, default 2; backlog is priority 4, not a status (D13, D73).

@@ -34,11 +34,11 @@ type JSONLine struct {
 // id returns the ID the line names and whether it names one. A line that
 // loads names the ID it loads with; loading reads an absent or null id as
 // empty, so the raw line tells those from an empty string. A line that does not
-// load is still in the file, so its ID is the one the raw line names, as the
-// store's own load error names it.
-func (l JSONLine) id() (string, bool) {
+// load is still in the file, so its ID is the one the raw line names, read as
+// loading reads an ID.
+func (l JSONLine) id() (task.ID, bool) {
 	if l.LoadErr != nil {
-		return l.rawID, l.namesRawID
+		return task.ParseID(l.rawID), l.namesRawID
 	}
 	return l.Task.ID, l.namesRawID || l.Task.ID != ""
 }
@@ -63,8 +63,8 @@ func (s Scan) loaded() iter.Seq[JSONLine] {
 
 // knownIDs returns the set of IDs the scanned lines name, those of lines that
 // do not load included.
-func (s Scan) knownIDs() map[string]struct{} {
-	known := make(map[string]struct{}, len(s.Lines))
+func (s Scan) knownIDs() map[task.ID]struct{} {
+	known := make(map[task.ID]struct{}, len(s.Lines))
 	for _, line := range s.Lines {
 		if id, ok := line.id(); ok {
 			known[id] = struct{}{}

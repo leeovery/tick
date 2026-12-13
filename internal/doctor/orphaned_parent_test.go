@@ -302,9 +302,8 @@ func TestOrphanedParentCheck(t *testing.T) {
 		}
 	})
 
-	t.Run("it does not normalize IDs (compares as-is)", func(t *testing.T) {
+	t.Run("it compares IDs as loading reads them, lower-cased", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		// Parent is "tick-AAA111" but only "tick-aaa111" exists — should be orphaned
 		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n" +
 			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-AAA111"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
@@ -315,8 +314,8 @@ func TestOrphanedParentCheck(t *testing.T) {
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
 		}
-		if results[0].Passed {
-			t.Error("expected Passed false — IDs should not be normalized")
+		if !results[0].Passed {
+			t.Errorf("expected Passed true -- tick-AAA111 loads as tick-aaa111; details: %s", results[0].Details)
 		}
 	})
 

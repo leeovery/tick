@@ -325,17 +325,13 @@ func (s *Store) Query(fn func(db *sql.DB) error) error {
 }
 
 // ResolveID resolves a user-supplied ID input (with or without tick- prefix, any case)
-// to a canonical full task ID. Exact full-ID match bypasses prefix search. Minimum 3 hex
+// to a canonical full task ID. The input is read through task.ParseID, and an error
+// quotes it so read. Exact full-ID match bypasses prefix search. Minimum 3 hex
 // chars required for prefix matching, ErrIDTooShort otherwise. Returns an error for
 // ambiguous or not-found inputs.
-func (s *Store) ResolveID(input string) (string, error) {
-	originalInput := input
-
-	lower := strings.ToLower(input)
-	hex := lower
-	if strings.HasPrefix(lower, "tick-") {
-		hex = lower[5:]
-	}
+func (s *Store) ResolveID(input string) (task.ID, error) {
+	parsed := task.ParseID(input)
+	hex, _ := strings.CutPrefix(string(parsed), "tick-")
 
 	if len(hex) < 3 {
 		return "", ErrIDTooShort
@@ -376,19 +372,19 @@ func (s *Store) ResolveID(input string) (string, error) {
 
 		switch len(matches) {
 		case 0:
-			return task.NotFound(originalInput)
+			return task.NotFound(parsed)
 		case 1:
 			resolved = matches[0]
 			return nil
 		default:
-			return fmt.Errorf("ambiguous ID %q matches: %s", originalInput, strings.Join(matches, ", "))
+			return fmt.Errorf("ambiguous ID %q matches: %s", parsed, strings.Join(matches, ", "))
 		}
 	})
 	if err != nil {
 		return "", err
 	}
 
-	return resolved, nil
+	return task.ID(resolved), nil
 }
 
 // readAndEnsureFresh reads JSONL once, parses tasks, and ensures the SQLite cache is up-to-date.

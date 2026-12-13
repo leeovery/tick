@@ -79,7 +79,7 @@ Refactoring.
 
 - create, update, dep add, dep remove, note add, note remove and remove become operations in `internal/task`: pure functions over the task slice taking typed input and the time, returning the new slice and what changed. Handlers parse, call one operation inside `Store.Mutate`, and render. The blocks create and update share today (parent lookup, the not-found checks) exist once.
 - ID resolution moves out of the handlers into the operation's input or a store method used inside the write.
-- `task.ID` is a named type, parsed (lower-cased and checked) at the edges, so the `NormalizeID` calls inside the domain go (D97, D98).
+- `task.ID` is a named type, lower-cased at the edges (typed input and loading), so the `NormalizeID` calls inside the domain go; an ID's shape is checked by doctor and by resolution, not at load (D97, D98, D848 (Claude's call)).
 - One clock: `App` gains a `Clock func() time.Time`, set in main and carried by the input struct, whose `Now()` truncates it to what stamps time, the state machine's functions included; the eight copies of `time.Now().UTC().Truncate(time.Second)` go, and timestamp tests pin exact values.
 - Handlers take one input struct in place of the positional `Run<Command>(dir, fc, fmtr, flagArgs, literals, stdout)` (D838); CLAUDE.md's handler-signature line changes with it.
 - The state machine becomes package functions in `internal/task`, with no `StateMachine` struct (D839). D435 and D438, which describe its API, are replaced or kept once the new API exists, with Lee's word.

@@ -53,9 +53,9 @@ func TestParseCommaSeparatedIDs(t *testing.T) {
 			nil,
 		},
 		{
-			"normalizes to lowercase",
+			"keeps each ID as typed, leaving case to ResolveID",
 			"TICK-AAA111,Tick-BBB222",
-			[]string{"tick-aaa111", "tick-bbb222"},
+			[]string{"TICK-AAA111", "Tick-BBB222"},
 		},
 		{
 			"filters empty segments from trailing comma",
@@ -90,7 +90,7 @@ func TestApplyBlocks(t *testing.T) {
 		}
 
 		applyNow := time.Date(2026, 2, 10, 13, 0, 0, 0, time.UTC)
-		applyBlocks(tasks, "tick-src001", []string{"tick-aaa111"}, applyNow)
+		applyBlocks(tasks, "tick-src001", []task.ID{"tick-aaa111"}, applyNow)
 
 		if len(tasks[0].BlockedBy) != 1 || tasks[0].BlockedBy[0] != "tick-src001" {
 			t.Errorf("tasks[0].BlockedBy = %v, want [tick-src001]", tasks[0].BlockedBy)
@@ -109,7 +109,7 @@ func TestApplyBlocks(t *testing.T) {
 		}
 
 		applyNow := time.Date(2026, 2, 10, 13, 0, 0, 0, time.UTC)
-		applyBlocks(tasks, "tick-src001", []string{"tick-aaa111"}, applyNow)
+		applyBlocks(tasks, "tick-src001", []task.ID{"tick-aaa111"}, applyNow)
 
 		if !tasks[0].Updated.Equal(applyNow) {
 			t.Errorf("tasks[0].Updated = %v, want %v", tasks[0].Updated, applyNow)
@@ -127,7 +127,7 @@ func TestApplyBlocks(t *testing.T) {
 		}
 
 		applyNow := time.Date(2026, 2, 10, 13, 0, 0, 0, time.UTC)
-		applyBlocks(tasks, "tick-src001", []string{"tick-nonexist"}, applyNow)
+		applyBlocks(tasks, "tick-src001", []task.ID{"tick-nonexist"}, applyNow)
 
 		if len(tasks[0].BlockedBy) != 0 {
 			t.Errorf("tasks[0].BlockedBy = %v, want empty", tasks[0].BlockedBy)
@@ -141,11 +141,11 @@ func TestApplyBlocks(t *testing.T) {
 		now := time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
 			{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2,
-				BlockedBy: []string{"tick-src001"}, Created: now, Updated: now},
+				BlockedBy: []task.ID{"tick-src001"}, Created: now, Updated: now},
 		}
 
 		applyNow := time.Date(2026, 2, 10, 13, 0, 0, 0, time.UTC)
-		applyBlocks(tasks, "tick-src001", []string{"tick-aaa111"}, applyNow)
+		applyBlocks(tasks, "tick-src001", []task.ID{"tick-aaa111"}, applyNow)
 
 		if len(tasks[0].BlockedBy) != 1 {
 			t.Errorf("tasks[0].BlockedBy = %v, want [tick-src001] (no duplicate)", tasks[0].BlockedBy)
@@ -159,35 +159,6 @@ func TestApplyBlocks(t *testing.T) {
 		}
 	})
 
-	t.Run("it matches blockIDs case-insensitively", func(t *testing.T) {
-		now := time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
-		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		}
-
-		applyNow := time.Date(2026, 2, 10, 13, 0, 0, 0, time.UTC)
-		applyBlocks(tasks, "tick-src001", []string{"TICK-AAA111"}, applyNow)
-
-		if len(tasks[0].BlockedBy) != 1 || tasks[0].BlockedBy[0] != "tick-src001" {
-			t.Errorf("tasks[0].BlockedBy = %v, want [tick-src001]", tasks[0].BlockedBy)
-		}
-	})
-
-	t.Run("it detects existing dep case-insensitively", func(t *testing.T) {
-		now := time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
-		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2,
-				BlockedBy: []string{"TICK-SRC001"}, Created: now, Updated: now},
-		}
-
-		applyNow := time.Date(2026, 2, 10, 13, 0, 0, 0, time.UTC)
-		applyBlocks(tasks, "tick-src001", []string{"tick-aaa111"}, applyNow)
-
-		if len(tasks[0].BlockedBy) != 1 {
-			t.Errorf("tasks[0].BlockedBy = %v, want [TICK-SRC001] (no duplicate)", tasks[0].BlockedBy)
-		}
-	})
-
 	t.Run("it handles multiple blockIDs", func(t *testing.T) {
 		now := time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
@@ -197,7 +168,7 @@ func TestApplyBlocks(t *testing.T) {
 		}
 
 		applyNow := time.Date(2026, 2, 10, 13, 0, 0, 0, time.UTC)
-		applyBlocks(tasks, "tick-src001", []string{"tick-aaa111", "tick-ccc333"}, applyNow)
+		applyBlocks(tasks, "tick-src001", []task.ID{"tick-aaa111", "tick-ccc333"}, applyNow)
 
 		if len(tasks[0].BlockedBy) != 1 || tasks[0].BlockedBy[0] != "tick-src001" {
 			t.Errorf("tasks[0].BlockedBy = %v, want [tick-src001]", tasks[0].BlockedBy)
@@ -414,19 +385,6 @@ func TestValidateAndReopenParent(t *testing.T) {
 		}
 		if !tasks[0].Updated.Equal(later) {
 			t.Errorf("tasks[0].Updated = %v, want %v", tasks[0].Updated, later)
-		}
-	})
-
-	t.Run("it finds parent by normalized ID", func(t *testing.T) {
-		tasks := []task.Task{
-			{ID: "tick-parent1", Title: "Parent", Status: task.StatusDone, Priority: 2, Created: now, Updated: now},
-		}
-		reopen, err := validateAndReopenParent(tasks, "TICK-PARENT1", later)
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if reopen == nil || reopen.TaskID != "tick-parent1" {
-			t.Errorf("reopen = %+v, want the reopen of tick-parent1", reopen)
 		}
 	})
 
