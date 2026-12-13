@@ -25,6 +25,19 @@ func TestDuplicateIDCheck(t *testing.T) {
 		}
 	})
 
+	t.Run("it counts the ID of a line that does not load, which is still in the file", func(t *testing.T) {
+		tickDir := setupTickDir(t)
+		writeJSONL(t, tickDir, []byte(`{"id":"tick-abc123","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`+"\n"+
+			`{"id":"TICK-ABC123","created":"not a time","updated":"2026-01-19T10:00:00Z"}`+"\n"))
+
+		results := (&DuplicateIDCheck{}).Run(tickDir, scanOf(tickDir))
+
+		want := []CheckResult{{Name: "ID uniqueness", Passed: false, Severity: SeverityError, Details: "Duplicate ID tick-abc123: tick-abc123 (line 1), TICK-ABC123 (line 2)", Suggestion: "Manual fix required"}}
+		if !slices.Equal(results, want) {
+			t.Errorf("results = %+v, want %+v", results, want)
+		}
+	})
+
 	t.Run("it returns passing result when no duplicate IDs exist", func(t *testing.T) {
 		tickDir := setupTickDir(t)
 		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-a1b2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-d4e5f6\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))

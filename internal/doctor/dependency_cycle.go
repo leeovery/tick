@@ -24,7 +24,7 @@ func (c *DependencyCycleCheck) Run(_ string, scan Scan) []CheckResult {
 		return unreadableTasksResult("Dependency cycles", err)
 	}
 
-	knownIDs := buildKnownIDs(tasks)
+	knownIDs := scan.knownIDs()
 
 	// Build adjacency list, excluding self-references and orphaned targets.
 	adj := make(map[string][]string, len(tasks))

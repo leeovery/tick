@@ -20,14 +20,15 @@ type TaskRelationshipData struct {
 // taskRelationshipsFromLines converts a slice of JSONLine into
 // TaskRelationshipData entries, from the task each line loads as, so a field
 // is read whatever spelling of its key carried it. Lines that do not load, and
-// tasks with no ID, are skipped. This is a pure function with no I/O.
+// lines that name no ID, are skipped; an empty ID is kept. This is a pure
+// function with no I/O.
 func taskRelationshipsFromLines(lines []JSONLine) []TaskRelationshipData {
 	result := []TaskRelationshipData{}
 	for _, line := range lines {
-		t := line.Task
-		if line.LoadErr != nil || t.ID == "" {
+		if _, named := line.id(); line.LoadErr != nil || !named {
 			continue
 		}
+		t := line.Task
 
 		blockedBy := t.BlockedBy
 		if blockedBy == nil {
@@ -47,7 +48,7 @@ func taskRelationshipsFromLines(lines []JSONLine) []TaskRelationshipData {
 
 // ParseTaskRelationships reads tasks.jsonl from the given tick directory and
 // extracts relationship data for each task line that loads. Lines that do not
-// load, and tasks with no ID, are silently skipped. Returns an error if the
+// load, and lines that name no ID, are silently skipped. Returns an error if the
 // file cannot be opened or read in full, and an empty slice for an empty file.
 // This function is read-only and never modifies the file.
 func ParseTaskRelationships(tickDir string) ([]TaskRelationshipData, error) {

@@ -19,7 +19,7 @@ func (c *OrphanedDependencyCheck) Run(_ string, scan Scan) []CheckResult {
 		return unreadableTasksResult("Orphaned dependencies", err)
 	}
 
-	knownIDs := buildKnownIDs(tasks)
+	knownIDs := scan.knownIDs()
 
 	var failures []CheckResult
 	for _, task := range tasks {

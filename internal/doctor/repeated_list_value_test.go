@@ -121,6 +121,7 @@ func TestRepeatedListValueCheck(t *testing.T) {
 			"not json",
 			`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","tags":"x"}`,
 			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","tags":[1,1]}`,
+			`{"id":"tick-ccc333","created":"not a time","updated":"2026-01-19T10:00:00Z","tags":["x","x"]}`,
 		)
 
 		want := []CheckResult{{Name: "Repeated list values", Passed: true}}

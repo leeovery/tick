@@ -1,7 +1,6 @@
 package doctor
 
 import (
-	"encoding/json"
 	"fmt"
 	"regexp"
 )
@@ -28,10 +27,10 @@ func (c *IDFormatCheck) Run(_ string, scan Scan) []CheckResult {
 
 	var failures []CheckResult
 	for line := range scan.loaded() {
-		id := line.Task.ID
+		id, named := line.id()
 		var details string
 		switch {
-		case id == "" && !carriesID(line.Raw):
+		case !named:
 			details = fmt.Sprintf("Line %d: missing id field", line.LineNum)
 		case !idFormatRegex.MatchString(id):
 			details = fmt.Sprintf("Line %d: invalid ID '%s' — expected format tick-{6 hex}", line.LineNum, id)
@@ -55,15 +54,4 @@ func (c *IDFormatCheck) Run(_ string, scan Scan) []CheckResult {
 		Name:   checkName,
 		Passed: true,
 	}}
-}
-
-// carriesID reports whether a line that loads holds an id key with a string
-// value. Loading reads an absent id and a null one as empty, so only the raw
-// line tells them from an empty string. encoding/json matches the key as
-// loading does, case-insensitively with the last match winning.
-func carriesID(raw string) bool {
-	var probe struct {
-		ID *string `json:"id"`
-	}
-	return json.Unmarshal([]byte(raw), &probe) == nil && probe.ID != nil
 }

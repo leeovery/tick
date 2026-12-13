@@ -6,15 +6,6 @@ import (
 	"io/fs"
 )
 
-// buildKnownIDs returns a set of all task IDs from the given relationship data.
-func buildKnownIDs(tasks []TaskRelationshipData) map[string]struct{} {
-	knownIDs := make(map[string]struct{}, len(tasks))
-	for _, task := range tasks {
-		knownIDs[task.ID] = struct{}{}
-	}
-	return knownIDs
-}
-
 // unreadableTasksResult returns the failure a check that reads tasks.jsonl
 // reports in place of its verdict when it cannot: not found, with the advice to
 // initialise, when the file does not exist, otherwise the read error itself.

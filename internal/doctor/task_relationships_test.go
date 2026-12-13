@@ -436,3 +436,55 @@ func TestRelationshipChecksReadKeysInAnyCase(t *testing.T) {
 		})
 	}
 }
+
+func TestRelationshipChecksCountTheIDOfALineThatDoesNotLoad(t *testing.T) {
+	const ts = `"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"`
+	lines := []string{
+		`{"id":"tick-aaa111","created":"not a time","updated":"2026-01-19T10:00:00Z"}`,
+		`{"id":"tick-bbb222","priority":"high",` + ts + `}`,
+		`{"id":"tick-ccc333",` + ts + `,"parent":"tick-aaa111","blocked_by":["tick-aaa111","tick-bbb222"]}`,
+	}
+	tests := []struct {
+		name  string
+		check Check
+	}{
+		{"orphaned parents takes the parent as known", &OrphanedParentCheck{}},
+		{"orphaned dependencies takes the blockers as known", &OrphanedDependencyCheck{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tickDir := setupTickDir(t)
+			writeJSONL(t, tickDir, []byte(strings.Join(lines, "\n")+"\n"))
+
+			results := tt.check.Run(tickDir, scanOf(tickDir))
+
+			if len(results) != 1 || !results[0].Passed {
+				t.Errorf("Run on %q = %+v, want a single pass", lines, results)
+			}
+		})
+	}
+}
+
+func TestRelationshipChecksJudgeATaskWithAnEmptyID(t *testing.T) {
+	line := `{"id":"","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-zzz999","blocked_by":["tick-yyy888"]}`
+	tests := []struct {
+		name        string
+		check       Check
+		wantDetails string
+	}{
+		{"orphaned parents reports its parent", &OrphanedParentCheck{}, " references non-existent parent tick-zzz999"},
+		{"orphaned dependencies reports its blocker", &OrphanedDependencyCheck{}, " depends on non-existent task tick-yyy888"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tickDir := setupTickDir(t)
+			writeJSONL(t, tickDir, []byte(line+"\n"))
+
+			results := tt.check.Run(tickDir, scanOf(tickDir))
+
+			if len(results) != 1 || results[0].Passed || results[0].Details != tt.wantDetails {
+				t.Errorf("Run on %s = %+v, want one failure with details %q", line, results, tt.wantDetails)
+			}
+		})
+	}
+}

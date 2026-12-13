@@ -1,6 +1,7 @@
 package doctor
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -26,6 +27,26 @@ type JSONLine struct {
 	LoadErr error
 }
 
+// id returns the ID the line names and whether it names one. A line that
+// loads names the ID it loads with; loading reads an absent or null id as
+// empty, so the raw line tells those from an empty string. A line that does not
+// load is still in the file, so its ID is read from the raw line, as the
+// store's own load error names it. encoding/json matches the key as loading
+// does, case-insensitively with the last match winning.
+func (l JSONLine) id() (string, bool) {
+	var probe struct {
+		ID *string `json:"id"`
+	}
+	raw := json.Unmarshal([]byte(l.Raw), &probe) == nil && probe.ID != nil
+	if l.LoadErr != nil {
+		if !raw {
+			return "", false
+		}
+		return *probe.ID, true
+	}
+	return l.Task.ID, raw || l.Task.ID != ""
+}
+
 // Scan is the one read of tasks.jsonl every check shares: the lines read, or
 // the error that stopped the read.
 type Scan struct {
@@ -42,6 +63,18 @@ func (s Scan) loaded() iter.Seq[JSONLine] {
 			}
 		}
 	}
+}
+
+// knownIDs returns the set of IDs the scanned lines name, those of lines that
+// do not load included.
+func (s Scan) knownIDs() map[string]struct{} {
+	known := make(map[string]struct{}, len(s.Lines))
+	for _, line := range s.Lines {
+		if id, ok := line.id(); ok {
+			known[id] = struct{}{}
+		}
+	}
+	return known
 }
 
 // relationships returns the relationship data of each task the scan loaded,

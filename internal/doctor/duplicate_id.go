@@ -20,9 +20,10 @@ type idOccurrence struct {
 type DuplicateIDCheck struct{}
 
 // Run executes the duplicate ID check against the scan of tasks.jsonl. It
-// groups the IDs the lines load with by their lowercase-normalized form. Any
-// group with more than one entry produces a failing result. Lines that do not
-// load, and lines with no ID, are silently skipped.
+// groups the IDs the lines name by their lowercase-normalized form, a line
+// that does not load included, since it is still in the file. Any group with
+// more than one entry produces a failing result. Lines with no ID are silently
+// skipped.
 func (c *DuplicateIDCheck) Run(_ string, scan Scan) []CheckResult {
 	if scan.Err != nil {
 		return unreadableTasksResult("ID uniqueness", scan.Err)
@@ -33,8 +34,8 @@ func (c *DuplicateIDCheck) Run(_ string, scan Scan) []CheckResult {
 	// Track insertion order of keys for deterministic output.
 	var keyOrder []string
 
-	for line := range scan.loaded() {
-		idStr := line.Task.ID
+	for _, line := range scan.Lines {
+		idStr, _ := line.id()
 		if idStr == "" {
 			continue
 		}
