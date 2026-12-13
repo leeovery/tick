@@ -42,7 +42,7 @@ var conformanceTime = time.Date(2026, 5, 4, 9, 0, 0, 0, time.UTC)
 
 func conformanceTask(id, title string, status task.Status, priority task.Priority, taskType task.Type) task.Task {
 	return task.Task{
-		ID:       id,
+		ID:       task.ID(id),
 		Title:    title,
 		Status:   status,
 		Priority: priority,
@@ -61,14 +61,14 @@ var conformanceListTasks = []task.Task{
 func conformanceBlockedPair() []task.Task {
 	blocker := conformanceTask("tick-ddd444", "Blocker", task.StatusOpen, 1, "task")
 	blocked := conformanceTask("tick-eee555", "Blocked", task.StatusOpen, 2, "task")
-	blocked.BlockedBy = []string{blocker.ID}
+	blocked.BlockedBy = []task.ID{blocker.ID}
 	return []task.Task{blocker, blocked}
 }
 
 func conformanceStatsTasks() []task.Task {
 	blocker := conformanceTask("tick-111aaa", "Blocker", task.StatusOpen, 0, "task")
 	blocked := conformanceTask("tick-222bbb", "Blocked", task.StatusOpen, 1, "bug")
-	blocked.BlockedBy = []string{blocker.ID}
+	blocked.BlockedBy = []task.ID{blocker.ID}
 	done := conformanceTask("tick-333ccc", "Finished", task.StatusDone, 3, "chore")
 	done.Closed = &conformanceTime
 	cancelled := conformanceTask("tick-444ddd", "Dropped", task.StatusCancelled, 4, "task")
@@ -85,9 +85,9 @@ func conformanceStatsTasks() []task.Task {
 func conformanceDepGraph() []task.Task {
 	upstream := conformanceTask("tick-a11111", "Upstream", task.StatusOpen, 2, "task")
 	middle := conformanceTask("tick-b22222", "Middle", task.StatusOpen, 2, "task")
-	middle.BlockedBy = []string{upstream.ID}
+	middle.BlockedBy = []task.ID{upstream.ID}
 	downstream := conformanceTask("tick-c33333", "Downstream", task.StatusOpen, 2, "task")
-	downstream.BlockedBy = []string{middle.ID}
+	downstream.BlockedBy = []task.ID{middle.ID}
 	lone := conformanceTask("tick-d44444", "Lone", task.StatusOpen, 2, "")
 	return []task.Task{upstream, middle, downstream, lone}
 }
@@ -102,8 +102,8 @@ func conformanceUnconnectedTasks() []task.Task {
 func conformanceCyclePair() []task.Task {
 	first := conformanceTask("tick-a99999", "First of the cycle", task.StatusOpen, 2, "task")
 	second := conformanceTask("tick-b88888", "Second of the cycle", task.StatusOpen, 2, "task")
-	first.BlockedBy = []string{second.ID}
-	second.BlockedBy = []string{first.ID}
+	first.BlockedBy = []task.ID{second.ID}
+	second.BlockedBy = []task.ID{first.ID}
 	return []task.Task{first, second}
 }
 
@@ -122,7 +122,7 @@ func conformanceDetailTasks() []task.Task {
 	full.Refs = []string{"https://x.dev/issues/3"}
 	full.Description = "Line one\nLine two"
 	full.Notes = conformanceNotes
-	full.BlockedBy = []string{"tick-c33333"}
+	full.BlockedBy = []task.ID{"tick-c33333"}
 	full.Closed = &conformanceTime
 
 	child := conformanceTask("tick-f66666", "Child task", task.StatusOpen, 3, "task")
@@ -184,7 +184,7 @@ func conformanceMovingTask() task.Task {
 // other child is finished, so moving its open child away completes it.
 func conformanceCompletingParent(parentID string) []task.Task {
 	parent := conformanceTask("tick-o00001", "Old parent", task.StatusOpen, 2, "task")
-	parent.Parent = parentID
+	parent.Parent = task.ID(parentID)
 	moving := conformanceMovingTask()
 	moving.Parent = parent.ID
 	sibling := conformanceStatusTask("tick-s00001", "Sibling", task.StatusDone)
@@ -199,7 +199,7 @@ func conformanceSharedAncestor() []task.Task {
 	root := conformanceStatusTask("tick-r00001", "Root", task.StatusDone)
 	newParent := conformanceStatusTask("tick-n00001", "New parent", task.StatusDone)
 	newParent.Parent = root.ID
-	return append([]task.Task{root, newParent}, conformanceCompletingParent(root.ID)...)
+	return append([]task.Task{root, newParent}, conformanceCompletingParent(string(root.ID))...)
 }
 
 var conformanceDocs = []conformanceDoc{
@@ -1327,7 +1327,7 @@ func assertConformanceTaskRows(t *testing.T, doc map[string]any, want []task.Tas
 	}
 	for i, row := range rows {
 		assertToonFields(t, row, map[string]any{
-			"id":       want[i].ID,
+			"id":       string(want[i].ID),
 			"title":    want[i].Title,
 			"status":   string(want[i].Status),
 			"priority": float64(want[i].Priority),

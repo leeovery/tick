@@ -112,7 +112,7 @@ func TestCreate(t *testing.T) {
 		}
 
 		// Verify output contains the task ID
-		if !strings.Contains(stdout, tk.ID) {
+		if !strings.Contains(stdout, string(tk.ID)) {
 			t.Errorf("stdout should contain task ID %q, got %q", tk.ID, stdout)
 		}
 	})
@@ -185,7 +185,7 @@ func TestCreate(t *testing.T) {
 			t.Errorf("parent = %q, want %q", tk.Parent, "tick-bbb222")
 		}
 
-		if !strings.Contains(stdout, tk.ID) {
+		if !strings.Contains(stdout, string(tk.ID)) {
 			t.Errorf("stdout should contain task ID %q, got %q", tk.ID, stdout)
 		}
 	})
@@ -203,7 +203,7 @@ func TestCreate(t *testing.T) {
 			t.Errorf("IDs should be unique, both are %q", tasks[0].ID)
 		}
 		for _, tk := range tasks {
-			if !strings.HasPrefix(tk.ID, "tick-") {
+			if !strings.HasPrefix(string(tk.ID), "tick-") {
 				t.Errorf("ID %q does not have tick- prefix", tk.ID)
 			}
 			if len(tk.ID) != 11 {
@@ -538,7 +538,7 @@ func TestCreate(t *testing.T) {
 		tk := tasks[0]
 
 		// Output should contain key fields
-		if !strings.Contains(stdout, tk.ID) {
+		if !strings.Contains(stdout, string(tk.ID)) {
 			t.Errorf("stdout should contain ID %q, got %q", tk.ID, stdout)
 		}
 		if !strings.Contains(stdout, "Output check") {
@@ -559,7 +559,7 @@ func TestCreate(t *testing.T) {
 		tasks := readPersistedTasks(t, tickDir)
 		tk := tasks[0]
 
-		expected := tk.ID + "\n"
+		expected := string(tk.ID) + "\n"
 		if stdout != expected {
 			t.Errorf("stdout = %q, want %q", stdout, expected)
 		}
@@ -681,7 +681,7 @@ func TestCreate(t *testing.T) {
 		// => chain: taskC -> taskA -> taskB -> taskC => CYCLE
 		taskA := task.Task{
 			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []string{"tick-bbb222"},
+			Priority: 2, BlockedBy: []task.ID{"tick-bbb222"},
 			Created: now, Updated: now,
 		}
 		taskB := task.Task{
@@ -778,7 +778,7 @@ func TestCreate(t *testing.T) {
 				newTask = tk
 			}
 		}
-		if !strings.Contains(stdout, newTask.ID) {
+		if !strings.Contains(stdout, string(newTask.ID)) {
 			t.Errorf("stdout should contain new task ID %q, got %q", newTask.ID, stdout)
 		}
 		if !strings.Contains(stdout, "Blocking task") {
@@ -807,7 +807,7 @@ func TestCreate(t *testing.T) {
 			}
 		}
 
-		expected := newTask.ID + "\n"
+		expected := string(newTask.ID) + "\n"
 		if stdout != expected {
 			t.Errorf("stdout = %q, want %q", stdout, expected)
 		}
@@ -1135,7 +1135,7 @@ func TestCreate(t *testing.T) {
 		}
 
 		// Output should contain the new task ID
-		if !strings.Contains(stdout, newTask.ID) {
+		if !strings.Contains(stdout, string(newTask.ID)) {
 			t.Errorf("stdout should contain new task ID %q, got %q", newTask.ID, stdout)
 		}
 	})
@@ -1570,7 +1570,7 @@ func TestCreateDescriptionCap(t *testing.T) {
 			if tasks[0].Description != tc.want {
 				t.Errorf("stored description differs: %d characters, want %d", len([]rune(tasks[0].Description)), len([]rune(tc.want)))
 			}
-			if got := showDescription(t, dir, tasks[0].ID); got != tc.want {
+			if got := showDescription(t, dir, string(tasks[0].ID)); got != tc.want {
 				t.Errorf("show description differs: %d characters, want %d", len([]rune(got)), len([]rune(tc.want)))
 			}
 		})

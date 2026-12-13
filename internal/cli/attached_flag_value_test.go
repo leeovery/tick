@@ -19,7 +19,7 @@ func TestAttachedFlagValue(t *testing.T) {
 	t.Run("it stores a title of exactly two dashes given in the attached form", func(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		_, stderr, exitCode := runUpdate(t, dir, existingTask.ID, "--title=--")
+		_, stderr, exitCode := runUpdate(t, dir, string(existingTask.ID), "--title=--")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -60,7 +60,7 @@ func TestAttachedFlagValue(t *testing.T) {
 		}
 		assertNotJSON(t, "create", stdout)
 
-		stdout, stderr, exitCode = runUpdate(t, dir, created.ID, "--title=--json", "--description=--json")
+		stdout, stderr, exitCode = runUpdate(t, dir, string(created.ID), "--title=--json", "--description=--json")
 		if exitCode != 0 {
 			t.Fatalf("update exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -78,7 +78,7 @@ func TestAttachedFlagValue(t *testing.T) {
 	t.Run("it still reports a missing value for a trailing separated flag", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		_, stderr, exitCode := runUpdate(t, dir, existingTask.ID, "--title")
+		_, stderr, exitCode := runUpdate(t, dir, string(existingTask.ID), "--title")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
@@ -136,7 +136,7 @@ func TestAttachedFlagValue(t *testing.T) {
 	t.Run("it rejects the attached form on a flag that takes no value", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		_, stderr, exitCode := runUpdate(t, dir, existingTask.ID, "--clear-tags=x")
+		_, stderr, exitCode := runUpdate(t, dir, string(existingTask.ID), "--clear-tags=x")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
@@ -187,11 +187,11 @@ func TestAttachedFlagValue(t *testing.T) {
 		if exitCode != 0 {
 			t.Fatalf("list exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
-		if !strings.Contains(stdout, existingTask.ID) {
+		if !strings.Contains(stdout, string(existingTask.ID)) {
 			t.Errorf("list stdout = %q, want it to contain %q", stdout, existingTask.ID)
 		}
 
-		stdout, stderr, exitCode = runShow(t, dir, existingTask.ID, "--field=title")
+		stdout, stderr, exitCode = runShow(t, dir, string(existingTask.ID), "--field=title")
 		if exitCode != 0 {
 			t.Fatalf("show exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}

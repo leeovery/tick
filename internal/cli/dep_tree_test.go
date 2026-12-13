@@ -215,8 +215,8 @@ func assertJSONDepTreeTask(t *testing.T, node map[string]any, id string, title s
 // cycleTasks returns two tasks that block each other, so no participant is a root.
 func cycleTasks(now time.Time) []task.Task {
 	return []task.Task{
-		{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-bbb222"}, Created: now, Updated: now},
-		{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-aaa111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+		{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-bbb222"}, Created: now, Updated: now},
+		{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-aaa111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
 	}
 }
 
@@ -224,17 +224,17 @@ func cycleTasks(now time.Time) []task.Task {
 // participant of either cycle reaches the other.
 func twoCycleTasks(now time.Time) []task.Task {
 	return []task.Task{
-		{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-bbb222"}, Created: now, Updated: now},
-		{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-aaa111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-		{ID: "tick-ccc333", Title: "Task C", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-ddd444"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-		{ID: "tick-ddd444", Title: "Task D", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-ccc333"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
+		{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-bbb222"}, Created: now, Updated: now},
+		{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-aaa111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+		{ID: "tick-ccc333", Title: "Task C", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-ddd444"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+		{ID: "tick-ddd444", Title: "Task D", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-ccc333"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
 	}
 }
 
 // danglingBlockerTasks returns a single task blocked by an ID no task record matches.
 func danglingBlockerTasks(now time.Time) []task.Task {
 	return []task.Task{
-		{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-ghost1"}, Created: now, Updated: now},
+		{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-ghost1"}, Created: now, Updated: now},
 	}
 }
 
@@ -242,8 +242,8 @@ func danglingBlockerTasks(now time.Time) []task.Task {
 // so every task record is blocked and the chain hangs beneath the unmatched ID.
 func danglingChainTasks(now time.Time) []task.Task {
 	return []task.Task{
-		{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-bbb222"}, Created: now, Updated: now},
-		{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-ghost1"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+		{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-bbb222"}, Created: now, Updated: now},
+		{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-ghost1"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
 	}
 }
 
@@ -251,8 +251,8 @@ func danglingChainTasks(now time.Time) []task.Task {
 func chainTasks(now time.Time) []task.Task {
 	return []task.Task{
 		{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-aaa111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-		{ID: "tick-ccc333", Title: "Task C", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-bbb222"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+		{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-aaa111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+		{ID: "tick-ccc333", Title: "Task C", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-bbb222"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
 	}
 }
 
@@ -269,8 +269,8 @@ func convergentTasks(now time.Time) []task.Task {
 	return []task.Task{
 		{ID: "tick-aaa111", Title: "Alpha", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
 		{ID: "tick-aaa222", Title: "Alpha2", Status: task.StatusOpen, Priority: 2, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-		{ID: "tick-bbb222", Title: "Beta", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-aaa111", "tick-aaa222"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-		{ID: "tick-ccc333", Title: "Gamma", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-bbb222"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
+		{ID: "tick-bbb222", Title: "Beta", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-aaa111", "tick-aaa222"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+		{ID: "tick-ccc333", Title: "Gamma", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-bbb222"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
 	}
 }
 
@@ -279,9 +279,9 @@ func convergentTasks(now time.Time) []task.Task {
 func danglingAboveChainTasks(now time.Time) []task.Task {
 	return []task.Task{
 		{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-aaa111", "tick-ghost1"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-		{ID: "tick-ccc333", Title: "Task C", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-bbb222"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-		{ID: "tick-ddd444", Title: "Task D", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-ccc333"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
+		{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-aaa111", "tick-ghost1"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+		{ID: "tick-ccc333", Title: "Task C", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-bbb222"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+		{ID: "tick-ddd444", Title: "Task D", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-ccc333"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
 	}
 }
 
@@ -289,9 +289,9 @@ func danglingAboveChainTasks(now time.Time) []task.Task {
 func diamondTasks(now time.Time) []task.Task {
 	return []task.Task{
 		{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-aaa111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-		{ID: "tick-ccc333", Title: "Task C", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-aaa111"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-		{ID: "tick-ddd444", Title: "Task D", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-bbb222", "tick-ccc333"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
+		{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-aaa111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+		{ID: "tick-ccc333", Title: "Task C", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-aaa111"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+		{ID: "tick-ddd444", Title: "Task D", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-bbb222", "tick-ccc333"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
 	}
 }
 
@@ -300,10 +300,10 @@ func diamondTasks(now time.Time) []task.Task {
 func diamondTailTasks(now time.Time) []task.Task {
 	return []task.Task{
 		{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-aaa111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-		{ID: "tick-ccc333", Title: "Task C", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-aaa111"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-		{ID: "tick-ddd444", Title: "Task D", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-bbb222", "tick-ccc333"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
-		{ID: "tick-eee555", Title: "Task E", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-ddd444"}, Created: now.Add(4 * time.Second), Updated: now.Add(4 * time.Second)},
+		{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-aaa111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+		{ID: "tick-ccc333", Title: "Task C", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-aaa111"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+		{ID: "tick-ddd444", Title: "Task D", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-bbb222", "tick-ccc333"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
+		{ID: "tick-eee555", Title: "Task E", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-ddd444"}, Created: now.Add(4 * time.Second), Updated: now.Add(4 * time.Second)},
 	}
 }
 
@@ -815,7 +815,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it suppresses output in quiet mode", func(t *testing.T) {
 		tasks := []task.Task{
 			{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-aaa111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-aaa111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -916,7 +916,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it handles focused view via full App.Run dispatch", func(t *testing.T) {
 		tasks := []task.Task{
 			{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-aaa111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-aaa111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 

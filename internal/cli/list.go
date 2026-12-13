@@ -15,7 +15,8 @@ type ListFilter struct {
 	Status  task.Status
 	// Priority restricts results to one priority; nil leaves them unfiltered.
 	Priority *task.Priority
-	// Parent restricts results to descendants of the specified task ID.
+	// Parent restricts results to descendants of the specified task ID: as
+	// typed once parsed, and the task's full ID once RunList resolves it.
 	Parent string
 	// Type restricts results to tasks of the specified type.
 	Type task.Type
@@ -50,7 +51,7 @@ func parseListFlags(flagArgs, _ []string) (ListFilter, error) {
 			}
 			f.Priority = &p
 		case "--parent":
-			f.Parent = task.NormalizeID(s.value)
+			f.Parent = s.value
 		case "--type":
 			taskType = task.NormalizeType(s.value)
 		case "--tag":
@@ -118,10 +119,11 @@ func RunList(in ListInput) error {
 	defer store.Close()
 
 	if filter.Parent != "" {
-		filter.Parent, err = store.ResolveID(filter.Parent)
+		parent, err := store.ResolveID(filter.Parent)
 		if err != nil {
 			return err
 		}
+		filter.Parent = string(parent)
 	}
 
 	type listRow struct {
@@ -169,7 +171,7 @@ func RunList(in ListInput) error {
 	tasks := make([]task.Task, len(rows))
 	for i, r := range rows {
 		tasks[i] = task.Task{
-			ID:       r.id,
+			ID:       task.ID(r.id),
 			Title:    r.title,
 			Status:   task.Status(r.status),
 			Priority: task.Priority(r.priority),
@@ -181,7 +183,7 @@ func RunList(in ListInput) error {
 
 	if in.Format.Quiet {
 		for _, t := range tasks {
-			if err := printLine(in.Stdout, t.ID); err != nil {
+			if err := printLine(in.Stdout, string(t.ID)); err != nil {
 				return err
 			}
 		}

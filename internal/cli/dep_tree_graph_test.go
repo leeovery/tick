@@ -7,10 +7,10 @@ import (
 	"github.com/leeovery/tick/internal/task"
 )
 
-func makeTask(id, title string, status task.Status, blockedBy ...string) task.Task {
+func makeTask(id, title string, status task.Status, blockedBy ...task.ID) task.Task {
 	now := time.Date(2026, 3, 27, 12, 0, 0, 0, time.UTC)
 	return task.Task{
-		ID:        id,
+		ID:        task.ID(id),
 		Title:     title,
 		Status:    status,
 		Priority:  2,

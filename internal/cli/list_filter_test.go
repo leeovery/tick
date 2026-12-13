@@ -16,7 +16,7 @@ func TestListFilter(t *testing.T) {
 		// tick-dep111 is open, blocked by open tick-blk111 => NOT ready
 		tasks := []task.Task{
 			{ID: "tick-blk111", Title: "Blocker open", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-dep111", Title: "Depends on open", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-blk111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			{ID: "tick-dep111", Title: "Depends on open", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-blk111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -36,7 +36,7 @@ func TestListFilter(t *testing.T) {
 	t.Run("it filters to blocked tasks with --blocked", func(t *testing.T) {
 		tasks := []task.Task{
 			{ID: "tick-blk111", Title: "Blocker open", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-dep111", Title: "Depends on open", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-blk111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			{ID: "tick-dep111", Title: "Depends on open", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-blk111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -193,7 +193,7 @@ func TestListFilter(t *testing.T) {
 			{ID: "tick-rp1111", Title: "Ready p1", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
 			{ID: "tick-rp2222", Title: "Ready p2", Status: task.StatusOpen, Priority: 2, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
 			{ID: "tick-blk111", Title: "Blocker", Status: task.StatusOpen, Priority: 1, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-			{ID: "tick-dep111", Title: "Blocked p1", Status: task.StatusOpen, Priority: 1, BlockedBy: []string{"tick-blk111"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
+			{ID: "tick-dep111", Title: "Blocked p1", Status: task.StatusOpen, Priority: 1, BlockedBy: []task.ID{"tick-blk111"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -507,8 +507,8 @@ func TestListFilter(t *testing.T) {
 	t.Run("it filters blocked tasks by --type", func(t *testing.T) {
 		tasks := []task.Task{
 			{ID: "tick-blk000", Title: "Blocker", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-chore1", Title: "Chore blocked", Status: task.StatusOpen, Priority: 2, Type: "chore", BlockedBy: []string{"tick-blk000"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-feat11", Title: "Feature blocked", Status: task.StatusOpen, Priority: 2, Type: "feature", BlockedBy: []string{"tick-blk000"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+			{ID: "tick-chore1", Title: "Chore blocked", Status: task.StatusOpen, Priority: 2, Type: "chore", BlockedBy: []task.ID{"tick-blk000"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			{ID: "tick-feat11", Title: "Feature blocked", Status: task.StatusOpen, Priority: 2, Type: "feature", BlockedBy: []task.ID{"tick-blk000"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -730,9 +730,9 @@ func TestListFilter(t *testing.T) {
 	t.Run("it limits blocked results with --count", func(t *testing.T) {
 		tasks := []task.Task{
 			{ID: "tick-blk000", Title: "Blocker", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-aaa111", Title: "Blocked 1", Status: task.StatusOpen, Priority: 1, BlockedBy: []string{"tick-blk000"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-bbb222", Title: "Blocked 2", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-blk000"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-			{ID: "tick-ccc333", Title: "Blocked 3", Status: task.StatusOpen, Priority: 3, BlockedBy: []string{"tick-blk000"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
+			{ID: "tick-aaa111", Title: "Blocked 1", Status: task.StatusOpen, Priority: 1, BlockedBy: []task.ID{"tick-blk000"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			{ID: "tick-bbb222", Title: "Blocked 2", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-blk000"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+			{ID: "tick-ccc333", Title: "Blocked 3", Status: task.StatusOpen, Priority: 3, BlockedBy: []task.ID{"tick-blk000"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 

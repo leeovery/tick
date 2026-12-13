@@ -2,7 +2,6 @@ package doctor
 
 import (
 	"slices"
-	"strings"
 	"testing"
 )
 
@@ -73,39 +72,16 @@ func TestIDFormatCheck(t *testing.T) {
 		}
 	})
 
-	t.Run("it returns failing result for uppercase hex chars (e.g., tick-A1B2C3)", func(t *testing.T) {
-		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-A1B2C3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
+	t.Run("it passes an ID written in another case, judging it as loading reads it", func(t *testing.T) {
+		for _, id := range []string{"tick-A1B2C3", "tick-a1B2c3", "TICK-A1B2C3"} {
+			tickDir := setupTickDir(t)
+			writeJSONL(t, tickDir, []byte(`{"id":"`+id+`","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`+"\n"))
 
-		check := &IDFormatCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+			results := (&IDFormatCheck{}).Run(tickDir, scanOf(tickDir))
 
-		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
-		}
-		if results[0].Passed {
-			t.Error("expected Passed false for uppercase hex")
-		}
-		if results[0].Details != "Line 1: invalid ID 'tick-A1B2C3' — expected format tick-{6 hex}" {
-			t.Errorf("unexpected Details: %s", results[0].Details)
-		}
-	})
-
-	t.Run("it returns failing result for mixed-case hex chars (e.g., tick-a1B2c3)", func(t *testing.T) {
-		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-a1B2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
-
-		check := &IDFormatCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
-
-		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
-		}
-		if results[0].Passed {
-			t.Error("expected Passed false for mixed-case hex")
-		}
-		if results[0].Details != "Line 1: invalid ID 'tick-a1B2c3' — expected format tick-{6 hex}" {
-			t.Errorf("unexpected Details: %s", results[0].Details)
+			if len(results) != 1 || !results[0].Passed {
+				t.Errorf("ID %s: results = %+v, want one passing result", id, results)
+			}
 		}
 	})
 
@@ -290,8 +266,8 @@ func TestIDFormatCheck(t *testing.T) {
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
 		}
-		if !strings.Contains(results[0].Details, "WRONG-FORMAT") {
-			t.Errorf("expected Details to contain the actual invalid ID value, got: %s", results[0].Details)
+		if want := "Line 1: invalid ID 'WRONG-FORMAT' — expected format tick-{6 hex}"; results[0].Details != want {
+			t.Errorf("Details = %q, want %q, the ID as the line writes it", results[0].Details, want)
 		}
 	})
 
@@ -398,22 +374,6 @@ func TestIDFormatCheck(t *testing.T) {
 					}
 				}
 			})
-		}
-	})
-
-	t.Run("it does not normalize IDs to lowercase", func(t *testing.T) {
-		tickDir := setupTickDir(t)
-		// tick-A1b2C3 has uppercase — should fail even though lowercase version would be valid
-		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-A1b2C3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
-
-		check := &IDFormatCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
-
-		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
-		}
-		if results[0].Passed {
-			t.Error("expected Passed false — ID should not be normalized to lowercase")
 		}
 	})
 

@@ -48,12 +48,12 @@ const (
 // showFields is the registry of the recognised field names. Only list sections
 // accept a positional suffix.
 var showFields = map[string]showField{
-	fieldID:          {bare: func(d TaskDetail) string { return d.Task.ID }},
+	fieldID:          {bare: func(d TaskDetail) string { return string(d.Task.ID) }},
 	fieldTitle:       {bare: func(d TaskDetail) string { return d.Task.Title }},
 	fieldStatus:      {bare: func(d TaskDetail) string { return string(d.Task.Status) }},
 	fieldPriority:    {bare: func(d TaskDetail) string { return strconv.Itoa(int(d.Task.Priority)) }},
 	fieldType:        {bare: func(d TaskDetail) string { return string(d.Task.Type) }},
-	fieldParent:      {bare: func(d TaskDetail) string { return d.Task.Parent }},
+	fieldParent:      {bare: func(d TaskDetail) string { return string(d.Task.Parent) }},
 	fieldCreated:     {bare: func(d TaskDetail) string { return task.FormatTimestamp(d.Task.Created) }},
 	fieldUpdated:     {bare: func(d TaskDetail) string { return task.FormatTimestamp(d.Task.Updated) }},
 	fieldClosed:      {bare: bareClosed},

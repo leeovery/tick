@@ -164,7 +164,7 @@ func prettyDetailHeader(detail TaskDetail) []string {
 		}
 	}
 
-	add(fieldID, "ID", t.ID)
+	add(fieldID, "ID", string(t.ID))
 	add(fieldTitle, "Title", t.Title)
 	add(fieldStatus, "Status", string(t.Status))
 	add(fieldPriority, "Priority", strconv.Itoa(int(t.Priority)))
@@ -175,7 +175,7 @@ func prettyDetailHeader(detail TaskDetail) []string {
 	}
 
 	if t.Parent != "" {
-		parent := t.Parent
+		parent := string(t.Parent)
 		if detail.ParentTitle != "" {
 			parent = fmt.Sprintf("%s (%s)", t.Parent, detail.ParentTitle)
 		}

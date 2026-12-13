@@ -125,9 +125,9 @@ func DecodeTaskLine(text []byte) (task.Task, error) {
 // dropRepeats returns values without any value seen earlier in the list,
 // matching exactly and keeping the order of first appearance. A list holding
 // no repeat is returned as it is.
-func dropRepeats(values []string) []string {
-	seen := make(map[string]struct{}, len(values))
-	kept := make([]string, 0, len(values))
+func dropRepeats[T comparable](values []T) []T {
+	seen := make(map[T]struct{}, len(values))
+	kept := make([]T, 0, len(values))
 	for _, v := range values {
 		if _, repeated := seen[v]; !repeated {
 			seen[v] = struct{}{}

@@ -57,7 +57,7 @@ func (f *ToonFormatter) FormatTaskList(tasks []task.Task) (string, error) {
 	rows := make([]toonTaskRow, len(tasks))
 	for i, t := range tasks {
 		rows[i] = toonTaskRow{
-			ID:       t.ID,
+			ID:       string(t.ID),
 			Title:    t.Title,
 			Status:   string(t.Status),
 			Priority: int(t.Priority),
@@ -103,7 +103,7 @@ func (f *ToonFormatter) FormatTaskDetail(detail TaskDetail) (string, error) {
 		doc.add(encodeToonFields(toon.Field{Key: fieldDescription, Value: detail.Task.Description}))
 	}
 
-	return doc.join(detail.Task.ID)
+	return doc.join(string(detail.Task.ID))
 }
 
 // FormatStats renders task statistics in multi-section TOON format.
@@ -233,7 +233,7 @@ func buildTaskSection(t task.Task, sel *FieldSelection) (string, error) {
 		}
 	}
 
-	add(fieldID, t.ID)
+	add(fieldID, string(t.ID))
 	add(fieldTitle, t.Title)
 	add(fieldStatus, string(t.Status))
 	add(fieldPriority, int(t.Priority))
@@ -243,7 +243,7 @@ func buildTaskSection(t task.Task, sel *FieldSelection) (string, error) {
 	}
 
 	if t.Parent != "" {
-		add(fieldParent, t.Parent)
+		add(fieldParent, string(t.Parent))
 	}
 
 	add(fieldCreated, task.FormatTimestamp(t.Created))

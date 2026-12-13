@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
 )
 
@@ -32,18 +33,23 @@ func runDepCommand(in Input) error {
 	}
 }
 
-// parseDepArgs extracts two positional IDs from the args, normalizing to lowercase.
-// Returns taskID, blockedByID, and error.
-func parseDepArgs(args []string, subCmd string) (string, string, error) {
-	positional := append([]string{}, args...)
-
-	if len(positional) < 2 {
+// parseDepArgs extracts the two task IDs, as typed, from the args, refusing
+// fewer than two.
+func parseDepArgs(args []string, subCmd string) (taskInput, blockedByInput string, err error) {
+	if len(args) < 2 {
 		return "", "", missingArgument("two task IDs are required", fmt.Sprintf("tick dep %s <task_id> <blocked_by_id>", subCmd))
 	}
+	return args[0], args[1], nil
+}
 
-	taskID := task.NormalizeID(positional[0])
-	blockedByID := task.NormalizeID(positional[1])
-
+// resolveDepIDs resolves the two task IDs a dep command names, as typed.
+func resolveDepIDs(store *storage.Store, taskInput, blockedByInput string) (taskID, blockedByID task.ID, err error) {
+	if taskID, err = store.ResolveID(taskInput); err != nil {
+		return "", "", err
+	}
+	if blockedByID, err = store.ResolveID(blockedByInput); err != nil {
+		return "", "", err
+	}
 	return taskID, blockedByID, nil
 }
 
@@ -52,7 +58,7 @@ func parseDepArgs(args []string, subCmd string) (string, string, error) {
 // the Formatter. Every argument is positional, so the post-marker literals follow the
 // flag half in order.
 func RunDepAdd(in Input) error {
-	taskID, blockedByID, err := parseDepArgs(in.positional(), "add")
+	taskInput, blockedByInput, err := parseDepArgs(in.positional(), "add")
 	if err != nil {
 		return err
 	}
@@ -63,11 +69,7 @@ func RunDepAdd(in Input) error {
 	}
 	defer store.Close()
 
-	taskID, err = store.ResolveID(taskID)
-	if err != nil {
-		return err
-	}
-	blockedByID, err = store.ResolveID(blockedByID)
+	taskID, blockedByID, err := resolveDepIDs(store, taskInput, blockedByInput)
 	if err != nil {
 		return err
 	}
@@ -102,7 +104,7 @@ func RunDepAdd(in Input) error {
 	if in.Format.Quiet {
 		return nil
 	}
-	return printLine(in.Stdout, in.Formatter.FormatDepChange("added", taskID, blockedByID))
+	return printLine(in.Stdout, in.Formatter.FormatDepChange("added", string(taskID), string(blockedByID)))
 }
 
 // RunDepRemove executes the dep remove command: resolves partial IDs, finds the task, removes
@@ -110,7 +112,7 @@ func RunDepAdd(in Input) error {
 // the Formatter. Every argument is positional, so the post-marker literals follow the flag half
 // in order.
 func RunDepRemove(in Input) error {
-	taskID, blockedByID, err := parseDepArgs(in.positional(), "remove")
+	taskInput, blockedByInput, err := parseDepArgs(in.positional(), "remove")
 	if err != nil {
 		return err
 	}
@@ -121,11 +123,7 @@ func RunDepRemove(in Input) error {
 	}
 	defer store.Close()
 
-	taskID, err = store.ResolveID(taskID)
-	if err != nil {
-		return err
-	}
-	blockedByID, err = store.ResolveID(blockedByID)
+	taskID, blockedByID, err := resolveDepIDs(store, taskInput, blockedByInput)
 	if err != nil {
 		return err
 	}
@@ -136,13 +134,7 @@ func RunDepRemove(in Input) error {
 			return nil, task.NotFound(taskID)
 		}
 
-		depIdx := -1
-		for i, dep := range tasks[taskIdx].BlockedBy {
-			if dep == blockedByID {
-				depIdx = i
-				break
-			}
-		}
+		depIdx := slices.Index(tasks[taskIdx].BlockedBy, blockedByID)
 		if depIdx == -1 {
 			return nil, fmt.Errorf("%s is not a dependency of %s", blockedByID, taskID)
 		}
@@ -163,5 +155,5 @@ func RunDepRemove(in Input) error {
 	if in.Format.Quiet {
 		return nil
 	}
-	return printLine(in.Stdout, in.Formatter.FormatDepChange("removed", taskID, blockedByID))
+	return printLine(in.Stdout, in.Formatter.FormatDepChange("removed", string(taskID), string(blockedByID)))
 }

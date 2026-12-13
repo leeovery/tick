@@ -328,7 +328,7 @@ func (s *Store) Query(fn func(db *sql.DB) error) error {
 // to a canonical full task ID. Exact full-ID match bypasses prefix search. Minimum 3 hex
 // chars required for prefix matching, ErrIDTooShort otherwise. Returns an error for
 // ambiguous or not-found inputs.
-func (s *Store) ResolveID(input string) (string, error) {
+func (s *Store) ResolveID(input string) (task.ID, error) {
 	originalInput := input
 
 	lower := strings.ToLower(input)
@@ -388,7 +388,7 @@ func (s *Store) ResolveID(input string) (string, error) {
 		return "", err
 	}
 
-	return resolved, nil
+	return task.ID(resolved), nil
 }
 
 // readAndEnsureFresh reads JSONL once, parses tasks, and ensures the SQLite cache is up-to-date.

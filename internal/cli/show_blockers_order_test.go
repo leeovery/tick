@@ -3,7 +3,10 @@ package cli
 import (
 	"database/sql"
 	"path/filepath"
+	"strconv"
 	"testing"
+
+	"github.com/leeovery/tick/internal/storage"
 )
 
 // Declared blocker order: first, second, third. Creation order: second, third,
@@ -47,8 +50,12 @@ func shownBlockerIDs(t *testing.T, dir, id string, args ...string) []string {
 func storedBlockedBy(t *testing.T, tickDir, id string) []string {
 	t.Helper()
 	for _, tk := range readPersistedTasks(t, tickDir) {
-		if tk.ID == id {
-			return tk.BlockedBy
+		if string(tk.ID) == id {
+			ids := make([]string, len(tk.BlockedBy))
+			for i, dep := range tk.BlockedBy {
+				ids[i] = string(dep)
+			}
+			return ids
 		}
 	}
 	t.Fatalf("task %s not found in tasks.jsonl", id)
@@ -143,7 +150,7 @@ func TestShowBlockersOrder(t *testing.T) {
 
 		assertIDOrder(t, shownBlockerIDs(t, dir, blockedTaskID), declaredBlockerIDs)
 
-		assertCacheSchemaVersion(t, tickDir, "3")
+		assertCacheSchemaVersion(t, tickDir, strconv.Itoa(storage.CurrentSchemaVersion()))
 		got := cachedBlockersByOrdinal(t, tickDir)
 		want := map[string][]string{
 			blockedTaskID:      declaredBlockerIDs,

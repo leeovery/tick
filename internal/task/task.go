@@ -27,7 +27,7 @@ const timestampFormat = "2006-01-02T15:04:05Z"
 // Task represents a work item in Tick with all schema fields. Its JSON form is
 // taskJSON, through MarshalJSON and UnmarshalJSON.
 type Task struct {
-	ID          string
+	ID          ID
 	Title       string
 	Status      Status
 	Priority    Priority
@@ -37,8 +37,8 @@ type Task struct {
 	Description string
 	Notes       []Note
 	Transitions []TransitionRecord
-	BlockedBy   []string
-	Parent      string
+	BlockedBy   []ID
+	Parent      ID
 	Seq         int // creation sequence; zero means none
 	Created     time.Time
 	Updated     time.Time
@@ -68,7 +68,7 @@ type taskJSON struct {
 // MarshalJSON serializes a Task with timestamps formatted as ISO 8601 strings.
 func (t Task) MarshalJSON() ([]byte, error) {
 	jt := taskJSON{
-		ID:          t.ID,
+		ID:          string(t.ID),
 		Title:       t.Title,
 		Status:      string(t.Status),
 		Priority:    int(t.Priority),
@@ -78,8 +78,8 @@ func (t Task) MarshalJSON() ([]byte, error) {
 		Description: t.Description,
 		Notes:       t.Notes,
 		Transitions: t.Transitions,
-		BlockedBy:   t.BlockedBy,
-		Parent:      t.Parent,
+		BlockedBy:   idStrings(t.BlockedBy),
+		Parent:      string(t.Parent),
 		Seq:         t.Seq,
 		Created:     FormatTimestamp(t.Created),
 		Updated:     FormatTimestamp(t.Updated),
@@ -90,7 +90,8 @@ func (t Task) MarshalJSON() ([]byte, error) {
 	return json.Marshal(jt)
 }
 
-// UnmarshalJSON deserializes a Task, parsing ISO 8601 timestamp strings.
+// UnmarshalJSON deserializes a Task, parsing ISO 8601 timestamp strings and
+// reading each ID it holds through ParseID.
 func (t *Task) UnmarshalJSON(data []byte) error {
 	var jt taskJSON
 	if err := json.Unmarshal(data, &jt); err != nil {
@@ -106,7 +107,7 @@ func (t *Task) UnmarshalJSON(data []byte) error {
 		return fmt.Errorf("invalid updated timestamp %q: %w", jt.Updated, err)
 	}
 
-	t.ID = jt.ID
+	t.ID = ParseID(jt.ID)
 	t.Title = jt.Title
 	t.Status = Status(jt.Status)
 	t.Priority = Priority(jt.Priority)
@@ -116,8 +117,8 @@ func (t *Task) UnmarshalJSON(data []byte) error {
 	t.Description = jt.Description
 	t.Notes = jt.Notes
 	t.Transitions = jt.Transitions
-	t.BlockedBy = jt.BlockedBy
-	t.Parent = jt.Parent
+	t.BlockedBy = parseIDs(jt.BlockedBy)
+	t.Parent = ParseID(jt.Parent)
 	t.Seq = jt.Seq
 	t.Created = created
 	t.Updated = updated
@@ -133,14 +134,51 @@ func (t *Task) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// ID names a task: the "tick-" prefix and six hex digits. IDs ignore case
+// (D97) and print lower case (D98), so an ID is held lower-cased and two IDs
+// name the same task exactly when they are equal.
+type ID string
+
+// ParseID reads an ID from text that comes from outside the program, stored or
+// typed, lower-cased. It refuses nothing: loading stays tolerant of a malformed
+// stored ID, which doctor's ID format check reports, and a typed ID is checked
+// as storage's ResolveID resolves it.
+func ParseID(s string) ID {
+	return ID(strings.ToLower(s))
+}
+
+// parseIDs reads each of a list of IDs through ParseID; nil stays nil.
+func parseIDs(values []string) []ID {
+	if values == nil {
+		return nil
+	}
+	ids := make([]ID, len(values))
+	for i, v := range values {
+		ids[i] = ParseID(v)
+	}
+	return ids
+}
+
+// idStrings is the text form of each of a list of IDs; nil stays nil.
+func idStrings(ids []ID) []string {
+	if ids == nil {
+		return nil
+	}
+	values := make([]string, len(ids))
+	for i, id := range ids {
+		values[i] = string(id)
+	}
+	return values
+}
+
 // GenerateID creates a new task ID in the format tick-{6 hex chars} using crypto/rand.
 // The exists function is called to check for collisions; up to 5 retries are attempted.
-func GenerateID(exists func(id string) bool) (string, error) {
+func GenerateID(exists func(id ID) bool) (ID, error) {
 	for range maxIDRetries {
 		b := make([]byte, idByteLength)
 		_, _ = rand.Read(b) // never returns an error: it crashes the program instead
 
-		id := idPrefix + hex.EncodeToString(b)
+		id := ID(idPrefix + hex.EncodeToString(b))
 
 		if !exists(id) {
 			return id, nil
@@ -150,21 +188,11 @@ func GenerateID(exists func(id string) bool) (string, error) {
 	return "", errors.New("could not generate a unique ID after 5 attempts - task list may be too large")
 }
 
-// NormalizeID converts a task ID to lowercase for case-insensitive matching.
-func NormalizeID(id string) string {
-	return strings.ToLower(id)
-}
-
-// SameID reports whether two task IDs name the same task, ignoring case.
-func SameID(a, b string) bool {
-	return NormalizeID(a) == NormalizeID(b)
-}
-
-// Find returns the index of the first task in tasks whose ID is the same as id,
-// ignoring case, and whether there is one.
-func Find(tasks []Task, id string) (int, bool) {
+// Find returns the index of the first task in tasks whose ID is id, and
+// whether there is one.
+func Find(tasks []Task, id ID) (int, bool) {
 	for i := range tasks {
-		if SameID(tasks[i].ID, id) {
+		if tasks[i].ID == id {
 			return i, true
 		}
 	}
@@ -175,8 +203,8 @@ func Find(tasks []Task, id string) (int, bool) {
 // only whitespace.
 var ErrTitleRequired = errors.New("title is required")
 
-// NotFound is the error for an ID that names no task.
-func NotFound(id string) error {
+// NotFound is the error for an ID, as typed or as resolved, that names no task.
+func NotFound[T ~string](id T) error {
 	return fmt.Errorf("task %q not found", id)
 }
 

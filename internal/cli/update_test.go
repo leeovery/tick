@@ -629,7 +629,7 @@ func TestUpdate(t *testing.T) {
 		}
 		target := task.Task{
 			ID: "tick-bbb222", Title: "Target", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []string{"tick-aaa111"},
+			Priority: 2, BlockedBy: []task.ID{"tick-aaa111"},
 			Created: now, Updated: now,
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{blocker, target})
@@ -1251,7 +1251,7 @@ func TestUpdate(t *testing.T) {
 		// => taskB.blocked_by += [taskA] => cycle: taskA -> taskB -> taskA
 		taskA := task.Task{
 			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []string{"tick-bbb222"},
+			Priority: 2, BlockedBy: []task.ID{"tick-bbb222"},
 			Created: now, Updated: now,
 		}
 		taskB := task.Task{

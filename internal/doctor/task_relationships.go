@@ -6,11 +6,11 @@ import "github.com/leeovery/tick/internal/task"
 // that are needed by relationship and hierarchy checks.
 type TaskRelationshipData struct {
 	// ID is the task's unique identifier.
-	ID string
-	// Parent is the parent task ID, or empty string if null/absent.
-	Parent string
+	ID task.ID
+	// Parent is the parent task ID, or empty if null/absent.
+	Parent task.ID
 	// BlockedBy is the list of blocking task IDs, or empty slice if null/absent.
-	BlockedBy []string
+	BlockedBy []task.ID
 	// Status is the task's status as written, or empty string if absent.
 	Status task.Status
 	// Line is the 1-based line number in tasks.jsonl.
@@ -32,7 +32,7 @@ func taskRelationshipsFromLines(lines []JSONLine) []TaskRelationshipData {
 
 		blockedBy := t.BlockedBy
 		if blockedBy == nil {
-			blockedBy = []string{}
+			blockedBy = []task.ID{}
 		}
 
 		result = append(result, TaskRelationshipData{

@@ -48,7 +48,7 @@ func cascadeUpwardStart(tasks []Task, changed *Task) []CascadeChange {
 	current := changed
 
 	for current.Parent != "" {
-		parent, ok := taskMap[NormalizeID(current.Parent)]
+		parent, ok := taskMap[current.Parent]
 		if !ok || !parent.Status.IsLive() {
 			break
 		}
@@ -75,7 +75,7 @@ func cascadeDownwardTerminal(tasks []Task, changed *Task, action Action) []Casca
 	targetStatus := transitions[action].to
 
 	var changes []CascadeChange
-	queue := []string{NormalizeID(changed.ID)}
+	queue := []ID{changed.ID}
 
 	for len(queue) > 0 {
 		parentID := queue[0]
@@ -91,7 +91,7 @@ func cascadeDownwardTerminal(tasks []Task, changed *Task, action Action) []Casca
 				OldStatus: child.Status,
 				NewStatus: targetStatus,
 			})
-			queue = append(queue, NormalizeID(child.ID))
+			queue = append(queue, child.ID)
 		}
 	}
 
@@ -113,7 +113,7 @@ func cascadeUpwardCompletion(tasks []Task, changed *Task) []CascadeChange {
 	}
 
 	taskMap := buildTaskMap(tasks)
-	parent := taskMap[NormalizeID(changed.Parent)]
+	parent := taskMap[changed.Parent]
 
 	return []CascadeChange{{
 		Task:      parent,
@@ -132,7 +132,7 @@ func cascadeUpwardReopen(tasks []Task, changed *Task) []CascadeChange {
 	current := changed
 
 	for current.Parent != "" {
-		parent, ok := taskMap[NormalizeID(current.Parent)]
+		parent, ok := taskMap[current.Parent]
 		if !ok {
 			break
 		}
@@ -160,7 +160,7 @@ func cascadeUpwardReopen(tasks []Task, changed *Task) []CascadeChange {
 // whether completion should occur. Completion triggers when: the parent exists, is
 // non-terminal, has children, and all children are terminal. Action is ActionDone if any
 // child is done, ActionCancel if all children are cancelled.
-func EvaluateParentCompletion(tasks []Task, parentID string) (action Action, shouldComplete bool) {
+func EvaluateParentCompletion(tasks []Task, parentID ID) (action Action, shouldComplete bool) {
 	parentIdx, found := Find(tasks, parentID)
 	if !found {
 		return "", false
@@ -176,7 +176,7 @@ func EvaluateParentCompletion(tasks []Task, parentID string) (action Action, sho
 	anyDone := false
 	hasChildren := false
 	for i := range tasks {
-		if !SameID(tasks[i].Parent, parentID) {
+		if tasks[i].Parent != parentID {
 			continue
 		}
 		hasChildren = true
@@ -199,22 +199,21 @@ func EvaluateParentCompletion(tasks []Task, parentID string) (action Action, sho
 	return ActionCancel, true
 }
 
-// buildTaskMap creates a map from normalized task ID to pointer into the slice.
-func buildTaskMap(tasks []Task) map[string]*Task {
-	m := make(map[string]*Task, len(tasks))
+// buildTaskMap creates a map from task ID to pointer into the slice.
+func buildTaskMap(tasks []Task) map[ID]*Task {
+	m := make(map[ID]*Task, len(tasks))
 	for i := range tasks {
-		m[NormalizeID(tasks[i].ID)] = &tasks[i]
+		m[tasks[i].ID] = &tasks[i]
 	}
 	return m
 }
 
-// buildChildrenMap creates a map from normalized parent ID to child task pointers.
-func buildChildrenMap(tasks []Task) map[string][]*Task {
-	m := make(map[string][]*Task)
+// buildChildrenMap creates a map from parent ID to child task pointers.
+func buildChildrenMap(tasks []Task) map[ID][]*Task {
+	m := make(map[ID][]*Task)
 	for i := range tasks {
-		if tasks[i].Parent != "" {
-			parentID := NormalizeID(tasks[i].Parent)
-			m[parentID] = append(m[parentID], &tasks[i])
+		if parent := tasks[i].Parent; parent != "" {
+			m[parent] = append(m[parent], &tasks[i])
 		}
 	}
 	return m

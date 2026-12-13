@@ -61,10 +61,22 @@ func TestRepeatedListValueCheck(t *testing.T) {
 		}
 	})
 
-	t.Run("it matches values exactly", func(t *testing.T) {
+	t.Run("it matches tags and refs exactly", func(t *testing.T) {
 		results := runCheck(t, withFields("tick-aaa111", `"tags":["ui","UI"],"refs":["gh-1"," gh-1"]`))
 
 		want := []CheckResult{{Name: "Repeated list values", Passed: true}}
+		if !slices.Equal(results, want) {
+			t.Errorf("results = %+v, want %+v", results, want)
+		}
+	})
+
+	t.Run("it matches blocked_by's values as IDs, lower-cased, as loading reads them", func(t *testing.T) {
+		results := runCheck(t,
+			loadableLine("tick-aaa111"),
+			withFields("tick-bbb222", `"blocked_by":["TICK-AAA111","tick-aaa111"]`),
+		)
+
+		want := []CheckResult{warning(`tick-bbb222 (line 2) repeats "tick-aaa111" in blocked_by`)}
 		if !slices.Equal(results, want) {
 			t.Errorf("results = %+v, want %+v", results, want)
 		}

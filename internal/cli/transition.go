@@ -58,9 +58,9 @@ func RunTransition(in TransitionInput) error {
 // buildCascadeResult constructs a CascadeResult from the primary transition, cascade
 // changes, and the full task list. It populates ParentID on each cascade entry from the
 // task's Parent field.
-func buildCascadeResult(id, title string, result task.TransitionResult, cascades []task.CascadeChange, tasks []task.Task) CascadeResult {
+func buildCascadeResult(id task.ID, title string, result task.TransitionResult, cascades []task.CascadeChange, tasks []task.Task) CascadeResult {
 	cr := CascadeResult{
-		TaskID:      id,
+		TaskID:      string(id),
 		TaskTitle:   title,
 		OldStatus:   string(result.OldStatus),
 		NewStatus:   string(result.NewStatus),
@@ -69,12 +69,12 @@ func buildCascadeResult(id, title string, result task.TransitionResult, cascades
 
 	// Detect upward cascade: if any cascaded task is the primary task's parent,
 	// the cascade went upward (child start triggers parent/grandparent start).
-	var primaryParent string
+	var primaryParent task.ID
 	if i, found := task.Find(tasks, id); found {
 		primaryParent = tasks[i].Parent
 	}
 	isUpward := slices.ContainsFunc(cascades, func(c task.CascadeChange) bool {
-		return task.SameID(c.Task.ID, primaryParent)
+		return c.Task.ID == primaryParent
 	})
 
 	for _, c := range cascades {
@@ -84,9 +84,9 @@ func buildCascadeResult(id, title string, result task.TransitionResult, cascades
 			parentID = id
 		}
 		cr.Cascaded = append(cr.Cascaded, CascadeEntry{
-			ID:        c.Task.ID,
+			ID:        string(c.Task.ID),
 			Title:     c.Task.Title,
-			ParentID:  parentID,
+			ParentID:  string(parentID),
 			OldStatus: string(c.OldStatus),
 			NewStatus: string(c.NewStatus),
 		})
@@ -97,6 +97,7 @@ func buildCascadeResult(id, title string, result task.TransitionResult, cascades
 
 // statusChangeSet accumulates status changes keyed by task ID, collapsing repeat
 // movements of one task into a single row reading from its first From to its last To.
+// Each change's ID is a task's, as the store holds it, so equal IDs name one task.
 type statusChangeSet struct {
 	order []string
 	byID  map[string]StatusChange
@@ -105,7 +106,7 @@ type statusChangeSet struct {
 // add merges a change into any change already held for the same task, so a task moved
 // twice reads from the status it held first to the status it holds last.
 func (s *statusChangeSet) add(c StatusChange) {
-	key := task.NormalizeID(c.ID)
+	key := c.ID
 	stored, seen := s.byID[key]
 	if !seen {
 		if s.byID == nil {

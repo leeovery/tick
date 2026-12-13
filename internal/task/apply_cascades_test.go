@@ -28,10 +28,10 @@ func assertTransition(t *testing.T, task Task, index int, from, to Status, auto 
 func TestApplyUserTransition(t *testing.T) {
 	now := time.Date(2026, 1, 15, 10, 0, 0, 0, time.UTC)
 
-	makeTask := func(id string, status Status, parent string) Task {
+	makeTask := func(id ID, status Status, parent ID) Task {
 		return Task{
 			ID:       id,
-			Title:    "Task " + id,
+			Title:    "Task " + string(id),
 			Status:   status,
 			Priority: 2,
 			Parent:   parent,
@@ -214,7 +214,7 @@ func TestApplyUserTransition(t *testing.T) {
 		}
 
 		// Count how many times each child appears
-		counts := make(map[string]int)
+		counts := make(map[ID]int)
 		for _, c := range cascades {
 			counts[c.Task.ID]++
 		}

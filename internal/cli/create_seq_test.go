@@ -21,7 +21,7 @@ func createTaskID(t *testing.T, dir, tickDir, title string) string {
 	runToonCommand(t, dir, "create", title)
 	for _, tk := range readPersistedTasks(t, tickDir) {
 		if tk.Title == title {
-			return tk.ID
+			return string(tk.ID)
 		}
 	}
 	t.Fatalf("created task %q not found in tasks.jsonl", title)

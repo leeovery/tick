@@ -441,7 +441,7 @@ func TestFormatIntegration(t *testing.T) {
 				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 			}
 			tasks := readPersistedTasks(t, tickDir)
-			expected := tasks[0].ID + "\n"
+			expected := string(tasks[0].ID) + "\n"
 			if stdoutBuf.String() != expected {
 				t.Errorf("stdout = %q, want %q", stdoutBuf.String(), expected)
 			}

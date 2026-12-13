@@ -87,14 +87,14 @@ func RunShow(in Input) error {
 
 // queryShowData queries a task by ID from SQLite and returns its full details
 // including blocked_by, children, and parent context.
-func queryShowData(store *storage.Store, id string) (showData, error) {
+func queryShowData(store *storage.Store, id task.ID) (showData, error) {
 	var data showData
 
 	err := store.Query(func(db *sql.DB) error {
 		var descPtr, parentPtr, closedPtr, typePtr *string
 		err := db.QueryRow(
 			`SELECT id, title, status, priority, type, description, parent, created, updated, closed FROM tasks WHERE id = ?`,
-			id,
+			string(id),
 		).Scan(&data.id, &data.title, &data.status, &data.priority, &typePtr, &descPtr, &parentPtr, &data.created, &data.updated, &closedPtr)
 		if errors.Is(err, sql.ErrNoRows) {
 			return task.NotFound(id)
@@ -127,7 +127,7 @@ func queryShowData(store *storage.Store, id string) (showData, error) {
 
 		data.blockedBy, err = queryRelatedTasks(db,
 			`SELECT t.id, t.title, t.status FROM dependencies d JOIN tasks t ON d.blocked_by = t.id WHERE d.task_id = ? ORDER BY d.ordinal`,
-			id,
+			string(id),
 		)
 		if err != nil {
 			return fmt.Errorf("could not query dependencies: %w", err)
@@ -135,7 +135,7 @@ func queryShowData(store *storage.Store, id string) (showData, error) {
 
 		data.children, err = queryRelatedTasks(db,
 			`SELECT id, title, status FROM tasks WHERE parent = ? ORDER BY created ASC, seq ASC, id ASC`,
-			id,
+			string(id),
 		)
 		if err != nil {
 			return fmt.Errorf("could not query children: %w", err)
@@ -143,7 +143,7 @@ func queryShowData(store *storage.Store, id string) (showData, error) {
 
 		data.tags, err = queryStringColumn(db,
 			`SELECT tag FROM task_tags WHERE task_id = ? ORDER BY tag`,
-			id,
+			string(id),
 		)
 		if err != nil {
 			return fmt.Errorf("could not query tags: %w", err)
@@ -151,7 +151,7 @@ func queryShowData(store *storage.Store, id string) (showData, error) {
 
 		data.refs, err = queryStringColumn(db,
 			`SELECT ref FROM task_refs WHERE task_id = ? ORDER BY ref`,
-			id,
+			string(id),
 		)
 		if err != nil {
 			return fmt.Errorf("could not query refs: %w", err)
@@ -159,7 +159,7 @@ func queryShowData(store *storage.Store, id string) (showData, error) {
 
 		noteRows, err := db.Query(
 			`SELECT text, created FROM task_notes WHERE task_id = ? ORDER BY rowid ASC`,
-			id,
+			string(id),
 		)
 		if err != nil {
 			return fmt.Errorf("could not query notes: %w", err)
@@ -228,13 +228,13 @@ func showDataToTaskDetail(d showData) TaskDetail {
 	updated, _ := task.ParseTimestamp(d.updated)
 
 	t := task.Task{
-		ID:          d.id,
+		ID:          task.ID(d.id),
 		Title:       d.title,
 		Status:      task.Status(d.status),
 		Priority:    task.Priority(d.priority),
 		Type:        task.Type(d.taskType),
 		Description: d.description,
-		Parent:      d.parentID,
+		Parent:      task.ID(d.parentID),
 		Created:     created,
 		Updated:     updated,
 	}

@@ -8,10 +8,10 @@ import (
 func TestCascades(t *testing.T) {
 	now := time.Date(2026, 1, 15, 10, 0, 0, 0, time.UTC)
 
-	makeTestTask := func(id string, status Status, parent string) Task {
+	makeTestTask := func(id ID, status Status, parent ID) Task {
 		return Task{
 			ID:       id,
-			Title:    "Task " + id,
+			Title:    "Task " + string(id),
 			Status:   status,
 			Priority: 2,
 			Parent:   parent,
@@ -149,7 +149,7 @@ func TestCascades(t *testing.T) {
 			t.Fatalf("expected 5 cascade changes, got %d", len(changes))
 		}
 
-		expectedIDs := []string{"tick-lv4", "tick-lv3", "tick-lv2", "tick-lv1", "tick-lv0"}
+		expectedIDs := []ID{"tick-lv4", "tick-lv3", "tick-lv2", "tick-lv1", "tick-lv0"}
 		for i, expected := range expectedIDs {
 			if changes[i].Task.ID != expected {
 				t.Errorf("change[%d]: expected %s, got %s", i, expected, changes[i].Task.ID)
@@ -307,7 +307,7 @@ func TestCascades(t *testing.T) {
 		if len(changes) != 2 {
 			t.Fatalf("expected 2 cascade changes, got %d", len(changes))
 		}
-		ids := map[string]bool{}
+		ids := map[ID]bool{}
 		for _, c := range changes {
 			ids[c.Task.ID] = true
 			if c.Action != "done" {
@@ -337,7 +337,7 @@ func TestCascades(t *testing.T) {
 		if len(changes) != 3 {
 			t.Fatalf("expected 3 cascade changes, got %d", len(changes))
 		}
-		ids := map[string]bool{}
+		ids := map[ID]bool{}
 		for _, c := range changes {
 			ids[c.Task.ID] = true
 			if c.Action != "done" {
@@ -361,7 +361,7 @@ func TestCascades(t *testing.T) {
 	t.Run("it cascades child with unresolved deps", func(t *testing.T) {
 		parent := makeTestTask("tick-parent1", StatusDone, "")
 		child := makeTestTask("tick-child1", StatusOpen, "tick-parent1")
-		child.BlockedBy = []string{"tick-blocker1"}
+		child.BlockedBy = []ID{"tick-blocker1"}
 		blocker := makeTestTask("tick-blocker1", StatusOpen, "")
 		tasks := []Task{parent, child, blocker}
 
@@ -731,7 +731,7 @@ func TestCascades(t *testing.T) {
 			t.Fatalf("expected 5 cascade changes, got %d", len(changes))
 		}
 
-		expectedIDs := []string{"tick-lv4", "tick-lv3", "tick-lv2", "tick-lv1", "tick-lv0"}
+		expectedIDs := []ID{"tick-lv4", "tick-lv3", "tick-lv2", "tick-lv1", "tick-lv0"}
 		for i, expected := range expectedIDs {
 			if changes[i].Task.ID != expected {
 				t.Errorf("change[%d]: expected %s, got %s", i, expected, changes[i].Task.ID)
@@ -863,10 +863,10 @@ func TestCascades(t *testing.T) {
 func TestEvaluateParentCompletion(t *testing.T) {
 	now := time.Date(2026, 1, 15, 10, 0, 0, 0, time.UTC)
 
-	makeTestTask := func(id string, status Status, parent string) Task {
+	makeTestTask := func(id ID, status Status, parent ID) Task {
 		t := Task{
 			ID:       id,
-			Title:    "Task " + id,
+			Title:    "Task " + string(id),
 			Status:   status,
 			Priority: 2,
 			Parent:   parent,
@@ -990,18 +990,4 @@ func TestEvaluateParentCompletion(t *testing.T) {
 		}
 	})
 
-	t.Run("it normalizes parent ID for case-insensitive matching", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusInProgress, "")
-		child := makeTestTask("tick-child1", StatusDone, "tick-parent1")
-		tasks := []Task{parent, child}
-
-		action, shouldComplete := EvaluateParentCompletion(tasks, "TICK-PARENT1")
-
-		if !shouldComplete {
-			t.Fatal("expected shouldComplete to be true")
-		}
-		if action != "done" {
-			t.Errorf("expected action 'done', got %q", action)
-		}
-	})
 }

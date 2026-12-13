@@ -712,7 +712,7 @@ func descendingStampTask(now time.Time) task.Task {
 }
 
 // notesTextsOf returns the note texts of the named task, in stored order.
-func notesTextsOf(t *testing.T, tasks []task.Task, id string) []string {
+func notesTextsOf(t *testing.T, tasks []task.Task, id task.ID) []string {
 	t.Helper()
 	for _, tk := range tasks {
 		if tk.ID != id {
@@ -753,7 +753,7 @@ func TestNoteAddFreeText(t *testing.T) {
 	t.Run("it accepts dash-leading note text without the marker", func(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		_, stderr, exitCode := runNote(t, dir, "add", existingTask.ID, "- read the header")
+		_, stderr, exitCode := runNote(t, dir, "add", string(existingTask.ID), "- read the header")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -765,7 +765,7 @@ func TestNoteAddFreeText(t *testing.T) {
 	t.Run("it accepts note text beginning with two dashes", func(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		_, stderr, exitCode := runNote(t, dir, "add", existingTask.ID, "--not-a-flag")
+		_, stderr, exitCode := runNote(t, dir, "add", string(existingTask.ID), "--not-a-flag")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -777,7 +777,7 @@ func TestNoteAddFreeText(t *testing.T) {
 	t.Run("it still rejects a flag before the task id", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		_, stderr, exitCode := runNote(t, dir, "add", "--bogus", existingTask.ID, "text")
+		_, stderr, exitCode := runNote(t, dir, "add", "--bogus", string(existingTask.ID), "text")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
@@ -790,7 +790,7 @@ func TestNoteAddFreeText(t *testing.T) {
 	t.Run("it still resolves a global flag after the text", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		stdout, stderr, exitCode := runNote(t, dir, "add", existingTask.ID, "text", "--json")
+		stdout, stderr, exitCode := runNote(t, dir, "add", string(existingTask.ID), "text", "--json")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -803,7 +803,7 @@ func TestNoteAddFreeText(t *testing.T) {
 	t.Run("it needs the marker for text that spells a global flag", func(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		_, stderr, exitCode := runNote(t, dir, "add", existingTask.ID, "--", "--json")
+		_, stderr, exitCode := runNote(t, dir, "add", string(existingTask.ID), "--", "--json")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -815,7 +815,7 @@ func TestNoteAddFreeText(t *testing.T) {
 	t.Run("it keeps full validation on note remove", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		_, stderr, exitCode := runNote(t, dir, "remove", existingTask.ID, "--bogus", "1")
+		_, stderr, exitCode := runNote(t, dir, "remove", string(existingTask.ID), "--bogus", "1")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}

@@ -30,7 +30,7 @@ func ApplySystemTransition(tasks []Task, target *Task, action Action, now time.T
 // target must be a pointer to an element within the tasks slice (not a separate copy),
 // so that mutations are visible both through the pointer and through the slice.
 //
-// A seen-map keyed by normalized task ID prevents duplicate processing. The target task
+// A seen-map keyed by task ID prevents duplicate processing. The target task
 // is pre-seeded in the seen-map so it cannot be re-processed by cascades.
 //
 // Returns the primary TransitionResult, the full list of applied CascadeChanges, and any error.
@@ -58,14 +58,14 @@ func applyWithCascades(tasks []Task, target *Task, action Action, auto bool, now
 
 	// Build a taskMap so we can look up the slice-backed pointer for Cascades calls.
 	taskMap := buildTaskMap(tasks)
-	targetInSlice := taskMap[NormalizeID(target.ID)]
+	targetInSlice := taskMap[target.ID]
 
 	initialCascades := Cascades(tasks, targetInSlice, action)
 
 	queue := slices.Clone(initialCascades)
 
-	seen := make(map[string]bool)
-	seen[NormalizeID(target.ID)] = true
+	seen := make(map[ID]bool)
+	seen[target.ID] = true
 
 	var results []CascadeChange
 
@@ -73,11 +73,11 @@ func applyWithCascades(tasks []Task, target *Task, action Action, auto bool, now
 		change := queue[0]
 		queue = queue[1:]
 
-		nid := NormalizeID(change.Task.ID)
-		if seen[nid] {
+		id := change.Task.ID
+		if seen[id] {
 			continue
 		}
-		seen[nid] = true
+		seen[id] = true
 
 		cResult, cErr := transition(change.Task, change.Action, now)
 		if cErr != nil {
@@ -95,7 +95,7 @@ func applyWithCascades(tasks []Task, target *Task, action Action, auto bool, now
 		results = append(results, change)
 
 		// Use the pointer from the tasks slice (via taskMap) for correct ancestry walking.
-		changedInSlice := taskMap[nid]
+		changedInSlice := taskMap[id]
 		further := Cascades(tasks, changedInSlice, change.Action)
 		queue = append(queue, further...)
 	}

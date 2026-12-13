@@ -3,6 +3,8 @@ package doctor
 import (
 	"encoding/json"
 	"fmt"
+
+	"github.com/leeovery/tick/internal/task"
 )
 
 // rawLists holds a task line's tags, refs and blocked_by lists as the file
@@ -16,8 +18,9 @@ type rawLists struct {
 // RepeatedListValueCheck warns of a value repeated within one task's own tags,
 // refs or blocked_by list. The store drops such a repeat on read, keeping the
 // first, so it breaks nothing; the warning shows the repair, which the next
-// write saves to the file. Values match exactly, as the store matches them. It
-// is read-only and never modifies the file.
+// write saves to the file. Values match as the store matches them: tags and refs
+// exactly, and blocked_by's as IDs, lower-cased. It is read-only and never
+// modifies the file.
 type RepeatedListValueCheck struct{}
 
 // Run executes the repeated list value check against the scan of tasks.jsonl.
@@ -63,17 +66,22 @@ type namedList struct {
 }
 
 // listsOf returns the tags, refs and blocked_by lists of a line that loads, in
-// the order the check reports them. encoding/json matches each key as loading
-// does, case-insensitively with the last match winning.
+// the order the check reports them, blocked_by's values read as IDs.
+// encoding/json matches each key as loading does, case-insensitively with the
+// last match winning.
 func listsOf(raw string) []namedList {
 	var lists rawLists
 	if err := json.Unmarshal([]byte(raw), &lists); err != nil {
 		return nil
 	}
+	blockedBy := make([]string, len(lists.BlockedBy))
+	for i, v := range lists.BlockedBy {
+		blockedBy[i] = string(task.ParseID(v))
+	}
 	return []namedList{
 		{"tags", lists.Tags},
 		{"refs", lists.Refs},
-		{"blocked_by", lists.BlockedBy},
+		{"blocked_by", blockedBy},
 	}
 }
 

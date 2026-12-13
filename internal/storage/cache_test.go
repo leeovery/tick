@@ -260,7 +260,7 @@ func TestCacheRebuild(t *testing.T) {
 				Priority:    1,
 				Type:        "feature",
 				Description: "Detailed description",
-				BlockedBy:   []string{"tick-x1y2z3"},
+				BlockedBy:   []task.ID{"tick-x1y2z3"},
 				Parent:      "tick-p1a2b3",
 				Created:     created,
 				Updated:     updated,
@@ -336,7 +336,7 @@ func TestCacheRebuild(t *testing.T) {
 				Title:     "Task with deps",
 				Status:    task.StatusOpen,
 				Priority:  2,
-				BlockedBy: []string{"tick-d4e5f6", "tick-g7h8i9"},
+				BlockedBy: []task.ID{"tick-d4e5f6", "tick-g7h8i9"},
 				Created:   created,
 				Updated:   created,
 			},
@@ -1163,8 +1163,8 @@ func TestSchemaVersion(t *testing.T) {
 		if err != nil {
 			t.Fatalf("querying schema_version: %v", err)
 		}
-		if value != "3" {
-			t.Errorf("schema_version = %q, want %q", value, "3")
+		if value != "4" {
+			t.Errorf("schema_version = %q, want %q", value, "4")
 		}
 	})
 
@@ -1186,8 +1186,8 @@ func TestSchemaVersion(t *testing.T) {
 		if err != nil {
 			t.Fatalf("SchemaVersion returned error: %v", err)
 		}
-		if version != 3 {
-			t.Errorf("SchemaVersion() = %d, want %d", version, 3)
+		if version != 4 {
+			t.Errorf("SchemaVersion() = %d, want %d", version, 4)
 		}
 	})
 
@@ -1267,8 +1267,8 @@ func TestSchemaVersion(t *testing.T) {
 		if err != nil {
 			t.Fatalf("SchemaVersion returned error: %v", err)
 		}
-		if version != 3 {
-			t.Errorf("SchemaVersion() = %d, want %d (original should be preserved)", version, 3)
+		if version != 4 {
+			t.Errorf("SchemaVersion() = %d, want %d (original should be preserved)", version, 4)
 		}
 
 		// Verify jsonl_hash was also NOT updated (still from valid rebuild).
@@ -1285,8 +1285,8 @@ func TestSchemaVersion(t *testing.T) {
 
 	t.Run("it returns compiled-in version via CurrentSchemaVersion()", func(t *testing.T) {
 		version := CurrentSchemaVersion()
-		if version != 3 {
-			t.Errorf("CurrentSchemaVersion() = %d, want %d", version, 3)
+		if version != 4 {
+			t.Errorf("CurrentSchemaVersion() = %d, want %d", version, 4)
 		}
 	})
 }
@@ -1416,7 +1416,7 @@ func TestCacheEdgeCases(t *testing.T) {
 				Title:     "Task A",
 				Status:    task.StatusOpen,
 				Priority:  2,
-				BlockedBy: []string{"tick-bbbbbb"},
+				BlockedBy: []task.ID{"tick-bbbbbb"},
 				Created:   created,
 				Updated:   created,
 			},
@@ -1778,8 +1778,8 @@ func TestTaskTransitionsSchema(t *testing.T) {
 
 	t.Run("it triggers rebuild on schema version mismatch", func(t *testing.T) {
 		version := CurrentSchemaVersion()
-		if version != 3 {
-			t.Errorf("CurrentSchemaVersion() = %d, want %d", version, 3)
+		if version != 4 {
+			t.Errorf("CurrentSchemaVersion() = %d, want %d", version, 4)
 		}
 	})
 }

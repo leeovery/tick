@@ -342,6 +342,20 @@ func TestDependencyCycleCheck(t *testing.T) {
 		}
 	})
 
+	t.Run("it finds a cycle through references in another case, printing it lower-cased", func(t *testing.T) {
+		tickDir := setupTickDir(t)
+		content := `{"id":"TICK-AAA111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-bbb222"]}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["Tick-Aaa111"]}` + "\n"
+		writeJSONL(t, tickDir, []byte(content))
+
+		results := (&DependencyCycleCheck{}).Run(tickDir, scanOf(tickDir))
+
+		want := "Dependency cycle: tick-aaa111 \u2192 tick-bbb222 \u2192 tick-aaa111"
+		if len(results) != 1 || results[0].Passed || results[0].Details != want {
+			t.Errorf("results = %+v, want one failure with Details %q", results, want)
+		}
+	})
+
 	t.Run("it skips unparseable lines - does not include them in dependency graph", func(t *testing.T) {
 		tickDir := setupTickDir(t)
 		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-bbb222"]}` + "\n" +

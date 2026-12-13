@@ -364,9 +364,8 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 		}
 	})
 
-	t.Run("it does not normalize IDs before comparison (compares as-is)", func(t *testing.T) {
+	t.Run("it compares IDs as loading reads them, lower-cased", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		// Parent is tick-AAA111 (uppercase), blocked_by has tick-aaa111 (lowercase) — different as-is
 		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-AAA222","blocked_by":["tick-aaa222"]}` + "\n" +
 			`{"id":"tick-AAA222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
@@ -377,8 +376,8 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
 		}
-		if !results[0].Passed {
-			t.Errorf("expected Passed true -- IDs should not be normalized; details: %s", results[0].Details)
+		if want := "tick-aaa111 is blocked by its parent tick-aaa222"; results[0].Passed || results[0].Details != want {
+			t.Errorf("result = {Passed: %v, Details: %q}, want {Passed: false, Details: %q}", results[0].Passed, results[0].Details, want)
 		}
 	})
 

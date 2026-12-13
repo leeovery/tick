@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
 )
 
@@ -91,7 +92,7 @@ func parseUpdateArgs(flagArgs, literals []string) (updateOpts, error) {
 
 // rule3Result holds the output of a Rule 3 evaluation for cascade display.
 type rule3Result struct {
-	parentID    string
+	parentID    task.ID
 	parentTitle string
 	result      task.TransitionResult
 	cascades    []task.CascadeChange
@@ -101,7 +102,7 @@ type rule3Result struct {
 // terminal after a child was reparented away. If so, it triggers auto-completion via
 // ApplySystemTransition: done if at least one child is done, cancelled if all children
 // are cancelled. Returns nil if auto-completion does not apply.
-func autoCompleteParentIfTerminal(tasks []task.Task, origParentID string, now time.Time) *rule3Result {
+func autoCompleteParentIfTerminal(tasks []task.Task, origParentID task.ID, now time.Time) *rule3Result {
 	action, shouldComplete := task.EvaluateParentCompletion(tasks, origParentID)
 	if !shouldComplete {
 		return nil
@@ -123,6 +124,23 @@ func autoCompleteParentIfTerminal(tasks []task.Task, origParentID string, now ti
 		result:      result,
 		cascades:    cascades,
 	}
+}
+
+// resolveParentFlag resolves --parent's value, as typed, to the ID of the task
+// it names. It returns nil when the flag was not given, and the empty ID when it
+// was given empty, which clears the parent.
+func resolveParentFlag(store *storage.Store, input *string) (*task.ID, error) {
+	if input == nil {
+		return nil, nil
+	}
+	if *input == "" {
+		return new(task.ID), nil
+	}
+	id, err := store.ResolveID(*input)
+	if err != nil {
+		return nil, err
+	}
+	return &id, nil
 }
 
 // RunUpdate executes the update command: validates inputs, applies changes via the storage engine,
@@ -204,49 +222,41 @@ func RunUpdate(in Input) error {
 	}
 	defer store.Close()
 
-	opts.id, err = store.ResolveID(opts.id)
+	id, err := store.ResolveID(opts.id)
 	if err != nil {
 		return err
 	}
-	if opts.parent != nil && *opts.parent != "" {
-		resolved, resolveErr := store.ResolveID(*opts.parent)
-		if resolveErr != nil {
-			return resolveErr
-		}
-		opts.parent = &resolved
+	parent, err := resolveParentFlag(store, opts.parent)
+	if err != nil {
+		return err
 	}
-	for i, blockID := range opts.blocks {
-		opts.blocks[i], err = store.ResolveID(blockID)
-		if err != nil {
-			return err
-		}
+	blockIDs, err := resolveIDs(store, opts.blocks)
+	if err != nil {
+		return err
 	}
 
-	var updatedID string
+	var updatedID task.ID
 
 	// Order matters: the reopen of a done new parent is rendered before the
 	// auto-completion of the original parent.
 	var blocks []CascadeResult
 
 	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
-		idSet := make(map[string]bool, len(tasks))
-		for _, t := range tasks {
-			idSet[task.NormalizeID(t.ID)] = true
-		}
+		idSet := idsOf(tasks)
 
 		now := in.Now()
 
 		// Validate referenced IDs exist and handle Rule 6 (reopen done parent).
-		if opts.parent != nil && *opts.parent != "" {
-			if task.SameID(*opts.parent, opts.id) {
-				return nil, fmt.Errorf("task %s cannot be its own parent", opts.id)
+		if parent != nil && *parent != "" {
+			if *parent == id {
+				return nil, fmt.Errorf("task %s cannot be its own parent", id)
 			}
-			if !idSet[*opts.parent] {
-				return nil, referencedNotFound(*opts.parent, "--parent")
+			if !idSet[*parent] {
+				return nil, referencedNotFound(*parent, "--parent")
 			}
 			// Validate parent allows adding children (Rule 7: blocks cancelled parent).
 			// If parent is done, trigger reopen cascade (Rule 6).
-			reopen, valErr := validateAndReopenParent(tasks, *opts.parent, now)
+			reopen, valErr := validateAndReopenParent(tasks, *parent, now)
 			if valErr != nil {
 				return nil, valErr
 			}
@@ -254,15 +264,15 @@ func RunUpdate(in Input) error {
 				blocks = append(blocks, *reopen)
 			}
 		}
-		for _, blockID := range opts.blocks {
+		for _, blockID := range blockIDs {
 			if !idSet[blockID] {
 				return nil, referencedNotFound(blockID, "--blocks")
 			}
 		}
 
-		i, found := task.Find(tasks, opts.id)
+		i, found := task.Find(tasks, id)
 		if !found {
-			return nil, task.NotFound(opts.id)
+			return nil, task.NotFound(id)
 		}
 
 		if opts.title != nil {
@@ -294,25 +304,25 @@ func RunUpdate(in Input) error {
 
 		originalParent := tasks[i].Parent
 
-		if opts.parent != nil {
-			tasks[i].Parent = *opts.parent
+		if parent != nil {
+			tasks[i].Parent = *parent
 		}
 		tasks[i].Updated = now
 		updatedID = tasks[i].ID
 
 		// Evaluate Rule 3 on original parent if parent changed and original was non-empty.
-		if opts.parent != nil && !task.SameID(originalParent, *opts.parent) && originalParent != "" {
+		if parent != nil && originalParent != *parent && originalParent != "" {
 			r3 := autoCompleteParentIfTerminal(tasks, originalParent, now)
 			if r3 != nil {
 				blocks = append(blocks, buildCascadeResult(r3.parentID, r3.parentTitle, r3.result, r3.cascades, tasks))
 			}
 		}
 
-		if len(opts.blocks) > 0 {
-			applyBlocks(tasks, opts.id, opts.blocks, now)
+		if len(blockIDs) > 0 {
+			applyBlocks(tasks, id, blockIDs, now)
 
-			for _, blockID := range opts.blocks {
-				if err := task.ValidateAddDep(tasks, blockID, opts.id); err != nil {
+			for _, blockID := range blockIDs {
+				if err := task.ValidateAddDep(tasks, blockID, id); err != nil {
 					return nil, err
 				}
 			}

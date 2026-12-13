@@ -4,6 +4,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/leeovery/tick/internal/task"
 )
 
 func TestParseJSONLDropsRepeatedListValues(t *testing.T) {
@@ -28,7 +30,7 @@ func TestParseJSONLDropsRepeatedListValues(t *testing.T) {
 		if want := []string{"gh-1", "gh-2"}; !slices.Equal(got.Refs, want) {
 			t.Errorf("refs = %v, want %v", got.Refs, want)
 		}
-		if want := []string{"tick-aaa111", "tick-bbb222"}; !slices.Equal(got.BlockedBy, want) {
+		if want := []task.ID{"tick-aaa111", "tick-bbb222"}; !slices.Equal(got.BlockedBy, want) {
 			t.Errorf("blocked_by = %v, want %v", got.BlockedBy, want)
 		}
 	})
@@ -75,7 +77,7 @@ func TestParseJSONLDropsRepeatedListValues(t *testing.T) {
 		if want := []string{"ui", "api"}; !slices.Equal(tasks[1].Tags, want) {
 			t.Errorf("tags = %v, want %v", tasks[1].Tags, want)
 		}
-		if want := []string{"tick-aaa111"}; !slices.Equal(tasks[1].BlockedBy, want) {
+		if want := []task.ID{"tick-aaa111"}; !slices.Equal(tasks[1].BlockedBy, want) {
 			t.Errorf("blocked_by = %v, want %v", tasks[1].BlockedBy, want)
 		}
 	})

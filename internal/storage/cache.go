@@ -12,7 +12,10 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-const schemaVersion = 3
+// schemaVersion is the cache's version. A cache of another version is
+// rebuilt, so it moves when the tables change or when loading reads the same
+// tasks.jsonl differently: v4 holds IDs lower-cased, as loading now reads them.
+const schemaVersion = 4
 
 // schemaSQL takes its column defaults from the task package, so the cache
 // holds no copy of them.
@@ -173,6 +176,8 @@ func (c *Cache) Rebuild(tasks []task.Task, rawJSONL []byte) error {
 	defer insertTransition.Close()
 
 	for _, t := range tasks {
+		id := string(t.ID)
+
 		var closedStr *string
 		if t.Closed != nil {
 			s := task.FormatTimestamp(*t.Closed)
@@ -181,7 +186,7 @@ func (c *Cache) Rebuild(tasks []task.Task, rawJSONL []byte) error {
 
 		var parentStr *string
 		if t.Parent != "" {
-			parentStr = &t.Parent
+			parentStr = new(string(t.Parent))
 		}
 
 		var typeStr *string
@@ -195,7 +200,7 @@ func (c *Cache) Rebuild(tasks []task.Task, rawJSONL []byte) error {
 		}
 
 		if _, err := insertTask.Exec(
-			t.ID,
+			id,
 			t.Title,
 			string(t.Status),
 			int(t.Priority),
@@ -211,25 +216,25 @@ func (c *Cache) Rebuild(tasks []task.Task, rawJSONL []byte) error {
 		}
 
 		for i, dep := range t.BlockedBy {
-			if _, err := insertDep.Exec(t.ID, dep, i); err != nil {
+			if _, err := insertDep.Exec(id, string(dep), i); err != nil {
 				return fmt.Errorf("insert dependency %s -> %s: %w", t.ID, dep, err)
 			}
 		}
 
 		for _, tag := range t.Tags {
-			if _, err := insertTag.Exec(t.ID, tag); err != nil {
+			if _, err := insertTag.Exec(id, tag); err != nil {
 				return fmt.Errorf("insert tag %s -> %s: %w", t.ID, tag, err)
 			}
 		}
 
 		for _, ref := range t.Refs {
-			if _, err := insertRef.Exec(t.ID, ref); err != nil {
+			if _, err := insertRef.Exec(id, ref); err != nil {
 				return fmt.Errorf("insert ref %s -> %s: %w", t.ID, ref, err)
 			}
 		}
 
 		for _, note := range t.Notes {
-			if _, err := insertNote.Exec(t.ID, note.Text, task.FormatTimestamp(note.Created)); err != nil {
+			if _, err := insertNote.Exec(id, note.Text, task.FormatTimestamp(note.Created)); err != nil {
 				return fmt.Errorf("insert note for %s: %w", t.ID, err)
 			}
 		}
@@ -239,7 +244,7 @@ func (c *Cache) Rebuild(tasks []task.Task, rawJSONL []byte) error {
 			if tr.Auto {
 				autoInt = 1
 			}
-			if _, err := insertTransition.Exec(t.ID, string(tr.From), string(tr.To), task.FormatTimestamp(tr.At), autoInt); err != nil {
+			if _, err := insertTransition.Exec(id, string(tr.From), string(tr.To), task.FormatTimestamp(tr.At), autoInt); err != nil {
 				return fmt.Errorf("insert transition for %s: %w", t.ID, err)
 			}
 		}

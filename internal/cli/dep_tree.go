@@ -39,10 +39,8 @@ func runFullDepTree(tasks []task.Task, fmtr Formatter, stdout io.Writer) error {
 }
 
 // runFocusedDepTree builds and outputs the focused dependency view for a single task.
-func runFocusedDepTree(store interface{ ResolveID(string) (string, error) }, tasks []task.Task, rawID string, fmtr Formatter, stdout io.Writer) error {
-	id := task.NormalizeID(rawID)
-
-	resolvedID, err := store.ResolveID(id)
+func runFocusedDepTree(store interface{ ResolveID(string) (task.ID, error) }, tasks []task.Task, rawID string, fmtr Formatter, stdout io.Writer) error {
+	resolvedID, err := store.ResolveID(rawID)
 	if err != nil {
 		return err
 	}

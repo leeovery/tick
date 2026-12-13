@@ -40,7 +40,7 @@ func RunNoteAdd(in Input) error {
 		return missingArgument("task ID is required", "tick note add <task_id> <text>")
 	}
 
-	rawID := task.NormalizeID(positional[0])
+	rawID := positional[0]
 	textParts := positional[1:]
 
 	text := task.TrimNoteText(strings.Join(textParts, " "))
@@ -94,7 +94,7 @@ func RunNoteRemove(in Input) error {
 		return missingArgument("index is required", "tick note remove <task_id> <index>")
 	}
 
-	rawID := task.NormalizeID(args[0])
+	rawID := args[0]
 
 	index, err := parseOrdinal("index", args[1])
 	if err != nil {

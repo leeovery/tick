@@ -39,8 +39,8 @@ func parseRemoveArgs(flagArgs, literals []string) (ids []string, force bool) {
 
 // resolveRemoveIDs resolves each raw ID to its task's full ID, keeping the first
 // mention of each task, so a prefix and the full ID of one task name it once.
-func resolveRemoveIDs(store *storage.Store, rawIDs []string) ([]string, error) {
-	ids := make([]string, 0, len(rawIDs))
+func resolveRemoveIDs(store *storage.Store, rawIDs []string) ([]task.ID, error) {
+	ids := make([]task.ID, 0, len(rawIDs))
 	for _, raw := range rawIDs {
 		resolved, err := store.ResolveID(raw)
 		if err != nil {
@@ -62,23 +62,23 @@ type blastRadius struct {
 	scope removalScope
 }
 
-// removalScope is what a removal touches, by normalized ID: the tasks it deletes
-// (targets and their descendants) and the surviving tasks whose blocked_by it edits.
+// removalScope is what a removal touches, by ID: the tasks it deletes (targets
+// and their descendants) and the surviving tasks whose blocked_by it edits.
 type removalScope struct {
-	removed     map[string]bool
-	depsUpdated map[string]bool
+	removed     map[task.ID]bool
+	depsUpdated map[task.ID]bool
 }
 
 // scopeOf returns the scope of removing removeSet from tasks.
-func scopeOf(tasks []task.Task, removeSet map[string]bool) removalScope {
-	depsUpdated := map[string]bool{}
+func scopeOf(tasks []task.Task, removeSet map[task.ID]bool) removalScope {
+	depsUpdated := map[task.ID]bool{}
 	for i := range tasks {
-		normID := task.NormalizeID(tasks[i].ID)
-		if removeSet[normID] {
+		id := tasks[i].ID
+		if removeSet[id] {
 			continue
 		}
-		if slices.ContainsFunc(tasks[i].BlockedBy, func(dep string) bool { return removeSet[task.NormalizeID(dep)] }) {
-			depsUpdated[normID] = true
+		if slices.ContainsFunc(tasks[i].BlockedBy, func(dep task.ID) bool { return removeSet[dep] }) {
+			depsUpdated[id] = true
 		}
 	}
 	return removalScope{removed: removeSet, depsUpdated: depsUpdated}
@@ -90,10 +90,10 @@ func (s removalScope) equal(other removalScope) bool {
 
 // validateAndExpand validates that all IDs exist, builds the target set, and expands
 // it with transitive descendants. Returns the existingIDs index, targetSet, and full removeSet.
-func validateAndExpand(tasks []task.Task, ids []string) (map[string]int, map[string]bool, map[string]bool, error) {
-	existingIDs := make(map[string]int, len(tasks))
+func validateAndExpand(tasks []task.Task, ids []task.ID) (map[task.ID]int, map[task.ID]bool, map[task.ID]bool, error) {
+	existingIDs := make(map[task.ID]int, len(tasks))
 	for i := range tasks {
-		existingIDs[task.NormalizeID(tasks[i].ID)] = i
+		existingIDs[tasks[i].ID] = i
 	}
 
 	// Validate all IDs exist before any mutation (all-or-nothing).
@@ -103,7 +103,7 @@ func validateAndExpand(tasks []task.Task, ids []string) (map[string]int, map[str
 		}
 	}
 
-	targetSet := make(map[string]bool, len(ids))
+	targetSet := make(map[task.ID]bool, len(ids))
 	for _, id := range ids {
 		targetSet[id] = true
 	}
@@ -116,23 +116,27 @@ func validateAndExpand(tasks []task.Task, ids []string) (map[string]int, map[str
 // removedInOrder lists what a removal deletes in the order the confirmation shows
 // it and the result reports it: the targets in the order given, then their
 // descendants in the store's order.
-func removedInOrder(tasks []task.Task, ids []string, existingIDs map[string]int, targetSet, removeSet map[string]bool) (targets, descendants []RemovedTask) {
+func removedInOrder(tasks []task.Task, ids []task.ID, existingIDs map[task.ID]int, targetSet, removeSet map[task.ID]bool) (targets, descendants []RemovedTask) {
 	for _, id := range ids {
-		idx := existingIDs[id]
-		targets = append(targets, RemovedTask{ID: tasks[idx].ID, Title: tasks[idx].Title})
+		targets = append(targets, removedTask(tasks[existingIDs[id]]))
 	}
 	for i := range tasks {
-		id := task.NormalizeID(tasks[i].ID)
+		id := tasks[i].ID
 		if removeSet[id] && !targetSet[id] {
-			descendants = append(descendants, RemovedTask{ID: tasks[i].ID, Title: tasks[i].Title})
+			descendants = append(descendants, removedTask(tasks[i]))
 		}
 	}
 	return targets, descendants
 }
 
+// removedTask is t as a removal names it.
+func removedTask(t task.Task) RemovedTask {
+	return RemovedTask{ID: string(t.ID), Title: t.Title}
+}
+
 // computeBlastRadius validates IDs, expands descendants, and returns the blast radius
 // (targets, cascaded descendants, affected dependencies) without modifying any data.
-func computeBlastRadius(tasks []task.Task, ids []string) (blastRadius, error) {
+func computeBlastRadius(tasks []task.Task, ids []task.ID) (blastRadius, error) {
 	var br blastRadius
 
 	existingIDs, targetSet, removeSet, err := validateAndExpand(tasks, ids)
@@ -144,11 +148,8 @@ func computeBlastRadius(tasks []task.Task, ids []string) (blastRadius, error) {
 	br.targetTasks, br.cascadedTasks = removedInOrder(tasks, ids, existingIDs, targetSet, removeSet)
 
 	for i := range tasks {
-		if br.scope.depsUpdated[task.NormalizeID(tasks[i].ID)] {
-			br.affectedDeps = append(br.affectedDeps, RemovedTask{
-				ID:    tasks[i].ID,
-				Title: tasks[i].Title,
-			})
+		if br.scope.depsUpdated[tasks[i].ID] {
+			br.affectedDeps = append(br.affectedDeps, removedTask(tasks[i]))
 		}
 	}
 
@@ -159,7 +160,7 @@ func computeBlastRadius(tasks []task.Task, ids []string) (blastRadius, error) {
 // cleans up BlockedBy references on surviving tasks, and returns the filtered slice and result.
 // A non-nil confirmed scope must equal the scope recomputed from tasks, or nothing is
 // removed and errRemovalChanged is returned; a nil one removes whatever the expansion finds.
-func applyRemoval(tasks []task.Task, ids []string, confirmed *removalScope) ([]task.Task, RemovalResult, error) {
+func applyRemoval(tasks []task.Task, ids []task.ID, confirmed *removalScope) ([]task.Task, RemovalResult, error) {
 	var result RemovalResult
 
 	existingIDs, targetSet, removeSet, err := validateAndExpand(tasks, ids)
@@ -175,7 +176,7 @@ func applyRemoval(tasks []task.Task, ids []string, confirmed *removalScope) ([]t
 
 	filtered := make([]task.Task, 0, len(tasks)-len(removeSet))
 	for i := range tasks {
-		if !removeSet[task.NormalizeID(tasks[i].ID)] {
+		if !removeSet[tasks[i].ID] {
 			filtered = append(filtered, tasks[i])
 		}
 	}
@@ -183,7 +184,7 @@ func applyRemoval(tasks []task.Task, ids []string, confirmed *removalScope) ([]t
 	for i := range filtered {
 		cleaned := stripIDsFromBlockedBy(filtered[i].BlockedBy, removeSet)
 		if len(cleaned) != len(filtered[i].BlockedBy) {
-			result.DepsUpdated = append(result.DepsUpdated, filtered[i].ID)
+			result.DepsUpdated = append(result.DepsUpdated, string(filtered[i].ID))
 			filtered[i].BlockedBy = cleaned
 		}
 	}
@@ -319,9 +320,8 @@ func confirmRemovalWithCascade(br blastRadius, stdin io.Reader, stderr io.Writer
 
 // collectDescendants returns the union of targetIDs and all their transitive descendants
 // found in the given task slice. It builds a parent-to-children index and walks recursively.
-// ID comparison uses task.NormalizeID for case-insensitive matching.
-func collectDescendants(targetIDs map[string]bool, tasks []task.Task) map[string]bool {
-	result := make(map[string]bool, len(targetIDs))
+func collectDescendants(targetIDs map[task.ID]bool, tasks []task.Task) map[task.ID]bool {
+	result := make(map[task.ID]bool, len(targetIDs))
 	for id := range targetIDs {
 		result[id] = true
 	}
@@ -330,18 +330,15 @@ func collectDescendants(targetIDs map[string]bool, tasks []task.Task) map[string
 		return result
 	}
 
-	childrenOf := make(map[string][]string)
+	childrenOf := make(map[task.ID][]task.ID)
 	for i := range tasks {
-		if tasks[i].Parent == "" {
-			continue
+		if parent := tasks[i].Parent; parent != "" {
+			childrenOf[parent] = append(childrenOf[parent], tasks[i].ID)
 		}
-		parentNorm := task.NormalizeID(tasks[i].Parent)
-		childNorm := task.NormalizeID(tasks[i].ID)
-		childrenOf[parentNorm] = append(childrenOf[parentNorm], childNorm)
 	}
 
-	var walk func(id string)
-	walk = func(id string) {
+	var walk func(id task.ID)
+	walk = func(id task.ID) {
 		for _, child := range childrenOf[id] {
 			if !result[child] {
 				result[child] = true
@@ -358,10 +355,10 @@ func collectDescendants(targetIDs map[string]bool, tasks []task.Task) map[string
 }
 
 // stripIDsFromBlockedBy returns a new slice with all IDs in removeSet removed.
-func stripIDsFromBlockedBy(blockedBy []string, removeSet map[string]bool) []string {
-	var result []string
+func stripIDsFromBlockedBy(blockedBy []task.ID, removeSet map[task.ID]bool) []task.ID {
+	var result []task.ID
 	for _, dep := range blockedBy {
-		if !removeSet[task.NormalizeID(dep)] {
+		if !removeSet[dep] {
 			result = append(result, dep)
 		}
 	}

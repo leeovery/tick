@@ -72,11 +72,7 @@ func ValidateAddChild(parent *Task) error {
 // ValidateAddDep checks that adding blockerID as a blocker of taskID
 // does not create a circular dependency or a child-blocked-by-parent relationship.
 // It takes the full task list to build a dependency graph for cycle detection.
-// All ID comparisons are case-insensitive via NormalizeID.
-func ValidateAddDep(tasks []Task, taskID, blockerID string) error {
-	taskID = NormalizeID(taskID)
-	blockerID = NormalizeID(blockerID)
-
+func ValidateAddDep(tasks []Task, taskID, blockerID ID) error {
 	// Rule 8: reject dependency on a cancelled blocker.
 	if i, found := Find(tasks, blockerID); found && tasks[i].Status == StatusCancelled {
 		return reopenFirst("cannot add dependency on cancelled task", blockerID)
@@ -91,9 +87,9 @@ func ValidateAddDep(tasks []Task, taskID, blockerID string) error {
 
 // validateChildBlockedByParent rejects a dependency where a child task would be
 // blocked by its own parent, which creates a deadlock with the leaf-only ready rule.
-func validateChildBlockedByParent(tasks []Task, taskID, blockerID string) error {
+func validateChildBlockedByParent(tasks []Task, taskID, blockerID ID) error {
 	i, found := Find(tasks, taskID)
-	if !found || blockerID == "" || !SameID(tasks[i].Parent, blockerID) {
+	if !found || blockerID == "" || tasks[i].Parent != blockerID {
 		return nil
 	}
 	return fmt.Errorf(
@@ -104,10 +100,8 @@ func validateChildBlockedByParent(tasks []Task, taskID, blockerID string) error 
 
 // detectCycle performs DFS from blockerID following blocked_by edges to
 // determine if taskID is reachable. If so, a cycle would be created, and the
-// error names its full path. Both IDs arrive normalized and the graph is built
-// from normalized IDs, so the path prints lower-cased whatever case the store
-// holds, as every printed ID is.
-func detectCycle(tasks []Task, taskID, blockerID string) error {
+// error names its full path.
+func detectCycle(tasks []Task, taskID, blockerID ID) error {
 	if taskID == blockerID {
 		return fmt.Errorf(
 			"cannot add dependency - creates cycle: %s → %s",
@@ -115,32 +109,27 @@ func detectCycle(tasks []Task, taskID, blockerID string) error {
 		)
 	}
 
-	blockedByMap := make(map[string][]string, len(tasks))
+	blockedByMap := make(map[ID][]ID, len(tasks))
 	for i := range tasks {
-		if len(tasks[i].BlockedBy) == 0 {
-			continue
+		if len(tasks[i].BlockedBy) > 0 {
+			blockedByMap[tasks[i].ID] = tasks[i].BlockedBy
 		}
-		deps := make([]string, len(tasks[i].BlockedBy))
-		for j, dep := range tasks[i].BlockedBy {
-			deps[j] = NormalizeID(dep)
-		}
-		blockedByMap[NormalizeID(tasks[i].ID)] = deps
 	}
 
-	visited := make(map[string]bool)
-	path := []string{taskID, blockerID}
+	visited := make(map[ID]bool)
+	path := []ID{taskID, blockerID}
 	if !dfs(blockerID, taskID, blockedByMap, visited, &path) {
 		return nil
 	}
 	return fmt.Errorf(
 		"cannot add dependency - creates cycle: %s",
-		strings.Join(path, " → "),
+		strings.Join(idStrings(path), " → "),
 	)
 }
 
 // dfs performs depth-first search from current following blocked_by edges,
 // looking for target. It tracks the path for error reporting.
-func dfs(current, target string, blockedByMap map[string][]string, visited map[string]bool, path *[]string) bool {
+func dfs(current, target ID, blockedByMap map[ID][]ID, visited map[ID]bool, path *[]ID) bool {
 	if current == target {
 		return true
 	}

@@ -204,7 +204,7 @@ func TestShow(t *testing.T) {
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
 			{ID: "tick-aaa111", Title: "Setup Sanctum", Status: task.StatusDone, Priority: 1, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Login endpoint", Status: task.StatusOpen, Priority: 1, BlockedBy: []string{"tick-aaa111"}, Created: now, Updated: now},
+			{ID: "tick-bbb222", Title: "Login endpoint", Status: task.StatusOpen, Priority: 1, BlockedBy: []task.ID{"tick-aaa111"}, Created: now, Updated: now},
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -540,7 +540,7 @@ func TestShow(t *testing.T) {
 			{ID: "tick-parent", Title: "Parent task", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
 			{ID: "tick-child1", Title: "Child one", Status: task.StatusInProgress, Priority: 2, Parent: "tick-parent", Created: now, Updated: now},
 			{ID: "tick-blocker", Title: "Blocker task", Status: task.StatusDone, Priority: 1, Created: now, Updated: now},
-			{ID: "tick-blocked", Title: "Blocked task", Status: task.StatusOpen, Priority: 1, BlockedBy: []string{"tick-blocker"}, Created: now, Updated: now},
+			{ID: "tick-blocked", Title: "Blocked task", Status: task.StatusOpen, Priority: 1, BlockedBy: []task.ID{"tick-blocker"}, Created: now, Updated: now},
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -1105,7 +1105,7 @@ func TestShowFieldPositions(t *testing.T) {
 				Created: created, Updated: created},
 			{ID: "tick-a1b2c3", Title: "Add login", Status: task.StatusOpen, Priority: 2,
 				Created: created, Updated: created, Tags: tags, Refs: refs, Notes: notes,
-				BlockedBy: []string{"tick-b1b1b1", "tick-b2b2b2"}},
+				BlockedBy: []task.ID{"tick-b1b1b1", "tick-b2b2b2"}},
 			{ID: "tick-c1c1c1", Title: "Child one", Status: task.StatusOpen, Priority: 2,
 				Parent: "tick-a1b2c3", Created: created, Updated: created},
 			{ID: "tick-c2c2c2", Title: "Child two", Status: task.StatusOpen, Priority: 2,
@@ -1317,7 +1317,7 @@ func TestShowFieldPositionOutOfRange(t *testing.T) {
 			{ID: "tick-a1b2c3", Title: "Add login", Status: task.StatusOpen, Priority: 2,
 				Created: created, Updated: created, Tags: []string{"api", "ui"},
 				Refs: []string{"https://example.com"}, Notes: notes,
-				BlockedBy: []string{"tick-b1b1b1"}},
+				BlockedBy: []task.ID{"tick-b1b1b1"}},
 			{ID: "tick-c1c1c1", Title: "Child one", Status: task.StatusOpen, Priority: 2,
 				Parent: "tick-a1b2c3", Created: created, Updated: created},
 		})

@@ -61,7 +61,7 @@ type TransitionInput struct {
 // and the scope the confirmation prompt showed (nil when nothing was shown).
 type RemoveInput struct {
 	Input
-	IDs       []string
+	IDs       []task.ID
 	Confirmed *removalScope
 }
 

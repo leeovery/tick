@@ -118,7 +118,7 @@ func TestParentScope(t *testing.T) {
 			{ID: "tick-ch1111", Title: "Ready child", Status: task.StatusOpen, Priority: 2, Parent: "tick-parent", Created: now.Add(time.Second), Updated: now.Add(time.Second)},
 			// ch2 is open, blocked by blk => NOT ready
 			{ID: "tick-blk001", Title: "Blocker", Status: task.StatusOpen, Priority: 2, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-			{ID: "tick-ch2222", Title: "Blocked child", Status: task.StatusOpen, Priority: 2, Parent: "tick-parent", BlockedBy: []string{"tick-blk001"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
+			{ID: "tick-ch2222", Title: "Blocked child", Status: task.StatusOpen, Priority: 2, Parent: "tick-parent", BlockedBy: []task.ID{"tick-blk001"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
 			// An outside ready task that should not appear
 			{ID: "tick-out001", Title: "Outside ready", Status: task.StatusOpen, Priority: 2, Created: now.Add(4 * time.Second), Updated: now.Add(4 * time.Second)},
 		}
@@ -145,11 +145,11 @@ func TestParentScope(t *testing.T) {
 			{ID: "tick-parent", Title: "Parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
 			// ch1 is open, blocked => blocked
 			{ID: "tick-blk001", Title: "Blocker", Status: task.StatusOpen, Priority: 2, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-ch1111", Title: "Blocked child", Status: task.StatusOpen, Priority: 2, Parent: "tick-parent", BlockedBy: []string{"tick-blk001"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+			{ID: "tick-ch1111", Title: "Blocked child", Status: task.StatusOpen, Priority: 2, Parent: "tick-parent", BlockedBy: []task.ID{"tick-blk001"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
 			// ch2 is open, ready
 			{ID: "tick-ch2222", Title: "Ready child", Status: task.StatusOpen, Priority: 2, Parent: "tick-parent", Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
 			// An outside blocked task that should not appear
-			{ID: "tick-out001", Title: "Outside blocked", Status: task.StatusOpen, Priority: 2, BlockedBy: []string{"tick-blk001"}, Created: now.Add(4 * time.Second), Updated: now.Add(4 * time.Second)},
+			{ID: "tick-out001", Title: "Outside blocked", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-blk001"}, Created: now.Add(4 * time.Second), Updated: now.Add(4 * time.Second)},
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -218,7 +218,7 @@ func TestParentScope(t *testing.T) {
 			{ID: "tick-ch1111", Title: "Ready p1 child", Status: task.StatusOpen, Priority: 1, Parent: "tick-parent", Created: now.Add(time.Second), Updated: now.Add(time.Second)},
 			{ID: "tick-ch2222", Title: "Ready p3 child", Status: task.StatusOpen, Priority: 3, Parent: "tick-parent", Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
 			{ID: "tick-blk001", Title: "Blocker", Status: task.StatusOpen, Priority: 2, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
-			{ID: "tick-ch3333", Title: "Blocked p1 child", Status: task.StatusOpen, Priority: 1, Parent: "tick-parent", BlockedBy: []string{"tick-blk001"}, Created: now.Add(4 * time.Second), Updated: now.Add(4 * time.Second)},
+			{ID: "tick-ch3333", Title: "Blocked p1 child", Status: task.StatusOpen, Priority: 1, Parent: "tick-parent", BlockedBy: []task.ID{"tick-blk001"}, Created: now.Add(4 * time.Second), Updated: now.Add(4 * time.Second)},
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -244,7 +244,7 @@ func TestParentScope(t *testing.T) {
 		tasks := []task.Task{
 			{ID: "tick-parent", Title: "Parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
 			{ID: "tick-blk001", Title: "Blocker", Status: task.StatusOpen, Priority: 2, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-ch1111", Title: "Blocked child", Status: task.StatusOpen, Priority: 2, Parent: "tick-parent", BlockedBy: []string{"tick-blk001"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+			{ID: "tick-ch1111", Title: "Blocked child", Status: task.StatusOpen, Priority: 2, Parent: "tick-parent", BlockedBy: []task.ID{"tick-blk001"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 

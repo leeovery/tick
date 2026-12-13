@@ -15,6 +15,6 @@ func (e *refusalError) Error() string { return e.message }
 func (e *refusalError) Fix() string { return e.fix }
 
 // reopenFirst is the refusal that reopening the task id lifts.
-func reopenFirst(message, id string) error {
-	return &refusalError{message: message, fix: fmt.Sprintf("Reopen %s first.", NormalizeID(id))}
+func reopenFirst(message string, id ID) error {
+	return &refusalError{message: message, fix: fmt.Sprintf("Reopen %s first.", id)}
 }

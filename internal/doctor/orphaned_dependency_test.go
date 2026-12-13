@@ -353,7 +353,7 @@ func TestOrphanedDependencyCheck(t *testing.T) {
 		}
 	})
 
-	t.Run("it does not normalize IDs (compares as-is)", func(t *testing.T) {
+	t.Run("it compares IDs as loading reads them, lower-cased", func(t *testing.T) {
 		tickDir := setupTickDir(t)
 		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n" +
 			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-AAA111"]}` + "\n"
@@ -365,8 +365,22 @@ func TestOrphanedDependencyCheck(t *testing.T) {
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
 		}
-		if results[0].Passed {
-			t.Error("expected Passed false -- IDs should not be normalized")
+		if !results[0].Passed {
+			t.Errorf("expected Passed true -- tick-AAA111 loads as tick-aaa111; details: %s", results[0].Details)
+		}
+	})
+
+	t.Run("it reads the ID of a line that does not load as loading reads an ID", func(t *testing.T) {
+		tickDir := setupTickDir(t)
+		content := `{"id":"TICK-AAA111","created":"not a time","updated":"2026-01-19T10:00:00Z"}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-aaa111"]}` + "\n"
+		writeJSONL(t, tickDir, []byte(content))
+
+		check := &OrphanedDependencyCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
+
+		if len(results) != 1 || !results[0].Passed {
+			t.Errorf("results = %+v, want one passing result", results)
 		}
 	})
 
