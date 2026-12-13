@@ -468,7 +468,7 @@ tick migrate --from <provider> [flags]
 |---|---|---|---|
 | `--from` | string | *required* | Provider to import from (currently: `beads`) |
 | `--dry-run` | bool | `false` | Preview what would be imported without persisting |
-| `--pending-only` | bool | `false` | Only import tasks not yet migrated |
+| `--pending-only` | bool | `false` | Only import tasks that are not done or cancelled |
 
 ```bash
 tick migrate --from beads
