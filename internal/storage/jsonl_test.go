@@ -1,15 +1,19 @@
 package storage
 
 import (
+	"bytes"
 	"encoding/json"
+	"flag"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/testutil"
 )
 
 func TestJSONLFormat(t *testing.T) {
@@ -46,43 +50,40 @@ func TestJSONLFormat(t *testing.T) {
 		}
 	})
 
-	t.Run("it matches spec format with all fields populated", func(t *testing.T) {
-		dir := t.TempDir()
-		path := filepath.Join(dir, "tasks.jsonl")
-
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		updated := time.Date(2026, 1, 19, 14, 0, 0, 0, time.UTC)
-		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
-
-		fullTask := task.Task{
-			ID:          "tick-c3d4",
-			Title:       "With all fields",
-			Status:      task.StatusInProgress,
-			Priority:    1,
-			Description: "Details here",
-			BlockedBy:   []string{"tick-a1b2"},
-			Parent:      "tick-e5f6",
-			Created:     created,
-			Updated:     updated,
-			Closed:      &closed,
+	t.Run("it writes a task with every field set as this exact line", func(t *testing.T) {
+		full := everyFieldTask()
+		if zero := testutil.ZeroFields(full); len(zero) > 0 {
+			t.Fatalf("everyFieldTask leaves %v unset; set them and rerun with -update to pin them", zero)
 		}
 
-		if err := WriteJSONL(path, []task.Task{fullTask}); err != nil {
-			t.Fatalf("WriteJSONL returned error: %v", err)
-		}
-
-		data, err := os.ReadFile(path)
+		got, err := MarshalJSONL([]task.Task{full})
 		if err != nil {
-			t.Fatalf("failed to read file: %v", err)
+			t.Fatalf("MarshalJSONL returned error: %v", err)
 		}
 
-		// Field order: id, title, status, priority, description, blocked_by, parent, created, updated, closed
-		expected := `{"id":"tick-c3d4","title":"With all fields","status":"in_progress","priority":1,"description":"Details here","blocked_by":["tick-a1b2"],"parent":"tick-e5f6","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T14:00:00Z","closed":"2026-01-19T16:00:00Z"}`
-		got := strings.TrimSpace(string(data))
-		if got != expected {
-			t.Errorf("JSONL format mismatch\ngot:  %s\nwant: %s", got, expected)
-		}
+		checkGolden(t, "every-field", got)
 	})
+}
+
+var update = flag.Bool("update", false, "rewrite the golden files in testdata")
+
+// checkGolden compares got with testdata/name.golden, rewriting the file first
+// when -update is set.
+func checkGolden(t *testing.T, name string, got []byte) {
+	t.Helper()
+	path := filepath.Join("testdata", name+".golden")
+	if *update {
+		if err := os.WriteFile(path, got, 0o644); err != nil {
+			t.Fatalf("update %s: %v", path, err)
+		}
+	}
+	want, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read %s: %v (go test -update writes it)", path, err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Errorf("%s differs\n got %s\nwant %s", path, got, want)
+	}
 }
 
 func TestWriteJSONL(t *testing.T) {
@@ -304,82 +305,110 @@ func TestRoundTrip(t *testing.T) {
 		}
 	})
 
-	t.Run("it round-trips all task fields without loss", func(t *testing.T) {
-		dir := t.TempDir()
-		path := filepath.Join(dir, "tasks.jsonl")
-
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		updated := time.Date(2026, 1, 19, 14, 0, 0, 0, time.UTC)
-		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
-
-		original := []task.Task{
-			{
-				ID:          "tick-a1b2c3",
-				Title:       "Full task",
-				Status:      task.StatusDone,
-				Priority:    1,
-				Description: "Detailed description here",
-				BlockedBy:   []string{"tick-x1y2z3"},
-				Parent:      "tick-p1a2b3",
-				Created:     created,
-				Updated:     updated,
-				Closed:      &closed,
-			},
+	t.Run("it round-trips a task with every field set through the file", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "tasks.jsonl")
+		original := everyFieldTask()
+		if zero := testutil.ZeroFields(original); len(zero) > 0 {
+			t.Fatalf("everyFieldTask leaves %v unset; set them so the round trip covers them", zero)
 		}
 
-		if err := WriteJSONL(path, original); err != nil {
+		if err := WriteJSONL(path, []task.Task{original}); err != nil {
 			t.Fatalf("WriteJSONL returned error: %v", err)
 		}
-
-		roundTripped, err := ReadJSONL(path)
+		got, err := ReadJSONL(path)
 		if err != nil {
 			t.Fatalf("ReadJSONL returned error: %v", err)
 		}
 
-		if len(roundTripped) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(roundTripped))
-		}
-
-		got := roundTripped[0]
-		if got.ID != original[0].ID {
-			t.Errorf("ID = %q, want %q", got.ID, original[0].ID)
-		}
-		if got.Title != original[0].Title {
-			t.Errorf("Title = %q, want %q", got.Title, original[0].Title)
-		}
-		if got.Status != original[0].Status {
-			t.Errorf("Status = %q, want %q", got.Status, original[0].Status)
-		}
-		if got.Priority != original[0].Priority {
-			t.Errorf("Priority = %d, want %d", got.Priority, original[0].Priority)
-		}
-		if got.Description != original[0].Description {
-			t.Errorf("Description = %q, want %q", got.Description, original[0].Description)
-		}
-		if len(got.BlockedBy) != len(original[0].BlockedBy) {
-			t.Fatalf("BlockedBy length = %d, want %d", len(got.BlockedBy), len(original[0].BlockedBy))
-		}
-		for i, dep := range got.BlockedBy {
-			if dep != original[0].BlockedBy[i] {
-				t.Errorf("BlockedBy[%d] = %q, want %q", i, dep, original[0].BlockedBy[i])
-			}
-		}
-		if got.Parent != original[0].Parent {
-			t.Errorf("Parent = %q, want %q", got.Parent, original[0].Parent)
-		}
-		if !got.Created.Equal(original[0].Created) {
-			t.Errorf("Created = %v, want %v", got.Created, original[0].Created)
-		}
-		if !got.Updated.Equal(original[0].Updated) {
-			t.Errorf("Updated = %v, want %v", got.Updated, original[0].Updated)
-		}
-		if got.Closed == nil {
-			t.Fatal("Closed is nil, want non-nil")
-		}
-		if !got.Closed.Equal(*original[0].Closed) {
-			t.Errorf("Closed = %v, want %v", got.Closed, original[0].Closed)
+		if want := []task.Task{original}; !reflect.DeepEqual(got, want) {
+			t.Errorf("ReadJSONL after WriteJSONL\n got %+v\nwant %+v", got, want)
 		}
 	})
+}
+
+// everyFieldTask returns a task with every field, and every field of its notes
+// and transitions, set to a value other than its zero.
+func everyFieldTask() task.Task {
+	at := func(hour int) time.Time { return time.Date(2026, 1, 19, hour, 0, 0, 0, time.UTC) }
+	closed := at(16)
+	return task.Task{
+		ID:          "tick-c3d4e5",
+		Title:       "Every field",
+		Status:      task.StatusDone,
+		Priority:    1,
+		Type:        "bug",
+		Tags:        []string{"backend", "ui"},
+		Refs:        []string{"gh-42"},
+		Description: "Details \"here\"\nsecond line",
+		Notes:       []task.Note{{Text: "First note", Created: at(11)}},
+		Transitions: []task.TransitionRecord{
+			{From: task.StatusOpen, To: task.StatusInProgress, At: at(12), Auto: true},
+			{From: task.StatusInProgress, To: task.StatusDone, At: closed, Auto: true},
+		},
+		BlockedBy: []string{"tick-a1b2c3"},
+		Parent:    "tick-e5f6a7",
+		Seq:       7,
+		Created:   at(10),
+		Updated:   at(14),
+		Closed:    &closed,
+	}
+}
+
+// TestParseJSONLReadsTheOldestLineShapes decodes lines as releases before
+// transitions (Mar 2026) and seq (Sep 2026) wrote them, which any project not
+// written since still holds: one from before type, tags, refs and notes arrived,
+// and one from after. The loader numbers them in file order.
+func TestParseJSONLReadsTheOldestLineShapes(t *testing.T) {
+	path := filepath.Join("testdata", "oldest-shapes.jsonl")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read %s: %v", path, err)
+	}
+	stamp := func(month time.Month, day, hour, minute int) time.Time {
+		return time.Date(2026, month, day, hour, minute, 0, 0, time.UTC)
+	}
+	firstClosed, secondClosed := stamp(time.February, 10, 12, 0), stamp(time.March, 2, 11, 0)
+	want := []task.Task{
+		{
+			ID:          "tick-a1b2c3",
+			Title:       "Before type, tags, refs and notes",
+			Status:      task.StatusDone,
+			Priority:    1,
+			Description: "Stored by the first release",
+			BlockedBy:   []string{"tick-d4e5f6"},
+			Parent:      "tick-f7a8b9",
+			Seq:         1,
+			Created:     stamp(time.February, 10, 9, 0),
+			Updated:     stamp(time.February, 10, 11, 0),
+			Closed:      &firstClosed,
+		},
+		{
+			ID:          "tick-d4e5f6",
+			Title:       "Before transitions and seq",
+			Status:      task.StatusCancelled,
+			Priority:    3,
+			Type:        "feature",
+			Tags:        []string{"backend"},
+			Refs:        []string{"gh-7"},
+			Description: "Stored before cascades kept history",
+			Notes:       []task.Note{{Text: "Dropped for now", Created: stamp(time.March, 2, 10, 30)}},
+			BlockedBy:   []string{"tick-f7a8b9"},
+			Parent:      "tick-f7a8b9",
+			Seq:         2,
+			Created:     stamp(time.March, 2, 10, 0),
+			Updated:     stamp(time.March, 2, 11, 0),
+			Closed:      &secondClosed,
+		},
+	}
+
+	got, err := ParseJSONL(data)
+	if err != nil {
+		t.Fatalf("ParseJSONL(%s) error: %v", path, err)
+	}
+
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("ParseJSONL(%s)\n got %+v\nwant %+v", path, got, want)
+	}
 }
 
 func TestAtomicWrite(t *testing.T) {
