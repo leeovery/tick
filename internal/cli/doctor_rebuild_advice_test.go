@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	rebuildAdvice     = "Run `tick rebuild` to refresh cache"
+	rebuildAdvice     = "Run tick rebuild to refresh cache"
 	fixLinesAdvice    = "Fix the tasks.jsonl lines the JSONL syntax check names, then run tick doctor again"
 	staleCacheDetails = "cache.db is stale — hash mismatch between tasks.jsonl and cache"
 )

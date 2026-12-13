@@ -54,7 +54,7 @@ func TestGenerateID(t *testing.T) {
 			t.Fatal("expected error, got nil")
 		}
 
-		expectedMsg := "failed to generate unique ID after 5 attempts - task list may be too large"
+		expectedMsg := "could not generate a unique ID after 5 attempts - task list may be too large"
 		if err.Error() != expectedMsg {
 			t.Errorf("expected error %q, got %q", expectedMsg, err.Error())
 		}
@@ -209,36 +209,23 @@ func TestPriority(t *testing.T) {
 	})
 }
 
-func TestValidatePriority(t *testing.T) {
-	t.Run("it rejects priority outside 0-4", func(t *testing.T) {
-		tests := []struct {
-			name     string
-			priority Priority
-			want     string
-		}{
-			{"negative priority", -1, "priority must be between 0 and 4, got -1"},
-			{"priority too high", 5, "priority must be between 0 and 4, got 5"},
-			{"large priority", 100, "priority must be between 0 and 4, got 100"},
-		}
-
-		for _, tt := range tests {
-			t.Run(tt.name, func(t *testing.T) {
-				err := ValidatePriority(tt.priority)
-				if err == nil || err.Error() != tt.want {
-					t.Errorf("ValidatePriority(%d) = %v, want %q", tt.priority, err, tt.want)
-				}
-			})
+func TestParsePriority(t *testing.T) {
+	t.Run("it reads each priority from 0 to 4", func(t *testing.T) {
+		for p := PriorityMin; p <= PriorityMax; p++ {
+			got, err := ParsePriority(fmt.Sprint(int(p)))
+			if err != nil || got != p {
+				t.Errorf("ParsePriority(%q) = %d, %v, want %d, nil", fmt.Sprint(int(p)), got, err, p)
+			}
 		}
 	})
 
-	t.Run("it accepts valid priorities", func(t *testing.T) {
-		for p := PriorityMin; p <= PriorityMax; p++ {
-			t.Run(fmt.Sprintf("priority %d", p), func(t *testing.T) {
-				err := ValidatePriority(p)
-				if err != nil {
-					t.Errorf("expected no error for priority %d, got: %v", p, err)
-				}
-			})
+	t.Run("it refuses a value outside 0-4 or not an integer, in one wording", func(t *testing.T) {
+		for _, s := range []string{"-1", "5", "100", "abc", "", "2.5"} {
+			got, err := ParsePriority(s)
+			want := fmt.Sprintf("invalid priority %q: must be an integer from 0 to 4", s)
+			if err == nil || err.Error() != want || got != 0 {
+				t.Errorf("ParsePriority(%q) = %d, %v, want 0, %q", s, got, err, want)
+			}
 		}
 	})
 }
@@ -417,7 +404,7 @@ func TestStatus(t *testing.T) {
 	t.Run("it refuses any other string, naming the four", func(t *testing.T) {
 		for _, s := range []string{"", "Done", "closed", "in-progress"} {
 			got, err := ParseStatus(s)
-			want := "invalid status '" + s + "': must be one of open, in_progress, done, cancelled"
+			want := fmt.Sprintf("invalid status %q: must be one of open, in_progress, done, cancelled", s)
 			if err == nil || err.Error() != want || got != "" {
 				t.Errorf("ParseStatus(%q) = %q, %v, want \"\", %q", s, got, err, want)
 			}

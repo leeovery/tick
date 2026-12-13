@@ -95,7 +95,7 @@ func ScanJSONLines(tickDir string, open func(path string) (io.ReadCloser, error)
 
 	f, err := open(filepath.Join(tickDir, "tasks.jsonl"))
 	if err != nil {
-		return nil, fmt.Errorf("open tasks.jsonl: %w", err)
+		return nil, err // the opener names the file, as os.Open does
 	}
 	defer f.Close()
 

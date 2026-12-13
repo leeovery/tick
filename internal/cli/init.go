@@ -24,6 +24,7 @@ const tickGitignore = "cache.db\ncache.db-*\nlock\n.tasks-*.jsonl.tmp\n"
 
 // RunInit initializes a tick project in the given directory: .tick/ with an empty
 // tasks.jsonl, .tick/.gitignore, and Tick's section in the project's CLAUDE.md.
+// A file it can't make or read fails it with os's error, which names the file.
 // Where .tick/ already exists it adds whichever of .tick/.gitignore and the
 // CLAUDE.md section is missing and never touches tasks.jsonl.
 // If quiet, no output is produced on success. Otherwise, a message reporting each
@@ -70,12 +71,12 @@ func ensureTickDir(absDir, tickDir string) (string, error) {
 	}
 
 	if err := os.Mkdir(tickDir, 0755); err != nil {
-		return "", fmt.Errorf("could not create .tick/ directory: %w", err)
+		return "", err
 	}
 
 	jsonlPath := filepath.Join(tickDir, "tasks.jsonl")
 	if err := os.WriteFile(jsonlPath, []byte{}, 0644); err != nil {
-		return "", fmt.Errorf("could not create tasks.jsonl: %w", err)
+		return "", err
 	}
 
 	return fmt.Sprintf("Initialized tick in %s/.tick/", absDir), nil
@@ -86,7 +87,7 @@ func ensureTickDir(absDir, tickDir string) (string, error) {
 func ensureTickGitignore(tickDir string) (string, error) {
 	created, err := createIfAbsent(filepath.Join(tickDir, ".gitignore"), tickGitignore)
 	if err != nil {
-		return "", fmt.Errorf("could not write .tick/.gitignore: %w", err)
+		return "", err
 	}
 	if !created {
 		return ".tick/.gitignore: already there, left as it is", nil
@@ -110,7 +111,7 @@ func ensureClaudeSection(path string) (string, error) {
 	}
 
 	if err := appendToFile(path, claudeSectionAppendix(string(existing))); err != nil {
-		return "", fmt.Errorf("could not write CLAUDE.md: %w", err)
+		return "", err
 	}
 	return "CLAUDE.md: Tick's section added", nil
 }
@@ -123,7 +124,7 @@ func readOrCreateClaudeMD(path string) ([]byte, bool, error) {
 	if errors.Is(err, fs.ErrNotExist) {
 		created, createErr := createIfAbsent(path, claudeSection)
 		if createErr != nil {
-			return nil, false, fmt.Errorf("could not write CLAUDE.md: %w", createErr)
+			return nil, false, createErr
 		}
 		if created {
 			return nil, true, nil
@@ -134,7 +135,7 @@ func readOrCreateClaudeMD(path string) ([]byte, bool, error) {
 		}
 	}
 	if err != nil {
-		return nil, false, fmt.Errorf("could not read CLAUDE.md: %w", err)
+		return nil, false, err
 	}
 	return existing, false, nil
 }

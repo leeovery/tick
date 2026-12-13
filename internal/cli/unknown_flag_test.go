@@ -44,7 +44,7 @@ func TestUnknownFlagRejection(t *testing.T) {
 			if exitCode != 2 {
 				t.Errorf("exit code = %d, want 2", exitCode)
 			}
-			want := `unknown flag "--unknown" for "` + tc.wantCmd + `"` + "\n" + `Run 'tick help ` + tc.helpCmd + `' for usage.`
+			want := `unknown flag "--unknown" for "` + tc.wantCmd + `"` + "\n" + `Run tick help ` + tc.helpCmd + ` for usage.`
 			if !strings.Contains(stderr.String(), want) {
 				t.Errorf("stderr = %q, want to contain %q", stderr.String(), want)
 			}
@@ -86,7 +86,7 @@ func TestUnknownFlagRejection(t *testing.T) {
 			if exitCode != 2 {
 				t.Errorf("exit code = %d, want 2", exitCode)
 			}
-			want := `unknown flag "` + tc.badFlag + `" for "` + tc.wantCmd + `"` + "\n" + `Run 'tick help ` + tc.helpCmd + `' for usage.`
+			want := `unknown flag "` + tc.badFlag + `" for "` + tc.wantCmd + `"` + "\n" + `Run tick help ` + tc.helpCmd + ` for usage.`
 			if !strings.Contains(stderr.String(), want) {
 				t.Errorf("stderr = %q, want to contain %q", stderr.String(), want)
 			}
@@ -123,7 +123,7 @@ func TestUnknownFlagRejection(t *testing.T) {
 			if !strings.Contains(stderr.String(), wantCmdRef) {
 				t.Errorf("stderr = %q, want to contain %q", stderr.String(), wantCmdRef)
 			}
-			wantHelpRef := `Run 'tick help ` + tc.helpCmd + `' for usage.`
+			wantHelpRef := `Run tick help ` + tc.helpCmd + ` for usage.`
 			if !strings.Contains(stderr.String(), wantHelpRef) {
 				t.Errorf("stderr = %q, want to contain %q", stderr.String(), wantHelpRef)
 			}
@@ -158,7 +158,7 @@ func TestUnknownShortFlagRejection(t *testing.T) {
 			if exitCode != 2 {
 				t.Errorf("exit code = %d, want 2", exitCode)
 			}
-			want := `unknown flag "-x" for "` + tc.wantCmd + `"` + "\n" + `Run 'tick help ` + tc.helpCmd + `' for usage.`
+			want := `unknown flag "-x" for "` + tc.wantCmd + `"` + "\n" + `Run tick help ` + tc.helpCmd + ` for usage.`
 			if !strings.Contains(stderr.String(), want) {
 				t.Errorf("stderr = %q, want to contain %q", stderr.String(), want)
 			}
@@ -187,7 +187,7 @@ func TestBugReportScenario(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		want := `unknown flag "--blocks" for "dep add"` + "\n" + `Run 'tick help dep' for usage.`
+		want := `unknown flag "--blocks" for "dep add"` + "\n" + `Run tick help dep for usage.`
 		if !strings.Contains(stderr.String(), want) {
 			t.Errorf("stderr = %q, want to contain %q", stderr.String(), want)
 		}

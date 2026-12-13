@@ -12,8 +12,8 @@ func assertStoreReadError(t *testing.T, dir string, want string, args ...string)
 	if code != 1 {
 		t.Fatalf("%v exit code = %d, want 1; stdout = %q", args, code, stdout)
 	}
-	if stderr != "Error: failed to parse tasks.jsonl: "+want+"\n" {
-		t.Errorf("%v stderr = %q, want %q", args, stderr, "Error: failed to parse tasks.jsonl: "+want+"\n")
+	if stderr != "Error: could not parse tasks.jsonl: "+want+"\n" {
+		t.Errorf("%v stderr = %q, want %q", args, stderr, "Error: could not parse tasks.jsonl: "+want+"\n")
 	}
 }
 

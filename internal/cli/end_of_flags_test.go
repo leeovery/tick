@@ -103,7 +103,7 @@ func TestEndOfFlagsMarker(t *testing.T) {
 		if gotOut != "" {
 			t.Errorf("stdout = %q, want empty", gotOut)
 		}
-		if want := "Error: unexpected argument \"--bogus\" for \"doctor\"\nRun 'tick help doctor' for usage.\n"; stderr != want {
+		if want := "Error: unexpected argument \"--bogus\" for \"doctor\"\nRun tick help doctor for usage.\n"; stderr != want {
 			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 	})

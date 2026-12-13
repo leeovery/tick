@@ -102,7 +102,7 @@ func TestSetup(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if want := `Error: unknown flag "--force" for "setup"` + "\n" + `Run 'tick help setup' for usage.` + "\n"; stderr != want {
+		if want := `Error: unknown flag "--force" for "setup"` + "\n" + `Run tick help setup for usage.` + "\n"; stderr != want {
 			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 	})

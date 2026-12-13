@@ -55,11 +55,11 @@ func parseListFlags(flagArgs, _ []string) (ListFilter, error) {
 			if !ok {
 				return f, fmt.Errorf("--priority requires a value")
 			}
-			p, err := strconv.Atoi(v)
+			p, err := task.ParsePriority(v)
 			if err != nil {
-				return f, fmt.Errorf("invalid priority '%s': must be %d-%d", v, task.PriorityMin, task.PriorityMax)
+				return f, err
 			}
-			f.Priority = task.Priority(p)
+			f.Priority = p
 			f.HasPriority = true
 		case "--parent":
 			v, ok := s.value()
@@ -112,10 +112,6 @@ func parseListFlags(flagArgs, _ []string) (ListFilter, error) {
 		if f.Status, err = task.ParseStatus(status); err != nil {
 			return f, err
 		}
-	}
-
-	if f.HasPriority && !f.Priority.Valid() {
-		return f, fmt.Errorf("invalid priority '%d': must be %d-%d", f.Priority, task.PriorityMin, task.PriorityMax)
 	}
 
 	if taskType != "" {
@@ -182,14 +178,14 @@ func RunList(dir string, fc FormatConfig, fmtr Formatter, filter ListFilter, std
 
 		sqlRows, err := db.Query(query, queryArgs...)
 		if err != nil {
-			return fmt.Errorf("failed to query tasks: %w", err)
+			return fmt.Errorf("could not query tasks: %w", err)
 		}
 		defer sqlRows.Close()
 
 		for sqlRows.Next() {
 			var r listRow
 			if err := sqlRows.Scan(&r.id, &r.status, &r.priority, &r.title, &r.taskType); err != nil {
-				return fmt.Errorf("failed to scan task row: %w", err)
+				return fmt.Errorf("could not scan task row: %w", err)
 			}
 			rows = append(rows, r)
 		}
@@ -240,7 +236,7 @@ func queryDescendantIDs(db *sql.DB, parentID string) ([]string, error) {
 
 	rows, err := db.Query(descendantCTE, parentID)
 	if err != nil {
-		return nil, fmt.Errorf("failed to query descendants: %w", err)
+		return nil, fmt.Errorf("could not query descendants: %w", err)
 	}
 	defer rows.Close()
 
@@ -248,7 +244,7 @@ func queryDescendantIDs(db *sql.DB, parentID string) ([]string, error) {
 	for rows.Next() {
 		var id string
 		if err := rows.Scan(&id); err != nil {
-			return nil, fmt.Errorf("failed to scan descendant ID: %w", err)
+			return nil, fmt.Errorf("could not scan descendant ID: %w", err)
 		}
 		ids = append(ids, id)
 	}

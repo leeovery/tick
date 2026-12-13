@@ -87,7 +87,7 @@ func TestFormatReport(t *testing.T) {
 	t.Run("it formats multiple failures from different checks each individually", func(t *testing.T) {
 		report := DiagnosticReport{
 			Results: []CheckResult{
-				{Name: "Cache", Passed: false, Severity: SeverityError, Details: "stale", Suggestion: "Run `tick rebuild`"},
+				{Name: "Cache", Passed: false, Severity: SeverityError, Details: "stale", Suggestion: "Run tick rebuild"},
 				{Name: "JSONL syntax", Passed: false, Severity: SeverityError, Details: "line 5: bad JSON", Suggestion: "Manual fix required"},
 			},
 		}
@@ -95,7 +95,7 @@ func TestFormatReport(t *testing.T) {
 
 		FormatReport(&buf, report)
 
-		want := "✗ Cache: stale\n  → Run `tick rebuild`\n✗ JSONL syntax: line 5: bad JSON\n  → Manual fix required\n\n2 issues found.\n"
+		want := "✗ Cache: stale\n  → Run tick rebuild\n✗ JSONL syntax: line 5: bad JSON\n  → Manual fix required\n\n2 issues found.\n"
 		if got := buf.String(); got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}

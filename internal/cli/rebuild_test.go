@@ -324,7 +324,7 @@ func TestRebuild(t *testing.T) {
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1; stderr = %q", exitCode, stderr)
 		}
-		if !strings.Contains(stderr, "failed to parse tasks.jsonl: line 2 (tick-bbb222)") {
+		if !strings.Contains(stderr, "could not parse tasks.jsonl: line 2 (tick-bbb222)") {
 			t.Errorf("stderr should carry the parse error naming line 2 and tick-bbb222, got %q", stderr)
 		}
 		if stdout != "" {

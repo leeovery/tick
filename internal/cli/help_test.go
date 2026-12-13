@@ -202,7 +202,7 @@ Flags:
 		}
 
 		_, stderr, code := runHelp(t, "help", "migrate")
-		if want := "Error: unknown command \"migrate\"\nRun 'tick help' for usage.\n"; code != 2 || stderr != want {
+		if want := "Error: unknown command \"migrate\"\nRun tick help for usage.\n"; code != 2 || stderr != want {
 			t.Errorf("tick help migrate = %d, stderr %q; want 2 and %q", code, stderr, want)
 		}
 	})
@@ -212,7 +212,7 @@ Flags:
 		if code != 2 {
 			t.Fatalf("exit code = %d, want 2", code)
 		}
-		if want := "Error: unknown command \"bogus\"\nRun 'tick help' for usage.\n"; stderr != want {
+		if want := "Error: unknown command \"bogus\"\nRun tick help for usage.\n"; stderr != want {
 			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -604,7 +604,7 @@ func TestHelpSetupAndAgent(t *testing.T) {
 					t.Fatalf("exit code = %d, want 0", code)
 				}
 				lines := strings.Split(stdout, "\n")
-				want := "Claude and other agents: run 'tick agent' to learn how Tick works."
+				want := "Claude and other agents: run tick agent to learn how Tick works."
 				if len(lines) < 3 || lines[2] != want {
 					t.Errorf("root help's third line = %q, want %q", lines[min(2, len(lines)-1)], want)
 				}

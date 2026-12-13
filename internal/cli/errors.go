@@ -59,9 +59,9 @@ func missingArgument(message, usageLine string) error {
 // command is empty. A two-level command ("dep add") points at its parent's.
 func helpFix(command string) string {
 	if command == "" {
-		return "Run 'tick help' for usage."
+		return "Run tick help for usage."
 	}
-	return fmt.Sprintf("Run 'tick help %s' for usage.", helpCommand(command))
+	return fmt.Sprintf("Run tick help %s for usage.", helpCommand(command))
 }
 
 // unknownFlagError is the usage error for a flag command doesn't take, naming

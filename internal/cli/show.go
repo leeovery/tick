@@ -102,7 +102,7 @@ func queryShowData(store *storage.Store, id string) (showData, error) {
 			return fmt.Errorf("task '%s' not found", id)
 		}
 		if err != nil {
-			return fmt.Errorf("failed to query task: %w", err)
+			return fmt.Errorf("could not query task: %w", err)
 		}
 
 		if typePtr != nil {
@@ -134,7 +134,7 @@ func queryShowData(store *storage.Store, id string) (showData, error) {
 			id,
 		)
 		if err != nil {
-			return fmt.Errorf("failed to query dependencies: %w", err)
+			return fmt.Errorf("could not query dependencies: %w", err)
 		}
 
 		// Query children with context.
@@ -143,7 +143,7 @@ func queryShowData(store *storage.Store, id string) (showData, error) {
 			id,
 		)
 		if err != nil {
-			return fmt.Errorf("failed to query children: %w", err)
+			return fmt.Errorf("could not query children: %w", err)
 		}
 
 		// Query tags.
@@ -152,7 +152,7 @@ func queryShowData(store *storage.Store, id string) (showData, error) {
 			id,
 		)
 		if err != nil {
-			return fmt.Errorf("failed to query tags: %w", err)
+			return fmt.Errorf("could not query tags: %w", err)
 		}
 
 		// Query refs.
@@ -161,7 +161,7 @@ func queryShowData(store *storage.Store, id string) (showData, error) {
 			id,
 		)
 		if err != nil {
-			return fmt.Errorf("failed to query refs: %w", err)
+			return fmt.Errorf("could not query refs: %w", err)
 		}
 
 		// Query notes.
@@ -170,18 +170,18 @@ func queryShowData(store *storage.Store, id string) (showData, error) {
 			id,
 		)
 		if err != nil {
-			return fmt.Errorf("failed to query notes: %w", err)
+			return fmt.Errorf("could not query notes: %w", err)
 		}
 		defer noteRows.Close()
 
 		for noteRows.Next() {
 			var text, createdStr string
 			if err := noteRows.Scan(&text, &createdStr); err != nil {
-				return fmt.Errorf("failed to scan note row: %w", err)
+				return fmt.Errorf("could not scan note row: %w", err)
 			}
 			created, err := time.Parse(task.TimestampFormat, createdStr)
 			if err != nil {
-				return fmt.Errorf("failed to parse note timestamp: %w", err)
+				return fmt.Errorf("could not parse note timestamp: %w", err)
 			}
 			data.notes = append(data.notes, task.Note{Text: text, Created: created})
 		}

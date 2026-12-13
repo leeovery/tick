@@ -271,7 +271,7 @@ var commands = []commandInfo{
 }
 
 // agentPointer is the root help's line sending agents to tick agent.
-const agentPointer = "Claude and other agents: run 'tick agent' to learn how Tick works."
+const agentPointer = "Claude and other agents: run tick agent to learn how Tick works."
 
 // findCommand returns the commandInfo for the given name, or nil.
 func findCommand(name string) *commandInfo {
@@ -305,8 +305,8 @@ func topLevelHelp() string {
 	fmt.Fprintln(&b, "  --version, -V   Show tick version")
 	fmt.Fprintln(&b, "  --              End of flags; every later argument is text")
 	fmt.Fprintln(&b)
-	fmt.Fprintln(&b, "Run 'tick help <command>' for detailed help on a command.")
-	fmt.Fprintln(&b, "Run 'tick help --all' for complete reference of all commands and flags.")
+	fmt.Fprintln(&b, "Run tick help <command> for detailed help on a command.")
+	fmt.Fprintln(&b, "Run tick help --all for complete reference of all commands and flags.")
 	return b.String()
 }
 

@@ -785,7 +785,7 @@ func TestNoteAddFreeText(t *testing.T) {
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
-		want := "Error: unknown flag \"--bogus\" for \"note add\"\nRun 'tick help note' for usage.\n"
+		want := "Error: unknown flag \"--bogus\" for \"note add\"\nRun tick help note for usage.\n"
 		if stderr != want {
 			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
@@ -823,7 +823,7 @@ func TestNoteAddFreeText(t *testing.T) {
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
-		want := "Error: unknown flag \"--bogus\" for \"note remove\"\nRun 'tick help note' for usage.\n"
+		want := "Error: unknown flag \"--bogus\" for \"note remove\"\nRun tick help note for usage.\n"
 		if stderr != want {
 			t.Errorf("stderr = %q, want %q", stderr, want)
 		}

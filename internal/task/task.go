@@ -137,7 +137,7 @@ func GenerateID(exists func(id string) bool) (string, error) {
 	for range maxIDRetries {
 		b := make([]byte, idByteLength)
 		if _, err := rand.Read(b); err != nil {
-			return "", fmt.Errorf("failed to generate random bytes: %w", err)
+			return "", fmt.Errorf("could not generate an ID: %w", err)
 		}
 
 		id := idPrefix + hex.EncodeToString(b)
@@ -147,7 +147,7 @@ func GenerateID(exists func(id string) bool) (string, error) {
 		}
 	}
 
-	return "", errors.New("failed to generate unique ID after 5 attempts - task list may be too large")
+	return "", errors.New("could not generate a unique ID after 5 attempts - task list may be too large")
 }
 
 // NormalizeID converts a task ID to lowercase for case-insensitive matching.

@@ -175,7 +175,7 @@ func TestParseShowArgs(t *testing.T) {
 	t.Run("it refuses a position below 1, saying positions start at 1", func(t *testing.T) {
 		for _, field := range []string{"notes.0", "notes.-1"} {
 			_, _, err := parseShowArgs([]string{"tick-a1b2", "--field", field}, nil)
-			assertFix(t, err, field+" out of range: positions start at 1", "Run 'tick help show' for usage.")
+			assertFix(t, err, field+" out of range: positions start at 1", "Run tick help show for usage.")
 		}
 	})
 
@@ -199,7 +199,7 @@ func TestParseShowArgs(t *testing.T) {
 				t.Errorf("parseShowArgs(%v) returned nil error", tc.args)
 				continue
 			}
-			assertFix(t, err, `unknown field "`+tc.name+`" for "show"`, "Run 'tick help show' for usage.")
+			assertFix(t, err, `unknown field "`+tc.name+`" for "show"`, "Run tick help show for usage.")
 		}
 	})
 

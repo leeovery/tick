@@ -103,7 +103,7 @@ func smValidateChildBlockedByParent(tasks []Task, taskID, blockerID string) erro
 		return nil
 	}
 	return fmt.Errorf(
-		"cannot add dependency - %s cannot be blocked by its parent %s\n(would create unworkable task due to leaf-only ready rule)",
+		"cannot add dependency - %s cannot be blocked by its parent %s (would create unworkable task due to leaf-only ready rule)",
 		taskID, blockerID,
 	)
 }

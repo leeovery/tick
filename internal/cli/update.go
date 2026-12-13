@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"strconv"
 	"strings"
 	"time"
 
@@ -67,11 +66,11 @@ func parseUpdateArgs(flagArgs, literals []string) (updateOpts, error) {
 			if !ok {
 				return opts, fmt.Errorf("--priority requires a value")
 			}
-			p, err := strconv.Atoi(v)
+			p, err := task.ParsePriority(v)
 			if err != nil {
-				return opts, fmt.Errorf("--priority must be an integer, got %q", v)
+				return opts, err
 			}
-			opts.priority = new(task.Priority(p))
+			opts.priority = &p
 		case "--parent":
 			v, ok := s.value()
 			if !ok {
@@ -224,12 +223,6 @@ func RunUpdate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 			return usage(refsErr)
 		}
 		opts.refs = &deduped
-	}
-
-	if opts.priority != nil {
-		if err := task.ValidatePriority(*opts.priority); err != nil {
-			return usage(err)
-		}
 	}
 
 	store, err := openStore(dir, fc)

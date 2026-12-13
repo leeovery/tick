@@ -22,7 +22,7 @@ func MarshalJSONL(tasks []task.Task) ([]byte, error) {
 	for _, t := range tasks {
 		data, err := json.Marshal(t)
 		if err != nil {
-			return nil, fmt.Errorf("failed to marshal task %s: %w", t.ID, err)
+			return nil, fmt.Errorf("marshal task %s: %w", t.ID, err)
 		}
 		buf.Write(data)
 		buf.WriteByte('\n')
@@ -46,11 +46,12 @@ func WriteJSONLRaw(path string, data []byte) error {
 }
 
 // writeAtomic writes data to a file using the temp file + fsync + rename pattern.
+// Its errors are the os package's, each naming the file it worked on.
 func writeAtomic(path string, data []byte) error {
 	dir := filepath.Dir(path)
 	tmp, err := os.CreateTemp(dir, ".tasks-*.jsonl.tmp")
 	if err != nil {
-		return fmt.Errorf("failed to create temp file: %w", err)
+		return err
 	}
 	tmpPath := tmp.Name()
 
@@ -65,19 +66,19 @@ func writeAtomic(path string, data []byte) error {
 
 	if data != nil {
 		if _, err := tmp.Write(data); err != nil {
-			return fmt.Errorf("failed to write data: %w", err)
+			return err
 		}
 	}
 
 	if err := tmp.Sync(); err != nil {
-		return fmt.Errorf("failed to fsync temp file: %w", err)
+		return err
 	}
 	if err := tmp.Close(); err != nil {
-		return fmt.Errorf("failed to close temp file: %w", err)
+		return err
 	}
 
 	if err := os.Rename(tmpPath, path); err != nil {
-		return fmt.Errorf("failed to rename temp file to %s: %w", path, err)
+		return err
 	}
 
 	success = true
@@ -94,7 +95,7 @@ func ParseJSONL(data []byte) ([]task.Task, error) {
 	var tasks []task.Task
 	for line, err := range jsonl.Lines(bytes.NewReader(data)) {
 		if err != nil {
-			return nil, fmt.Errorf("error reading JSONL data: %w", err)
+			return nil, err
 		}
 
 		t, err := DecodeTaskLine(line.Text)
@@ -186,7 +187,7 @@ func backfillSeqs(tasks []task.Task) {
 func ReadJSONL(path string) ([]task.Task, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("failed to open %s: %w", path, err)
+		return nil, err
 	}
 	return ParseJSONL(data)
 }

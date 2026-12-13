@@ -86,7 +86,7 @@ func refreshSuggestion(scan Scan) string {
 	if errors.Is(scan.Err, errIncompleteRead) || (scan.Err == nil && len(loadFailures(scan.Lines)) > 0) {
 		return "Fix the tasks.jsonl lines the JSONL syntax check names, then run tick doctor again"
 	}
-	return "Run `tick rebuild` to refresh cache"
+	return "Run tick rebuild to refresh cache"
 }
 
 // queryStoredHash returns the jsonl_hash value from the cache's metadata

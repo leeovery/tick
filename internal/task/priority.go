@@ -1,6 +1,9 @@
 package task
 
-import "fmt"
+import (
+	"fmt"
+	"strconv"
+)
 
 // Priority is how urgent a task is, from PriorityMin, the most urgent, to
 // PriorityMax.
@@ -20,10 +23,12 @@ func (p Priority) Valid() bool {
 	return p >= PriorityMin && p <= PriorityMax
 }
 
-// ValidatePriority checks that p lies between PriorityMin and PriorityMax.
-func ValidatePriority(p Priority) error {
-	if !p.Valid() {
-		return fmt.Errorf("priority must be between %d and %d, got %d", PriorityMin, PriorityMax, p)
+// ParsePriority reads a priority from its decimal form, and refuses any value
+// that isn't an integer from PriorityMin to PriorityMax.
+func ParsePriority(s string) (Priority, error) {
+	n, err := strconv.Atoi(s)
+	if err != nil || !Priority(n).Valid() {
+		return 0, fmt.Errorf("invalid priority %q: must be an integer from %d to %d", s, PriorityMin, PriorityMax)
 	}
-	return nil
+	return Priority(n), nil
 }

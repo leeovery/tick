@@ -238,7 +238,7 @@ func TestCreate(t *testing.T) {
 		}
 	})
 
-	t.Run("it rejects priority outside 0-4 range", func(t *testing.T) {
+	t.Run("it rejects priority outside 0-4 range or not an integer, in one wording", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		tests := []struct {
 			name     string
@@ -247,6 +247,7 @@ func TestCreate(t *testing.T) {
 			{"negative", "-1"},
 			{"above max", "5"},
 			{"way above", "100"},
+			{"not an integer", "high"},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
@@ -254,8 +255,9 @@ func TestCreate(t *testing.T) {
 				if exitCode != 2 {
 					t.Errorf("exit code = %d, want 2", exitCode)
 				}
-				if !strings.Contains(stderr, "Error:") {
-					t.Errorf("stderr should contain error, got %q", stderr)
+				want := "Error: invalid priority \"" + tt.priority + "\": must be an integer from 0 to 4\n"
+				if stderr != want {
+					t.Errorf("stderr = %q, want %q", stderr, want)
 				}
 			})
 		}
