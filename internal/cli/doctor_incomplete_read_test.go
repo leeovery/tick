@@ -2,7 +2,6 @@ package cli
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -11,8 +10,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/leeovery/tick/internal/doctor"
 )
 
 var lineConsumingChecks = []string{
@@ -49,12 +46,10 @@ func (r *cutShortReader) Close() error { return nil }
 
 func runDoctorWithOpener(t *testing.T, dir string, open func(string) (io.ReadCloser, error)) (string, int) {
 	t.Helper()
-	ctx := context.Background()
-	if open != nil {
-		ctx = doctor.WithTasksOpener(ctx, open)
-	}
+	runner := newDoctorRunner()
+	runner.OpenTasks = open
 	var stdout bytes.Buffer
-	code, err := RunDoctor(ctx, &stdout, filepath.Join(dir, ".tick"))
+	code, err := RunDoctor(&stdout, runner, filepath.Join(dir, ".tick"))
 	if err != nil {
 		t.Fatalf("RunDoctor: %v", err)
 	}

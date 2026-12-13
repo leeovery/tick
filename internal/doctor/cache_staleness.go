@@ -1,7 +1,6 @@
 package doctor
 
 import (
-	"context"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
@@ -28,7 +27,7 @@ type CacheStalenessCheck struct{}
 // Run executes the cache staleness check. It computes the SHA256 hash of
 // tasks.jsonl and compares it to the hash stored in cache.db's metadata table,
 // then compares the stored schema version to the store's.
-func (c *CacheStalenessCheck) Run(ctx context.Context, tickDir string) []CheckResult {
+func (c *CacheStalenessCheck) Run(tickDir string, scan Scan) []CheckResult {
 	jsonlPath := filepath.Join(tickDir, "tasks.jsonl")
 	cachePath := filepath.Join(tickDir, "cache.db")
 
@@ -45,22 +44,22 @@ func (c *CacheStalenessCheck) Run(ctx context.Context, tickDir string) []CheckRe
 			Passed:     false,
 			Severity:   SeverityError,
 			Details:    "cache.db not found — cache has not been built",
-			Suggestion: refreshSuggestion(ctx, tickDir),
+			Suggestion: refreshSuggestion(scan),
 		}}
 	}
 
 	db, err := sql.Open("sqlite", fmt.Sprintf("file:%s?mode=ro", cachePath))
 	if err != nil {
-		return staleResult(ctx, tickDir, staleHashDetail)
+		return staleResult(scan, staleHashDetail)
 	}
 	defer db.Close()
 
 	// Corrupted, missing table, missing key — treat as stale.
 	if storedHash, err := queryStoredHash(db); err != nil || storedHash != jsonlHash {
-		return staleResult(ctx, tickDir, staleHashDetail)
+		return staleResult(scan, staleHashDetail)
 	}
 	if v, err := storage.ReadSchemaVersion(db); err != nil || v != storage.CurrentSchemaVersion() {
-		return staleResult(ctx, tickDir, staleSchemaDetail)
+		return staleResult(scan, staleSchemaDetail)
 	}
 
 	return []CheckResult{{
@@ -71,21 +70,20 @@ func (c *CacheStalenessCheck) Run(ctx context.Context, tickDir string) []CheckRe
 
 // staleResult is the failure for a cache the store would rebuild, for the
 // reason details gives.
-func staleResult(ctx context.Context, tickDir, details string) []CheckResult {
+func staleResult(scan Scan, details string) []CheckResult {
 	return []CheckResult{{
 		Name:       "Cache",
 		Passed:     false,
 		Severity:   SeverityError,
 		Details:    details,
-		Suggestion: refreshSuggestion(ctx, tickDir),
+		Suggestion: refreshSuggestion(scan),
 	}}
 }
 
 // refreshSuggestion advises a rebuild unless the store cannot load, in which
 // case a rebuild fails the same way and the lines must be fixed first.
-func refreshSuggestion(ctx context.Context, tickDir string) string {
-	lines, err := getJSONLines(ctx, tickDir)
-	if errors.Is(err, errIncompleteRead) || (err == nil && len(loadFailures(lines)) > 0) {
+func refreshSuggestion(scan Scan) string {
+	if errors.Is(scan.Err, errIncompleteRead) || (scan.Err == nil && len(loadFailures(scan.Lines)) > 0) {
 		return "Fix the tasks.jsonl lines the JSONL syntax check names, then run tick doctor again"
 	}
 	return "Run `tick rebuild` to refresh cache"

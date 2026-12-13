@@ -1,7 +1,6 @@
 package doctor
 
 import (
-	"context"
 	"fmt"
 	"slices"
 )
@@ -15,12 +14,12 @@ import (
 // the file.
 type ChildBlockedByParentCheck struct{}
 
-// Run executes the child-blocked-by-parent check. It parses task relationships
-// from the given tick directory and checks that no task's blocked_by list
+// Run executes the child-blocked-by-parent check. It reads task relationships
+// from the scan of tasks.jsonl and checks that no task's blocked_by list
 // contains its own parent. Returns a single passing result if no violations are
 // found, or one failing result per child task that has its parent in blocked_by.
-func (c *ChildBlockedByParentCheck) Run(ctx context.Context, tickDir string) []CheckResult {
-	tasks, err := getTaskRelationships(ctx, tickDir)
+func (c *ChildBlockedByParentCheck) Run(_ string, scan Scan) []CheckResult {
+	tasks, err := scan.relationships()
 	if err != nil {
 		return unreadableTasksResult("Child blocked by parent", err)
 	}

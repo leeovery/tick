@@ -1020,3 +1020,30 @@ func TestParseJSONLBackfillsSequence(t *testing.T) {
 		assertSeqs(t, got, []int{9, 4})
 	})
 }
+
+func TestLineID(t *testing.T) {
+	tests := []struct {
+		name   string
+		line   string
+		wantID string
+		wantOK bool
+	}{
+		{"names the string id of a line that loads", `{"id":"tick-aaa111","title":"T","status":"open","priority":2,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`, "tick-aaa111", true},
+		{"names the id of a line that does not load", `{"id":"tick-aaa111","created":"bad"}`, "tick-aaa111", true},
+		{"names an empty id", `{"id":""}`, "", true},
+		{"matches the key in any case, the last match winning", `{"id":"tick-aaa111","ID":"tick-bbb222"}`, "tick-bbb222", true},
+		{"names none for an absent id", `{"title":"T"}`, "", false},
+		{"names none for a null id", `{"id":null}`, "", false},
+		{"names none for a number id", `{"id":42}`, "", false},
+		{"names none for a line that is not JSON", `not json`, "", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			id, ok := LineID([]byte(tt.line))
+
+			if id != tt.wantID || ok != tt.wantOK {
+				t.Errorf("LineID(%q) = %q, %t, want %q, %t", tt.line, id, ok, tt.wantID, tt.wantOK)
+			}
+		})
+	}
+}

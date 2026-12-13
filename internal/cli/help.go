@@ -247,10 +247,14 @@ var commands = []commandInfo{
 		Description: "Forces a full rebuild of the SQLite cache from tasks.jsonl.",
 	},
 	{
-		Name:        "doctor",
-		Summary:     "Run diagnostic checks",
-		Usage:       "tick doctor",
-		Description: "Runs diagnostic checks on the tick data: JSONL syntax, ID format,\nduplicates, orphaned references, dependency cycles, and cache staleness.",
+		Name:    "doctor",
+		Summary: "Run diagnostic checks",
+		Usage:   "tick doctor",
+		Description: "Runs diagnostic checks on the tick data: JSONL syntax errors, invalid\n" +
+			"IDs, duplicates, duplicate creation sequences, a value repeated in one\n" +
+			"task's tags, refs or blocked_by, unknown status values, orphaned\n" +
+			"references, self-referential dependencies, dependency cycles,\n" +
+			"parent/child constraint violations, and cache staleness.",
 	},
 	{
 		Name:        "version",

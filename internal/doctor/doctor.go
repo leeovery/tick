@@ -3,7 +3,7 @@
 // all registered checks without short-circuiting.
 package doctor
 
-import "context"
+import "io"
 
 // Severity indicates whether a check failure is an error or a warning.
 // Errors affect exit code; warnings do not.
@@ -34,11 +34,12 @@ type CheckResult struct {
 }
 
 // Check is the interface that all diagnostic checks implement.
-// Run executes the check against the given tick directory and returns one or
-// more results. A passing check returns exactly one result with Passed true.
-// A failing check returns one or more results with Passed false.
+// Run executes the check against the given tick directory and the scan of its
+// tasks.jsonl, and returns one or more results. A passing check returns exactly
+// one result with Passed true. A failing check returns one or more results
+// with Passed false.
 type Check interface {
-	Run(ctx context.Context, tickDir string) []CheckResult
+	Run(tickDir string, scan Scan) []CheckResult
 }
 
 // DiagnosticReport collects all check results from a diagnostic run.
@@ -83,6 +84,9 @@ func (r *DiagnosticReport) WarningCount() int {
 // and executes all of them, collecting results into a DiagnosticReport.
 type DiagnosticRunner struct {
 	checks []Check
+	// OpenTasks opens tasks.jsonl for the one scan the checks share; nil opens
+	// it with os.Open.
+	OpenTasks func(path string) (io.ReadCloser, error)
 }
 
 // NewDiagnosticRunner creates a DiagnosticRunner with no registered checks.
@@ -95,13 +99,17 @@ func (d *DiagnosticRunner) Register(check Check) {
 	d.checks = append(d.checks, check)
 }
 
-// RunAll executes every registered check and collects all CheckResult entries
-// into a DiagnosticReport. It never short-circuits — all checks run regardless
-// of prior failures. With zero registered checks, it returns an empty report.
-func (d *DiagnosticRunner) RunAll(ctx context.Context, tickDir string) DiagnosticReport {
+// RunAll scans tasks.jsonl in tickDir once, then executes every registered
+// check against that scan and collects all CheckResult entries into a
+// DiagnosticReport. It never short-circuits — all checks run regardless of
+// prior failures. With zero registered checks, it returns an empty report.
+func (d *DiagnosticRunner) RunAll(tickDir string) DiagnosticReport {
+	lines, err := ScanJSONLines(tickDir, d.OpenTasks)
+	scan := Scan{Lines: lines, Err: err}
+
 	var results []CheckResult
 	for _, check := range d.checks {
-		results = append(results, check.Run(ctx, tickDir)...)
+		results = append(results, check.Run(tickDir, scan)...)
 	}
 	return DiagnosticReport{Results: results}
 }

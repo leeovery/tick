@@ -1,10 +1,8 @@
 package doctor
 
 import (
-	"context"
 	"fmt"
 
-	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
 )
 
@@ -14,24 +12,23 @@ import (
 // modifies the file.
 type StatusValueCheck struct{}
 
-// Run executes the status value check against tasks.jsonl in tickDir. It
+// Run executes the status value check against the scan of tasks.jsonl. It
 // returns one SeverityError result per task with a status outside the four, in
 // line order, or a single passing result when every status is one of them.
 // Each line is decoded as the store decodes it, so the check judges the status
 // the store holds, whatever spelling of the key carried it; a line that does
 // not load is the JSONL syntax check's to report.
-func (c *StatusValueCheck) Run(ctx context.Context, tickDir string) []CheckResult {
+func (c *StatusValueCheck) Run(_ string, scan Scan) []CheckResult {
 	const checkName = "Status values"
 
-	lines, err := getJSONLines(ctx, tickDir)
-	if err != nil {
-		return unreadableTasksResult(checkName, err)
+	if scan.Err != nil {
+		return unreadableTasksResult(checkName, scan.Err)
 	}
 
 	var failures []CheckResult
-	for _, line := range lines {
-		t, err := storage.DecodeTaskLine([]byte(line.Raw))
-		if err != nil || t.Status.Valid() {
+	for line := range scan.loaded() {
+		t := line.Task
+		if t.Status.Valid() {
 			continue
 		}
 

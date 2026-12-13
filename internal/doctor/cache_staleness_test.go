@@ -1,7 +1,6 @@
 package doctor
 
 import (
-	"context"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
@@ -82,10 +81,11 @@ func computeTestHash(data []byte) string {
 	return hex.EncodeToString(h[:])
 }
 
-// ctxWithTickDir returns a background context. Retained for test compatibility.
-// tickDir is now passed as an explicit parameter to Run.
-func ctxWithTickDir(_ string) context.Context {
-	return context.Background()
+// scanOf returns a scan of tasks.jsonl in tickDir, as the runner takes one
+// for the checks to share.
+func scanOf(tickDir string) Scan {
+	lines, err := ScanJSONLines(tickDir, nil)
+	return Scan{Lines: lines, Err: err}
 }
 
 // assertReadOnly verifies that tasks.jsonl is not modified by runCheck.
@@ -120,7 +120,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 		createCacheWithHash(t, tickDir, computeTestHash(content))
 
 		check := &CacheStalenessCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -137,7 +137,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 		createCacheWithHash(t, tickDir, "stale-hash-value")
 
 		check := &CacheStalenessCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -155,7 +155,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(`{"id":"abc"}`))
 
 		check := &CacheStalenessCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -173,7 +173,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 		// No tasks.jsonl created
 
 		check := &CacheStalenessCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -192,7 +192,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 		createCacheWithoutHash(t, tickDir)
 
 		check := &CacheStalenessCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -213,7 +213,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 		createCacheWithHash(t, tickDir, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
 
 		check := &CacheStalenessCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -229,7 +229,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 		createCacheWithHash(t, tickDir, "wrong-hash")
 
 		check := &CacheStalenessCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -245,7 +245,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(`{"id":"tick-aaa111","title":"T","status":"open","priority":2,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`))
 
 		check := &CacheStalenessCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -300,7 +300,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				tickDir := tc.setup(t)
 				check := &CacheStalenessCheck{}
-				results := check.Run(ctxWithTickDir(tickDir), tickDir)
+				results := check.Run(tickDir, scanOf(tickDir))
 
 				if len(results) != 1 {
 					t.Fatalf("expected 1 result, got %d", len(results))
@@ -355,7 +355,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				tickDir := tc.setup(t)
 				check := &CacheStalenessCheck{}
-				results := check.Run(ctxWithTickDir(tickDir), tickDir)
+				results := check.Run(tickDir, scanOf(tickDir))
 
 				if len(results) != 1 {
 					t.Fatalf("expected 1 result, got %d", len(results))
@@ -389,7 +389,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 		}
 
 		check := &CacheStalenessCheck{}
-		check.Run(ctxWithTickDir(tickDir), tickDir)
+		check.Run(tickDir, scanOf(tickDir))
 
 		jsonlAfter, err := os.ReadFile(jsonlPath)
 		if err != nil {
@@ -452,7 +452,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				tickDir := tc.setup(t)
 				check := &CacheStalenessCheck{}
-				results := check.Run(ctxWithTickDir(tickDir), tickDir)
+				results := check.Run(tickDir, scanOf(tickDir))
 
 				if len(results) != 1 {
 					t.Errorf("expected exactly 1 result, got %d", len(results))
@@ -471,7 +471,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 		}
 
 		check := &CacheStalenessCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -486,7 +486,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 
 	t.Run("it returns failing result when tick directory is empty string", func(t *testing.T) {
 		check := &CacheStalenessCheck{}
-		results := check.Run(t.Context(), "")
+		results := check.Run("", scanOf(""))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -517,7 +517,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 		db.Close()
 
 		check := &CacheStalenessCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -558,7 +558,7 @@ func TestCacheStalenessCheckReadsAnOldSchemaCacheAsStale(t *testing.T) {
 			tt.setup(t, db)
 			_ = db.Close()
 
-			results := (&CacheStalenessCheck{}).Run(context.Background(), tickDir)
+			results := (&CacheStalenessCheck{}).Run(tickDir, scanOf(tickDir))
 
 			want := CheckResult{
 				Name:       "Cache",
@@ -587,7 +587,7 @@ func TestCacheStalenessCheckWhileALineFailsToLoad(t *testing.T) {
 		writeJSONL(t, tickDir, content)
 		createCacheWithHash(t, tickDir, computeTestHash(content))
 
-		results := (&CacheStalenessCheck{}).Run(context.Background(), tickDir)
+		results := (&CacheStalenessCheck{}).Run(tickDir, scanOf(tickDir))
 
 		want := []CheckResult{{Name: "Cache", Passed: true}}
 		if len(results) != 1 || results[0] != want[0] {
@@ -612,7 +612,7 @@ func TestCacheStalenessCheckWhileALineFailsToLoad(t *testing.T) {
 				writeJSONL(t, tickDir, content)
 				tc.setup(t, tickDir)
 
-				results := (&CacheStalenessCheck{}).Run(context.Background(), tickDir)
+				results := (&CacheStalenessCheck{}).Run(tickDir, scanOf(tickDir))
 
 				want := CheckResult{Name: "Cache", Passed: false, Severity: SeverityError, Details: tc.details, Suggestion: fixAdvice}
 				if len(results) != 1 || results[0] != want {
@@ -627,7 +627,7 @@ func TestCacheStalenessCheckWhileALineFailsToLoad(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(loadable+"\n"))
 		createCacheWithHash(t, tickDir, "stale-hash")
 
-		results := (&CacheStalenessCheck{}).Run(context.Background(), tickDir)
+		results := (&CacheStalenessCheck{}).Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 || results[0].Suggestion != "Run `tick rebuild` to refresh cache" {
 			t.Errorf("results = %+v, want the rebuild suggestion", results)

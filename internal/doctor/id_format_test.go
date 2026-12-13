@@ -1,17 +1,18 @@
 package doctor
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
 
-func TestIdFormatCheck(t *testing.T) {
+func TestIDFormatCheck(t *testing.T) {
 	t.Run("it returns passing result when all IDs match tick-{6 hex} format", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-a1b2c3\"}\n{\"id\":\"tick-d4e5f6\"}\n"))
+		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-a1b2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-d4e5f6\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 
-		check := &IdFormatCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &IDFormatCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -25,8 +26,8 @@ func TestIdFormatCheck(t *testing.T) {
 		tickDir := setupTickDir(t)
 		writeJSONL(t, tickDir, []byte{})
 
-		check := &IdFormatCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &IDFormatCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -38,10 +39,10 @@ func TestIdFormatCheck(t *testing.T) {
 
 	t.Run("it returns failing result for empty ID field with line number in details", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"\"}\n"))
+		writeJSONL(t, tickDir, []byte("{\"id\":\"\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 
-		check := &IdFormatCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &IDFormatCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -56,10 +57,10 @@ func TestIdFormatCheck(t *testing.T) {
 
 	t.Run("it returns failing result when id field is missing from JSON object", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"title\":\"no id here\"}\n"))
+		writeJSONL(t, tickDir, []byte("{\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"title\":\"no id here\"}\n"))
 
-		check := &IdFormatCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &IDFormatCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -74,10 +75,10 @@ func TestIdFormatCheck(t *testing.T) {
 
 	t.Run("it returns failing result for uppercase hex chars (e.g., tick-A1B2C3)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-A1B2C3\"}\n"))
+		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-A1B2C3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 
-		check := &IdFormatCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &IDFormatCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -92,10 +93,10 @@ func TestIdFormatCheck(t *testing.T) {
 
 	t.Run("it returns failing result for mixed-case hex chars (e.g., tick-a1B2c3)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-a1B2c3\"}\n"))
+		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-a1B2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 
-		check := &IdFormatCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &IDFormatCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -110,10 +111,10 @@ func TestIdFormatCheck(t *testing.T) {
 
 	t.Run("it returns failing result for extra chars beyond 6 hex (e.g., tick-a1b2c3d4)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-a1b2c3d4\"}\n"))
+		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-a1b2c3d4\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 
-		check := &IdFormatCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &IDFormatCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -128,10 +129,10 @@ func TestIdFormatCheck(t *testing.T) {
 
 	t.Run("it returns failing result for fewer than 6 hex chars (e.g., tick-a1b)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-a1b\"}\n"))
+		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-a1b\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 
-		check := &IdFormatCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &IDFormatCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -146,10 +147,10 @@ func TestIdFormatCheck(t *testing.T) {
 
 	t.Run("it returns failing result for wrong prefix (e.g., task-a1b2c3)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"task-a1b2c3\"}\n"))
+		writeJSONL(t, tickDir, []byte("{\"id\":\"task-a1b2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 
-		check := &IdFormatCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &IDFormatCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -164,10 +165,10 @@ func TestIdFormatCheck(t *testing.T) {
 
 	t.Run("it returns failing result for missing prefix (e.g., a1b2c3)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"a1b2c3\"}\n"))
+		writeJSONL(t, tickDir, []byte("{\"id\":\"a1b2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 
-		check := &IdFormatCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &IDFormatCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -182,10 +183,10 @@ func TestIdFormatCheck(t *testing.T) {
 
 	t.Run("it returns passing result for numeric-only random part (tick-123456)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-123456\"}\n"))
+		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-123456\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 
-		check := &IdFormatCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &IDFormatCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -197,11 +198,11 @@ func TestIdFormatCheck(t *testing.T) {
 
 	t.Run("it returns failing results for each invalid ID when mixed valid and invalid", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := "{\"id\":\"tick-a1b2c3\"}\n{\"id\":\"bad\"}\n{\"id\":\"tick-d4e5f6\"}\n{\"id\":\"also-bad\"}\n"
+		content := "{\"id\":\"tick-a1b2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"bad\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-d4e5f6\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"also-bad\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"
 		writeJSONL(t, tickDir, []byte(content))
 
-		check := &IdFormatCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &IDFormatCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
 			t.Fatalf("expected 2 failing results, got %d", len(results))
@@ -215,11 +216,11 @@ func TestIdFormatCheck(t *testing.T) {
 
 	t.Run("it reports correct count of failures — one per invalid ID", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := "{\"id\":\"bad1\"}\n{\"id\":\"bad2\"}\n{\"id\":\"bad3\"}\n"
+		content := "{\"id\":\"bad1\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"bad2\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"bad3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"
 		writeJSONL(t, tickDir, []byte(content))
 
-		check := &IdFormatCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &IDFormatCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 3 {
 			t.Fatalf("expected 3 results (one per invalid ID), got %d", len(results))
@@ -228,11 +229,11 @@ func TestIdFormatCheck(t *testing.T) {
 
 	t.Run("it skips unparseable lines silently", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := "{\"id\":\"tick-a1b2c3\"}\nnot json at all\n{\"id\":\"tick-d4e5f6\"}\n"
+		content := "{\"id\":\"tick-a1b2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\nnot json at all\n{\"id\":\"tick-d4e5f6\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"
 		writeJSONL(t, tickDir, []byte(content))
 
-		check := &IdFormatCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &IDFormatCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -244,11 +245,11 @@ func TestIdFormatCheck(t *testing.T) {
 
 	t.Run("it skips blank lines without error", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := "{\"id\":\"tick-a1b2c3\"}\n\n\n{\"id\":\"tick-d4e5f6\"}\n"
+		content := "{\"id\":\"tick-a1b2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n\n\n{\"id\":\"tick-d4e5f6\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"
 		writeJSONL(t, tickDir, []byte(content))
 
-		check := &IdFormatCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &IDFormatCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -262,8 +263,8 @@ func TestIdFormatCheck(t *testing.T) {
 		tickDir := setupTickDir(t)
 		// No tasks.jsonl created
 
-		check := &IdFormatCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &IDFormatCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -281,10 +282,10 @@ func TestIdFormatCheck(t *testing.T) {
 
 	t.Run("it shows actual invalid ID value in error details", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"WRONG-FORMAT\"}\n"))
+		writeJSONL(t, tickDir, []byte("{\"id\":\"WRONG-FORMAT\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 
-		check := &IdFormatCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &IDFormatCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -296,11 +297,11 @@ func TestIdFormatCheck(t *testing.T) {
 
 	t.Run("it suggests Manual fix required for all format violations", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := "{\"id\":\"bad1\"}\n{\"id\":\"bad2\"}\n"
+		content := "{\"id\":\"bad1\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"bad2\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"
 		writeJSONL(t, tickDir, []byte(content))
 
-		check := &IdFormatCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &IDFormatCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		for i, r := range results {
 			if r.Suggestion != "Manual fix required" {
@@ -318,7 +319,7 @@ func TestIdFormatCheck(t *testing.T) {
 				name: "passing",
 				setup: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					writeJSONL(t, tickDir, []byte("{\"id\":\"tick-a1b2c3\"}\n"))
+					writeJSONL(t, tickDir, []byte("{\"id\":\"tick-a1b2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 					return tickDir
 				},
 			},
@@ -326,7 +327,7 @@ func TestIdFormatCheck(t *testing.T) {
 				name: "format violation",
 				setup: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					writeJSONL(t, tickDir, []byte("{\"id\":\"bad\"}\n"))
+					writeJSONL(t, tickDir, []byte("{\"id\":\"bad\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 					return tickDir
 				},
 			},
@@ -341,8 +342,8 @@ func TestIdFormatCheck(t *testing.T) {
 		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
 				tickDir := tc.setup(t)
-				check := &IdFormatCheck{}
-				results := check.Run(ctxWithTickDir(tickDir), tickDir)
+				check := &IDFormatCheck{}
+				results := check.Run(tickDir, scanOf(tickDir))
 
 				for i, r := range results {
 					if r.Name != "ID format" {
@@ -362,7 +363,7 @@ func TestIdFormatCheck(t *testing.T) {
 				name: "format violation",
 				setup: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					writeJSONL(t, tickDir, []byte("{\"id\":\"bad\"}\n"))
+					writeJSONL(t, tickDir, []byte("{\"id\":\"bad\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 					return tickDir
 				},
 			},
@@ -370,7 +371,7 @@ func TestIdFormatCheck(t *testing.T) {
 				name: "missing id key",
 				setup: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					writeJSONL(t, tickDir, []byte("{\"title\":\"no id\"}\n"))
+					writeJSONL(t, tickDir, []byte("{\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"title\":\"no id\"}\n"))
 					return tickDir
 				},
 			},
@@ -385,8 +386,8 @@ func TestIdFormatCheck(t *testing.T) {
 		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
 				tickDir := tc.setup(t)
-				check := &IdFormatCheck{}
-				results := check.Run(ctxWithTickDir(tickDir), tickDir)
+				check := &IDFormatCheck{}
+				results := check.Run(tickDir, scanOf(tickDir))
 
 				for i, r := range results {
 					if r.Passed {
@@ -403,10 +404,10 @@ func TestIdFormatCheck(t *testing.T) {
 	t.Run("it does not normalize IDs to lowercase", func(t *testing.T) {
 		tickDir := setupTickDir(t)
 		// tick-A1b2C3 has uppercase — should fail even though lowercase version would be valid
-		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-A1b2C3\"}\n"))
+		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-A1b2C3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 
-		check := &IdFormatCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &IDFormatCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -416,37 +417,72 @@ func TestIdFormatCheck(t *testing.T) {
 		}
 	})
 
-	t.Run("it handles non-string id values (null, number) as format violations", func(t *testing.T) {
+	t.Run("it reports a null id as a missing id field", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := "{\"id\":null}\n{\"id\":42}\n"
-		writeJSONL(t, tickDir, []byte(content))
+		writeJSONL(t, tickDir, []byte(`{"id":null,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`+"\n"))
 
-		check := &IdFormatCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := (&IDFormatCheck{}).Run(tickDir, scanOf(tickDir))
 
-		if len(results) != 2 {
-			t.Fatalf("expected 2 results, got %d", len(results))
+		want := []CheckResult{{Name: "ID format", Passed: false, Severity: SeverityError, Details: "Line 1: missing id field", Suggestion: "Manual fix required"}}
+		if !slices.Equal(results, want) {
+			t.Errorf("results = %+v, want %+v", results, want)
 		}
-		for i, r := range results {
-			if r.Passed {
-				t.Errorf("result %d: expected Passed false for non-string id", i)
-			}
+	})
+
+	t.Run("it leaves a line whose id is not a string to the JSONL syntax check", func(t *testing.T) {
+		tickDir := setupTickDir(t)
+		writeJSONL(t, tickDir, []byte(`{"id":42,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`+"\n"))
+
+		results := (&IDFormatCheck{}).Run(tickDir, scanOf(tickDir))
+
+		want := []CheckResult{{Name: "ID format", Passed: true}}
+		if !slices.Equal(results, want) {
+			t.Errorf("results = %+v, want %+v", results, want)
 		}
-		// Verify actual value is shown
-		if !strings.Contains(results[0].Details, "<null>") {
-			t.Errorf("expected Details to show null value, got: %s", results[0].Details)
+	})
+
+	t.Run("it judges the ID the store loads, whatever spelling of the key carried it", func(t *testing.T) {
+		tests := []struct {
+			name string
+			line string
+			want []CheckResult
+		}{
+			{
+				name: "a valid ID keyed ID passes",
+				line: `{"ID":"tick-a1b2c3","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`,
+				want: []CheckResult{{Name: "ID format", Passed: true}},
+			},
+			{
+				name: "an invalid ID keyed Id is named",
+				line: `{"Id":"bad","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`,
+				want: []CheckResult{{Name: "ID format", Passed: false, Severity: SeverityError, Details: "Line 1: invalid ID 'bad' — expected format tick-{6 hex}", Suggestion: "Manual fix required"}},
+			},
+			{
+				name: "the last of two spellings wins",
+				line: `{"id":"bad","ID":"tick-a1b2c3","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`,
+				want: []CheckResult{{Name: "ID format", Passed: true}},
+			},
 		}
-		if !strings.Contains(results[1].Details, "42") {
-			t.Errorf("expected Details to show numeric value, got: %s", results[1].Details)
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				tickDir := setupTickDir(t)
+				writeJSONL(t, tickDir, []byte(tt.line+"\n"))
+
+				results := (&IDFormatCheck{}).Run(tickDir, scanOf(tickDir))
+
+				if !slices.Equal(results, tt.want) {
+					t.Errorf("Run on %s = %+v, want %+v", tt.line, results, tt.want)
+				}
+			})
 		}
 	})
 
 	t.Run("it does not modify tasks.jsonl (read-only verification)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := []byte("{\"id\":\"tick-a1b2c3\"}\n{\"id\":\"bad\"}\n{\"id\":\"tick-d4e5f6\"}\n")
+		content := []byte("{\"id\":\"tick-a1b2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"bad\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-d4e5f6\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n")
 		assertReadOnly(t, tickDir, content, func() {
-			check := &IdFormatCheck{}
-			check.Run(ctxWithTickDir(tickDir), tickDir)
+			check := &IDFormatCheck{}
+			check.Run(tickDir, scanOf(tickDir))
 		})
 	})
 }

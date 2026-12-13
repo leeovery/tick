@@ -1,7 +1,12 @@
 package doctor
 
 import (
+	"errors"
+	"slices"
+	"strings"
 	"testing"
+
+	"github.com/leeovery/tick/internal/task"
 )
 
 func TestParseTaskRelationships(t *testing.T) {
@@ -31,7 +36,7 @@ func TestParseTaskRelationships(t *testing.T) {
 
 	t.Run("it extracts id, parent, blocked_by, and status correctly", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","parent":"tick-bbb222","blocked_by":["tick-ccc333"],"status":"open"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-bbb222","blocked_by":["tick-ccc333"],"status":"open"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		data, err := ParseTaskRelationships(tickDir)
@@ -58,7 +63,7 @@ func TestParseTaskRelationships(t *testing.T) {
 
 	t.Run("it sets parent to empty string when parent is null", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","parent":null}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":null}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		data, err := ParseTaskRelationships(tickDir)
@@ -76,7 +81,7 @@ func TestParseTaskRelationships(t *testing.T) {
 
 	t.Run("it sets parent to empty string when parent is absent", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		data, err := ParseTaskRelationships(tickDir)
@@ -94,7 +99,7 @@ func TestParseTaskRelationships(t *testing.T) {
 
 	t.Run("it sets blocked_by to empty slice when blocked_by is null", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","blocked_by":null}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":null}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		data, err := ParseTaskRelationships(tickDir)
@@ -115,7 +120,7 @@ func TestParseTaskRelationships(t *testing.T) {
 
 	t.Run("it sets blocked_by to empty slice when blocked_by is absent", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		data, err := ParseTaskRelationships(tickDir)
@@ -136,14 +141,14 @@ func TestParseTaskRelationships(t *testing.T) {
 
 	t.Run("it skips blank lines, unparseable JSON, and missing or non-string id", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111"}` + "\n" +
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n" +
 			"\n" +
 			"   \n" +
 			"not json\n" +
-			`{"title":"no id"}` + "\n" +
-			`{"id":42}` + "\n" +
-			`{"id":null}` + "\n" +
-			`{"id":"tick-bbb222"}` + "\n"
+			`{"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","title":"no id"}` + "\n" +
+			`{"id":42,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n" +
+			`{"id":null,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		data, err := ParseTaskRelationships(tickDir)
@@ -164,10 +169,10 @@ func TestParseTaskRelationships(t *testing.T) {
 
 	t.Run("it reports correct 1-based line numbers including blank lines", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111"}` + "\n" +
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n" +
 			"\n" +
 			"\n" +
-			`{"id":"tick-bbb222"}` + "\n"
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		data, err := ParseTaskRelationships(tickDir)
@@ -188,7 +193,7 @@ func TestParseTaskRelationships(t *testing.T) {
 
 	t.Run("it handles trailing newline", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		data, err := ParseTaskRelationships(tickDir)
@@ -203,7 +208,7 @@ func TestParseTaskRelationships(t *testing.T) {
 
 	t.Run("it extracts multiple blocked_by IDs correctly", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","blocked_by":["tick-bbb222","tick-ccc333","tick-ddd444"]}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-bbb222","tick-ccc333","tick-ddd444"]}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		data, err := ParseTaskRelationships(tickDir)
@@ -227,7 +232,7 @@ func TestParseTaskRelationships(t *testing.T) {
 
 	t.Run("it does not modify tasks.jsonl (read-only verification)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := []byte(`{"id":"tick-aaa111","parent":"tick-bbb222"}` + "\n")
+		content := []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-bbb222"}` + "\n")
 		assertReadOnly(t, tickDir, content, func() {
 			_, _ = ParseTaskRelationships(tickDir)
 		})
@@ -235,17 +240,17 @@ func TestParseTaskRelationships(t *testing.T) {
 }
 
 func TestTaskRelationshipsFromLines(t *testing.T) {
-	t.Run("it skips entries where Parsed is nil", func(t *testing.T) {
+	t.Run("it skips lines that do not load", func(t *testing.T) {
 		lines := []JSONLine{
-			{LineNum: 1, Raw: `{"id":"tick-aaa111","status":"open"}`, Parsed: map[string]any{"id": "tick-aaa111", "status": "open"}},
-			{LineNum: 2, Raw: "not json", Parsed: nil},
-			{LineNum: 3, Raw: `{"id":"tick-bbb222"}`, Parsed: map[string]any{"id": "tick-bbb222"}},
+			{LineNum: 1, Task: task.Task{ID: "tick-aaa111", Status: task.StatusOpen}},
+			{LineNum: 2, Raw: "not json", LoadErr: errors.New("invalid character")},
+			{LineNum: 3, Task: task.Task{ID: "tick-bbb222"}},
 		}
 
 		result := taskRelationshipsFromLines(lines)
 
 		if len(result) != 2 {
-			t.Fatalf("expected 2 entries (skipping nil Parsed), got %d", len(result))
+			t.Fatalf("expected 2 entries (skipping the line that does not load), got %d", len(result))
 		}
 		if result[0].ID != "tick-aaa111" {
 			t.Errorf("expected first ID %q, got %q", "tick-aaa111", result[0].ID)
@@ -264,27 +269,15 @@ func TestTaskRelationshipsFromLines(t *testing.T) {
 		}
 	})
 
-	t.Run("it skips entries with missing id field", func(t *testing.T) {
+	t.Run("it skips tasks with no ID", func(t *testing.T) {
 		lines := []JSONLine{
-			{LineNum: 1, Raw: `{"title":"no id"}`, Parsed: map[string]any{"title": "no id"}},
+			{LineNum: 1, Task: task.Task{Title: "no id", Parent: "tick-bbb222"}},
 		}
 
 		result := taskRelationshipsFromLines(lines)
 
 		if len(result) != 0 {
-			t.Fatalf("expected 0 entries for missing id, got %d", len(result))
-		}
-	})
-
-	t.Run("it skips entries with non-string id", func(t *testing.T) {
-		lines := []JSONLine{
-			{LineNum: 1, Raw: `{"id":42}`, Parsed: map[string]any{"id": float64(42)}},
-		}
-
-		result := taskRelationshipsFromLines(lines)
-
-		if len(result) != 0 {
-			t.Fatalf("expected 0 entries for non-string id, got %d", len(result))
+			t.Fatalf("expected 0 entries for a task with no ID, got %d", len(result))
 		}
 	})
 
@@ -292,12 +285,11 @@ func TestTaskRelationshipsFromLines(t *testing.T) {
 		lines := []JSONLine{
 			{
 				LineNum: 5,
-				Raw:     `{"id":"tick-aaa111","parent":"tick-bbb222","blocked_by":["tick-ccc333"],"status":"open"}`,
-				Parsed: map[string]any{
-					"id":         "tick-aaa111",
-					"parent":     "tick-bbb222",
-					"blocked_by": []any{"tick-ccc333"},
-					"status":     "open",
+				Task: task.Task{
+					ID:        "tick-aaa111",
+					Parent:    "tick-bbb222",
+					BlockedBy: []string{"tick-ccc333"},
+					Status:    task.StatusOpen,
 				},
 			},
 		}
@@ -337,7 +329,7 @@ func TestTaskRelationshipsFromLines(t *testing.T) {
 
 	t.Run("it initializes BlockedBy to empty slice when absent", func(t *testing.T) {
 		lines := []JSONLine{
-			{LineNum: 1, Raw: `{"id":"tick-aaa111"}`, Parsed: map[string]any{"id": "tick-aaa111"}},
+			{LineNum: 1, Task: task.Task{ID: "tick-aaa111"}},
 		}
 
 		result := taskRelationshipsFromLines(lines)
@@ -352,4 +344,147 @@ func TestTaskRelationshipsFromLines(t *testing.T) {
 			t.Errorf("expected empty BlockedBy, got %v", result[0].BlockedBy)
 		}
 	})
+}
+
+// mixedCaseLine is a loadable task line keyed id, created and updated in
+// another case, with fields after them.
+func mixedCaseLine(id, fields string) string {
+	line := `{"ID":"` + id + `","Created":"2026-01-19T10:00:00Z","Updated":"2026-01-19T10:00:00Z"`
+	if fields != "" {
+		line += "," + fields
+	}
+	return line + "}"
+}
+
+func TestRelationshipChecksReadKeysInAnyCase(t *testing.T) {
+	tests := []struct {
+		name        string
+		check       Check
+		lines       []string
+		wantDetails []string
+	}{
+		{
+			name:        "orphaned parents reads a parent keyed Parent",
+			check:       &OrphanedParentCheck{},
+			lines:       []string{mixedCaseLine("tick-aaa111", `"Parent":"tick-zzz999"`)},
+			wantDetails: []string{"tick-aaa111 references non-existent parent tick-zzz999"},
+		},
+		{
+			name:        "orphaned dependencies reads a list keyed Blocked_By",
+			check:       &OrphanedDependencyCheck{},
+			lines:       []string{mixedCaseLine("tick-aaa111", `"Blocked_By":["tick-zzz999"]`)},
+			wantDetails: []string{"tick-aaa111 depends on non-existent task tick-zzz999"},
+		},
+		{
+			name:        "self-referential dependencies reads a list keyed BLOCKED_BY",
+			check:       &SelfReferentialDepCheck{},
+			lines:       []string{mixedCaseLine("tick-aaa111", `"BLOCKED_BY":["tick-aaa111"]`)},
+			wantDetails: []string{"tick-aaa111 depends on itself"},
+		},
+		{
+			name:  "dependency cycles reads lists keyed Blocked_by",
+			check: &DependencyCycleCheck{},
+			lines: []string{
+				mixedCaseLine("tick-aaa111", `"Blocked_by":["tick-bbb222"]`),
+				mixedCaseLine("tick-bbb222", `"Blocked_by":["tick-aaa111"]`),
+			},
+			wantDetails: []string{"Dependency cycle: tick-aaa111 → tick-bbb222 → tick-aaa111"},
+		},
+		{
+			name:  "child blocked by parent reads Parent and Blocked_By",
+			check: &ChildBlockedByParentCheck{},
+			lines: []string{
+				mixedCaseLine("tick-aaa111", ""),
+				mixedCaseLine("tick-bbb222", `"Parent":"tick-aaa111","Blocked_By":["tick-aaa111"]`),
+			},
+			wantDetails: []string{"tick-bbb222 is blocked by its parent tick-aaa111"},
+		},
+		{
+			name:  "parent done with open children reads a status keyed Status",
+			check: &ParentDoneWithOpenChildrenCheck{},
+			lines: []string{
+				mixedCaseLine("tick-aaa111", `"Status":"done"`),
+				mixedCaseLine("tick-bbb222", `"PARENT":"tick-aaa111","STATUS":"open"`),
+			},
+			wantDetails: []string{"tick-aaa111 is done but has open child tick-bbb222"},
+		},
+		{
+			name:  "the last of two spellings of a key wins",
+			check: &OrphanedParentCheck{},
+			lines: []string{
+				mixedCaseLine("tick-aaa111", ""),
+				mixedCaseLine("tick-bbb222", `"parent":"tick-zzz999","Parent":"tick-aaa111"`),
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tickDir := setupTickDir(t)
+			writeJSONL(t, tickDir, []byte(strings.Join(tt.lines, "\n")+"\n"))
+
+			results := tt.check.Run(tickDir, scanOf(tickDir))
+
+			var details []string
+			for _, r := range results {
+				if !r.Passed {
+					details = append(details, r.Details)
+				}
+			}
+			if !slices.Equal(details, tt.wantDetails) {
+				t.Errorf("Run on %q failed with %q, want %q", tt.lines, details, tt.wantDetails)
+			}
+		})
+	}
+}
+
+func TestRelationshipChecksCountTheIDOfALineThatDoesNotLoad(t *testing.T) {
+	const ts = `"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"`
+	lines := []string{
+		`{"id":"tick-aaa111","created":"not a time","updated":"2026-01-19T10:00:00Z"}`,
+		`{"id":"tick-bbb222","priority":"high",` + ts + `}`,
+		`{"id":"tick-ccc333",` + ts + `,"parent":"tick-aaa111","blocked_by":["tick-aaa111","tick-bbb222"]}`,
+	}
+	tests := []struct {
+		name  string
+		check Check
+	}{
+		{"orphaned parents takes the parent as known", &OrphanedParentCheck{}},
+		{"orphaned dependencies takes the blockers as known", &OrphanedDependencyCheck{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tickDir := setupTickDir(t)
+			writeJSONL(t, tickDir, []byte(strings.Join(lines, "\n")+"\n"))
+
+			results := tt.check.Run(tickDir, scanOf(tickDir))
+
+			if len(results) != 1 || !results[0].Passed {
+				t.Errorf("Run on %q = %+v, want a single pass", lines, results)
+			}
+		})
+	}
+}
+
+func TestRelationshipChecksJudgeATaskWithAnEmptyID(t *testing.T) {
+	line := `{"id":"","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-zzz999","blocked_by":["tick-yyy888"]}`
+	tests := []struct {
+		name        string
+		check       Check
+		wantDetails string
+	}{
+		{"orphaned parents reports its parent", &OrphanedParentCheck{}, " references non-existent parent tick-zzz999"},
+		{"orphaned dependencies reports its blocker", &OrphanedDependencyCheck{}, " depends on non-existent task tick-yyy888"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tickDir := setupTickDir(t)
+			writeJSONL(t, tickDir, []byte(line+"\n"))
+
+			results := tt.check.Run(tickDir, scanOf(tickDir))
+
+			if len(results) != 1 || results[0].Passed || results[0].Details != tt.wantDetails {
+				t.Errorf("Run on %s = %+v, want one failure with details %q", line, results, tt.wantDetails)
+			}
+		})
+	}
 }

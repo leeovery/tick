@@ -1,7 +1,6 @@
 package doctor
 
 import (
-	"context"
 	"fmt"
 )
 
@@ -10,17 +9,17 @@ import (
 // reported as an individual error. It is read-only and never modifies the file.
 type OrphanedParentCheck struct{}
 
-// Run executes the orphaned parent check. It parses task relationships from the
-// given tick directory and checks that every non-empty parent reference points
+// Run executes the orphaned parent check. It reads task relationships from the
+// scan of tasks.jsonl and checks that every non-empty parent reference points
 // to a known task ID. Returns a single passing result if no orphans are found,
 // or one failing result per orphaned reference.
-func (c *OrphanedParentCheck) Run(ctx context.Context, tickDir string) []CheckResult {
-	tasks, err := getTaskRelationships(ctx, tickDir)
+func (c *OrphanedParentCheck) Run(_ string, scan Scan) []CheckResult {
+	tasks, err := scan.relationships()
 	if err != nil {
 		return unreadableTasksResult("Orphaned parents", err)
 	}
 
-	knownIDs := buildKnownIDs(tasks)
+	knownIDs := scan.knownIDs()
 
 	var failures []CheckResult
 	for _, task := range tasks {

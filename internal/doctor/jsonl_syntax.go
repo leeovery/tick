@@ -1,11 +1,6 @@
 package doctor
 
-import (
-	"context"
-	"fmt"
-
-	"github.com/leeovery/tick/internal/storage"
-)
+import "fmt"
 
 // JsonlSyntaxCheck validates that every line tasks.jsonl holds loads as a task
 // exactly as the store loads it. It reports each line that does not load
@@ -13,16 +8,15 @@ import (
 // read-only and never modifies the file.
 type JsonlSyntaxCheck struct{}
 
-// Run executes the JSONL syntax check. It reads tasks.jsonl from the given
-// tick directory and loads each line. Returns a single passing result if every
-// line loads, or one failing result per line that does not.
-func (c *JsonlSyntaxCheck) Run(ctx context.Context, tickDir string) []CheckResult {
-	lines, err := getJSONLines(ctx, tickDir)
-	if err != nil {
-		return unreadableTasksResult("JSONL syntax", err)
+// Run executes the JSONL syntax check. It takes the scan of tasks.jsonl,
+// which loads each line as the store does. Returns a single passing result if
+// every line loads, or one failing result per line that does not.
+func (c *JsonlSyntaxCheck) Run(_ string, scan Scan) []CheckResult {
+	if scan.Err != nil {
+		return unreadableTasksResult("JSONL syntax", scan.Err)
 	}
 
-	if failures := loadFailures(lines); len(failures) > 0 {
+	if failures := loadFailures(scan.Lines); len(failures) > 0 {
 		return failures
 	}
 
@@ -37,14 +31,14 @@ func (c *JsonlSyntaxCheck) Run(ctx context.Context, tickDir string) []CheckResul
 func loadFailures(lines []JSONLine) []CheckResult {
 	var failures []CheckResult
 	for _, line := range lines {
-		if _, err := storage.DecodeTaskLine([]byte(line.Raw)); err != nil {
-			failures = append(failures, loadFailure(line, err))
+		if line.LoadErr != nil {
+			failures = append(failures, loadFailure(line))
 		}
 	}
 	return failures
 }
 
-func loadFailure(line JSONLine, err error) CheckResult {
+func loadFailure(line JSONLine) CheckResult {
 	preview := line.Raw
 	if len(preview) > 80 {
 		preview = preview[:80] + "..."
@@ -53,7 +47,7 @@ func loadFailure(line JSONLine, err error) CheckResult {
 		Name:       "JSONL syntax",
 		Passed:     false,
 		Severity:   SeverityError,
-		Details:    fmt.Sprintf("Line %d: %v — %s", line.LineNum, err, preview),
+		Details:    fmt.Sprintf("Line %d: %v — %s", line.LineNum, line.LoadErr, preview),
 		Suggestion: "Manual fix required",
 	}
 }

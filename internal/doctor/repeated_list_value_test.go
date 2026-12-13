@@ -17,7 +17,7 @@ func TestRepeatedListValueCheck(t *testing.T) {
 		t.Helper()
 		tickDir := setupTickDir(t)
 		writeJSONL(t, tickDir, []byte(strings.Join(lines, "\n")+"\n"))
-		return (&RepeatedListValueCheck{}).Run(ctxWithTickDir(tickDir), tickDir)
+		return (&RepeatedListValueCheck{}).Run(tickDir, scanOf(tickDir))
 	}
 
 	warning := func(details string) CheckResult {
@@ -70,8 +70,8 @@ func TestRepeatedListValueCheck(t *testing.T) {
 		}
 	})
 
-	t.Run("it names the line alone when the line has no string id", func(t *testing.T) {
-		results := runCheck(t, `{"id":7,"tags":["x","x"]}`)
+	t.Run("it names the line alone when the line has no id", func(t *testing.T) {
+		results := runCheck(t, `{"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","tags":["x","x"]}`)
 
 		want := []CheckResult{warning(`line 1 repeats "x" in tags`)}
 		if !slices.Equal(results, want) {
@@ -79,11 +79,49 @@ func TestRepeatedListValueCheck(t *testing.T) {
 		}
 	})
 
-	t.Run("it skips lines that are not JSON objects and lists that are not arrays of strings", func(t *testing.T) {
+	t.Run("it reads each list the store loads, whatever spelling of the key carried it", func(t *testing.T) {
+		tests := []struct {
+			name string
+			line string
+			want []CheckResult
+		}{
+			{
+				name: "lists and ID keyed in another case are read",
+				line: `{"ID":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","Tags":["x","x"],"REFS":["r","r"],"Blocked_By":["tick-bbb222","tick-bbb222"]}`,
+				want: []CheckResult{
+					warning(`tick-aaa111 (line 1) repeats "x" in tags`),
+					warning(`tick-aaa111 (line 1) repeats "r" in refs`),
+					warning(`tick-aaa111 (line 1) repeats "tick-bbb222" in blocked_by`),
+				},
+			},
+			{
+				name: "the last of two spellings wins over an earlier repeat",
+				line: `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","tags":["x","x"],"Tags":["y"]}`,
+				want: []CheckResult{{Name: "Repeated list values", Passed: true}},
+			},
+			{
+				name: "the last of two spellings wins with a repeat of its own",
+				line: `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","tags":["y"],"Tags":["x","x"]}`,
+				want: []CheckResult{warning(`tick-aaa111 (line 1) repeats "x" in tags`)},
+			},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				results := runCheck(t, tt.line)
+
+				if !slices.Equal(results, tt.want) {
+					t.Errorf("Run on %s = %+v, want %+v", tt.line, results, tt.want)
+				}
+			})
+		}
+	})
+
+	t.Run("it skips lines that do not load, a list that is not an array of strings among them", func(t *testing.T) {
 		results := runCheck(t,
 			"not json",
-			`{"id":"tick-aaa111","tags":"x"}`,
-			`{"id":"tick-bbb222","tags":[1,1]}`,
+			`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","tags":"x"}`,
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","tags":[1,1]}`,
+			`{"id":"tick-ccc333","created":"not a time","updated":"2026-01-19T10:00:00Z","tags":["x","x"]}`,
 		)
 
 		want := []CheckResult{{Name: "Repeated list values", Passed: true}}
@@ -96,7 +134,7 @@ func TestRepeatedListValueCheck(t *testing.T) {
 		tickDir := setupTickDir(t)
 		content := []byte(withFields("tick-aaa111", `"tags":["x","x"]`) + "\n")
 		assertReadOnly(t, tickDir, content, func() {
-			(&RepeatedListValueCheck{}).Run(ctxWithTickDir(tickDir), tickDir)
+			(&RepeatedListValueCheck{}).Run(tickDir, scanOf(tickDir))
 		})
 	})
 }
