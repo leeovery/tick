@@ -2,7 +2,7 @@ package cli
 
 import (
 	"fmt"
-	"io"
+	"strings"
 )
 
 // flagInfo describes a single command flag for help output.
@@ -269,49 +269,53 @@ func findCommand(name string) *commandInfo {
 	return nil
 }
 
-// printTopLevelHelp writes the full command listing to w.
-func printTopLevelHelp(w io.Writer) {
-	fmt.Fprintln(w, "Usage: tick <command> [flags]")
-	fmt.Fprintln(w)
-	fmt.Fprintln(w, agentPointer)
-	fmt.Fprintln(w)
-	fmt.Fprintln(w, "Commands:")
+// topLevelHelp returns the full command listing.
+func topLevelHelp() string {
+	var b strings.Builder
+	fmt.Fprintln(&b, "Usage: tick <command> [flags]")
+	fmt.Fprintln(&b)
+	fmt.Fprintln(&b, agentPointer)
+	fmt.Fprintln(&b)
+	fmt.Fprintln(&b, "Commands:")
 	for _, cmd := range commands {
-		fmt.Fprintf(w, "  %-14s%s\n", cmd.Name, cmd.Summary)
+		fmt.Fprintf(&b, "  %-14s%s\n", cmd.Name, cmd.Summary)
 	}
-	fmt.Fprintln(w)
-	fmt.Fprintln(w, "Global flags:")
-	fmt.Fprintln(w, "  --help, -h      Show help")
-	fmt.Fprintln(w, "  --quiet, -q     Suppress output")
-	fmt.Fprintln(w, "  --verbose, -v   Show debug information")
-	fmt.Fprintln(w, "  --toon          Force TOON output format")
-	fmt.Fprintln(w, "  --pretty        Force pretty output format")
-	fmt.Fprintln(w, "  --json          Force JSON output format")
-	fmt.Fprintln(w, "  --version, -V   Show tick version")
-	fmt.Fprintln(w, "  --              End of flags; every later argument is text")
-	fmt.Fprintln(w)
-	fmt.Fprintln(w, "Run 'tick help <command>' for detailed help on a command.")
-	fmt.Fprintln(w, "Run 'tick help --all' for complete reference of all commands and flags.")
+	fmt.Fprintln(&b)
+	fmt.Fprintln(&b, "Global flags:")
+	fmt.Fprintln(&b, "  --help, -h      Show help")
+	fmt.Fprintln(&b, "  --quiet, -q     Suppress output")
+	fmt.Fprintln(&b, "  --verbose, -v   Show debug information")
+	fmt.Fprintln(&b, "  --toon          Force TOON output format")
+	fmt.Fprintln(&b, "  --pretty        Force pretty output format")
+	fmt.Fprintln(&b, "  --json          Force JSON output format")
+	fmt.Fprintln(&b, "  --version, -V   Show tick version")
+	fmt.Fprintln(&b, "  --              End of flags; every later argument is text")
+	fmt.Fprintln(&b)
+	fmt.Fprintln(&b, "Run 'tick help <command>' for detailed help on a command.")
+	fmt.Fprintln(&b, "Run 'tick help --all' for complete reference of all commands and flags.")
+	return b.String()
 }
 
-// printAllHelp writes compact, concatenated help for every command to w.
+// allHelp returns compact, concatenated help for every command.
 // Designed for AI agents to discover the full CLI surface in one call.
-func printAllHelp(w io.Writer) {
-	fmt.Fprintln(w, "Global flags: --help/-h --quiet/-q --verbose/-v --toon --pretty --json --version/-V --")
-	fmt.Fprintln(w)
+func allHelp() string {
+	var b strings.Builder
+	fmt.Fprintln(&b, "Global flags: --help/-h --quiet/-q --verbose/-v --toon --pretty --json --version/-V --")
+	fmt.Fprintln(&b)
 	for i, cmd := range commands {
-		fmt.Fprintln(w, cmd.Usage)
-		fmt.Fprintf(w, "  %s\n", cmd.Summary)
-		printFlagBlock(w, cmd.Flags)
+		fmt.Fprintln(&b, cmd.Usage)
+		fmt.Fprintf(&b, "  %s\n", cmd.Summary)
+		writeFlagBlock(&b, cmd.Flags)
 		if i < len(commands)-1 {
-			fmt.Fprintln(w)
+			fmt.Fprintln(&b)
 		}
 	}
+	return b.String()
 }
 
-// printFlagBlock writes one line per flag, descriptions aligned two spaces past
+// writeFlagBlock writes one line per flag, descriptions aligned two spaces past
 // the widest label in flags.
-func printFlagBlock(w io.Writer, flags []flagInfo) {
+func writeFlagBlock(b *strings.Builder, flags []flagInfo) {
 	labels := make([]string, len(flags))
 	column := 0
 	for i, f := range flags {
@@ -322,19 +326,21 @@ func printFlagBlock(w io.Writer, flags []flagInfo) {
 		column = max(column, len(labels[i])+2)
 	}
 	for i, f := range flags {
-		fmt.Fprintf(w, "  %-*s%s\n", column, labels[i], f.Desc)
+		fmt.Fprintf(b, "  %-*s%s\n", column, labels[i], f.Desc)
 	}
 }
 
-// printCommandHelp writes detailed help for a single command to w.
-func printCommandHelp(w io.Writer, cmd *commandInfo) {
-	fmt.Fprintf(w, "Usage: %s\n", cmd.Usage)
-	fmt.Fprintln(w)
-	fmt.Fprintln(w, cmd.Description)
+// commandHelp returns detailed help for a single command.
+func commandHelp(cmd *commandInfo) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "Usage: %s\n", cmd.Usage)
+	fmt.Fprintln(&b)
+	fmt.Fprintln(&b, cmd.Description)
 
 	if len(cmd.Flags) > 0 {
-		fmt.Fprintln(w)
-		fmt.Fprintln(w, "Flags:")
-		printFlagBlock(w, cmd.Flags)
+		fmt.Fprintln(&b)
+		fmt.Fprintln(&b, "Flags:")
+		writeFlagBlock(&b, cmd.Flags)
 	}
+	return b.String()
 }

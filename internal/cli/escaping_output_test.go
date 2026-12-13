@@ -21,17 +21,29 @@ func (failingWriter) Write([]byte) (int, error) { return 0, errStdoutFull }
 
 func escapingOutputProject(t *testing.T) (dir, tickDir string) {
 	t.Helper()
+	return setupTickProjectWithTasks(t, escapingOutputTasks(nil))
+}
+
+// escapingOutputTasks returns two open tasks, tick-aaa111 blocked by blockedBy.
+func escapingOutputTasks(blockedBy []string) []task.Task {
 	now := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
-	return setupTickProjectWithTasks(t, []task.Task{
-		{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+	return []task.Task{
+		{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, BlockedBy: blockedBy, Created: now, Updated: now},
 		{ID: "tick-bbb222", Title: "Other", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-	})
+	}
 }
 
 func seededProjectDir(t *testing.T) string {
 	dir, _ := escapingOutputProject(t)
 	return dir
 }
+
+func dependentProjectDir(t *testing.T) string {
+	dir, _ := setupTickProjectWithTasks(t, escapingOutputTasks([]string{"tick-bbb222"}))
+	return dir
+}
+
+func emptyDir(t *testing.T) string { return t.TempDir() }
 
 func TestPrintDocumentReturnsAFailedWrite(t *testing.T) {
 	err := printDocument(failingWriter{}, "document", nil)
@@ -56,9 +68,18 @@ func TestAppExitsOneWhenStdoutFails(t *testing.T) {
 		{"create --quiet", seededProjectDir, []string{"--quiet", "create", "New"}},
 		{"start", seededProjectDir, []string{"start", "tick-aaa111"}},
 		{"dep add", seededProjectDir, []string{"dep", "add", "tick-aaa111", "tick-bbb222"}},
+		{"dep remove", dependentProjectDir, []string{"dep", "remove", "tick-aaa111", "tick-bbb222"}},
 		{"remove --force", seededProjectDir, []string{"remove", "tick-aaa111", "--force"}},
 		{"rebuild", seededProjectDir, []string{"rebuild"}},
-		{"init", func(t *testing.T) string { return t.TempDir() }, []string{"init"}},
+		{"init", emptyDir, []string{"init"}},
+		{"doctor", seededProjectDir, []string{"doctor"}},
+		{"version", emptyDir, []string{"version"}},
+		{"--version", emptyDir, []string{"--version"}},
+		{"no command", emptyDir, nil},
+		{"help", emptyDir, []string{"help"}},
+		{"help --all", emptyDir, []string{"help", "--all"}},
+		{"help list", emptyDir, []string{"help", "list"}},
+		{"list --help", emptyDir, []string{"list", "--help"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

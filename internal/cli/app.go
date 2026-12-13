@@ -15,8 +15,8 @@ var Version = "dev"
 // printVersion writes the canonical "tick version <Version>" line to w.
 // Centralising the format string keeps the --version flag and the version
 // subcommand byte-for-byte identical by construction rather than by test.
-func printVersion(w io.Writer) {
-	fmt.Fprintf(w, "tick version %s\n", Version)
+func printVersion(w io.Writer) error {
+	return printLine(w, "tick version "+Version)
 }
 
 // App is the top-level CLI application, testable via injected writers and working directory.
@@ -45,19 +45,16 @@ func (a *App) Run(args []string) int {
 	// --version global flag short-circuits before help and subcommand dispatch,
 	// mirroring the existing version subcommand output byte-for-byte.
 	if flags.version {
-		printVersion(a.Stdout)
-		return 0
+		return a.exitCode(printVersion(a.Stdout))
 	}
 
 	if subcmd == "" {
-		printTopLevelHelp(a.Stdout)
-		return 0
+		return a.exitCode(printText(a.Stdout, topLevelHelp()))
 	}
 
 	// Version bypasses format/formatter machinery — always plain text.
 	if subcmd == "version" {
-		printVersion(a.Stdout)
-		return 0
+		return a.exitCode(printVersion(a.Stdout))
 	}
 
 	// Help bypasses format/formatter machinery — always plain text.
@@ -350,19 +347,16 @@ func (a *App) handleTransition(command string, fc FormatConfig, fmtr Formatter, 
 // handleHelp implements the help command and --help/-h flag.
 func (a *App) handleHelp(args []string) int {
 	if len(args) == 0 {
-		printTopLevelHelp(a.Stdout)
-		return 0
+		return a.exitCode(printText(a.Stdout, topLevelHelp()))
 	}
 	if args[0] == "--all" {
-		printAllHelp(a.Stdout)
-		return 0
+		return a.exitCode(printText(a.Stdout, allHelp()))
 	}
 	cmd := findCommand(args[0])
 	if cmd == nil {
 		return a.unknownCommand(args[0])
 	}
-	printCommandHelp(a.Stdout, cmd)
-	return 0
+	return a.exitCode(printText(a.Stdout, commandHelp(cmd)))
 }
 
 const endOfFlagsMarker = "--"

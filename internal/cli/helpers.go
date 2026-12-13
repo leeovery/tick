@@ -46,6 +46,13 @@ func printLine(stdout io.Writer, line string) error {
 	return err
 }
 
+// printText writes text, which carries its own line endings, to stdout,
+// returning the error of a failed write.
+func printText(stdout io.Writer, text string) error {
+	_, err := io.WriteString(stdout, text)
+	return err
+}
+
 // openStore discovers the .tick directory from the given dir and opens a Store.
 // Callers must defer store.Close() themselves since Go defers are scope-bound.
 func openStore(dir string, fc FormatConfig) (*storage.Store, error) {

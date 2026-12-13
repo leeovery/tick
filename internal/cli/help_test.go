@@ -240,7 +240,7 @@ func TestHelp(t *testing.T) {
 	t.Run("tick help --all is more compact than concatenated per-command help", func(t *testing.T) {
 		allOut, _, _ := runHelp(t, "help", "--all")
 		// --all should not contain the verbose "Usage:" prefix per command
-		// that printCommandHelp uses, instead it uses the bare usage line.
+		// that commandHelp uses, instead it uses the bare usage line.
 		if strings.Contains(allOut, "Usage: tick") {
 			// The top-level "Usage:" header should not appear in --all output.
 			t.Error("--all should use compact format without 'Usage:' prefix")

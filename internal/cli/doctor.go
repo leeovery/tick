@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/leeovery/tick/internal/doctor"
 )
@@ -32,7 +33,12 @@ func RunDoctor(ctx context.Context, stdout io.Writer, stderr io.Writer, tickDir 
 
 	report := runner.RunAll(ctx, tickDir)
 
-	doctor.FormatReport(stdout, report)
+	var b strings.Builder
+	doctor.FormatReport(&b, report)
+	if err := printText(stdout, b.String()); err != nil {
+		fmt.Fprintf(stderr, "Error: %s\n", err)
+		return 1
+	}
 
 	return doctor.ExitCode(report)
 }
