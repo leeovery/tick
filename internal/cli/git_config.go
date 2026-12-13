@@ -104,10 +104,13 @@ func readSubmodulePaths(root string) submodulePaths {
 }
 
 // isSubmoduleSection reports whether a config section, as written between the brackets,
-// is a named submodule's: submodule "name".
+// is a named submodule's: submodule "name", or the older submodule.name.
 func isSubmoduleSection(section string) bool {
-	name, _, named := strings.Cut(section, `"`)
-	return named && strings.EqualFold(strings.TrimSpace(name), "submodule")
+	if prefix, _, quoted := strings.Cut(section, `"`); quoted {
+		return strings.EqualFold(strings.TrimSpace(prefix), "submodule")
+	}
+	prefix, name, dotted := strings.Cut(section, ".")
+	return dotted && name != "" && strings.EqualFold(prefix, "submodule")
 }
 
 // lists reports whether dir, at or below root, is at a path paths lists.

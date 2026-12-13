@@ -68,12 +68,12 @@ func findRepositoryTickDir(dir string) (string, bool) {
 // main checkout rooted at mainRoot, looking no higher than mainRoot. A .tick/ inside a
 // repository nested in the main checkout is that repository's list, so the search passes
 // over every .tick/ at or below the outermost such repository's root. A submodule is
-// part of the main checkout, whether its .git is a pointer file or, never absorbed, a
-// directory at a path the main checkout's .gitmodules lists.
+// part of the repository holding it, whether its .git is a pointer file or, never
+// absorbed, a directory at a path its holder's .gitmodules lists.
 func findMainCheckoutTickDir(dir, mainRoot string) (string, bool) {
-	submodules := readSubmodulePaths(mainRoot)
+	gitmodules := gitmodulesByHolder{}
 	isRepositoryRoot := func(candidate string) bool {
-		return !submodules.lists(mainRoot, candidate) && hasNonSubmoduleGitEntry(candidate)
+		return hasNonSubmoduleGitEntry(candidate) && !gitmodules.holderLists(candidate, mainRoot)
 	}
 
 	low := dir
@@ -84,6 +84,30 @@ func findMainCheckoutTickDir(dir, mainRoot string) (string, bool) {
 		}
 		low = filepath.Dir(root)
 	}
+}
+
+// gitmodulesByHolder keeps the submodule paths each repository's .gitmodules lists, read
+// at most once per search.
+type gitmodulesByHolder map[string]submodulePaths
+
+// holderLists reports whether dir, below mainRoot, is a submodule its holder lists in its
+// .gitmodules. The holder is the nearest .git entry above dir, of any kind, at or below
+// mainRoot.
+func (byHolder gitmodulesByHolder) holderLists(dir, mainRoot string) bool {
+	if dir == mainRoot {
+		return false
+	}
+	holder, ok := walkUp(filepath.Dir(dir), mainRoot, hasGitEntry)
+	if !ok {
+		return false
+	}
+
+	paths, read := byHolder[holder]
+	if !read {
+		paths = readSubmodulePaths(holder)
+		byHolder[holder] = paths
+	}
+	return paths.lists(holder, dir)
 }
 
 // findLinkedWorktree reports the git linked worktree that is the nearest repository
