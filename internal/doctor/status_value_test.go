@@ -54,7 +54,7 @@ func TestStatusValueCheck(t *testing.T) {
 		want := []CheckResult{
 			failure(`tick-aaa111 (line 1) has status "Done"`),
 			failure(`tick-ccc333 (line 3) has status "closed"`),
-			failure(`tick-ddd444 (line 4) has status ""`),
+			failure("tick-ddd444 (line 4) has no status"),
 		}
 		if !slices.Equal(results, want) {
 			t.Errorf("results = %+v, want %+v", results, want)
@@ -74,8 +74,24 @@ func TestStatusValueCheck(t *testing.T) {
 		}
 	})
 
-	t.Run("it names the line alone when the line has no string id", func(t *testing.T) {
-		results := runCheck(t, `{"id":7,"status":"closed"}`)
+	t.Run("it reads the status key as loading does, whatever its case, the last match winning", func(t *testing.T) {
+		results := runCheck(t,
+			strings.Replace(loadableLine("tick-aaa111"), `"status":"open"`, `"Status":"done"`, 1),
+			withStatus("tick-bbb222", `"open","Status":"bogus"`),
+			strings.Replace(loadableLine("tick-ccc333"), `"status":"open"`, `"STATUS":"zzz"`, 1),
+		)
+
+		want := []CheckResult{
+			failure(`tick-bbb222 (line 2) has status "bogus"`),
+			failure(`tick-ccc333 (line 3) has status "zzz"`),
+		}
+		if !slices.Equal(results, want) {
+			t.Errorf("results = %+v, want %+v", results, want)
+		}
+	})
+
+	t.Run("it names the line alone when the task has no id", func(t *testing.T) {
+		results := runCheck(t, strings.Replace(withStatus("tick-aaa111", `"closed"`), `"id":"tick-aaa111",`, "", 1))
 
 		want := []CheckResult{failure(`line 1 has status "closed"`)}
 		if !slices.Equal(results, want) {
@@ -83,7 +99,7 @@ func TestStatusValueCheck(t *testing.T) {
 		}
 	})
 
-	t.Run("it skips lines that are not JSON objects and statuses that are not strings", func(t *testing.T) {
+	t.Run("it skips lines that do not load, such as non-JSON or a status that is not a string", func(t *testing.T) {
 		results := runCheck(t, "not json", withStatus("tick-aaa111", "3"), withStatus("tick-bbb222", `["open"]`))
 
 		if !slices.Equal(results, passing) {

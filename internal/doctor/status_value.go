@@ -4,21 +4,21 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/storage"
 )
 
 // StatusValueCheck reports each task whose status is none of open,
 // in_progress, done or cancelled. The store loads such a task as it is; the
-// error names it so it can be corrected by hand. A status that is missing or
-// null loads as empty, so it is reported too. A status that is not a string
-// stops the line loading at all, which the JSONL syntax check reports, so this
-// check skips it. It is read-only and never modifies the file.
+// error names it so it can be corrected by hand. It is read-only and never
+// modifies the file.
 type StatusValueCheck struct{}
 
 // Run executes the status value check against tasks.jsonl in tickDir. It
 // returns one SeverityError result per task with a status outside the four, in
 // line order, or a single passing result when every status is one of them.
-// Unparseable lines are skipped.
+// Each line is decoded as the store decodes it, so the check judges the status
+// the store holds, whatever spelling of the key carried it; a line that does
+// not load is the JSONL syntax check's to report.
 func (c *StatusValueCheck) Run(ctx context.Context, tickDir string) []CheckResult {
 	const checkName = "Status values"
 
@@ -29,20 +29,21 @@ func (c *StatusValueCheck) Run(ctx context.Context, tickDir string) []CheckResul
 
 	var failures []CheckResult
 	for _, line := range lines {
-		if line.Parsed == nil {
+		t, err := storage.DecodeTaskLine([]byte(line.Raw))
+		if err != nil || t.Status.Valid() {
 			continue
 		}
 
-		problem, ok := statusProblem(line.Parsed["status"])
-		if !ok {
-			continue
+		problem := "has no status"
+		if t.Status != "" {
+			problem = fmt.Sprintf("has status %q", t.Status)
 		}
 
 		failures = append(failures, CheckResult{
 			Name:       checkName,
 			Passed:     false,
 			Severity:   SeverityError,
-			Details:    lineLabel(line) + " " + problem,
+			Details:    lineLabel(t.ID, line.LineNum) + " " + problem,
 			Suggestion: "Correct the status to open, in_progress, done or cancelled",
 		})
 	}
@@ -55,20 +56,4 @@ func (c *StatusValueCheck) Run(ctx context.Context, tickDir string) []CheckResul
 		Name:   checkName,
 		Passed: true,
 	}}
-}
-
-// statusProblem describes a line's raw status value when the store would load
-// it as a status outside the four, and reports whether it would.
-func statusProblem(raw any) (string, bool) {
-	switch status := raw.(type) {
-	case nil:
-		return "has no status", true
-	case string:
-		if task.Status(status).Valid() {
-			return "", false
-		}
-		return fmt.Sprintf("has status %q", status), true
-	default:
-		return "", false
-	}
 }
