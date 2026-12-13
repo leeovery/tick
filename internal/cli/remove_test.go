@@ -1915,8 +1915,30 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 		ID: "tick-aaa111", Title: "Blocked after the prompt", Status: task.StatusOpen,
 		Priority: 2, BlockedBy: []string{"tick-abc123"}, Created: now, Updated: now,
 	}
+	otherBlocker := task.Task{
+		ID: "tick-bbb222", Title: "Other blocker", Status: task.StatusOpen,
+		Priority: 2, Created: now, Updated: now,
+	}
+	dependent := task.Task{
+		ID: "tick-ccc333", Title: "Dependent", Status: task.StatusOpen,
+		Priority: 2, BlockedBy: []string{"tick-abc123", "tick-bbb222"}, Created: now, Updated: now,
+	}
+	assertDependentCleaned := func(t *testing.T, tickDir string) {
+		t.Helper()
+		tasks := readPersistedTasks(t, tickDir)
+		gotIDs := make([]string, len(tasks))
+		for i := range tasks {
+			gotIDs[i] = tasks[i].ID
+		}
+		if want := []string{otherBlocker.ID, dependent.ID}; !slices.Equal(gotIDs, want) {
+			t.Fatalf("tasks after removal = %v, want %v", gotIDs, want)
+		}
+		if got, want := tasks[1].BlockedBy, []string{otherBlocker.ID}; !slices.Equal(got, want) {
+			t.Errorf("%s blocked_by after removal = %v, want %v", dependent.ID, got, want)
+		}
+	}
 	ids := []string{"tick-abc123"}
-	wantErr := "the tasks to remove changed after confirmation; run tick remove again"
+	wantErr := "the tasks to remove or update changed after confirmation; run tick remove again"
 	addTask := func(added task.Task) func(tasks []task.Task) ([]task.Task, error) {
 		return func(tasks []task.Task) ([]task.Task, error) {
 			return append(tasks, added), nil
@@ -2025,6 +2047,31 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 		if !strings.Contains(out, "Removed tick-abc123") {
 			t.Errorf("RunRemove stdout = %q, want it to contain %q", out, "Removed tick-abc123")
 		}
+	})
+
+	t.Run("it removes the confirmed set and updates the confirmed dependents when they still match", func(t *testing.T) {
+		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child, otherBlocker, dependent})
+
+		_, err := runRemoveConfirmed(dir, confirmedSet(t, tickDir))
+
+		if err != nil {
+			t.Fatalf("RunRemove returned error: %v", err)
+		}
+		assertDependentCleaned(t, tickDir)
+	})
+
+	t.Run("it removes and updates dependents when the prompt is answered y and nothing changed", func(t *testing.T) {
+		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child, otherBlocker, dependent})
+
+		_, stderr, exitCode := runRemoveWithStdin(t, dir, "y\n", "tick-abc123")
+
+		if exitCode != 0 {
+			t.Fatalf("tick remove exit code = %d, want 0; stderr = %q", exitCode, stderr)
+		}
+		if !strings.Contains(stderr, "Will update dependencies on:") {
+			t.Errorf("tick remove stderr = %q, want the dependencies section", stderr)
+		}
+		assertDependentCleaned(t, tickDir)
 	})
 
 	t.Run("it removes what it finds with no confirmed set (--force)", func(t *testing.T) {

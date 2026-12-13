@@ -18,7 +18,7 @@ var errAborted = errors.New("aborted")
 
 // errRemovalChanged is returned when the tasks to remove or the dependencies to update,
 // recomputed inside the write, differ from those the confirmation prompt showed.
-var errRemovalChanged = errors.New("the tasks to remove changed after confirmation; run tick remove again")
+var errRemovalChanged = errors.New("the tasks to remove or update changed after confirmation; run tick remove again")
 
 // parseRemoveArgs extracts raw task ID arguments and --force flag from remove command arguments.
 // Returns raw positional args (preserving first-occurrence order, deduped by lowercase) and whether --force was set.
