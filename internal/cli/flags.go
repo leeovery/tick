@@ -142,29 +142,21 @@ func scanFlags(command string, args []string, flags CommandFlags) ([]string, err
 	}
 
 	var positionals []string
-	for i := 0; i < scanEnd; i++ {
-		arg := args[i]
-		if !isFlagShaped(arg) {
-			positionals = append(positionals, arg)
+	s := newFlagScanner(cmdFlags, args[:scanEnd])
+	for s.next() {
+		if !isFlagShaped(s.whole) {
+			positionals = append(positionals, s.whole)
 			continue
 		}
-
-		if globalFlagSet[arg] {
+		if globalFlagSet[s.whole] {
 			continue
 		}
-
-		name, _, attached := cutFlagValue(arg)
-		def, ok := cmdFlags[name]
-		if !ok || (attached && !def.TakesValue) {
-			return nil, unknownFlagError(arg, command)
+		if def, ok := cmdFlags[s.name]; !ok || (s.attached && !def.TakesValue) {
+			return nil, unknownFlagError(s.whole, command)
 		}
-
-		if def.TakesValue && !attached {
-			i++
-			if i >= len(args) {
-				return nil, usage(fmt.Errorf("%s requires a value", name))
-			}
-		}
+	}
+	if s.err != nil {
+		return nil, usage(s.err)
 	}
 
 	return append(positionals, args[scanEnd:]...), nil
@@ -269,45 +261,50 @@ func cutFlagValue(arg string) (name, value string, attached bool) {
 }
 
 // flagScanner walks a command's flag arguments, exposing each one whole and cut
-// into an attached flag name and value, and resolving a flag's value from either
-// spelling. Callers switch on name, read whole for a positional, and call value
-// for a flag that takes one.
+// at its first "=" into a flag name and attached value. For a flag the
+// command's registry says takes a value, it resolves the value from either
+// spelling, consuming the following argument for a separated one. Callers
+// switch on name, read whole for a positional and value for a flag's value,
+// and check err once the walk ends, as with bufio.Scanner.
 type flagScanner struct {
-	args []string
-	i    int
+	flags map[string]FlagDef
+	args  []string
+	i     int
 	// whole is the current argument exactly as given.
 	whole string
 	// name is whole up to its first "=", for a flag-shaped argument.
-	name          string
-	attachedValue string
-	attached      bool
+	name string
+	// value is the current flag's value: attached, or the argument after it.
+	value    string
+	attached bool
+	// err is the missing value that ended the walk early, or nil.
+	err error
 }
 
-func newFlagScanner(args []string) *flagScanner {
-	return &flagScanner{args: args, i: -1}
+// newFlagScanner returns a scanner over args for the command whose flags are
+// flags, as commandFlags registers them.
+func newFlagScanner(flags map[string]FlagDef, args []string) *flagScanner {
+	return &flagScanner{flags: flags, args: args, i: -1}
 }
 
-// next advances to the following argument, reporting whether one was available.
+// next advances to the following argument, reporting whether one was
+// available. A value-taking flag that ends args without its value stops the
+// walk and sets err.
 func (s *flagScanner) next() bool {
 	s.i++
 	if s.i >= len(s.args) {
 		return false
 	}
 	s.whole = s.args[s.i]
-	s.name, s.attachedValue, s.attached = cutFlagValue(s.whole)
-	return true
-}
-
-// value returns the current flag's value: the attached one when the argument
-// carried "=", otherwise the following argument, which it consumes. ok is false
-// when a separated value is called for and no argument follows.
-func (s *flagScanner) value() (v string, ok bool) {
-	if s.attached {
-		return s.attachedValue, true
-	}
-	if s.i+1 >= len(s.args) {
-		return "", false
+	s.name, s.value, s.attached = cutFlagValue(s.whole)
+	if s.attached || !s.flags[s.name].TakesValue {
+		return true
 	}
 	s.i++
-	return s.args[s.i], true
+	if s.i >= len(s.args) {
+		s.err = fmt.Errorf("%s requires a value", s.name)
+		return false
+	}
+	s.value = s.args[s.i]
+	return true
 }

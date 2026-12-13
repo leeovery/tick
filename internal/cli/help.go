@@ -253,9 +253,9 @@ var commands = []commandInfo{
 		Description: "Runs diagnostic checks on the tick data: JSONL syntax errors, invalid\n" +
 			"IDs, duplicates, duplicate creation sequences, creation sequences with\n" +
 			"no room left, a value repeated in one task's tags, refs or blocked_by,\n" +
-			"unknown status values, orphaned references, self-referential\n" +
-			"dependencies, dependency cycles, parent/child constraint violations,\n" +
-			"and cache staleness.",
+			"unknown status values, priorities outside 0–4, types outside the four,\n" +
+			"orphaned references, self-referential dependencies, dependency cycles,\n" +
+			"parent/child constraint violations, and cache staleness.",
 	},
 	{
 		Name:        "version",

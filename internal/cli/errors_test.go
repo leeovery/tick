@@ -384,7 +384,7 @@ func TestEveryLookupReportsAMissingTaskOneWay(t *testing.T) {
 		{"note add", []string{"note", "add", "tick-fff999", "text"}, `task "tick-fff999" not found`},
 		{"note remove", []string{"note", "remove", "tick-fff999", "1"}, `task "tick-fff999" not found`},
 		{"remove", []string{"remove", "tick-fff999", "--force"}, `task "tick-fff999" not found`},
-		{"create's --parent", []string{"create", "T", "--parent", "tick-fff999"}, `task "tick-fff999" not found`},
+		{"create's --parent, resolved before the write", []string{"create", "T", "--parent", "tick-fff999"}, `task "tick-fff999" not found`},
 		{"a partial ID", []string{"show", "fff"}, `task "fff" not found`},
 	}
 	for _, tt := range tests {

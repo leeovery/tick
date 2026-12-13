@@ -38,9 +38,15 @@ func outputMutationResult(store *storage.Store, id string, fc FormatConfig, fmtr
 func parseOrdinal(what, s string) (int, error) {
 	n, err := strconv.Atoi(s)
 	if err != nil || n < 1 {
-		return 0, fmt.Errorf("invalid %s %q: must be an integer of 1 or more", what, s)
+		return 0, ordinalError(what, s)
 	}
 	return n, nil
+}
+
+// ordinalError is parseOrdinal's refusal of s as the count, index or position
+// named what.
+func ordinalError(what, s string) error {
+	return fmt.Errorf("invalid %s %q: must be an integer of 1 or more", what, s)
 }
 
 // referencedNotFound is task.NotFound for an ID the flag named.

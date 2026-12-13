@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -72,4 +73,44 @@ func TestFlagValidationWiring(t *testing.T) {
 			t.Errorf("stderr = %q, want to contain %q", stderr.String(), want)
 		}
 	})
+}
+
+func TestFlagScanner(t *testing.T) {
+	flags := map[string]FlagDef{"--title": {TakesValue: true}, "--force": {}}
+
+	t.Run("it resolves a value from either spelling and passes positionals whole", func(t *testing.T) {
+		s := newFlagScanner(flags, []string{"--title", "a", "--title=b=c", "pos", "--force"})
+		var got []string
+		for s.next() {
+			got = append(got, s.name+":"+s.value)
+		}
+		want := []string{"--title:a", "--title:b=c", "pos:", "--force:"}
+		if !slices.Equal(got, want) || s.err != nil {
+			t.Errorf("walk = %q, err %v; want %q, nil", got, s.err, want)
+		}
+	})
+
+	t.Run("it ends the walk on a separated value missing at the end, naming the flag", func(t *testing.T) {
+		s := newFlagScanner(flags, []string{"pos", "--title"})
+		for s.next() {
+		}
+		if s.err == nil || s.err.Error() != "--title requires a value" {
+			t.Errorf("err = %v, want %q", s.err, "--title requires a value")
+		}
+	})
+}
+
+func TestValidateFlagsTakesNoValueFromPastTheScanLimit(t *testing.T) {
+	flags := CommandFlags{"capped": {"--title": {TakesValue: true}}}
+	flagScanLimit["capped"] = 1
+	t.Cleanup(func() { delete(flagScanLimit, "capped") })
+
+	positionals, err := scanFlags("capped", []string{"--title", "text"}, flags)
+
+	if err == nil || err.Error() != "--title requires a value" {
+		t.Errorf("scanFlags error = %v, want %q", err, "--title requires a value")
+	}
+	if positionals != nil {
+		t.Errorf("scanFlags positionals = %q, want none", positionals)
+	}
 }

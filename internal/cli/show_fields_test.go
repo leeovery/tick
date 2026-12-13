@@ -204,14 +204,14 @@ func TestParseShowArgs(t *testing.T) {
 		}
 	})
 
-	t.Run("it rejects a flag with no value", func(t *testing.T) {
+	t.Run("it rejects a flag with no value, naming the flag given", func(t *testing.T) {
 		for _, flag := range []string{"--field", "--fields"} {
 			_, _, err := parseShowArgs([]string{"tick-a1b2", flag}, nil)
 			if err == nil {
 				t.Fatalf("parseShowArgs with bare %s returned nil error", flag)
 			}
-			if err.Error() != "--field requires a value" {
-				t.Errorf("error = %q, want %q", err.Error(), "--field requires a value")
+			if want := flag + " requires a value"; err.Error() != want {
+				t.Errorf("parseShowArgs with bare %s error = %q, want %q", flag, err.Error(), want)
 			}
 		}
 	})

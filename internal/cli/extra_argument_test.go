@@ -41,6 +41,9 @@ func TestEveryCommandRefusesAnArgumentItDoesNotTake(t *testing.T) {
 		{"dep tree takes one ID at most", []string{"dep", "tree", "tick-aaa111", "tick-bbb222"}, "tick-bbb222", "dep tree", "dep"},
 		{"note remove takes an ID and an index", []string{"note", "remove", "tick-aaa111", "1", "2"}, "2", "note remove", "note"},
 		{"help takes one command at most", []string{"help", "show", "x"}, "x", "help", "help"},
+		{"help takes no sub-command after a command without them", []string{"help", "create", "extra"}, "extra", "help", "help"},
+		{"help takes one sub-command at most", []string{"help", "dep", "tree", "x"}, "x", "help", "help"},
+		{"help takes only a sub-command the command has", []string{"help", "note", "tree"}, "tree", "help", "help"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -55,6 +58,31 @@ func TestEveryCommandRefusesAnArgumentItDoesNotTake(t *testing.T) {
 			}
 			if stdout != "" {
 				t.Errorf("tick %s stdout = %q, want none", strings.Join(tt.args, " "), stdout)
+			}
+		})
+	}
+}
+
+func TestHelpForASubCommandIsItsCommandsHelp(t *testing.T) {
+	tests := []struct {
+		args    []string
+		command string
+	}{
+		{[]string{"help", "dep", "tree"}, "dep"},
+		{[]string{"help", "dep", "add"}, "dep"},
+		{[]string{"help", "dep", "remove"}, "dep"},
+		{[]string{"help", "note", "add"}, "note"},
+		{[]string{"help", "note", "remove"}, "note"},
+	}
+	for _, tt := range tests {
+		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
+			stdout, stderr, code := runTick(t, t.TempDir(), tt.args...)
+
+			if code != 0 {
+				t.Fatalf("tick %s exit code = %d, want 0; stderr = %q", strings.Join(tt.args, " "), code, stderr)
+			}
+			if want := commandHelp(findCommand(tt.command)); stdout != want {
+				t.Errorf("tick %s stdout = %q, want %q", strings.Join(tt.args, " "), stdout, want)
 			}
 		})
 	}

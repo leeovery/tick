@@ -37,67 +37,38 @@ func (o *createOpts) addPositional(arg string) {
 func parseCreateArgs(flagArgs, literals []string) (createOpts, error) {
 	opts := createOpts{priority: task.PriorityDefault}
 
-	s := newFlagScanner(flagArgs)
+	s := newFlagScanner(commandFlags["create"], flagArgs)
 	for s.next() {
 		switch s.name {
 		case "--priority":
-			v, ok := s.value()
-			if !ok {
-				return opts, fmt.Errorf("--priority requires a value")
-			}
-			p, err := task.ParsePriority(v)
+			p, err := task.ParsePriority(s.value)
 			if err != nil {
 				return opts, err
 			}
 			opts.priority = p
 		case "--description":
-			v, ok := s.value()
-			if !ok {
-				return opts, fmt.Errorf("--description requires a value")
-			}
-			opts.description = v
+			opts.description = s.value
 		case "--blocked-by":
-			v, ok := s.value()
-			if !ok {
-				return opts, fmt.Errorf("--blocked-by requires a value")
-			}
-			opts.blockedBy = parseCommaSeparatedIDs(v)
+			opts.blockedBy = parseCommaSeparatedIDs(s.value)
 		case "--blocks":
-			v, ok := s.value()
-			if !ok {
-				return opts, fmt.Errorf("--blocks requires a value")
-			}
-			opts.blocks = parseCommaSeparatedIDs(v)
+			opts.blocks = parseCommaSeparatedIDs(s.value)
 		case "--parent":
-			v, ok := s.value()
-			if !ok {
-				return opts, fmt.Errorf("--parent requires a value")
-			}
-			opts.parent = strings.ToLower(strings.TrimSpace(v))
+			opts.parent = strings.ToLower(strings.TrimSpace(s.value))
 		case "--type":
-			v, ok := s.value()
-			if !ok {
-				return opts, fmt.Errorf("--type requires a value")
-			}
-			opts.taskType = v
+			opts.taskType = s.value
 			opts.hasType = true
 		case "--tags":
-			v, ok := s.value()
-			if !ok {
-				return opts, fmt.Errorf("--tags requires a value")
-			}
-			opts.tags = strings.Split(v, ",")
+			opts.tags = strings.Split(s.value, ",")
 			opts.hasTags = true
 		case "--refs":
-			v, ok := s.value()
-			if !ok {
-				return opts, fmt.Errorf("--refs requires a value")
-			}
-			opts.refs = strings.Split(v, ",")
+			opts.refs = strings.Split(s.value, ",")
 			opts.hasRefs = true
 		default:
 			opts.addPositional(s.whole)
 		}
+	}
+	if s.err != nil {
+		return opts, s.err
 	}
 	for _, literal := range literals {
 		opts.addPositional(literal)
