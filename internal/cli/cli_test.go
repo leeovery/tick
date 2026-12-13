@@ -469,6 +469,17 @@ func TestDispatch(t *testing.T) {
 		}
 	})
 
+	t.Run("it refuses migrate as it refuses any unknown command", func(t *testing.T) {
+		for _, args := range [][]string{{"migrate"}, {"migrate", "beads"}} {
+			dir, _ := setupTickProject(t)
+			stdout, stderr, exitCode := runTick(t, dir, args...)
+			want := "Error: Unknown command 'migrate'. Run 'tick help' for usage.\n"
+			if exitCode != 1 || stdout != "" || stderr != want {
+				t.Errorf("tick %v = %d, stdout %q, stderr %q; want 1, nothing and %q", args, exitCode, stdout, stderr, want)
+			}
+		}
+	})
+
 	t.Run("it prints usage with exit code 0 when no subcommand given", func(t *testing.T) {
 		dir := t.TempDir()
 		var stdout, stderr bytes.Buffer

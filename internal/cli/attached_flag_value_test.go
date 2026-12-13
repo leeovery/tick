@@ -180,7 +180,7 @@ func TestAttachedFlagValue(t *testing.T) {
 		}
 	})
 
-	t.Run("it accepts the attached form on list, show and migrate", func(t *testing.T) {
+	t.Run("it accepts the attached form on list and show", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
 		stdout, stderr, exitCode := runList(t, dir, "--status=open")
@@ -199,12 +199,6 @@ func TestAttachedFlagValue(t *testing.T) {
 			t.Errorf("show stdout = %q, want %q", stdout, existingTask.Title+"\n")
 		}
 
-		migrateDir, _ := setupTickProject(t)
-		setupBeadsFixture(t, migrateDir, beadsPendingFixture)
-		_, stderr, exitCode = runMigrate(t, migrateDir, "--from=beads", "--dry-run")
-		if exitCode != 0 {
-			t.Fatalf("migrate exit code = %d, want 0; stderr = %q", exitCode, stderr)
-		}
 	})
 }
 

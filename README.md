@@ -458,27 +458,6 @@ tick create --help                  # same as tick help create
 tick -h                             # same as tick help
 ```
 
-### `migrate`
-
-Import tasks from external tools.
-
-```bash
-tick migrate --from <provider> [flags]
-```
-
-| Flag | Type | Default | Description |
-|---|---|---|---|
-| `--from` | string | *required* | Provider to import from (currently: `beads`) |
-| `--dry-run` | bool | `false` | Preview what would be imported without persisting |
-| `--pending-only` | bool | `false` | Only import tasks that are not done or cancelled |
-
-```bash
-tick migrate --from beads
-tick migrate --from beads --dry-run --pending-only
-```
-
-Imported titles and descriptions are trimmed of leading and trailing whitespace, as `create` does, so a value read back out of `tick show` and written back lands unchanged.
-
 ## Output Formats
 
 Tick auto-detects the context and picks the right format:

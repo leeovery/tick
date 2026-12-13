@@ -90,11 +90,6 @@ var commandFlags = CommandFlags{
 	"stats":   {},
 	"doctor":  {},
 	"rebuild": {},
-	"migrate": {
-		"--from":         {TakesValue: true},
-		"--dry-run":      {TakesValue: false},
-		"--pending-only": {TakesValue: false},
-	},
 }
 
 // flagScanLimit caps how many leading arguments ValidateFlags inspects for a

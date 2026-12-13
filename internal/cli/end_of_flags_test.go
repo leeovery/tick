@@ -26,12 +26,6 @@ func runTick(t *testing.T, dir string, args ...string) (stdout string, stderr st
 	return stdoutBuf.String(), stderrBuf.String(), code
 }
 
-// Beads issue fixtures; the "closed" status maps to a done task.
-const (
-	beadsPendingFixture = `{"id":"b-001","title":"Open task","status":"pending","priority":2,"created_at":"2026-01-10T09:00:00Z","updated_at":"2026-01-10T09:00:00Z"}`
-	beadsClosedFixture  = `{"id":"b-002","title":"Done task","status":"closed","priority":1,"created_at":"2026-01-10T09:00:00Z","updated_at":"2026-01-10T09:00:00Z","closed_at":"2026-01-11T10:00:00Z","close_reason":"completed"}`
-)
-
 func TestEndOfFlagsMarker(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Second)
 	existingTask := task.Task{
@@ -99,73 +93,6 @@ func TestEndOfFlagsMarker(t *testing.T) {
 		}
 		if strings.Contains(stderr, "unknown flag") {
 			t.Errorf("stderr should not report an unknown flag, got %q", stderr)
-		}
-	})
-
-	t.Run("it imports tasks when the marker precedes --dry-run on migrate", func(t *testing.T) {
-		dir, tickDir := setupTickProject(t)
-		setupBeadsFixture(t, dir, beadsPendingFixture)
-
-		stdout, stderr, exitCode := runMigrate(t, dir, "--from", "beads", "--", "--dry-run")
-		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
-		}
-		if strings.Contains(stdout, "[dry-run]") {
-			t.Errorf("dry-run presenter was used, stdout = %q", stdout)
-		}
-
-		tasks := readPersistedTasks(t, tickDir)
-		if len(tasks) != 1 {
-			t.Fatalf("expected 1 imported task, got %d", len(tasks))
-		}
-		if tasks[0].Title != "Open task" {
-			t.Errorf("title = %q, want %q", tasks[0].Title, "Open task")
-		}
-	})
-
-	t.Run("it treats a post-marker --from as text on migrate", func(t *testing.T) {
-		dir, tickDir := setupTickProject(t)
-		setupBeadsFixture(t, dir, beadsPendingFixture)
-
-		_, stderr, exitCode := runMigrate(t, dir, "--from", "beads", "--", "--from", "bogus")
-		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
-		}
-
-		tasks := readPersistedTasks(t, tickDir)
-		if len(tasks) != 1 {
-			t.Fatalf("expected 1 imported task, got %d", len(tasks))
-		}
-		if tasks[0].Title != "Open task" {
-			t.Errorf("title = %q, want %q", tasks[0].Title, "Open task")
-		}
-	})
-
-	t.Run("it reports a missing --from when the only --from follows the marker", func(t *testing.T) {
-		dir, _ := setupTickProject(t)
-		setupBeadsFixture(t, dir, beadsPendingFixture)
-
-		_, stderr, exitCode := runMigrate(t, dir, "--", "--from", "beads")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1; stderr = %q", exitCode, stderr)
-		}
-		if !strings.Contains(stderr, "--from flag is required") {
-			t.Errorf("stderr = %q, want it to report the missing --from", stderr)
-		}
-	})
-
-	t.Run("it treats a post-marker --pending-only as text on migrate", func(t *testing.T) {
-		dir, tickDir := setupTickProject(t)
-		setupBeadsFixture(t, dir, beadsPendingFixture+"\n"+beadsClosedFixture)
-
-		_, stderr, exitCode := runMigrate(t, dir, "--from", "beads", "--", "--pending-only")
-		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
-		}
-
-		tasks := readPersistedTasks(t, tickDir)
-		if len(tasks) != 2 {
-			t.Fatalf("expected 2 imported tasks, got %d", len(tasks))
 		}
 	})
 

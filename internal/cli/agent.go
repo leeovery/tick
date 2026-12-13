@@ -69,7 +69,6 @@ Dependencies:
 
 Upkeep:
 - tick doctor and tick rebuild: see The store.
-- tick migrate --from beads, with --dry-run to preview and --pending-only to import only what isn't finished: imports tasks from another tool. beads is the one supported.
 - tick help [command] and tick help --all: usage. tick version: the version.
 
 ## The hierarchy
@@ -100,8 +99,8 @@ Upkeep:
 
 ## Output
 - Piped, as an agent reads it, output is TOON, a compact tabular format. On a terminal it is pretty, aligned tables. --toon, --pretty or --json force one.
-- tick doctor, tick migrate, tick setup, tick agent, tick help and tick version print plain text whatever is given.
-- --quiet (-q): create, update, note and show print the task's ID alone; list, ready and blocked print one ID a line; the other commands that print a document print nothing. It doesn't apply to doctor, migrate, setup, agent, help and version, which print as normal.
+- tick doctor, tick setup, tick agent, tick help and tick version print plain text whatever is given.
+- --quiet (-q): create, update, note and show print the task's ID alone; list, ready and blocked print one ID a line; the other commands that print a document print nothing. It doesn't apply to doctor, setup, agent, help and version, which print as normal.
 - --verbose (-v) logs what Tick does to stderr.
 - A flag's value may follow it or be attached: --priority 1 or --priority=1.
 - -- ends the flags: everything after it is text, so a title or note may begin with a dash, as tick create -- "-x flag fails".

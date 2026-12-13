@@ -64,7 +64,6 @@ func TestUnknownFlagRejection(t *testing.T) {
 		{"update", []string{"tick", "update", "tick-abc", "--force"}, "update", "update", "--force", false},
 		{"list", []string{"tick", "list", "--force"}, "list", "list", "--force", false},
 		{"remove", []string{"tick", "remove", "--priority", "1"}, "remove", "remove", "--priority", false},
-		{"migrate", []string{"tick", "migrate", "--priority"}, "migrate", "migrate", "--priority", false},
 		{"ready", []string{"tick", "ready", "--force"}, "ready", "ready", "--force", false},
 		{"blocked", []string{"tick", "blocked", "--force"}, "blocked", "blocked", "--force", false},
 	}

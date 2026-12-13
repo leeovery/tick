@@ -32,7 +32,7 @@ func TestHelp(t *testing.T) {
 			"setup", "init", "agent", "create", "list", "show", "update",
 			"start", "done", "cancel", "reopen", "remove",
 			"dep", "ready", "blocked", "stats", "rebuild",
-			"doctor", "migrate", "help",
+			"doctor", "help",
 		} {
 			if !strings.Contains(stdout, name) {
 				t.Errorf("stdout missing command %q", name)
@@ -120,18 +120,6 @@ func TestHelp(t *testing.T) {
 		}
 	})
 
-	t.Run("tick help migrate shows flags", func(t *testing.T) {
-		stdout, _, code := runHelp(t, "help", "migrate")
-		if code != 0 {
-			t.Fatalf("exit code = %d, want 0", code)
-		}
-		for _, flag := range []string{"--from", "--dry-run", "--pending-only"} {
-			if !strings.Contains(stdout, flag) {
-				t.Errorf("stdout missing flag %q", flag)
-			}
-		}
-	})
-
 	t.Run("tick help dep shows subcommands", func(t *testing.T) {
 		stdout, _, code := runHelp(t, "help", "dep")
 		if code != 0 {
@@ -152,6 +140,23 @@ func TestHelp(t *testing.T) {
 		}
 		if !strings.Contains(stdout, "<add|remove|tree>") {
 			t.Errorf("stdout should contain '<add|remove|tree>', got %q", stdout)
+		}
+	})
+
+	t.Run("tick help names no migrate command", func(t *testing.T) {
+		for _, args := range [][]string{{"help"}, {"help", "--all"}} {
+			stdout, _, code := runHelp(t, args...)
+			if code != 0 {
+				t.Fatalf("tick %v exit code = %d, want 0", args, code)
+			}
+			if strings.Contains(stdout, "migrate") {
+				t.Errorf("tick %v names migrate:\n%s", args, stdout)
+			}
+		}
+
+		_, stderr, code := runHelp(t, "help", "migrate")
+		if code != 1 || !strings.Contains(stderr, "Unknown command") {
+			t.Errorf("tick help migrate = %d, stderr %q; want 1 and 'Unknown command'", code, stderr)
 		}
 	})
 
@@ -213,7 +218,7 @@ func TestHelp(t *testing.T) {
 			}
 		}
 		// Spot-check flags from different commands appear.
-		for _, flag := range []string{"--priority", "--status", "--from", "--dry-run"} {
+		for _, flag := range []string{"--priority", "--status", "--force", "--field"} {
 			if !strings.Contains(stdout, flag) {
 				t.Errorf("--all output missing flag %q", flag)
 			}
