@@ -688,7 +688,7 @@ Commit `tasks.jsonl` and `.tick/.gitignore`. In a project initialized before ini
 
 ### Worktrees
 
-Every git worktree of a repository reads and writes one list: the main checkout's `.tick/`. Run from a linked worktree, tick finds the main checkout through git's own files, without running git, so a worktree never reads or forks the copy of `tasks.jsonl` its branch carries. A repository nested inside a worktree keeps its own `.tick/` where it has one. A bare repository, or a main checkout with no `.tick/`, falls back to looking upward from where tick runs. `--verbose` names the `.tick/` in use.
+Every git worktree of a repository reads and writes one list: the main checkout's `.tick/`. Run from a linked worktree, tick finds the main checkout through git's own files, without running git, so a worktree never reads or forks the copy of `tasks.jsonl` its branch carries. A repository nested inside a checkout keeps its own `.tick/`, used only from inside it; one with no list is passed over. A bare repository, or a main checkout with no `.tick/`, falls back to looking upward from where tick runs. `--verbose` names the `.tick/` in use.
 
 ## Global Flags
 
