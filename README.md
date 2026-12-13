@@ -103,6 +103,8 @@ Initialize a new tick project in the current directory. Creates a `.tick/` direc
 
 Run in a project that already has `.tick/`, init fills in whichever of `.tick/.gitignore` and the `CLAUDE.md` section is missing, reports what it wrote and what it left, and never touches `tasks.jsonl`. It exits 0 either way.
 
+In a linked git worktree, init refuses and names the main checkout, where it belongs.
+
 ```bash
 tick init
 ```
@@ -683,6 +685,10 @@ lock
 ```
 
 Commit `tasks.jsonl` and `.tick/.gitignore`. In a project initialized before init wrote this file, run `tick init` again to add it.
+
+### Worktrees
+
+Every git worktree of a repository reads and writes one list: the main checkout's `.tick/`. Run from a linked worktree, tick finds the main checkout through git's own files, without running git, so a worktree never reads or forks the copy of `tasks.jsonl` its branch carries. A repository nested inside a worktree keeps its own `.tick/` where it has one. A bare repository, or a main checkout with no `.tick/`, falls back to looking upward from where tick runs. `--verbose` names the `.tick/` in use.
 
 ## Global Flags
 
