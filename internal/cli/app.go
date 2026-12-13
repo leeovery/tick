@@ -70,7 +70,7 @@ func (a *App) Run(args []string) int {
 
 	// Plain-text commands bypass format/formatter machinery: they print the
 	// same text whatever format flag is given.
-	if run, ok := a.plainTextCommand(subcmd, flagArgs, literals); ok {
+	if run, ok := a.plainTextCommand(subcmd, flagArgs, literals, a.verboseLogger(flags.verbose)); ok {
 		if err := ValidateFlags(subcmd, flagArgs, commandFlags); err != nil {
 			fmt.Fprintf(a.Stderr, "Error: %s\n", err)
 			return 1
@@ -163,12 +163,12 @@ func (a *App) exitCode(err error) int {
 
 // plainTextCommand returns the runner for a command that prints plain text
 // rather than a formatted document, with ok false for every other command.
-func (a *App) plainTextCommand(subcmd string, flagArgs, literals []string) (run func() int, ok bool) {
+func (a *App) plainTextCommand(subcmd string, flagArgs, literals []string, logger *VerboseLogger) (run func() int, ok bool) {
 	switch subcmd {
 	case "doctor":
-		return a.handleDoctor, true
+		return func() int { return a.handleDoctor(logger) }, true
 	case "migrate":
-		return func() int { return a.handleMigrate(flagArgs, literals) }, true
+		return func() int { return a.handleMigrate(flagArgs, literals, logger) }, true
 	case "setup":
 		return func() int { return a.exitCode(RunSetup(a.Stdout)) }, true
 	case "agent":

@@ -68,8 +68,9 @@ func parseMigrateArgs(flagArgs, _ []string) (migrateFlags, error) {
 }
 
 // handleMigrate implements the migrate subcommand. It bypasses the format/formatter
-// machinery and outputs migration progress directly.
-func (a *App) handleMigrate(flagArgs, literals []string) int {
+// machinery and outputs migration progress directly; logger, which may be nil, takes
+// the verbose output.
+func (a *App) handleMigrate(flagArgs, literals []string, logger *VerboseLogger) int {
 	mf, err := parseMigrateArgs(flagArgs, literals)
 	if err != nil {
 		fmt.Fprintf(a.Stderr, "Error: %s\n", err)
@@ -93,7 +94,7 @@ func (a *App) handleMigrate(flagArgs, literals []string) int {
 		return 1
 	}
 
-	if err := RunMigrate(dir, provider, mf.dryRun, mf.pendingOnly, a.Stdout); err != nil {
+	if err := RunMigrate(dir, provider, mf.dryRun, mf.pendingOnly, a.Stdout, logger); err != nil {
 		fmt.Fprintf(a.Stderr, "Error: %s\n", err)
 		return 1
 	}
@@ -103,13 +104,14 @@ func (a *App) handleMigrate(flagArgs, literals []string) int {
 
 // RunMigrate executes the migration pipeline: opens the store, creates the engine
 // with a TaskCreator (StoreTaskCreator for real runs, DryRunTaskCreator for dry-run),
-// runs the provider, and outputs results via the presenter.
-func RunMigrate(dir string, provider migrate.Provider, dryRun bool, pendingOnly bool, stdout io.Writer) error {
+// runs the provider, and outputs results via the presenter. Verbose output goes to
+// logger, which may be nil.
+func RunMigrate(dir string, provider migrate.Provider, dryRun bool, pendingOnly bool, stdout io.Writer, logger *VerboseLogger) error {
 	var creator migrate.TaskCreator
 	if dryRun {
 		creator = &migrate.DryRunTaskCreator{}
 	} else {
-		store, err := openStore(dir, FormatConfig{})
+		store, err := openStore(dir, FormatConfig{Logger: logger})
 		if err != nil {
 			return err
 		}

@@ -2,8 +2,10 @@ package cli
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -40,27 +42,22 @@ func DiscoverTickDir(startDir string) (string, error) {
 
 // findLinkedWorktree reports the git linked worktree holding the absolute directory dir,
 // read from the worktree's .git file and git's common directory without running git.
-// It reports false wherever no main checkout can be found: outside git, in a main
-// checkout, in a submodule, under a bare repository, or where those files are unreadable
-// or malformed.
+// Submodules are looked past to the work tree holding them. It reports false wherever
+// no main checkout can be found: outside git, in a main checkout, under a bare
+// repository, or where those files are unreadable or malformed.
 func findLinkedWorktree(dir string) (linkedWorktree, bool) {
-	root, ok := walkUp(dir, "", hasGitEntry)
+	root, ok := walkUp(dir, "", hasNonSubmoduleGitEntry)
 	if !ok {
 		return linkedWorktree{}, false
 	}
 
-	gitFile := filepath.Join(root, ".git")
-	if info, err := os.Stat(gitFile); err != nil || !info.Mode().IsRegular() {
-		return linkedWorktree{}, false
-	}
-
-	gitDir, ok := readGitPointer(gitFile, "gitdir: ")
+	gitDir, ok := readGitFile(root)
 	if !ok {
 		return linkedWorktree{}, false
 	}
 
 	commonDir, ok := readGitPointer(filepath.Join(gitDir, "commondir"), "")
-	if !ok || filepath.Base(commonDir) != ".git" {
+	if !ok || filepath.Base(commonDir) != ".git" || isBareRepository(commonDir) {
 		return linkedWorktree{}, false
 	}
 
@@ -77,9 +74,28 @@ func (w linkedWorktree) mainCheckoutDir(dir string) string {
 	return filepath.Join(w.mainRoot, rel)
 }
 
+// readGitFile returns the gitdir named by the .git file in root. It reports false when
+// root's .git is not a regular file, or names no gitdir that exists.
+func readGitFile(root string) (string, bool) {
+	gitFile := filepath.Join(root, ".git")
+	if info, err := os.Stat(gitFile); err != nil || !info.Mode().IsRegular() {
+		return "", false
+	}
+
+	gitDir, ok := readGitPointer(gitFile, "gitdir: ")
+	if !ok {
+		return "", false
+	}
+	if info, err := os.Stat(gitDir); err != nil || !info.IsDir() {
+		return "", false
+	}
+	return gitDir, true
+}
+
 // readGitPointer reads a one-line git pointer file, such as a worktree's .git file or a
-// gitdir's commondir, and returns the path after prefix, resolved against the file's own
-// directory when relative. Trailing newlines and carriage returns are ignored.
+// gitdir's commondir, and returns the path after prefix. Trailing newlines and carriage
+// returns are ignored. A relative path is resolved, as git resolves it, against the real
+// location of the file's directory, so a symlink on the way to the file can't divert it.
 func readGitPointer(file, prefix string) (string, bool) {
 	data, err := os.ReadFile(file)
 	if err != nil {
@@ -90,11 +106,38 @@ func readGitPointer(file, prefix string) (string, bool) {
 	if !ok || path == "" {
 		return "", false
 	}
-
-	if !filepath.IsAbs(path) {
-		path = filepath.Join(filepath.Dir(file), path)
+	if filepath.IsAbs(path) {
+		return filepath.Clean(path), true
 	}
-	return filepath.Clean(path), true
+
+	base, err := filepath.EvalSymlinks(filepath.Dir(file))
+	if err != nil {
+		return "", false
+	}
+	return filepath.Join(base, path), true
+}
+
+// isBareRepository reports whether the git config in commonDir sets core.bare to true;
+// as in git, a key with no value is true. An unreadable config counts as not bare.
+func isBareRepository(commonDir string) bool {
+	data, err := os.ReadFile(filepath.Join(commonDir, "config"))
+	if err != nil {
+		return false
+	}
+
+	inCore, bare := false, false
+	for line := range strings.Lines(string(data)) {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "[") {
+			inCore = strings.EqualFold(line, "[core]")
+			continue
+		}
+		key, value, found := strings.Cut(line, "=")
+		if inCore && strings.EqualFold(strings.TrimSpace(key), "bare") {
+			bare = !found || slices.Contains([]string{"true", "yes", "on", "1"}, strings.ToLower(strings.TrimSpace(value)))
+		}
+	}
+	return bare
 }
 
 // findTickDir returns the nearest .tick/ directory at or above dir, looking no higher than
@@ -127,6 +170,20 @@ func walkUp(dir, ceiling string, found func(dir string) bool) (string, bool) {
 func hasGitEntry(dir string) bool {
 	_, err := os.Lstat(filepath.Join(dir, ".git"))
 	return err == nil
+}
+
+// hasNonSubmoduleGitEntry reports whether dir holds a .git entry other than a
+// submodule's. A submodule's .git file names a gitdir holding no commondir.
+func hasNonSubmoduleGitEntry(dir string) bool {
+	if !hasGitEntry(dir) {
+		return false
+	}
+	gitDir, ok := readGitFile(dir)
+	if !ok {
+		return true
+	}
+	_, err := os.Lstat(filepath.Join(gitDir, "commondir"))
+	return !errors.Is(err, fs.ErrNotExist)
 }
 
 // hasTickDir reports whether dir holds a .tick directory.

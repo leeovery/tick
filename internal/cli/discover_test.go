@@ -10,11 +10,23 @@ import (
 	"testing"
 )
 
+// realTempDir returns a test temp directory by its real path. Discovery resolves symlinks
+// on the way to a relative gitdir or commondir, so fixtures built under the real path
+// compare equal to what it finds wherever the system temp directory is a symlink.
+func realTempDir(t *testing.T) string {
+	t.Helper()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatalf("failed to resolve temp dir: %v", err)
+	}
+	return dir
+}
+
 // newMainCheckout builds a main checkout at <temp>/main holding a .git directory and
 // returns its root. The temp directory above it is free for siblings such as worktrees.
 func newMainCheckout(t *testing.T) string {
 	t.Helper()
-	main := filepath.Join(t.TempDir(), "main")
+	main := filepath.Join(realTempDir(t), "main")
 	mkdirAll(t, filepath.Join(main, ".git"))
 	return main
 }
@@ -37,6 +49,19 @@ func addWorktreeGitDir(t *testing.T, commonDir, name, commondir string) string {
 	mkdirAll(t, gitDir)
 	writeTestFile(t, filepath.Join(gitDir, "commondir"), commondir)
 	return gitDir
+}
+
+// addSubmodule lays out a submodule checked out at path whose gitdir, holding no
+// commondir, is gitDir. Its .git file names gitDir relative to path, as git writes it.
+func addSubmodule(t *testing.T, path, gitDir string) {
+	t.Helper()
+	mkdirAll(t, gitDir)
+	mkdirAll(t, path)
+	rel, err := filepath.Rel(path, gitDir)
+	if err != nil {
+		t.Fatalf("failed to relate %s to %s: %v", gitDir, path, err)
+	}
+	writeGitFile(t, path, "gitdir: "+rel+"\n")
 }
 
 // writeGitFile writes content as the .git file at worktree's root, creating the root.
@@ -67,6 +92,13 @@ func writeTestFile(t *testing.T, path, content string) {
 	t.Helper()
 	if err := os.WriteFile(path, []byte(content), 0644); err != nil {
 		t.Fatalf("failed to write %s: %v", path, err)
+	}
+}
+
+func symlink(t *testing.T, target, link string) {
+	t.Helper()
+	if err := os.Symlink(target, link); err != nil {
+		t.Fatalf("failed to link %s to %s: %v", link, target, err)
 	}
 }
 
@@ -146,6 +178,37 @@ func TestDiscoverTickDirInGit(t *testing.T) {
 		assertDiscovers(t, worktree, mainTick)
 	})
 
+	t.Run("it follows a relative gitdir from the worktree's real location when reached through a symlink", func(t *testing.T) {
+		root := realTempDir(t)
+		main := filepath.Join(root, "code", "main")
+		mkdirAll(t, filepath.Join(main, ".git"))
+		mainTick := addTickDir(t, main)
+		worktree := filepath.Join(root, "far", "wt")
+		addWorktreeGitDir(t, filepath.Join(main, ".git"), "wt", "../..\n")
+		writeGitFile(t, worktree, "gitdir: ../../code/main/.git/worktrees/wt\n")
+		addTickDir(t, worktree)
+		mkdirAll(t, filepath.Join(worktree, "sub"))
+		link := filepath.Join(root, "wtlink")
+		symlink(t, worktree, link)
+
+		assertDiscovers(t, link, mainTick)
+		assertDiscovers(t, filepath.Join(link, "sub"), mainTick)
+	})
+
+	t.Run("it follows commondir from the gitdir's real location when the gitdir is reached through a symlink", func(t *testing.T) {
+		main := newMainCheckout(t)
+		mainTick := addTickDir(t, main)
+		gitDir := addWorktreeGitDir(t, filepath.Join(main, ".git"), "wt", "../..\n")
+		gitDirLink := filepath.Join(filepath.Dir(main), "links", "wtgit")
+		mkdirAll(t, filepath.Dir(gitDirLink))
+		symlink(t, gitDir, gitDirLink)
+		worktree := filepath.Join(filepath.Dir(main), "wt")
+		writeGitFile(t, worktree, "gitdir: "+gitDirLink+"\n")
+		addTickDir(t, worktree)
+
+		assertDiscovers(t, worktree, mainTick)
+	})
+
 	t.Run("it tolerates line endings on the .git and commondir files", func(t *testing.T) {
 		endings := map[string]string{
 			"crlf":                "\r\n",
@@ -186,20 +249,53 @@ func TestDiscoverTickDirInGit(t *testing.T) {
 		assertDiscovers(t, worktree, worktreeTick)
 	})
 
-	t.Run("it looks upward from where it runs in a submodule with no commondir", func(t *testing.T) {
+	t.Run("it finds the main checkout's .tick/ from a submodule in a linked worktree", func(t *testing.T) {
+		main := newMainCheckout(t)
+		mainTick := addTickDir(t, main)
+		worktree := addLinkedWorktree(t, main, filepath.Join(filepath.Dir(main), "wt"))
+		addTickDir(t, worktree)
+		modules := filepath.Join(main, ".git", "worktrees", "wt", "modules")
+		submodule := filepath.Join(worktree, "lib")
+		addSubmodule(t, submodule, filepath.Join(modules, "lib"))
+		nested := filepath.Join(submodule, "vendor", "dep")
+		addSubmodule(t, nested, filepath.Join(modules, "lib", "modules", "dep"))
+		sub := filepath.Join(submodule, "src")
+		mkdirAll(t, sub)
+
+		assertDiscovers(t, sub, mainTick)
+		assertDiscovers(t, nested, mainTick)
+	})
+
+	t.Run("it looks upward from where it runs below a nested repository or malformed .git file in a linked worktree", func(t *testing.T) {
+		main := newMainCheckout(t)
+		addTickDir(t, main)
+		worktree := addLinkedWorktree(t, main, filepath.Join(filepath.Dir(main), "wt"))
+		worktreeTick := addTickDir(t, worktree)
+		nestedRepo := filepath.Join(worktree, "vendor", "repo")
+		mkdirAll(t, filepath.Join(nestedRepo, ".git"))
+		malformed := filepath.Join(worktree, "odd")
+		writeGitFile(t, malformed, "not a pointer\n")
+
+		assertDiscovers(t, nestedRepo, worktreeTick)
+		assertDiscovers(t, malformed, worktreeTick)
+	})
+
+	t.Run("it looks upward from where it runs in a submodule of a main checkout", func(t *testing.T) {
 		super := newMainCheckout(t)
 		superTick := addTickDir(t, super)
-		mkdirAll(t, filepath.Join(super, ".git", "modules", "lib"))
 		submodule := filepath.Join(super, "lib")
-		writeGitFile(t, submodule, "gitdir: ../.git/modules/lib\n")
+		addSubmodule(t, submodule, filepath.Join(super, ".git", "modules", "lib"))
 		sub := filepath.Join(submodule, "src")
 		mkdirAll(t, sub)
 
 		assertDiscovers(t, sub, superTick)
+
+		submoduleTick := addTickDir(t, submodule)
+		assertDiscovers(t, sub, submoduleTick)
 	})
 
 	t.Run("it looks upward from where it runs under a bare repository", func(t *testing.T) {
-		root := t.TempDir()
+		root := realTempDir(t)
 		addTickDir(t, root)
 		gitDir := addWorktreeGitDir(t, filepath.Join(root, "repo.git"), "wt", "../..\n")
 		worktree := filepath.Join(root, "wt")
@@ -207,6 +303,47 @@ func TestDiscoverTickDirInGit(t *testing.T) {
 		worktreeTick := addTickDir(t, worktree)
 
 		assertDiscovers(t, worktree, worktreeTick)
+	})
+
+	t.Run("it reads core.bare from the config of a common directory named .git", func(t *testing.T) {
+		cases := map[string]struct {
+			config string
+			bare   bool
+		}{
+			"bare = true":               {config: "[core]\n\tbare = true\n", bare: true},
+			"mixed case":                {config: "[Core]\n\tBare = TRUE\n", bare: true},
+			"yes":                       {config: "[core]\n\tbare = yes\n", bare: true},
+			"on":                        {config: "[core]\n\tbare = on\n", bare: true},
+			"1":                         {config: "[core]\n\tbare=1\n", bare: true},
+			"among other settings":      {config: "[core]\n\trepositoryformatversion = 0\n\tbare = true\n[remote \"origin\"]\n\turl = /src\n", bare: true},
+			"crlf":                      {config: "[core]\r\n\tbare = true\r\n", bare: true},
+			"bare = false":              {config: "[core]\n\tbare = false\n", bare: false},
+			"bare outside core":         {config: "[core]\n\tfilemode = true\n[remote \"origin\"]\n\tbare = true\n", bare: false},
+			"bare in a core subsection": {config: "[core \"sub\"]\n\tbare = true\n", bare: false},
+			"a later bare = false":      {config: "[core]\n\tbare = true\n\tbare = false\n", bare: false},
+			"no config":                 {config: "", bare: false},
+			"bare without a value":      {config: "[core]\n\tbare\n", bare: true},
+		}
+		for name, tc := range cases {
+			t.Run(name, func(t *testing.T) {
+				proj := filepath.Join(realTempDir(t), "proj")
+				projTick := addTickDir(t, proj)
+				commonDir := filepath.Join(proj, ".git")
+				gitDir := addWorktreeGitDir(t, commonDir, "main", "../..\n")
+				if tc.config != "" {
+					writeTestFile(t, filepath.Join(commonDir, "config"), tc.config)
+				}
+				worktree := filepath.Join(proj, "main")
+				writeGitFile(t, worktree, "gitdir: "+gitDir+"\n")
+				worktreeTick := addTickDir(t, worktree)
+
+				want := projTick
+				if tc.bare {
+					want = worktreeTick
+				}
+				assertDiscovers(t, worktree, want)
+			})
+		}
 	})
 
 	t.Run("it looks upward from where it runs when the git files are malformed", func(t *testing.T) {
@@ -272,9 +409,26 @@ func TestInitInLinkedWorktree(t *testing.T) {
 	})
 
 	t.Run("it initializes in a linked worktree under a bare repository", func(t *testing.T) {
-		root := t.TempDir()
+		root := realTempDir(t)
 		gitDir := addWorktreeGitDir(t, filepath.Join(root, "repo.git"), "wt", "../..\n")
 		worktree := filepath.Join(root, "wt")
+		writeGitFile(t, worktree, "gitdir: "+gitDir+"\n")
+
+		var stdout bytes.Buffer
+		if err := RunInit(worktree, FormatConfig{}, &PrettyFormatter{}, &stdout); err != nil {
+			t.Fatalf("RunInit returned error: %v", err)
+		}
+		if _, err := os.Stat(filepath.Join(worktree, ".tick", "tasks.jsonl")); err != nil {
+			t.Errorf("tasks.jsonl should exist in the worktree: %v", err)
+		}
+	})
+
+	t.Run("it initializes in a linked worktree of a bare repository kept in .git", func(t *testing.T) {
+		proj := filepath.Join(realTempDir(t), "proj")
+		commonDir := filepath.Join(proj, ".git")
+		gitDir := addWorktreeGitDir(t, commonDir, "main", "../..\n")
+		writeTestFile(t, filepath.Join(commonDir, "config"), "[core]\n\tbare = true\n")
+		worktree := filepath.Join(proj, "main")
 		writeGitFile(t, worktree, "gitdir: "+gitDir+"\n")
 
 		var stdout bytes.Buffer
@@ -299,22 +453,63 @@ func TestInitInLinkedWorktree(t *testing.T) {
 	})
 }
 
+// assertStderrLine checks that stderr holds want as one whole line.
+func assertStderrLine(t *testing.T, stderr, want string) {
+	t.Helper()
+	if !slices.Contains(strings.Split(stderr, "\n"), want) {
+		t.Errorf("stderr should hold the line %q, got %q", want, stderr)
+	}
+}
+
 func TestVerboseNamesTickDirInUse(t *testing.T) {
-	t.Run("it names the main checkout's .tick/ when run from a linked worktree", func(t *testing.T) {
+	// newWorktreeProject builds a main checkout holding a .tick/ and a linked worktree
+	// holding its own, and returns the worktree and the main checkout's .tick/.
+	newWorktreeProject := func(t *testing.T) (worktree, mainTick string) {
+		t.Helper()
 		main := newMainCheckout(t)
-		mainTick := addTickDir(t, main)
-		worktree := addLinkedWorktree(t, main, filepath.Join(filepath.Dir(main), "wt"))
+		mainTick = addTickDir(t, main)
+		worktree = addLinkedWorktree(t, main, filepath.Join(filepath.Dir(main), "wt"))
 		addTickDir(t, worktree)
+		return worktree, mainTick
+	}
+
+	t.Run("it names the main checkout's .tick/ when run from a linked worktree", func(t *testing.T) {
+		worktree, mainTick := newWorktreeProject(t)
 
 		_, stderr, exitCode := runTick(t, worktree, "--verbose", "list")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
-		want := "verbose: using " + mainTick
-		if !slices.Contains(strings.Split(stderr, "\n"), want) {
-			t.Errorf("stderr should hold the line %q, got %q", want, stderr)
+		assertStderrLine(t, stderr, "verbose: using "+mainTick)
+	})
+
+	t.Run("it names the .tick/ doctor checks", func(t *testing.T) {
+		worktree, mainTick := newWorktreeProject(t)
+
+		_, stderr, _ := runTick(t, worktree, "--verbose", "doctor")
+		assertStderrLine(t, stderr, "verbose: using "+mainTick)
+	})
+
+	t.Run("it names the .tick/ migrate imports into", func(t *testing.T) {
+		worktree, mainTick := newWorktreeProject(t)
+		setupBeadsIssues(t, worktree, beadsIssueLine("Imported", ""))
+
+		_, stderr, exitCode := runTick(t, worktree, "--verbose", "migrate", "--from", "beads")
+		if exitCode != 0 {
+			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+		}
+		assertStderrLine(t, stderr, "verbose: using "+mainTick)
+		if got := len(readPersistedTasks(t, mainTick)); got != 1 {
+			t.Errorf("main checkout holds %d tasks, want 1", got)
 		}
 	})
+}
+
+func skipWithoutGit(t *testing.T) {
+	t.Helper()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
 }
 
 // runGit runs git in dir, isolated from the user's git configuration and from any GIT_
@@ -337,49 +532,102 @@ func runGit(t *testing.T, dir string, args ...string) {
 	}
 }
 
+// runTickOK runs tick in dir, fails the test unless it exits 0, and returns its stdout.
+func runTickOK(t *testing.T, dir string, args ...string) string {
+	t.Helper()
+	stdout, stderr, exitCode := runTick(t, dir, args...)
+	if exitCode != 0 {
+		t.Fatalf("tick %s in %s exit code = %d, want 0; stderr = %q", strings.Join(args, " "), dir, exitCode, stderr)
+	}
+	return stdout
+}
+
+// newGitProject creates a git repository at main with tick initialized and one task
+// committed in .tick/tasks.jsonl, and returns that task's ID.
+func newGitProject(t *testing.T, main string) string {
+	t.Helper()
+	mkdirAll(t, main)
+	runGit(t, main, "init", "--quiet")
+	runTickOK(t, main, "init")
+	id := strings.TrimSpace(runTickOK(t, main, "--quiet", "create", "Committed task"))
+	runGit(t, main, "add", ".tick/tasks.jsonl")
+	runGit(t, main, "commit", "--quiet", "-m", "Track tasks")
+	return id
+}
+
+// assertSharesMainList creates a task from startDir, inside worktree, and checks the main
+// checkout then lists it after committedID while the worktree's own tasks.jsonl and
+// .tick/ stay as git checked them out.
+func assertSharesMainList(t *testing.T, main, worktree, startDir, committedID string) {
+	t.Helper()
+	worktreeJSONL := filepath.Join(worktree, ".tick", "tasks.jsonl")
+	committedCopy := readFileBytes(t, worktreeJSONL)
+
+	sharedID := strings.TrimSpace(runTickOK(t, startDir, "--quiet", "create", "Shared task"))
+
+	want := []string{committedID, sharedID}
+	if got := parseQuietIDs(runTickOK(t, main, "--quiet", "list")); !slices.Equal(got, want) {
+		t.Errorf("main checkout lists %v, want %v", got, want)
+	}
+	if got := readFileBytes(t, worktreeJSONL); !bytes.Equal(got, committedCopy) {
+		t.Errorf("worktree's tasks.jsonl changed:\ngot  %q\nwant %q", got, committedCopy)
+	}
+	if _, err := os.Stat(filepath.Join(worktree, ".tick", "cache.db")); !os.IsNotExist(err) {
+		t.Errorf("worktree's .tick/ should hold no cache.db, stat error = %v", err)
+	}
+}
+
 func TestLinkedWorktreeSharesMainList(t *testing.T) {
 	t.Run("it writes a task created in a linked worktree to the main checkout's list", func(t *testing.T) {
-		if _, err := exec.LookPath("git"); err != nil {
-			t.Skip("git is not installed")
-		}
-
-		root := t.TempDir()
+		skipWithoutGit(t)
+		root := realTempDir(t)
 		main := filepath.Join(root, "main")
-		runGit(t, root, "init", "--quiet", "main")
-		if _, stderr, exitCode := runTick(t, main, "init"); exitCode != 0 {
-			t.Fatalf("init exit code = %d, want 0; stderr = %q", exitCode, stderr)
-		}
-		committedOut, stderr, exitCode := runTick(t, main, "--quiet", "create", "Committed task")
-		if exitCode != 0 {
-			t.Fatalf("create in main exit code = %d, want 0; stderr = %q", exitCode, stderr)
-		}
-		runGit(t, main, "add", ".tick/tasks.jsonl")
-		runGit(t, main, "commit", "--quiet", "-m", "Track tasks")
-
+		committedID := newGitProject(t, main)
 		worktree := filepath.Join(root, "wt")
 		runGit(t, main, "worktree", "add", "--quiet", worktree)
-		worktreeJSONL := filepath.Join(worktree, ".tick", "tasks.jsonl")
-		committedCopy := readFileBytes(t, worktreeJSONL)
 
-		sharedOut, stderr, exitCode := runTick(t, worktree, "--quiet", "create", "Shared task")
-		if exitCode != 0 {
-			t.Fatalf("create in worktree exit code = %d, want 0; stderr = %q", exitCode, stderr)
-		}
+		assertSharesMainList(t, main, worktree, worktree, committedID)
+	})
 
-		listOut, stderr, exitCode := runTick(t, main, "--quiet", "list")
-		if exitCode != 0 {
-			t.Fatalf("list in main exit code = %d, want 0; stderr = %q", exitCode, stderr)
+	t.Run("it writes to the main checkout's list through a symlink to a worktree with relative paths", func(t *testing.T) {
+		skipWithoutGit(t)
+		root := realTempDir(t)
+		main := filepath.Join(root, "code", "main")
+		committedID := newGitProject(t, main)
+		worktree := filepath.Join(root, "far", "wt")
+		mkdirAll(t, filepath.Dir(worktree))
+		runGit(t, main, "-c", "worktree.useRelativePaths=true", "worktree", "add", "--quiet", worktree)
+		gitFile := string(readFileBytes(t, filepath.Join(worktree, ".git")))
+		if filepath.IsAbs(strings.TrimSpace(strings.TrimPrefix(gitFile, "gitdir: "))) {
+			t.Skip("this git writes absolute worktree paths")
 		}
-		want := []string{strings.TrimSpace(committedOut), strings.TrimSpace(sharedOut)}
-		if got := parseQuietIDs(listOut); !slices.Equal(got, want) {
-			t.Errorf("main checkout lists %v, want %v", got, want)
-		}
+		link := filepath.Join(root, "wtlink")
+		symlink(t, worktree, link)
 
-		if got := readFileBytes(t, worktreeJSONL); !bytes.Equal(got, committedCopy) {
-			t.Errorf("worktree's tasks.jsonl changed:\ngot  %q\nwant %q", got, committedCopy)
+		assertSharesMainList(t, main, worktree, link, committedID)
+	})
+
+	t.Run("it gives each worktree of a bare repository kept in .git its own list", func(t *testing.T) {
+		skipWithoutGit(t)
+		root := realTempDir(t)
+		src := filepath.Join(root, "src")
+		mkdirAll(t, src)
+		runGit(t, src, "init", "--quiet")
+		writeTestFile(t, filepath.Join(src, "README"), "src\n")
+		runGit(t, src, "add", "README")
+		runGit(t, src, "commit", "--quiet", "-m", "Start")
+		proj := filepath.Join(root, "proj")
+		runGit(t, root, "clone", "--quiet", "--bare", src, filepath.Join(proj, ".git"))
+		runGit(t, proj, "worktree", "add", "--quiet", "main")
+		runGit(t, proj, "worktree", "add", "--quiet", "feat")
+
+		for _, name := range []string{"main", "feat"} {
+			worktree := filepath.Join(proj, name)
+			runTickOK(t, worktree, "init")
+			assertDiscovers(t, worktree, filepath.Join(worktree, ".tick"))
 		}
-		if _, err := os.Stat(filepath.Join(worktree, ".tick", "cache.db")); !os.IsNotExist(err) {
-			t.Errorf("worktree's .tick/ should hold no cache.db, stat error = %v", err)
+		if _, err := os.Stat(filepath.Join(proj, ".tick")); !os.IsNotExist(err) {
+			t.Errorf("the bare repository's holder should hold no .tick/, stat error = %v", err)
 		}
 	})
 }
