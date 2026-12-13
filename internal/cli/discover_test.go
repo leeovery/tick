@@ -178,6 +178,73 @@ func TestDiscoverTickDirInGit(t *testing.T) {
 		}
 	})
 
+	t.Run("it finds a .tick/ above a repository nested in the main checkout", func(t *testing.T) {
+		main := newMainCheckout(t)
+		addTickDir(t, main)
+		aboveTick := addTickDir(t, filepath.Join(main, "a"))
+		mkdirAll(t, filepath.Join(main, "a", "b", ".git"))
+		worktree := addLinkedWorktree(t, main, filepath.Join(filepath.Dir(main), "wt"))
+		start := filepath.Join(worktree, "a", "b", "c")
+		mkdirAll(t, start)
+
+		assertDiscovers(t, start, aboveTick)
+	})
+
+	// newUnabsorbedSubmodule builds a main checkout holding a .tick/ and, at libs/sub, a
+	// submodule whose .git is a directory and which holds its own .tick/; its .gitmodules
+	// holds gitmodules. It adds a linked worktree whose checkout of the submodule is a
+	// pointer file, and returns a directory inside that checkout, the main checkout's
+	// .tick/ and the submodule's.
+	newUnabsorbedSubmodule := func(t *testing.T, gitmodules string) (start, mainTick, submoduleTick string) {
+		t.Helper()
+		main := newMainCheckout(t)
+		mainTick = addTickDir(t, main)
+		submodule := filepath.Join(main, "libs", "sub")
+		mkdirAll(t, filepath.Join(submodule, ".git"))
+		submoduleTick = addTickDir(t, submodule)
+		writeTestFile(t, filepath.Join(main, ".gitmodules"), gitmodules)
+		worktree := addLinkedWorktree(t, main, filepath.Join(filepath.Dir(main), "wt"))
+		worktreeSubmodule := filepath.Join(worktree, "libs", "sub")
+		addSubmodule(t, worktreeSubmodule, filepath.Join(main, ".git", "worktrees", "wt", "modules", "libs", "sub"))
+		start = filepath.Join(worktreeSubmodule, "src")
+		mkdirAll(t, start)
+		return start, mainTick, submoduleTick
+	}
+
+	t.Run("it treats a .git directory at a path .gitmodules lists as a submodule of the main checkout", func(t *testing.T) {
+		cases := map[string]string{
+			"as git writes it":           "[submodule \"libs/sub\"]\n\tpath = libs/sub\n\turl = ../sub\n",
+			"quoted path":                "[submodule \"libs/sub\"]\n\tpath = \"libs/sub\"\n",
+			"comments":                   "# vendored\n[submodule \"libs/sub\"] ; the library\n\tpath = libs/sub # checked out here\n",
+			"mixed-case section and key": "[Submodule \"libs/sub\"]\n\tPath = libs/sub\n",
+			"path on the header line":    "[submodule \"libs/sub\"] path = libs/sub\n",
+		}
+		for name, gitmodules := range cases {
+			t.Run(name, func(t *testing.T) {
+				start, _, submoduleTick := newUnabsorbedSubmodule(t, gitmodules)
+
+				assertDiscovers(t, start, submoduleTick)
+			})
+		}
+	})
+
+	t.Run("it passes over a nested repository .gitmodules does not list as a submodule", func(t *testing.T) {
+		cases := map[string]string{
+			"another path":               "[submodule \"other\"]\n\tpath = other\n",
+			"path outside submodule":     "[remote \"origin\"]\n\tpath = libs/sub\n",
+			"unnamed submodule section":  "[submodule]\n\tpath = libs/sub\n",
+			"commented-out path":         "[submodule \"libs/sub\"]\n\t# path = libs/sub\n",
+			"the path under another key": "[submodule \"libs/sub\"]\n\turl = libs/sub\n",
+		}
+		for name, gitmodules := range cases {
+			t.Run(name, func(t *testing.T) {
+				start, mainTick, _ := newUnabsorbedSubmodule(t, gitmodules)
+
+				assertDiscovers(t, start, mainTick)
+			})
+		}
+	})
+
 	t.Run("it reaches a submodule's .tick/ in the main checkout from the worktree's checkout of it", func(t *testing.T) {
 		main := newMainCheckout(t)
 		addTickDir(t, main)
@@ -765,19 +832,45 @@ func TestLinkedWorktreeSharesMainList(t *testing.T) {
 
 	t.Run("it writes to a submodule's list in the main checkout from the worktree's checkout of it", func(t *testing.T) {
 		skipWithoutGit(t)
-		root := realTempDir(t)
-		lib := filepath.Join(root, "lib")
-		gitInit(t, lib)
-		libID := commitTickList(t, lib, "Library task")
-		main := filepath.Join(root, "main")
-		newGitProject(t, main)
-		runGit(t, main, "-c", "protocol.file.allow=always", "submodule", "add", "--quiet", lib, "sub")
-		runGit(t, main, "commit", "--quiet", "-m", "Add sub")
-		worktree := addGitWorktree(t, main)
-		runGit(t, worktree, "-c", "protocol.file.allow=always", "submodule", "update", "--init", "--quiet")
+		cases := map[string]struct {
+			absorbed   bool
+			gitmodules string // rewrites the main checkout's .gitmodules when set
+		}{
+			"absorbed":                    {absorbed: true},
+			"never absorbed":              {},
+			"never absorbed, quoted path": {gitmodules: "[submodule \"sub\"]\n\tpath = \"sub\"\n"},
+			"never absorbed, commented":   {gitmodules: "# vendored\n[submodule \"sub\"] ; the library\n\tpath = sub # here\n"},
+		}
+		for name, tc := range cases {
+			t.Run(name, func(t *testing.T) {
+				root := realTempDir(t)
+				lib := filepath.Join(root, "lib")
+				gitInit(t, lib)
+				libID := commitTickList(t, lib, "Library task")
+				main := filepath.Join(root, "main")
+				newGitProject(t, main)
+				if !tc.absorbed {
+					runGit(t, main, "clone", "--quiet", lib, "sub")
+				}
+				runGit(t, main, "-c", "protocol.file.allow=always", "submodule", "add", "--quiet", lib, "sub")
+				runGit(t, main, "commit", "--quiet", "-m", "Add sub")
+				gitEntry, err := os.Lstat(filepath.Join(main, "sub", ".git"))
+				if err != nil {
+					t.Fatalf("main checkout's sub/.git: %v", err)
+				}
+				if gitEntry.IsDir() == tc.absorbed {
+					t.Fatalf("main checkout's sub/.git is a directory = %v, want %v", gitEntry.IsDir(), !tc.absorbed)
+				}
+				worktree := addGitWorktree(t, main)
+				runGit(t, worktree, "-c", "protocol.file.allow=always", "submodule", "update", "--init", "--quiet")
+				if tc.gitmodules != "" {
+					writeTestFile(t, filepath.Join(main, ".gitmodules"), tc.gitmodules)
+				}
 
-		submodule := filepath.Join(worktree, "sub")
-		assertSharesMainList(t, filepath.Join(main, "sub"), submodule, submodule, libID)
+				submodule := filepath.Join(worktree, "sub")
+				assertSharesMainList(t, filepath.Join(main, "sub"), submodule, submodule, libID)
+			})
+		}
 	})
 
 	t.Run("it writes to a sub-project's list in the main checkout from the worktree", func(t *testing.T) {

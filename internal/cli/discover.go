@@ -5,7 +5,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 )
 
@@ -68,11 +67,18 @@ func findRepositoryTickDir(dir string) (string, bool) {
 // findMainCheckoutTickDir returns the nearest .tick/ at or above dir, a directory in the
 // main checkout rooted at mainRoot, looking no higher than mainRoot. A .tick/ inside a
 // repository nested in the main checkout is that repository's list, so the search passes
-// over every .tick/ at or below the outermost such repository's root.
+// over every .tick/ at or below the outermost such repository's root. A submodule is
+// part of the main checkout, whether its .git is a pointer file or, never absorbed, a
+// directory at a path the main checkout's .gitmodules lists.
 func findMainCheckoutTickDir(dir, mainRoot string) (string, bool) {
+	submodules := readSubmodulePaths(mainRoot)
+	isRepositoryRoot := func(candidate string) bool {
+		return !submodules.lists(mainRoot, candidate) && hasNonSubmoduleGitEntry(candidate)
+	}
+
 	low := dir
 	for {
-		root, ok := walkUp(low, mainRoot, hasNonSubmoduleGitEntry)
+		root, ok := walkUp(low, mainRoot, isRepositoryRoot)
 		if !ok || root == mainRoot {
 			return findTickDir(low, mainRoot)
 		}
@@ -160,66 +166,6 @@ func readGitPointer(file, prefix string) (string, bool) {
 		return "", false
 	}
 	return filepath.Join(base, path), true
-}
-
-// isBareRepository reports whether the git config in commonDir sets core.bare to true.
-// It reads git's syntax only as far as that needs: comments, quoting, and a key on the
-// section header's line; as in git, a key with no value is true. Includes are not
-// followed, and an unreadable config counts as not bare.
-func isBareRepository(commonDir string) bool {
-	data, err := os.ReadFile(filepath.Join(commonDir, "config"))
-	if err != nil {
-		return false
-	}
-
-	inCore, bare := false, false
-	for line := range strings.Lines(string(data)) {
-		line = stripConfigComment(line)
-		if section, rest, isHeader := cutSectionHeader(line); isHeader {
-			inCore = strings.EqualFold(section, "core")
-			line = rest
-		}
-		key, value, found := strings.Cut(line, "=")
-		if inCore && strings.EqualFold(strings.TrimSpace(key), "bare") {
-			bare = !found || isConfigTrue(value)
-		}
-	}
-	return bare
-}
-
-// stripConfigComment returns a git config line, trimmed, without the comment a # or ;
-// opens outside double quotes.
-func stripConfigComment(line string) string {
-	quoted := false
-	for i, r := range line {
-		switch {
-		case r == '"':
-			quoted = !quoted
-		case (r == '#' || r == ';') && !quoted:
-			return strings.TrimSpace(line[:i])
-		}
-	}
-	return strings.TrimSpace(line)
-}
-
-// cutSectionHeader splits a git config line opening with a [section] header into the
-// section's name and the rest of the line. An unclosed header names no section.
-func cutSectionHeader(line string) (section, rest string, isHeader bool) {
-	inner, isHeader := strings.CutPrefix(line, "[")
-	if !isHeader {
-		return "", line, false
-	}
-	section, rest, closed := strings.Cut(inner, "]")
-	if !closed {
-		return "", "", true
-	}
-	return strings.TrimSpace(section), strings.TrimSpace(rest), true
-}
-
-// isConfigTrue reports whether a git config value, its double quotes dropped, spells true.
-func isConfigTrue(value string) bool {
-	unquoted := strings.TrimSpace(strings.ReplaceAll(value, `"`, ""))
-	return slices.Contains([]string{"true", "yes", "on", "1"}, strings.ToLower(unquoted))
 }
 
 // findTickDir returns the nearest .tick/ directory at or above dir, looking no higher than
