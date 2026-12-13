@@ -33,7 +33,7 @@ internal/task/            → domain model (Task, Status, StateMachine, cascades
 internal/storage/         → JSONL persistence + SQLite cache, file locking via .tick/lock
 internal/jsonl/           → tasks.jsonl line reader with no line-length ceiling; read tasks.jsonl through it, never bufio.Scanner
 internal/doctor/          → diagnostic checks (JSONL syntax, dependency cycles, cache staleness)
-internal/testutil/        → shared test helpers (FindRepoRoot)
+internal/testutil/        → shared test helpers (FindRepoRoot, ZeroFields, ReferenceLines)
 scripts/install.sh        → platform-aware installer (Homebrew on macOS, binary download on Linux)
 release                   → runs mint release (see Releasing with mint)
 ```

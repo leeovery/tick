@@ -4,8 +4,6 @@ import (
 	"database/sql"
 	"path/filepath"
 	"testing"
-
-	"github.com/leeovery/tick/internal/storage"
 )
 
 // Declared blocker order: first, second, third. Creation order: second, third,
@@ -48,11 +46,7 @@ func shownBlockerIDs(t *testing.T, dir, id string, args ...string) []string {
 
 func storedBlockedBy(t *testing.T, tickDir, id string) []string {
 	t.Helper()
-	tasks, err := storage.ReadJSONL(filepath.Join(tickDir, "tasks.jsonl"))
-	if err != nil {
-		t.Fatalf("failed to read tasks.jsonl: %v", err)
-	}
-	for _, tk := range tasks {
+	for _, tk := range readPersistedTasks(t, tickDir) {
 		if tk.ID == id {
 			return tk.BlockedBy
 		}

@@ -71,7 +71,6 @@ func buildCascadeResult(id, title string, result task.TransitionResult, cascades
 
 	// Detect upward cascade: if any cascaded task is the primary task's parent,
 	// the cascade went upward (child start triggers parent/grandparent start).
-	// Find the primary task's parent.
 	var primaryParent string
 	if i, found := task.Find(tasks, id); found {
 		primaryParent = tasks[i].Parent

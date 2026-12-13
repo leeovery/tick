@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -58,13 +59,45 @@ func TestStoreMutate(t *testing.T) {
 		err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
 			// While inside the mutation, the lock file should exist
 			// (created by flock).
-			if _, statErr := os.Stat(lockPath); os.IsNotExist(statErr) {
+			if _, statErr := os.Stat(lockPath); errors.Is(statErr, fs.ErrNotExist) {
 				t.Error("lock file does not exist during mutation")
 			}
 			return tasks, nil
 		})
 		if err != nil {
 			t.Fatalf("Mutate returned error: %v", err)
+		}
+	})
+
+	t.Run("it refuses, writing nothing, a mutation leaving a task backfill cannot number", func(t *testing.T) {
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
+		top := task.Task{ID: "tick-aaa111", Title: "Top", Status: task.StatusOpen, Priority: 2, Seq: math.MaxInt - 1, Created: now, Updated: now}
+		tickDir := setupTickDirWithTasks(t, []task.Task{top})
+		jsonlPath := filepath.Join(tickDir, "tasks.jsonl")
+		before, err := os.ReadFile(jsonlPath)
+		if err != nil {
+			t.Fatalf("failed to read tasks.jsonl: %v", err)
+		}
+		store, err := NewStore(tickDir)
+		if err != nil {
+			t.Fatalf("NewStore returned error: %v", err)
+		}
+		defer store.Close()
+
+		err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
+			return append(tasks, task.Task{ID: "tick-bbb222", Title: "Unnumbered", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now}), nil
+		})
+
+		want := fmt.Sprintf("seq %d on task tick-aaa111 leaves no sequence for the tasks stored without one", math.MaxInt-1)
+		if err == nil || err.Error() != want {
+			t.Errorf("Mutate() = %v, want %q", err, want)
+		}
+		after, err := os.ReadFile(jsonlPath)
+		if err != nil {
+			t.Fatalf("failed to read tasks.jsonl: %v", err)
+		}
+		if !bytes.Equal(after, before) {
+			t.Errorf("tasks.jsonl changed:\nbefore %s\nafter  %s", before, after)
 		}
 	})
 }
@@ -84,7 +117,7 @@ func TestStoreQuery(t *testing.T) {
 		err = store.Query(func(db *sql.DB) error {
 			// While inside the query, the lock file should exist
 			// (created by flock).
-			if _, statErr := os.Stat(lockPath); os.IsNotExist(statErr) {
+			if _, statErr := os.Stat(lockPath); errors.Is(statErr, fs.ErrNotExist) {
 				t.Error("lock file does not exist during query")
 			}
 			return nil
@@ -645,7 +678,7 @@ func TestStoreRebuild(t *testing.T) {
 		}
 
 		// Verify cache was created.
-		if _, statErr := os.Stat(cachePath); os.IsNotExist(statErr) {
+		if _, statErr := os.Stat(cachePath); errors.Is(statErr, fs.ErrNotExist) {
 			t.Error("cache.db should exist after Rebuild")
 		}
 	})

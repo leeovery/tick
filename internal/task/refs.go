@@ -59,20 +59,3 @@ func ValidateRefs(refs []string) error {
 
 	return nil
 }
-
-// ParseRefs splits a comma-separated input string into refs, trims each, deduplicates,
-// and validates the result.
-func ParseRefs(input string) ([]string, error) {
-	if strings.TrimSpace(input) == "" {
-		return nil, errors.New("refs input cannot be empty")
-	}
-
-	parts := strings.Split(input, ",")
-	refs := DeduplicateRefs(parts)
-
-	if err := ValidateRefs(refs); err != nil {
-		return nil, err
-	}
-
-	return refs, nil
-}

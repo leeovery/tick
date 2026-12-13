@@ -71,7 +71,7 @@ One voice for the whole program, without "failed to" and without a cause restate
 - `errors.As` and `os.IsNotExist` give way to `errors.AsType` and `errors.Is`.
 - Pretty's dates get a display function of their own, not the storage format.
 - Cycle errors print IDs lower-cased, as D98 says.
-- A stored `seq` at the largest int makes the next sequence overflow; loading refuses it, naming the task, rather than handing out a negative.
+- A stored `seq` at the largest int makes the next sequence overflow; loading refuses it, naming the task, rather than handing out a negative. The guard sits where sequences are handed out, so create and backfill never write a seq loading would refuse, and doctor reports such a store (D844 (Claude's call)).
 
 ## 3. The operations, out of the command code
 

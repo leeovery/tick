@@ -45,17 +45,3 @@ func taskRelationshipsFromLines(lines []JSONLine) []TaskRelationshipData {
 	}
 	return result
 }
-
-// ParseTaskRelationships reads tasks.jsonl from the given tick directory and
-// extracts relationship data for each task line that loads. Lines that do not
-// load, and lines that name no ID, are silently skipped. Returns an error if the
-// file cannot be opened or read in full, and an empty slice for an empty file.
-// This function is read-only and never modifies the file.
-func ParseTaskRelationships(tickDir string) ([]TaskRelationshipData, error) {
-	lines, err := ScanJSONLines(tickDir, nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return taskRelationshipsFromLines(lines), nil
-}

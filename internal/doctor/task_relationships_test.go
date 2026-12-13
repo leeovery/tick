@@ -9,12 +9,23 @@ import (
 	"github.com/leeovery/tick/internal/task"
 )
 
+// parseTaskRelationships reads tasks.jsonl from tickDir and returns the
+// relationship data of each task line that loads, as the relationship checks
+// read it.
+func parseTaskRelationships(tickDir string) ([]TaskRelationshipData, error) {
+	lines, err := ScanJSONLines(tickDir, nil)
+	if err != nil {
+		return nil, err
+	}
+	return taskRelationshipsFromLines(lines), nil
+}
+
 func TestParseTaskRelationships(t *testing.T) {
 	t.Run("it returns empty slice for empty file", func(t *testing.T) {
 		tickDir := setupTickDir(t)
 		writeJSONL(t, tickDir, []byte{})
 
-		data, err := ParseTaskRelationships(tickDir)
+		data, err := parseTaskRelationships(tickDir)
 
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -27,7 +38,7 @@ func TestParseTaskRelationships(t *testing.T) {
 	t.Run("it returns error for missing file", func(t *testing.T) {
 		tickDir := setupTickDir(t)
 
-		_, err := ParseTaskRelationships(tickDir)
+		_, err := parseTaskRelationships(tickDir)
 
 		if err == nil {
 			t.Fatal("expected error for missing file, got nil")
@@ -39,7 +50,7 @@ func TestParseTaskRelationships(t *testing.T) {
 		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-bbb222","blocked_by":["tick-ccc333"],"status":"open"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
-		data, err := ParseTaskRelationships(tickDir)
+		data, err := parseTaskRelationships(tickDir)
 
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -66,7 +77,7 @@ func TestParseTaskRelationships(t *testing.T) {
 		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":null}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
-		data, err := ParseTaskRelationships(tickDir)
+		data, err := parseTaskRelationships(tickDir)
 
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -84,7 +95,7 @@ func TestParseTaskRelationships(t *testing.T) {
 		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
-		data, err := ParseTaskRelationships(tickDir)
+		data, err := parseTaskRelationships(tickDir)
 
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -102,7 +113,7 @@ func TestParseTaskRelationships(t *testing.T) {
 		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":null}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
-		data, err := ParseTaskRelationships(tickDir)
+		data, err := parseTaskRelationships(tickDir)
 
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -123,7 +134,7 @@ func TestParseTaskRelationships(t *testing.T) {
 		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
-		data, err := ParseTaskRelationships(tickDir)
+		data, err := parseTaskRelationships(tickDir)
 
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -151,7 +162,7 @@ func TestParseTaskRelationships(t *testing.T) {
 			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
-		data, err := ParseTaskRelationships(tickDir)
+		data, err := parseTaskRelationships(tickDir)
 
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -175,7 +186,7 @@ func TestParseTaskRelationships(t *testing.T) {
 			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
-		data, err := ParseTaskRelationships(tickDir)
+		data, err := parseTaskRelationships(tickDir)
 
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -196,7 +207,7 @@ func TestParseTaskRelationships(t *testing.T) {
 		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
-		data, err := ParseTaskRelationships(tickDir)
+		data, err := parseTaskRelationships(tickDir)
 
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -211,7 +222,7 @@ func TestParseTaskRelationships(t *testing.T) {
 		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-bbb222","tick-ccc333","tick-ddd444"]}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
-		data, err := ParseTaskRelationships(tickDir)
+		data, err := parseTaskRelationships(tickDir)
 
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -234,7 +245,7 @@ func TestParseTaskRelationships(t *testing.T) {
 		tickDir := setupTickDir(t)
 		content := []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-bbb222"}` + "\n")
 		assertReadOnly(t, tickDir, content, func() {
-			_, _ = ParseTaskRelationships(tickDir)
+			_, _ = parseTaskRelationships(tickDir)
 		})
 	})
 }

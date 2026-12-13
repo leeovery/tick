@@ -18,11 +18,6 @@ const (
 	ActionReopen Action = "reopen"
 )
 
-// Actions returns the four actions, in lifecycle order.
-func Actions() []Action {
-	return []Action{ActionStart, ActionDone, ActionCancel, ActionReopen}
-}
-
 // ParseAction reads an action from its command name, and refuses any other string.
 func ParseAction(s string) (Action, error) {
 	switch a := Action(s); a {

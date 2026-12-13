@@ -253,7 +253,7 @@ type readmeSampleGroup struct {
 
 func readmeTimestamp(t *testing.T, value string) time.Time {
 	t.Helper()
-	parsed, err := time.Parse(task.TimestampFormat, value)
+	parsed, err := task.ParseTimestamp(value)
 	if err != nil {
 		t.Fatalf("cannot parse timestamp %q: %v", value, err)
 	}

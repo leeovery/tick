@@ -64,7 +64,6 @@ func (c *DependencyCycleCheck) Run(_ string, scan Scan) []CheckResult {
 		for _, neighbor := range adj[node] {
 			switch color[neighbor] {
 			case gray:
-				// Found a cycle. Extract it from the path.
 				cycle := extractCycle(path, neighbor)
 				normalized := normalizeCycle(cycle)
 				key := strings.Join(normalized, ",")

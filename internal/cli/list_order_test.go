@@ -12,8 +12,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-
-	"github.com/leeovery/tick/internal/storage"
 )
 
 const sameSecond = "2026-01-19T10:00:00Z"
@@ -149,10 +147,7 @@ CREATE TABLE metadata (key TEXT PRIMARY KEY, value TEXT);
 // stale.
 func createV2Cache(t *testing.T, tickDir string) {
 	t.Helper()
-	tasks, err := storage.ReadJSONL(filepath.Join(tickDir, "tasks.jsonl"))
-	if err != nil {
-		t.Fatalf("failed to read tasks.jsonl: %v", err)
-	}
+	tasks := readPersistedTasks(t, tickDir)
 	raw, err := os.ReadFile(filepath.Join(tickDir, "tasks.jsonl"))
 	if err != nil {
 		t.Fatalf("failed to read tasks.jsonl: %v", err)

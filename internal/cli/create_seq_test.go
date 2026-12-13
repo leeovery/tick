@@ -1,10 +1,15 @@
 package cli
 
 import (
+	"bytes"
 	"database/sql"
+	"fmt"
+	"math"
+	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/leeovery/tick/internal/task"
@@ -89,6 +94,41 @@ func TestCreateAssignsSequence(t *testing.T) {
 
 		if got := persistedSeqs(t, tickDir)[id]; got != 8 {
 			t.Errorf("new task seq = %d, want 8", got)
+		}
+	})
+
+	t.Run("it creates a task at one below the largest int", func(t *testing.T) {
+		dir, tickDir := setupRawProject(t, seqLine("tick-aaa111", "top", "", math.MaxInt-2))
+
+		id := createTaskID(t, dir, tickDir, "new")
+
+		if got := persistedSeqs(t, tickDir)[id]; got != math.MaxInt-1 {
+			t.Errorf("new task seq = %d, want %d", got, math.MaxInt-1)
+		}
+	})
+
+	t.Run("it refuses a create whose sequence would be the largest int, writing nothing", func(t *testing.T) {
+		dir, tickDir := setupRawProject(t, seqLine("tick-aaa111", "top", "", math.MaxInt-1))
+		before, err := os.ReadFile(filepath.Join(tickDir, "tasks.jsonl"))
+		if err != nil {
+			t.Fatalf("failed to read tasks.jsonl: %v", err)
+		}
+
+		_, stderr, exitCode := runCreate(t, dir, "new")
+
+		if exitCode != 1 {
+			t.Errorf("exit code = %d, want 1", exitCode)
+		}
+		wantErr := fmt.Sprintf("seq %d on task tick-aaa111 leaves no sequence for a new task", math.MaxInt-1)
+		if !strings.Contains(stderr, wantErr) {
+			t.Errorf("stderr = %q, want it to contain %q", stderr, wantErr)
+		}
+		after, err := os.ReadFile(filepath.Join(tickDir, "tasks.jsonl"))
+		if err != nil {
+			t.Fatalf("failed to read tasks.jsonl: %v", err)
+		}
+		if !bytes.Equal(after, before) {
+			t.Errorf("tasks.jsonl changed:\nbefore %s\nafter  %s", before, after)
 		}
 	})
 

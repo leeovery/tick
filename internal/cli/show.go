@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"time"
 
 	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
@@ -118,7 +117,6 @@ func queryShowData(store *storage.Store, id string) (showData, error) {
 			data.closed = *closedPtr
 		}
 
-		// Query parent title if parent is set.
 		if data.parentID != "" {
 			var parentTitle string
 			err := db.QueryRow(`SELECT title FROM tasks WHERE id = ?`, data.parentID).Scan(&parentTitle)
@@ -128,7 +126,6 @@ func queryShowData(store *storage.Store, id string) (showData, error) {
 			// If parent not found, we still show the parent ID without title
 		}
 
-		// Query blocked_by dependencies with context.
 		data.blockedBy, err = queryRelatedTasks(db,
 			`SELECT t.id, t.title, t.status FROM dependencies d JOIN tasks t ON d.blocked_by = t.id WHERE d.task_id = ? ORDER BY d.ordinal`,
 			id,
@@ -137,7 +134,6 @@ func queryShowData(store *storage.Store, id string) (showData, error) {
 			return fmt.Errorf("could not query dependencies: %w", err)
 		}
 
-		// Query children with context.
 		data.children, err = queryRelatedTasks(db,
 			`SELECT id, title, status FROM tasks WHERE parent = ? ORDER BY created ASC, seq ASC, id ASC`,
 			id,
@@ -146,7 +142,6 @@ func queryShowData(store *storage.Store, id string) (showData, error) {
 			return fmt.Errorf("could not query children: %w", err)
 		}
 
-		// Query tags.
 		data.tags, err = queryStringColumn(db,
 			`SELECT tag FROM task_tags WHERE task_id = ? ORDER BY tag`,
 			id,
@@ -155,7 +150,6 @@ func queryShowData(store *storage.Store, id string) (showData, error) {
 			return fmt.Errorf("could not query tags: %w", err)
 		}
 
-		// Query refs.
 		data.refs, err = queryStringColumn(db,
 			`SELECT ref FROM task_refs WHERE task_id = ? ORDER BY ref`,
 			id,
@@ -164,7 +158,6 @@ func queryShowData(store *storage.Store, id string) (showData, error) {
 			return fmt.Errorf("could not query refs: %w", err)
 		}
 
-		// Query notes.
 		noteRows, err := db.Query(
 			`SELECT text, created FROM task_notes WHERE task_id = ? ORDER BY rowid ASC`,
 			id,
@@ -179,7 +172,7 @@ func queryShowData(store *storage.Store, id string) (showData, error) {
 			if err := noteRows.Scan(&text, &createdStr); err != nil {
 				return fmt.Errorf("could not scan note row: %w", err)
 			}
-			created, err := time.Parse(task.TimestampFormat, createdStr)
+			created, err := task.ParseTimestamp(createdStr)
 			if err != nil {
 				return fmt.Errorf("could not parse note timestamp: %w", err)
 			}
@@ -232,8 +225,8 @@ func queryRelatedTasks(db *sql.DB, query string, id string) ([]RelatedTask, erro
 // showDataToTaskDetail converts a showData struct (from SQL query) to a TaskDetail
 // struct suitable for the Formatter interface.
 func showDataToTaskDetail(d showData) TaskDetail {
-	created, _ := time.Parse(task.TimestampFormat, d.created)
-	updated, _ := time.Parse(task.TimestampFormat, d.updated)
+	created, _ := task.ParseTimestamp(d.created)
+	updated, _ := task.ParseTimestamp(d.updated)
 
 	t := task.Task{
 		ID:          d.id,
@@ -248,7 +241,7 @@ func showDataToTaskDetail(d showData) TaskDetail {
 	}
 
 	if d.closed != "" {
-		closedTime, _ := time.Parse(task.TimestampFormat, d.closed)
+		closedTime, _ := task.ParseTimestamp(d.closed)
 		t.Closed = &closedTime
 	}
 

@@ -42,13 +42,11 @@ func (sm StateMachine) applyWithCascades(tasks []Task, target *Task, action Acti
 		}
 	}
 
-	// Step 1: Apply the primary transition.
 	result, err := sm.Transition(target, action)
 	if err != nil {
 		return TransitionResult{}, nil, err
 	}
 
-	// Step 2: Record transition history on the primary task.
 	result.Auto = auto
 	target.Transitions = append(target.Transitions, TransitionRecord{
 		From: result.OldStatus,
@@ -57,14 +55,12 @@ func (sm StateMachine) applyWithCascades(tasks []Task, target *Task, action Acti
 		Auto: result.Auto,
 	})
 
-	// Step 3: Compute initial cascade list.
 	// Build a taskMap so we can look up the slice-backed pointer for Cascades calls.
 	taskMap := buildTaskMap(tasks)
 	targetInSlice := taskMap[NormalizeID(target.ID)]
 
 	initialCascades := sm.Cascades(tasks, targetInSlice, action)
 
-	// Step 4: Initialize queue, seen-map, and results.
 	queue := slices.Clone(initialCascades)
 
 	seen := make(map[string]bool)
@@ -72,7 +68,6 @@ func (sm StateMachine) applyWithCascades(tasks []Task, target *Task, action Acti
 
 	var results []CascadeChange
 
-	// Step 5: Process queue.
 	for len(queue) > 0 {
 		change := queue[0]
 		queue = queue[1:]
@@ -83,14 +78,12 @@ func (sm StateMachine) applyWithCascades(tasks []Task, target *Task, action Acti
 		}
 		seen[nid] = true
 
-		// Apply the cascaded transition.
 		cResult, cErr := sm.Transition(change.Task, change.Action)
 		if cErr != nil {
 			// Cascade transitions should always be valid given the rules, but skip if not.
 			continue
 		}
 
-		// Record transition history with Auto: true.
 		change.Task.Transitions = append(change.Task.Transitions, TransitionRecord{
 			From: cResult.OldStatus,
 			To:   cResult.NewStatus,
@@ -100,13 +93,11 @@ func (sm StateMachine) applyWithCascades(tasks []Task, target *Task, action Acti
 
 		results = append(results, change)
 
-		// Compute further cascades from this change.
 		// Use the pointer from the tasks slice (via taskMap) for correct ancestry walking.
 		changedInSlice := taskMap[nid]
 		further := sm.Cascades(tasks, changedInSlice, change.Action)
 		queue = append(queue, further...)
 	}
 
-	// Step 6: Return.
 	return result, results, nil
 }

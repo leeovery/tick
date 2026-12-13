@@ -168,6 +168,26 @@ func TestListFilter(t *testing.T) {
 		}
 	})
 
+	t.Run("it filters by --priority 0 rather than leaving the list unfiltered", func(t *testing.T) {
+		tasks := []task.Task{
+			{ID: "tick-pri000", Title: "Priority 0", Status: task.StatusOpen, Priority: 0, Created: now, Updated: now},
+			{ID: "tick-pri222", Title: "Priority 2", Status: task.StatusOpen, Priority: 2, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+		}
+		dir, _ := setupTickProjectWithTasks(t, tasks)
+
+		stdout, stderr, exitCode := runList(t, dir, "--priority", "0")
+		if exitCode != 0 {
+			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+		}
+
+		if !strings.Contains(stdout, "tick-pri000") {
+			t.Error("priority 0 task should appear with --priority 0")
+		}
+		if strings.Contains(stdout, "tick-pri222") {
+			t.Error("priority 2 task should not appear with --priority 0")
+		}
+	})
+
 	t.Run("it combines --ready with --priority", func(t *testing.T) {
 		tasks := []task.Task{
 			{ID: "tick-rp1111", Title: "Ready p1", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},

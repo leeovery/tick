@@ -117,7 +117,6 @@ func (c *Cache) Rebuild(tasks []task.Task, rawJSONL []byte) error {
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	// Clear existing data.
 	if _, err := tx.Exec("DELETE FROM task_transitions"); err != nil {
 		return fmt.Errorf("clear task_transitions: %w", err)
 	}
@@ -137,7 +136,6 @@ func (c *Cache) Rebuild(tasks []task.Task, rawJSONL []byte) error {
 		return fmt.Errorf("clear tasks: %w", err)
 	}
 
-	// Insert all tasks.
 	insertTask, err := tx.Prepare(`INSERT INTO tasks (id, title, status, priority, description, type, parent, created, updated, closed, seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
 	if err != nil {
 		return fmt.Errorf("prepare task insert: %w", err)
@@ -247,7 +245,6 @@ func (c *Cache) Rebuild(tasks []task.Task, rawJSONL []byte) error {
 		}
 	}
 
-	// Store the JSONL content hash.
 	hash := computeHash(rawJSONL)
 	if _, err := tx.Exec(
 		`INSERT OR REPLACE INTO metadata (key, value) VALUES ('jsonl_hash', ?)`,
@@ -256,7 +253,6 @@ func (c *Cache) Rebuild(tasks []task.Task, rawJSONL []byte) error {
 		return fmt.Errorf("store JSONL hash: %w", err)
 	}
 
-	// Store the schema version.
 	if _, err := tx.Exec(
 		`INSERT OR REPLACE INTO metadata (key, value) VALUES ('schema_version', ?)`,
 		fmt.Sprintf("%d", schemaVersion),

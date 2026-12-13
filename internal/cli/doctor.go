@@ -23,6 +23,7 @@ func newDoctorRunner() *doctor.DiagnosticRunner {
 	runner.Register(&doctor.ChildBlockedByParentCheck{})
 	runner.Register(&doctor.ParentDoneWithOpenChildrenCheck{})
 	runner.Register(&doctor.DuplicateSeqCheck{})
+	runner.Register(&doctor.SeqRoomCheck{})
 	runner.Register(&doctor.RepeatedListValueCheck{})
 	runner.Register(&doctor.StatusValueCheck{})
 	return runner

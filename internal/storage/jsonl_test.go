@@ -4,10 +4,13 @@ import (
 	"bytes"
 	"encoding/json"
 	"flag"
+	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -1019,6 +1022,45 @@ func TestParseJSONLBackfillsSequence(t *testing.T) {
 		got := seqsOf(t, record("tick-ccc333", `"seq":9,`), record("tick-bbb222", `"seq":4,`))
 		assertSeqs(t, got, []int{9, 4})
 	})
+
+	t.Run("it refuses a sequence at the largest int, naming the task, rather than numbering past it", func(t *testing.T) {
+		content := record("tick-aaa111", "") + "\n" + record("tick-bbb222", `"seq":`+strconv.Itoa(math.MaxInt)+`,`) + "\n"
+
+		tasks, err := ParseJSONL([]byte(content))
+
+		want := fmt.Sprintf("line 2 (tick-bbb222): seq %d leaves no sequence for the next task", math.MaxInt)
+		if err == nil || err.Error() != want {
+			t.Errorf("ParseJSONL() = %v, %v, want error %q", tasks, err, want)
+		}
+	})
+
+	top := record("tick-bbb222", `"seq":`+strconv.Itoa(math.MaxInt-1)+`,`)
+
+	t.Run("it loads a sequence one below the largest int when no task needs numbering", func(t *testing.T) {
+		got := seqsOf(t, record("tick-aaa111", `"seq":3,`), top)
+		assertSeqs(t, got, []int{3, math.MaxInt - 1})
+	})
+
+	t.Run("it numbers one unnumbered task above a sequence two below the largest int with the last one free", func(t *testing.T) {
+		got := seqsOf(t, record("tick-bbb222", `"seq":`+strconv.Itoa(math.MaxInt-2)+`,`), record("tick-aaa111", ""))
+		assertSeqs(t, got, []int{math.MaxInt - 2, math.MaxInt - 1})
+	})
+
+	for _, unnumbered := range []int{1, 2} {
+		t.Run(fmt.Sprintf("it refuses %d unnumbered tasks above a sequence one below the largest int, naming its task", unnumbered), func(t *testing.T) {
+			lines := []string{top}
+			for i := range unnumbered {
+				lines = append(lines, record(fmt.Sprintf("tick-ccc%03d", i), ""))
+			}
+
+			tasks, err := ParseJSONL([]byte(strings.Join(lines, "\n") + "\n"))
+
+			want := fmt.Sprintf("seq %d on task tick-bbb222 leaves no sequence for the tasks stored without one", math.MaxInt-1)
+			if err == nil || err.Error() != want {
+				t.Errorf("ParseJSONL() = %v, %v, want error %q", tasks, err, want)
+			}
+		})
+	}
 }
 
 func TestLineID(t *testing.T) {

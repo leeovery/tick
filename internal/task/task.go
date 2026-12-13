@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -20,27 +21,28 @@ const (
 	maxDescriptionLen = 50000
 )
 
-// TimestampFormat is the ISO 8601 UTC format used for all task timestamps.
-const TimestampFormat = "2006-01-02T15:04:05Z"
+// timestampFormat is the ISO 8601 UTC format used for all task timestamps.
+const timestampFormat = "2006-01-02T15:04:05Z"
 
-// Task represents a work item in Tick with all schema fields.
+// Task represents a work item in Tick with all schema fields. Its JSON form is
+// taskJSON, through MarshalJSON and UnmarshalJSON.
 type Task struct {
-	ID          string             `json:"id"`
-	Title       string             `json:"title"`
-	Status      Status             `json:"status"`
-	Priority    Priority           `json:"priority"`
-	Type        Type               `json:"type,omitempty"`
-	Tags        []string           `json:"tags,omitempty"`
-	Refs        []string           `json:"refs,omitempty"`
-	Description string             `json:"description,omitempty"`
-	Notes       []Note             `json:"notes,omitempty"`
-	Transitions []TransitionRecord `json:"transitions,omitempty"`
-	BlockedBy   []string           `json:"blocked_by,omitempty"`
-	Parent      string             `json:"parent,omitempty"`
-	Seq         int                `json:"seq,omitempty"` // creation sequence; zero means none
-	Created     time.Time          `json:"-"`
-	Updated     time.Time          `json:"-"`
-	Closed      *time.Time         `json:"-"`
+	ID          string
+	Title       string
+	Status      Status
+	Priority    Priority
+	Type        Type
+	Tags        []string
+	Refs        []string
+	Description string
+	Notes       []Note
+	Transitions []TransitionRecord
+	BlockedBy   []string
+	Parent      string
+	Seq         int // creation sequence; zero means none
+	Created     time.Time
+	Updated     time.Time
+	Closed      *time.Time
 }
 
 // taskJSON is the JSON serialization form with string timestamps and string status.
@@ -136,9 +138,7 @@ func (t *Task) UnmarshalJSON(data []byte) error {
 func GenerateID(exists func(id string) bool) (string, error) {
 	for range maxIDRetries {
 		b := make([]byte, idByteLength)
-		if _, err := rand.Read(b); err != nil {
-			return "", fmt.Errorf("could not generate an ID: %w", err)
-		}
+		_, _ = rand.Read(b) // never returns an error: it crashes the program instead
 
 		id := idPrefix + hex.EncodeToString(b)
 
@@ -215,38 +215,17 @@ func ValidateDescriptionUpdate(desc string) error {
 	return nil
 }
 
-// ValidateBlockedBy checks that a task does not reference itself in its blocked_by list.
-func ValidateBlockedBy(taskID string, blockedBy []string) error {
-	for _, dep := range blockedBy {
-		if SameID(dep, taskID) {
-			return fmt.Errorf("task %s cannot be blocked by itself", taskID)
-		}
-	}
-	return nil
-}
-
-// ValidateParent checks that a task does not reference itself as its own parent.
-func ValidateParent(taskID string, parent string) error {
-	if parent == "" {
-		return nil
-	}
-	if SameID(parent, taskID) {
-		return fmt.Errorf("task %s cannot be its own parent", taskID)
-	}
-	return nil
-}
-
 // FormatTimestamp formats a time.Time as ISO 8601 UTC string.
 func FormatTimestamp(t time.Time) string {
-	return t.UTC().Format(TimestampFormat)
+	return t.UTC().Format(timestampFormat)
 }
 
-// ParseTimestamp parses an ISO 8601 UTC string in TimestampFormat, truncated
+// ParseTimestamp parses an ISO 8601 UTC string in timestampFormat, truncated
 // to the second. time.Parse accepts a fractional second the layout lacks, and
 // FormatTimestamp would drop it on the next write; truncating here keeps what
 // loads equal to what is written.
 func ParseTimestamp(s string) (time.Time, error) {
-	t, err := time.Parse(TimestampFormat, s)
+	t, err := time.Parse(timestampFormat, s)
 	if err != nil {
 		return time.Time{}, err
 	}
@@ -254,40 +233,77 @@ func ParseTimestamp(s string) (time.Time, error) {
 }
 
 // NextSeq returns the creation sequence a new task takes: one above the
-// highest sequence in tasks, or 1 when none carries one.
-func NextSeq(tasks []Task) int {
-	highest := 0
-	for _, t := range tasks {
-		highest = max(highest, t.Seq)
+// highest sequence in tasks, or 1 when none carries one. It refuses when that
+// would be the largest int, a sequence loading refuses.
+func NextSeq(tasks []Task) (int, error) {
+	next, err := seqsAbove(tasks, 1)
+	if err != nil {
+		return 0, fmt.Errorf("%w for a new task", err)
 	}
-	return highest + 1
+	return next, nil
 }
 
-// NewTask creates a new Task with the given title and default values.
-// The exists function is used for ID collision detection; pass nil to skip collision checks.
-func NewTask(title string, exists func(id string) bool) (*Task, error) {
-	trimmed := TrimTitle(title)
-	if err := ValidateTitle(trimmed); err != nil {
-		return nil, err
-	}
-
-	if exists == nil {
-		exists = func(id string) bool { return false }
-	}
-
-	id, err := GenerateID(exists)
+// BackfillSeqs numbers the tasks without a sequence, in order, above the
+// highest any task carries, not the highest seen so far: that would duplicate
+// sequences carried further down. It refuses, numbering none, with
+// ValidateSeqRoom's error.
+func BackfillSeqs(tasks []Task) error {
+	next, err := backfillStart(tasks)
 	if err != nil {
-		return nil, err
+		return err
 	}
+	for i := range tasks {
+		if tasks[i].Seq == 0 {
+			tasks[i].Seq = next
+			next++
+		}
+	}
+	return nil
+}
 
-	now := time.Now().UTC().Truncate(time.Second)
+// ValidateSeqRoom reports whether BackfillSeqs can number every task without a
+// sequence: it refuses, naming the task carrying the highest sequence, when
+// the last it would hand out reaches the largest int.
+func ValidateSeqRoom(tasks []Task) error {
+	_, err := backfillStart(tasks)
+	return err
+}
 
-	return &Task{
-		ID:       id,
-		Title:    trimmed,
-		Status:   StatusOpen,
-		Priority: PriorityDefault,
-		Created:  now,
-		Updated:  now,
-	}, nil
+// backfillStart returns the sequence backfill hands the first task without
+// one, or ValidateSeqRoom's refusal.
+func backfillStart(tasks []Task) (int, error) {
+	unnumbered := 0
+	for _, t := range tasks {
+		if t.Seq == 0 {
+			unnumbered++
+		}
+	}
+	if unnumbered == 0 {
+		return 0, nil
+	}
+	next, err := seqsAbove(tasks, unnumbered)
+	if err != nil {
+		return 0, fmt.Errorf("%w for the tasks stored without one", err)
+	}
+	return next, nil
+}
+
+// seqsAbove returns the first of n sequences numbered above the highest in
+// tasks, refusing, and naming the task carrying the highest, when the last
+// would reach the largest int.
+func seqsAbove(tasks []Task, n int) (int, error) {
+	highest := -1
+	for i := range tasks {
+		if highest < 0 || tasks[i].Seq > tasks[highest].Seq {
+			highest = i
+		}
+	}
+	if highest < 0 || tasks[highest].Seq <= 0 {
+		return 1, nil
+	}
+	top := tasks[highest]
+	if top.Seq >= math.MaxInt-n {
+		return 0, fmt.Errorf("seq %d on task %s leaves no sequence", top.Seq, top.ID)
+	}
+	return top.Seq + 1, nil
 }

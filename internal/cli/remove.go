@@ -87,7 +87,6 @@ func (s removalScope) equal(other removalScope) bool {
 // validateAndExpand validates that all IDs exist, builds the target set, and expands
 // it with transitive descendants. Returns the existingIDs index, targetSet, and full removeSet.
 func validateAndExpand(tasks []task.Task, ids []string) (map[string]int, map[string]bool, map[string]bool, error) {
-	// Build lookup of existing task IDs for O(1) validation.
 	existingIDs := make(map[string]int, len(tasks))
 	for i := range tasks {
 		existingIDs[task.NormalizeID(tasks[i].ID)] = i
@@ -100,13 +99,11 @@ func validateAndExpand(tasks []task.Task, ids []string) (map[string]int, map[str
 		}
 	}
 
-	// Build initial remove set from explicit targets.
 	targetSet := make(map[string]bool, len(ids))
 	for _, id := range ids {
 		targetSet[id] = true
 	}
 
-	// Expand remove set with all transitive descendants.
 	removeSet := collectDescendants(targetSet, tasks)
 
 	return existingIDs, targetSet, removeSet, nil
@@ -123,7 +120,6 @@ func computeBlastRadius(tasks []task.Task, ids []string) (blastRadius, error) {
 	}
 	br.scope = scopeOf(tasks, removeSet)
 
-	// Collect target tasks.
 	for _, id := range ids {
 		idx := existingIDs[id]
 		br.targetTasks = append(br.targetTasks, RemovedTask{
@@ -144,7 +140,6 @@ func computeBlastRadius(tasks []task.Task, ids []string) (blastRadius, error) {
 		}
 	}
 
-	// Identify surviving tasks with dependency references to removed IDs.
 	for i := range tasks {
 		if br.scope.depsUpdated[task.NormalizeID(tasks[i].ID)] {
 			br.affectedDeps = append(br.affectedDeps, RemovedTask{
@@ -172,7 +167,6 @@ func applyRemoval(tasks []task.Task, ids []string, confirmed *removalScope) ([]t
 		return nil, result, errRemovalChanged
 	}
 
-	// Collect removal info from the expanded set.
 	for id := range removeSet {
 		if idx, ok := existingIDs[id]; ok {
 			result.Removed = append(result.Removed, RemovedTask{
@@ -182,7 +176,6 @@ func applyRemoval(tasks []task.Task, ids []string, confirmed *removalScope) ([]t
 		}
 	}
 
-	// Filter out removed tasks.
 	filtered := make([]task.Task, 0, len(tasks)-len(removeSet))
 	for i := range tasks {
 		if !removeSet[task.NormalizeID(tasks[i].ID)] {
@@ -190,7 +183,6 @@ func applyRemoval(tasks []task.Task, ids []string, confirmed *removalScope) ([]t
 		}
 	}
 
-	// Strip all removed IDs from surviving tasks' BlockedBy arrays.
 	for i := range filtered {
 		cleaned := stripIDsFromBlockedBy(filtered[i].BlockedBy, removeSet)
 		if len(cleaned) != len(filtered[i].BlockedBy) {
@@ -239,10 +231,8 @@ func confirmRemovalWithCascade(br blastRadius, stdin io.Reader, stderr io.Writer
 	hasDeps := len(br.affectedDeps) > 0
 
 	if !hasCascade && !hasDeps && len(br.targetTasks) == 1 {
-		// Simple prompt: single target, no cascade, no dep impact.
 		fmt.Fprintf(stderr, "Remove task %s %q? [y/N] ", br.targetTasks[0].ID, br.targetTasks[0].Title)
 	} else if len(br.targetTasks) == 1 && !hasCascade && hasDeps {
-		// Single target with dep impact only.
 		fmt.Fprintf(stderr, "Remove task %s %q?\n", br.targetTasks[0].ID, br.targetTasks[0].Title)
 		fmt.Fprintf(stderr, "Will update dependencies on:\n")
 		for _, d := range br.affectedDeps {
@@ -250,7 +240,6 @@ func confirmRemovalWithCascade(br blastRadius, stdin io.Reader, stderr io.Writer
 		}
 		fmt.Fprint(stderr, "Proceed? [y/N] ")
 	} else {
-		// Multi-target or cascade scenario.
 		if len(br.targetTasks) == 1 {
 			fmt.Fprintf(stderr, "Remove task %s %q?\n", br.targetTasks[0].ID, br.targetTasks[0].Title)
 		} else {
@@ -298,7 +287,6 @@ func collectDescendants(targetIDs map[string]bool, tasks []task.Task) map[string
 		return result
 	}
 
-	// Build parent -> children index using normalized IDs.
 	childrenOf := make(map[string][]string)
 	for i := range tasks {
 		if tasks[i].Parent == "" {
@@ -309,7 +297,6 @@ func collectDescendants(targetIDs map[string]bool, tasks []task.Task) map[string
 		childrenOf[parentNorm] = append(childrenOf[parentNorm], childNorm)
 	}
 
-	// Recursively collect descendants for each target.
 	var walk func(id string)
 	walk = func(id string) {
 		for _, child := range childrenOf[id] {

@@ -29,7 +29,6 @@ func (c *DuplicateIDCheck) Run(_ string, scan Scan) []CheckResult {
 		return unreadableTasksResult("ID uniqueness", scan.Err)
 	}
 
-	// Map from lowercase(id) to list of occurrences.
 	groups := make(map[string][]idOccurrence)
 	// Track insertion order of keys for deterministic output.
 	var keyOrder []string

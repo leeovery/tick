@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 
@@ -30,16 +31,6 @@ func MarshalJSONL(tasks []task.Task) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// WriteJSONL writes tasks to a JSONL file using the atomic temp file + fsync + rename pattern.
-func WriteJSONL(path string, tasks []task.Task) error {
-	data, err := MarshalJSONL(tasks)
-	if err != nil {
-		return err
-	}
-
-	return writeAtomic(path, data)
-}
-
 // WriteJSONLRaw writes pre-marshaled JSONL bytes to a file using atomic write.
 func WriteJSONLRaw(path string, data []byte) error {
 	return writeAtomic(path, data)
@@ -55,7 +46,6 @@ func writeAtomic(path string, data []byte) error {
 	}
 	tmpPath := tmp.Name()
 
-	// Clean up temp file on error.
 	success := false
 	defer func() {
 		if !success {
@@ -106,19 +96,25 @@ func ParseJSONL(data []byte) ([]task.Task, error) {
 		tasks = append(tasks, t)
 	}
 
-	backfillSeqs(tasks)
+	if err := task.BackfillSeqs(tasks); err != nil {
+		return nil, err
+	}
 	return tasks, nil
 }
 
 // DecodeTaskLine loads one tasks.jsonl line as a task, the way the store reads
 // it. A value repeated within the task's own tags, refs or blocked_by list is
 // dropped, the first kept, since the cache holds each list's values unique; the
-// next write saves the line without it. The error is the loader's reason alone;
-// it does not name the line.
+// next write saves the line without it. A seq at the largest int is refused, as
+// the next sequence after it would overflow. The error is the loader's reason
+// alone; it does not name the line.
 func DecodeTaskLine(text []byte) (task.Task, error) {
 	var t task.Task
 	if err := json.Unmarshal(text, &t); err != nil {
 		return t, err
+	}
+	if t.Seq == math.MaxInt {
+		return t, fmt.Errorf("seq %d leaves no sequence for the next task", t.Seq)
 	}
 	t.Tags = dropRepeats(t.Tags)
 	t.Refs = dropRepeats(t.Refs)
@@ -167,27 +163,4 @@ func LineID(text []byte) (string, bool) {
 		return "", false
 	}
 	return *probe.ID, true
-}
-
-// backfillSeqs numbers tasks without a sequence above the highest any task
-// carries, not the highest seen so far: that would duplicate sequences carried
-// further down.
-func backfillSeqs(tasks []task.Task) {
-	next := task.NextSeq(tasks)
-	for i := range tasks {
-		if tasks[i].Seq == 0 {
-			tasks[i].Seq = next
-			next++
-		}
-	}
-}
-
-// ReadJSONL reads tasks from a JSONL file, returning one Task per line.
-// Empty files return an empty task list. Missing files return an error.
-func ReadJSONL(path string) ([]task.Task, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-	return ParseJSONL(data)
 }

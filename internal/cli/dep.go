@@ -89,18 +89,15 @@ func RunDepAdd(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 			return nil, fmt.Errorf("task '%s' not found", blockedByID)
 		}
 
-		// Check duplicate.
 		if slices.Contains(tasks[taskIdx].BlockedBy, blockedByID) {
 			return nil, fmt.Errorf("dependency already exists: %s is already blocked by %s", taskID, blockedByID)
 		}
 
-		// Validate dependency (self-ref, cycle, child-blocked-by-parent, cancelled blocker).
 		var sm task.StateMachine
 		if err := sm.ValidateAddDep(tasks, taskID, blockedByID); err != nil {
 			return nil, err
 		}
 
-		// Add dependency and update timestamp.
 		tasks[taskIdx].BlockedBy = append(tasks[taskIdx].BlockedBy, blockedByID)
 		tasks[taskIdx].Updated = time.Now().UTC().Truncate(time.Second)
 
@@ -147,7 +144,6 @@ func RunDepRemove(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literal
 			return nil, fmt.Errorf("task '%s' not found", taskID)
 		}
 
-		// Check blocked_by_id exists in the blocked_by array.
 		depIdx := -1
 		for i, dep := range tasks[taskIdx].BlockedBy {
 			if dep == blockedByID {

@@ -3,6 +3,8 @@ package cli
 import (
 	"bytes"
 	"database/sql"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -46,7 +48,7 @@ func TestRebuild(t *testing.T) {
 
 		// Verify cache.db was created and contains the tasks.
 		cachePath := filepath.Join(tickDir, "cache.db")
-		if _, err := os.Stat(cachePath); os.IsNotExist(err) {
+		if _, err := os.Stat(cachePath); errors.Is(err, fs.ErrNotExist) {
 			t.Fatal("cache.db should exist after rebuild")
 		}
 
@@ -81,7 +83,7 @@ func TestRebuild(t *testing.T) {
 		// Ensure no cache.db exists.
 		cachePath := filepath.Join(tickDir, "cache.db")
 		os.Remove(cachePath)
-		if _, err := os.Stat(cachePath); !os.IsNotExist(err) {
+		if _, err := os.Stat(cachePath); !errors.Is(err, fs.ErrNotExist) {
 			t.Fatal("cache.db should not exist before rebuild")
 		}
 
@@ -91,7 +93,7 @@ func TestRebuild(t *testing.T) {
 		}
 
 		// Cache should now exist.
-		if _, err := os.Stat(cachePath); os.IsNotExist(err) {
+		if _, err := os.Stat(cachePath); errors.Is(err, fs.ErrNotExist) {
 			t.Fatal("cache.db should exist after rebuild")
 		}
 
@@ -243,7 +245,7 @@ func TestRebuild(t *testing.T) {
 
 		// But the cache should still be rebuilt.
 		cachePath := filepath.Join(tickDir, "cache.db")
-		if _, err := os.Stat(cachePath); os.IsNotExist(err) {
+		if _, err := os.Stat(cachePath); errors.Is(err, fs.ErrNotExist) {
 			t.Fatal("cache.db should exist after quiet rebuild")
 		}
 	})

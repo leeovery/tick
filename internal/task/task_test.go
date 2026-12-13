@@ -3,6 +3,7 @@ package task
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"reflect"
 	"regexp"
 	"slices"
@@ -230,122 +231,6 @@ func TestParsePriority(t *testing.T) {
 	})
 }
 
-func TestValidateBlockedBy(t *testing.T) {
-	t.Run("it rejects self-reference in blocked_by", func(t *testing.T) {
-		err := ValidateBlockedBy("tick-a1b2c3", []string{"tick-a1b2c3"})
-		if err == nil {
-			t.Fatal("expected error for self-reference in blocked_by, got nil")
-		}
-	})
-
-	t.Run("it accepts valid blocked_by references", func(t *testing.T) {
-		err := ValidateBlockedBy("tick-a1b2c3", []string{"tick-d4e5f6"})
-		if err != nil {
-			t.Errorf("expected no error, got: %v", err)
-		}
-	})
-}
-
-func TestValidateParent(t *testing.T) {
-	t.Run("it rejects self-reference in parent", func(t *testing.T) {
-		err := ValidateParent("tick-a1b2c3", "tick-a1b2c3")
-		if err == nil {
-			t.Fatal("expected error for self-reference in parent, got nil")
-		}
-	})
-
-	t.Run("it accepts valid parent reference", func(t *testing.T) {
-		err := ValidateParent("tick-a1b2c3", "tick-d4e5f6")
-		if err != nil {
-			t.Errorf("expected no error, got: %v", err)
-		}
-	})
-
-	t.Run("it accepts empty parent", func(t *testing.T) {
-		err := ValidateParent("tick-a1b2c3", "")
-		if err != nil {
-			t.Errorf("expected no error for empty parent, got: %v", err)
-		}
-	})
-}
-
-func TestNewTask(t *testing.T) {
-	t.Run("it sets default priority to 2 when not specified", func(t *testing.T) {
-		before := time.Now().UTC().Truncate(time.Second)
-		task, err := NewTask("Test task", nil)
-		after := time.Now().UTC().Truncate(time.Second)
-		if err != nil {
-			t.Fatalf("NewTask returned error: %v", err)
-		}
-		if task.Priority != 2 {
-			t.Errorf("expected default priority 2, got %d", task.Priority)
-		}
-		// Also verify timestamps are set (truncated to second precision per ISO 8601)
-		if task.Created.Before(before) || task.Created.After(after) {
-			t.Errorf("created timestamp %v not between %v and %v", task.Created, before, after)
-		}
-	})
-
-	t.Run("it sets created and updated timestamps to current UTC time", func(t *testing.T) {
-		before := time.Now().UTC().Truncate(time.Second)
-		task, err := NewTask("Test task", nil)
-		after := time.Now().UTC().Truncate(time.Second)
-		if err != nil {
-			t.Fatalf("NewTask returned error: %v", err)
-		}
-
-		// Timestamps are stored at second precision per ISO 8601 format
-		if task.Created.Before(before) || task.Created.After(after) {
-			t.Errorf("created timestamp %v not in expected range [%v, %v]", task.Created, before, after)
-		}
-		if task.Updated.Before(before) || task.Updated.After(after) {
-			t.Errorf("updated timestamp %v not in expected range [%v, %v]", task.Updated, before, after)
-		}
-		if !task.Created.Equal(task.Updated) {
-			t.Errorf("created %v and updated %v should be equal on new task", task.Created, task.Updated)
-		}
-		if task.Created.Location() != time.UTC {
-			t.Error("created timestamp should be UTC")
-		}
-	})
-
-	t.Run("it has all 10 fields with correct Go types", func(t *testing.T) {
-		task, err := NewTask("Test task", nil)
-		if err != nil {
-			t.Fatalf("NewTask returned error: %v", err)
-		}
-
-		// Verify the struct has all required fields by accessing them
-		_ = task.ID          // string
-		_ = task.Title       // string
-		_ = task.Status      // Status
-		_ = task.Priority    // int
-		_ = task.Description // string
-		_ = task.BlockedBy   // []string
-		_ = task.Parent      // string
-		_ = task.Created     // time.Time
-		_ = task.Updated     // time.Time
-		_ = task.Closed      // *time.Time
-
-		// Verify defaults
-		if task.Status != StatusOpen {
-			t.Errorf("expected status %q, got %q", StatusOpen, task.Status)
-		}
-		if task.Description != "" {
-			t.Errorf("expected empty description, got %q", task.Description)
-		}
-		if task.BlockedBy != nil {
-			t.Errorf("expected nil blocked_by, got %v", task.BlockedBy)
-		}
-		if task.Parent != "" {
-			t.Errorf("expected empty parent, got %q", task.Parent)
-		}
-		if task.Closed != nil {
-			t.Errorf("expected nil closed, got %v", task.Closed)
-		}
-	})
-}
-
 func TestStatus(t *testing.T) {
 	t.Run("it defines all four status constants", func(t *testing.T) {
 		if StatusOpen != "open" {
@@ -453,15 +338,10 @@ func TestJoinValues(t *testing.T) {
 }
 
 func TestAction(t *testing.T) {
-	t.Run("it lists the four actions by their command names", func(t *testing.T) {
-		want := []Action{"start", "done", "cancel", "reopen"}
-		if got := Actions(); !slices.Equal(got, want) {
-			t.Errorf("Actions() = %v, want %v", got, want)
-		}
-	})
+	actions := []Action{"start", "done", "cancel", "reopen"}
 
 	t.Run("it parses each action from its command name", func(t *testing.T) {
-		for _, a := range Actions() {
+		for _, a := range actions {
 			got, err := ParseAction(string(a))
 			if err != nil || got != a {
 				t.Errorf("ParseAction(%q) = %q, %v, want %q, nil", a, got, err, a)
@@ -478,7 +358,7 @@ func TestAction(t *testing.T) {
 	})
 
 	t.Run("it gives every action a transition rule", func(t *testing.T) {
-		for _, a := range Actions() {
+		for _, a := range actions {
 			if _, ok := transitions[a]; !ok {
 				t.Errorf("transitions has no rule for %q", a)
 			}
@@ -852,18 +732,102 @@ func TestNextSeq(t *testing.T) {
 		{"it starts at 1 for no tasks", nil, 1},
 		{"it starts at 1 when no task carries a sequence", []int{0, 0}, 1},
 		{"it numbers one above the highest, not the last or the count", []int{3, 7, 5}, 8},
+		{"it hands out one below the largest int", []int{4, math.MaxInt - 2}, math.MaxInt - 1},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			tasks := make([]Task, len(tc.seqs))
-			for i, s := range tc.seqs {
-				tasks[i] = Task{Seq: s}
-			}
-			if got := NextSeq(tasks); got != tc.want {
-				t.Errorf("NextSeq = %d, want %d", got, tc.want)
+			got, err := NextSeq(tasksWithSeqs(tc.seqs...))
+			if err != nil || got != tc.want {
+				t.Errorf("NextSeq = %d, %v, want %d, nil", got, err, tc.want)
 			}
 		})
 	}
+
+	t.Run("it refuses to hand out the largest int, naming the task with the highest sequence", func(t *testing.T) {
+		got, err := NextSeq(tasksWithSeqs(4, math.MaxInt-1, 2))
+
+		want := fmt.Sprintf("seq %d on task tick-000001 leaves no sequence for a new task", math.MaxInt-1)
+		if err == nil || err.Error() != want {
+			t.Errorf("NextSeq = %d, %v, want error %q", got, err, want)
+		}
+	})
+}
+
+func TestBackfillSeqs(t *testing.T) {
+	t.Run("it numbers tasks without a sequence above the highest any task carries", func(t *testing.T) {
+		tasks := tasksWithSeqs(0, 2, 0, 5)
+
+		if err := BackfillSeqs(tasks); err != nil {
+			t.Fatalf("BackfillSeqs returned error: %v", err)
+		}
+		if got, want := seqsOf(tasks), []int{6, 2, 7, 5}; !slices.Equal(got, want) {
+			t.Errorf("seqs = %v, want %v", got, want)
+		}
+	})
+
+	t.Run("it numbers up to one below the largest int", func(t *testing.T) {
+		tasks := tasksWithSeqs(math.MaxInt-2, 0)
+
+		if err := BackfillSeqs(tasks); err != nil {
+			t.Fatalf("BackfillSeqs returned error: %v", err)
+		}
+		if got, want := seqsOf(tasks), []int{math.MaxInt - 2, math.MaxInt - 1}; !slices.Equal(got, want) {
+			t.Errorf("seqs = %v, want %v", got, want)
+		}
+	})
+
+	t.Run("it refuses, numbering none, when the last sequence would reach the largest int", func(t *testing.T) {
+		tasks := tasksWithSeqs(0, math.MaxInt-2, 0)
+
+		err := BackfillSeqs(tasks)
+
+		want := fmt.Sprintf("seq %d on task tick-000001 leaves no sequence for the tasks stored without one", math.MaxInt-2)
+		if err == nil || err.Error() != want {
+			t.Errorf("BackfillSeqs = %v, want %q", err, want)
+		}
+		if got, want := seqsOf(tasks), []int{0, math.MaxInt - 2, 0}; !slices.Equal(got, want) {
+			t.Errorf("seqs after a refusal = %v, want %v", got, want)
+		}
+	})
+}
+
+func TestValidateSeqRoom(t *testing.T) {
+	t.Run("it passes when backfill can number every task without a sequence", func(t *testing.T) {
+		if err := ValidateSeqRoom(tasksWithSeqs(math.MaxInt-2, 0)); err != nil {
+			t.Errorf("ValidateSeqRoom = %v, want nil", err)
+		}
+	})
+
+	t.Run("it refuses as BackfillSeqs does, numbering nothing", func(t *testing.T) {
+		tasks := tasksWithSeqs(math.MaxInt-1, 0)
+
+		err := ValidateSeqRoom(tasks)
+
+		want := fmt.Sprintf("seq %d on task tick-000000 leaves no sequence for the tasks stored without one", math.MaxInt-1)
+		if err == nil || err.Error() != want {
+			t.Errorf("ValidateSeqRoom = %v, want %q", err, want)
+		}
+		if tasks[1].Seq != 0 {
+			t.Errorf("seq of the unnumbered task = %d, want 0", tasks[1].Seq)
+		}
+	})
+}
+
+// tasksWithSeqs returns a task per sequence, the i-th with ID tick-00000i.
+func tasksWithSeqs(seqs ...int) []Task {
+	tasks := make([]Task, len(seqs))
+	for i, s := range seqs {
+		tasks[i] = Task{ID: fmt.Sprintf("tick-%06d", i), Seq: s}
+	}
+	return tasks
+}
+
+func seqsOf(tasks []Task) []int {
+	seqs := make([]int, len(tasks))
+	for i, t := range tasks {
+		seqs[i] = t.Seq
+	}
+	return seqs
 }
 
 func TestValidateDescription(t *testing.T) {

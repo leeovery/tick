@@ -6,6 +6,24 @@ import (
 	"time"
 )
 
+func makeTask(status Status, closed *time.Time) *Task {
+	now := time.Date(2026, 1, 15, 10, 0, 0, 0, time.UTC)
+	return &Task{
+		ID:       "tick-a1b2c3",
+		Title:    "Test task",
+		Status:   status,
+		Priority: 2,
+		Created:  now,
+		Updated:  now,
+		Closed:   closed,
+	}
+}
+
+func closedTime() *time.Time {
+	t := time.Date(2026, 1, 16, 12, 0, 0, 0, time.UTC)
+	return &t
+}
+
 func TestStateMachine_Transition_ValidTransitions(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -425,6 +443,92 @@ func TestStateMachine_ValidateAddDep(t *testing.T) {
 		err := sm.ValidateAddDep(tasks, "tick-parent", "tick-child")
 		if err != nil {
 			t.Errorf("expected no error for parent blocked by child, got: %v", err)
+		}
+	})
+
+	t.Run("it allows sibling dependencies", func(t *testing.T) {
+		tasks := []Task{
+			{ID: "tick-parent"},
+			{ID: "tick-sib1", Parent: "tick-parent"},
+			{ID: "tick-sib2", Parent: "tick-parent"},
+		}
+
+		err := sm.ValidateAddDep(tasks, "tick-sib1", "tick-sib2")
+		if err != nil {
+			t.Errorf("expected no error for sibling dependency, got: %v", err)
+		}
+	})
+
+	t.Run("it allows cross-hierarchy dependencies", func(t *testing.T) {
+		tasks := []Task{
+			{ID: "tick-p1"},
+			{ID: "tick-p2"},
+			{ID: "tick-c1", Parent: "tick-p1"},
+			{ID: "tick-c2", Parent: "tick-p2"},
+		}
+
+		err := sm.ValidateAddDep(tasks, "tick-c1", "tick-c2")
+		if err != nil {
+			t.Errorf("expected no error for cross-hierarchy dependency, got: %v", err)
+		}
+	})
+
+	t.Run("it detects cycle through existing multi-hop chain", func(t *testing.T) {
+		// Chain: tick-a -> tick-b -> tick-c -> tick-d (existing)
+		// Adding tick-d blocked by tick-a would create cycle
+		tasks := []Task{
+			{ID: "tick-a", BlockedBy: []string{"tick-b"}},
+			{ID: "tick-b", BlockedBy: []string{"tick-c"}},
+			{ID: "tick-c", BlockedBy: []string{"tick-d"}},
+			{ID: "tick-d", BlockedBy: nil},
+		}
+
+		err := sm.ValidateAddDep(tasks, "tick-d", "tick-a")
+		if err == nil {
+			t.Fatal("expected error for multi-hop cycle, got nil")
+		}
+
+		expected := "cannot add dependency - creates cycle: tick-d \u2192 tick-a \u2192 tick-b \u2192 tick-c \u2192 tick-d"
+		if err.Error() != expected {
+			t.Errorf("expected error %q, got %q", expected, err.Error())
+		}
+	})
+
+	t.Run("it allows valid dependency with mixed-case IDs", func(t *testing.T) {
+		tasks := []Task{
+			{ID: "tick-aaa", BlockedBy: nil},
+			{ID: "tick-bbb", BlockedBy: nil},
+		}
+
+		err := sm.ValidateAddDep(tasks, "TICK-AAA", "TICK-BBB")
+		if err != nil {
+			t.Errorf("expected no error for valid mixed-case dependency, got: %v", err)
+		}
+	})
+
+	t.Run("it prints a cycle's IDs lower-cased whatever case they are stored in", func(t *testing.T) {
+		tasks := []Task{
+			{ID: "TICK-AAA", BlockedBy: []string{"Tick-Ccc"}},
+			{ID: "tick-bbb", BlockedBy: []string{"TICK-AAA"}},
+			{ID: "Tick-Ccc"},
+		}
+
+		err := sm.ValidateAddDep(tasks, "TICK-CCC", "tick-bbb")
+
+		want := "cannot add dependency - creates cycle: tick-ccc \u2192 tick-bbb \u2192 tick-aaa \u2192 tick-ccc"
+		if err == nil || err.Error() != want {
+			t.Errorf("ValidateAddDep() = %v, want %q", err, want)
+		}
+	})
+
+	t.Run("it prints a self-referencing ID lower-cased", func(t *testing.T) {
+		tasks := []Task{{ID: "TICK-AAA"}}
+
+		err := sm.ValidateAddDep(tasks, "TICK-AAA", "Tick-Aaa")
+
+		want := "cannot add dependency - creates cycle: tick-aaa \u2192 tick-aaa"
+		if err == nil || err.Error() != want {
+			t.Errorf("ValidateAddDep() = %v, want %q", err, want)
 		}
 	})
 
