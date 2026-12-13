@@ -38,7 +38,7 @@ func (n *Note) UnmarshalJSON(data []byte) error {
 		return err
 	}
 
-	created, err := time.Parse(TimestampFormat, nj.Created)
+	created, err := ParseTimestamp(nj.Created)
 	if err != nil {
 		return fmt.Errorf("invalid note created timestamp %q: %w", nj.Created, err)
 	}

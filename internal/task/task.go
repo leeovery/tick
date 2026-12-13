@@ -123,11 +123,11 @@ func (t *Task) UnmarshalJSON(data []byte) error {
 		return err
 	}
 
-	created, err := time.Parse(TimestampFormat, jt.Created)
+	created, err := ParseTimestamp(jt.Created)
 	if err != nil {
 		return fmt.Errorf("invalid created timestamp %q: %w", jt.Created, err)
 	}
-	updated, err := time.Parse(TimestampFormat, jt.Updated)
+	updated, err := ParseTimestamp(jt.Updated)
 	if err != nil {
 		return fmt.Errorf("invalid updated timestamp %q: %w", jt.Updated, err)
 	}
@@ -149,7 +149,7 @@ func (t *Task) UnmarshalJSON(data []byte) error {
 	t.Updated = updated
 
 	if jt.Closed != "" {
-		closed, err := time.Parse(TimestampFormat, jt.Closed)
+		closed, err := ParseTimestamp(jt.Closed)
 		if err != nil {
 			return fmt.Errorf("invalid closed timestamp %q: %w", jt.Closed, err)
 		}
@@ -288,6 +288,18 @@ func ValidateTypeNotEmpty(typ string) error {
 // FormatTimestamp formats a time.Time as ISO 8601 UTC string.
 func FormatTimestamp(t time.Time) string {
 	return t.UTC().Format(TimestampFormat)
+}
+
+// ParseTimestamp parses an ISO 8601 UTC string in TimestampFormat, truncated
+// to the second. time.Parse accepts a fractional second the layout lacks, and
+// FormatTimestamp would drop it on the next write; truncating here keeps what
+// loads equal to what is written.
+func ParseTimestamp(s string) (time.Time, error) {
+	t, err := time.Parse(TimestampFormat, s)
+	if err != nil {
+		return time.Time{}, err
+	}
+	return t.Truncate(time.Second), nil
 }
 
 // NextSeq returns the creation sequence a new task takes: one above the

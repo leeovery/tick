@@ -1,7 +1,7 @@
 package storage
 
 import (
-	"encoding/json"
+	"bytes"
 	"reflect"
 	"strings"
 	"testing"
@@ -12,8 +12,12 @@ import (
 // everyFieldLine is a task line carrying every stored field.
 const everyFieldLine = `{"id":"tick-ddd444","title":"Every field","status":"done","priority":0,"type":"bug","tags":["ui"],"refs":["gh-1"],"description":"Line one\nline two","notes":[{"text":"A note","created":"2026-01-19T11:00:00Z"}],"transitions":[{"from":"open","to":"in_progress","at":"2026-01-19T11:00:00Z","auto":false},{"from":"in_progress","to":"done","at":"2026-01-19T12:00:00Z","auto":true}],"blocked_by":["tick-aaa111"],"parent":"tick-bbb222","seq":7,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T12:00:00Z","closed":"2026-01-19T12:00:00Z"}`
 
+// fractionalSecondsLine carries a fractional second in every timestamp, which
+// loads truncated to the second.
+const fractionalSecondsLine = `{"id":"tick-eee555","title":"Fractions","status":"done","priority":2,"notes":[{"text":"N","created":"2026-01-19T11:00:00.25Z"}],"transitions":[{"from":"open","to":"done","at":"2026-01-19T12:00:00,999999999Z","auto":false}],"created":"2026-01-19T10:00:00.5Z","updated":"2026-01-19T12:00:00,5Z","closed":"2026-01-19T12:00:00.000000001Z"}`
+
 // fuzzTaskLines are the task lines the package's tests load, plus
-// everyFieldLine and lines the loader refuses.
+// everyFieldLine, fractionalSecondsLine and lines the loader refuses.
 func fuzzTaskLines() []string {
 	return []string{
 		simpleTaskLine("tick-a1b2c3"),
@@ -21,6 +25,7 @@ func fuzzTaskLines() []string {
 		`{"id":"tick-ccc333","title":"T","status":"open","priority":2,"tags":["ui","api","ui","db","api"],"refs":["gh-1","gh-2","gh-1"],"blocked_by":["tick-aaa111","tick-bbb222","tick-aaa111"],"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`,
 		`{"id":"tick-aaa111","title":"T","status":"open","priority":2,"tags":["",""],"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`,
 		everyFieldLine,
+		fractionalSecondsLine,
 		`{"id":"tick-bbb222` + sizedLinePrefix + strings.Repeat("d", 70000) + sizedLineSuffix,
 		`{"id":"tick-a1b2c3","title":"T","status":"open","priority":"high","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`,
 		`{"id":"tick-a1b2c3","title":"T","status":"open","priority":2,"created":"yesterday","updated":"2026-01-19T10:00:00Z"}`,
@@ -40,11 +45,11 @@ func FuzzDecodeTaskLine(f *testing.F) {
 		if err != nil {
 			return
 		}
-		written, err := json.Marshal(decoded)
+		written, err := MarshalJSONL([]task.Task{decoded})
 		if err != nil {
 			t.Fatalf("DecodeTaskLine(%q) = %+v, which fails to write: %v", line, decoded, err)
 		}
-		again, err := DecodeTaskLine(written)
+		again, err := DecodeTaskLine(bytes.TrimSuffix(written, []byte("\n")))
 		if err != nil {
 			t.Fatalf("DecodeTaskLine(%q) writes as %q, which fails to load: %v", line, written, err)
 		}
@@ -70,6 +75,9 @@ func FuzzParseJSONL(f *testing.F) {
 		if err != nil {
 			return
 		}
+		if want := countNonEmptyLines(data); len(parsed) != want {
+			t.Fatalf("ParseJSONL(%q) = %d tasks, want one for each of its %d non-empty lines", data, len(parsed), want)
+		}
 		written, err := MarshalJSONL(parsed)
 		if err != nil {
 			t.Fatalf("ParseJSONL(%q) = %+v, which fails to write: %v", data, parsed, err)
@@ -82,6 +90,18 @@ func FuzzParseJSONL(f *testing.F) {
 			t.Errorf("ParseJSONL(%q) = %+v, which writes as %q and loads back as %+v", data, parsed, written, again)
 		}
 	})
+}
+
+// countNonEmptyLines counts the lines of data, split at each "\n", that are
+// not empty once one "\r" is dropped from their end.
+func countNonEmptyLines(data []byte) int {
+	count := 0
+	for line := range bytes.SplitSeq(data, []byte("\n")) {
+		if len(bytes.TrimSuffix(line, []byte("\r"))) > 0 {
+			count++
+		}
+	}
+	return count
 }
 
 // sameTasks reports whether a and b hold the same tasks field for field. An

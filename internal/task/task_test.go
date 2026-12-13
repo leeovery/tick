@@ -392,6 +392,49 @@ func TestTimestampFormat(t *testing.T) {
 	})
 }
 
+func TestParseTimestampTruncatesToTheSecond(t *testing.T) {
+	want := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
+	tests := []struct {
+		name string
+		in   string
+	}{
+		{"parses a timestamp with no fraction", "2026-01-19T10:00:00Z"},
+		{"drops a fraction after a full stop", "2026-01-19T10:00:00.5Z"},
+		{"drops a fraction after a comma", "2026-01-19T10:00:00,5Z"},
+		{"drops a nanosecond fraction", "2026-01-19T10:00:00.999999999Z"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := ParseTimestamp(tt.in)
+			if err != nil {
+				t.Fatalf("ParseTimestamp(%q) error = %v", tt.in, err)
+			}
+			if !got.Equal(want) || got.Location() != time.UTC {
+				t.Errorf("ParseTimestamp(%q) = %v, want %v", tt.in, got, want)
+			}
+		})
+	}
+}
+
+func TestParseTimestampRefusesATimestampOutsideTheFormat(t *testing.T) {
+	tests := []struct {
+		name string
+		in   string
+	}{
+		{"refuses an empty string", ""},
+		{"refuses words", "yesterday"},
+		{"refuses a space for the T", "2026-01-19 10:00:00Z"},
+		{"refuses an offset for the Z", "2026-01-19T10:00:00+01:00"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got, err := ParseTimestamp(tt.in); err == nil {
+				t.Errorf("ParseTimestamp(%q) = %v, want an error", tt.in, got)
+			}
+		})
+	}
+}
+
 func TestTaskMarshalJSON(t *testing.T) {
 	t.Run("it round-trips minimal task through JSON", func(t *testing.T) {
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
