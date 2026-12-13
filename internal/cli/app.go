@@ -221,6 +221,9 @@ func (a *App) handleHelp(flagArgs, literals []string) int {
 	if len(args) == 0 {
 		return a.exitCode(printText(a.Stdout, topLevelHelp()))
 	}
+	if len(args) > 1 {
+		return a.exitCode(unexpectedArgumentError(args[1], "help"))
+	}
 	if len(flagArgs) > 0 && flagArgs[0] == "--all" {
 		return a.exitCode(printText(a.Stdout, allHelp()))
 	}

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -172,10 +173,10 @@ func TestParseShowArgs(t *testing.T) {
 		}
 	})
 
-	t.Run("it refuses a position below 1, saying positions start at 1", func(t *testing.T) {
-		for _, field := range []string{"notes.0", "notes.-1"} {
-			_, _, err := parseShowArgs([]string{"tick-a1b2", "--field", field}, nil)
-			assertFix(t, err, field+" out of range: positions start at 1", "Run tick help show for usage.")
+	t.Run("it refuses a position below 1 in the voice every count and index takes", func(t *testing.T) {
+		for _, pos := range []string{"0", "-1"} {
+			_, _, err := parseShowArgs([]string{"tick-a1b2", "--field", "notes." + pos}, nil)
+			assertFix(t, err, fmt.Sprintf("invalid notes position %q: must be an integer of 1 or more", pos), "Run tick help show for usage.")
 		}
 	})
 

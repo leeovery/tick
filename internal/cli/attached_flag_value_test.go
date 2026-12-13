@@ -102,8 +102,8 @@ func TestAttachedFlagValue(t *testing.T) {
 		if exitCode != 1 {
 			t.Fatalf("show exit code = %d, want 1; stderr = %q", exitCode, stderr)
 		}
-		if stderr != "Error: task 'a=b' not found\n" {
-			t.Errorf("stderr = %q, want %q", stderr, "Error: task 'a=b' not found\n")
+		if stderr != "Error: task \"a=b\" not found\n" {
+			t.Errorf("stderr = %q, want %q", stderr, "Error: task \"a=b\" not found\n")
 		}
 	})
 

@@ -106,7 +106,7 @@ func TestParentScope(t *testing.T) {
 			t.Fatalf("exit code = %d, want 1", exitCode)
 		}
 
-		if !strings.Contains(stderr, "task 'tick-nope01' not found") {
+		if !strings.Contains(stderr, "task \"tick-nope01\" not found") {
 			t.Errorf("stderr = %q, want to contain task not found error", stderr)
 		}
 	})

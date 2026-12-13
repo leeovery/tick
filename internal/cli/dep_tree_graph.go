@@ -337,7 +337,7 @@ func BuildFocusedDepTree(tasks []task.Task, targetID string) (DepTreeResult, err
 
 	target, exists := taskIdx[targetID]
 	if !exists {
-		return DepTreeResult{}, fmt.Errorf("task %q not found", targetID)
+		return DepTreeResult{}, task.NotFound(targetID)
 	}
 
 	blocks := buildBlocksIndex(tasks)

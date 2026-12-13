@@ -3,7 +3,6 @@ package cli
 import (
 	"database/sql"
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/leeovery/tick/internal/task"
@@ -31,7 +30,7 @@ type ListFilter struct {
 
 // parseListFlags parses list-specific flags from flagArgs.
 // Returns the parsed filter and an error if validation fails.
-// list takes no positional argument, so the post-marker literals are ignored.
+// list takes no positional argument; validateCommandLine refuses one before parsing.
 func parseListFlags(flagArgs, _ []string) (ListFilter, error) {
 	var f ListFilter
 	var status, taskType string
@@ -91,9 +90,9 @@ func parseListFlags(flagArgs, _ []string) (ListFilter, error) {
 			if !ok {
 				return f, fmt.Errorf("--count requires a value")
 			}
-			c, err := strconv.Atoi(v)
+			c, err := parseOrdinal("count", v)
 			if err != nil {
-				return f, fmt.Errorf("invalid count '%s': must be an integer", v)
+				return f, err
 			}
 			f.Count = c
 			f.HasCount = true
@@ -124,10 +123,6 @@ func parseListFlags(flagArgs, _ []string) (ListFilter, error) {
 				return f, err
 			}
 		}
-	}
-
-	if f.HasCount && f.Count < 1 {
-		return f, fmt.Errorf("invalid count '%d': must be >= 1", f.Count)
 	}
 
 	return f, nil

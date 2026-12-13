@@ -173,6 +173,9 @@ func RunUpdate(in Input) error {
 	if opts.title != nil {
 		trimmed := task.TrimTitle(*opts.title)
 		if err := task.ValidateTitle(trimmed); err != nil {
+			if errors.Is(err, task.ErrTitleRequired) {
+				return usageWithFix(err, "Omit the flag to keep the title.")
+			}
 			return usage(err)
 		}
 	}
@@ -268,7 +271,7 @@ func RunUpdate(in Input) error {
 				return nil, fmt.Errorf("task %s cannot be its own parent", opts.id)
 			}
 			if !idSet[*opts.parent] {
-				return nil, fmt.Errorf("task %q not found (referenced in --parent)", *opts.parent)
+				return nil, referencedNotFound(*opts.parent, "--parent")
 			}
 			// Validate parent allows adding children (Rule 7: blocks cancelled parent).
 			// If parent is done, trigger reopen cascade (Rule 6).
@@ -282,13 +285,13 @@ func RunUpdate(in Input) error {
 		}
 		for _, blockID := range opts.blocks {
 			if !idSet[blockID] {
-				return nil, fmt.Errorf("task %q not found (referenced in --blocks)", blockID)
+				return nil, referencedNotFound(blockID, "--blocks")
 			}
 		}
 
 		i, found := task.Find(tasks, opts.id)
 		if !found {
-			return nil, fmt.Errorf("task '%s' not found", opts.id)
+			return nil, task.NotFound(opts.id)
 		}
 
 		if opts.title != nil {

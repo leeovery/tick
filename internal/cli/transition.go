@@ -34,7 +34,7 @@ func RunTransition(in TransitionInput) error {
 	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
 		i, found := task.Find(tasks, id)
 		if !found {
-			return nil, fmt.Errorf("task '%s' not found", id)
+			return nil, task.NotFound(id)
 		}
 		r, c, mutErr := task.ApplyUserTransition(tasks, &tasks[i], in.Action, in.Now())
 		if mutErr != nil {

@@ -70,6 +70,12 @@ func unknownFlagError(arg, command string) error {
 	return usageWithFix(fmt.Errorf("unknown flag %q for %q", arg, command), helpFix(command))
 }
 
+// unexpectedArgumentError is the usage error for an argument past the last
+// one command takes, pointing at command's help.
+func unexpectedArgumentError(arg, command string) error {
+	return usageWithFix(fmt.Errorf("unexpected argument %q for %q", arg, command), helpFix(command))
+}
+
 // unknownCommandError is the usage error for a command Tick doesn't have.
 func unknownCommandError(name string) error {
 	return usageWithFix(fmt.Errorf("unknown command %q", name), helpFix(""))

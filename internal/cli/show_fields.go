@@ -229,12 +229,12 @@ func (s *FieldSelection) addValue(value string) error {
 		if field, ok := showFields[base]; !ok || !field.isList() {
 			return unknownFieldError(name)
 		}
-		pos, err := strconv.Atoi(suffix)
-		if err != nil {
+		if _, err := strconv.Atoi(suffix); err != nil {
 			return unknownFieldError(name)
 		}
-		if pos < 1 {
-			return withFix(fmt.Errorf("%s out of range: positions start at 1", name), helpFix("show"))
+		pos, err := parseOrdinal(base+" position", suffix)
+		if err != nil {
+			return withFix(err, helpFix("show"))
 		}
 		s.addPosition(base, pos)
 	}

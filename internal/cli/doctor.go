@@ -25,6 +25,8 @@ func newDoctorRunner() *doctor.DiagnosticRunner {
 	runner.Register(&doctor.SeqRoomCheck{})
 	runner.Register(&doctor.RepeatedListValueCheck{})
 	runner.Register(&doctor.StatusValueCheck{})
+	runner.Register(&doctor.PriorityValueCheck{})
+	runner.Register(&doctor.TypeValueCheck{})
 	return runner
 }
 

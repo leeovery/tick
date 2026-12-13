@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -112,12 +113,11 @@ func RunCreate(in Input) error {
 		return usage(err)
 	}
 
-	if opts.title == "" {
-		return missingArgument("title is required", `tick create "<title>" [options]`)
-	}
-
 	trimmedTitle := task.TrimTitle(opts.title)
 	if err := task.ValidateTitle(trimmedTitle); err != nil {
+		if errors.Is(err, task.ErrTitleRequired) {
+			return usageWithFix(err, `Usage: tick create "<title>" [options]`)
+		}
 		return usage(err)
 	}
 
@@ -267,7 +267,7 @@ func validateRefs(newID string, opts createOpts, idSet map[string]bool) error {
 			return fmt.Errorf("task %s cannot be blocked by itself", newID)
 		}
 		if !idSet[depID] {
-			return fmt.Errorf("task %q not found (referenced in --blocked-by)", depID)
+			return referencedNotFound(depID, "--blocked-by")
 		}
 	}
 	for _, blockID := range opts.blocks {
@@ -275,7 +275,7 @@ func validateRefs(newID string, opts createOpts, idSet map[string]bool) error {
 			return fmt.Errorf("task %s cannot block itself", newID)
 		}
 		if !idSet[blockID] {
-			return fmt.Errorf("task %q not found (referenced in --blocks)", blockID)
+			return referencedNotFound(blockID, "--blocks")
 		}
 	}
 	if opts.parent != "" {
@@ -283,7 +283,7 @@ func validateRefs(newID string, opts createOpts, idSet map[string]bool) error {
 			return fmt.Errorf("task %s cannot be its own parent", newID)
 		}
 		if !idSet[opts.parent] {
-			return fmt.Errorf("task %q not found (referenced in --parent)", opts.parent)
+			return referencedNotFound(opts.parent, "--parent")
 		}
 	}
 	return nil

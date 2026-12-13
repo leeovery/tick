@@ -22,18 +22,48 @@ func TestSeqRoomCheck(t *testing.T) {
 	pass := CheckResult{Name: "Sequence room", Passed: true}
 
 	t.Run("it passes a store whose tasks without a sequence can all be numbered", func(t *testing.T) {
-		results := runCheck(t, line("tick-aaa111", seq(math.MaxInt-2)), line("tick-bbb222", ""))
+		results := runCheck(t, line("tick-aaa111", seq(math.MaxInt-3)), line("tick-bbb222", ""))
 
 		if len(results) != 1 || results[0] != pass {
 			t.Errorf("results = %+v, want [%+v]", results, pass)
 		}
 	})
 
-	t.Run("it passes a sequence one below the largest int when no task needs numbering", func(t *testing.T) {
-		results := runCheck(t, line("tick-aaa111", seq(3)), line("tick-bbb222", seq(math.MaxInt-1)))
+	t.Run("it passes a store whose next task takes one below the largest int", func(t *testing.T) {
+		results := runCheck(t, line("tick-aaa111", seq(3)), line("tick-bbb222", seq(math.MaxInt-2)))
 
 		if len(results) != 1 || results[0] != pass {
 			t.Errorf("results = %+v, want [%+v]", results, pass)
+		}
+	})
+
+	t.Run("it fails a store that loads but leaves no sequence for a new task, naming the task carrying the highest", func(t *testing.T) {
+		results := runCheck(t, line("tick-aaa111", seq(3)), line("tick-bbb222", seq(math.MaxInt-1)))
+
+		want := CheckResult{
+			Name:       "Sequence room",
+			Passed:     false,
+			Severity:   SeverityError,
+			Details:    fmt.Sprintf("seq %d on task tick-bbb222 leaves no sequence for a new task", math.MaxInt-1),
+			Suggestion: "Lower that seq in tasks.jsonl",
+		}
+		if len(results) != 1 || results[0] != want {
+			t.Errorf("results = %+v, want [%+v]", results, want)
+		}
+	})
+
+	t.Run("it fails a store whose numbering of the tasks without a sequence takes a new task's last one", func(t *testing.T) {
+		results := runCheck(t, line("tick-aaa111", seq(math.MaxInt-2)), line("tick-bbb222", ""))
+
+		want := CheckResult{
+			Name:       "Sequence room",
+			Passed:     false,
+			Severity:   SeverityError,
+			Details:    fmt.Sprintf("seq %d on task tick-aaa111 leaves no sequence for a new task", math.MaxInt-2),
+			Suggestion: "Lower that seq in tasks.jsonl",
+		}
+		if len(results) != 1 || results[0] != want {
+			t.Errorf("results = %+v, want [%+v]", results, want)
 		}
 	})
 

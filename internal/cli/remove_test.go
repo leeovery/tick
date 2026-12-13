@@ -256,8 +256,8 @@ func TestRunRemove(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "task 'tick-nonexist' not found") {
-			t.Errorf("stderr should contain \"task 'tick-nonexist' not found\", got %q", stderr)
+		if !strings.Contains(stderr, "task \"tick-nonexist\" not found") {
+			t.Errorf("stderr = %q, want it to contain %q", stderr, "task \"tick-nonexist\" not found")
 		}
 	})
 
@@ -308,7 +308,7 @@ func TestRunRemove(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		wantErr := "Error: task 'tick-nonexist' not found\n"
+		wantErr := "Error: task \"tick-nonexist\" not found\n"
 		if stderr != wantErr {
 			t.Errorf("stderr = %q, want %q", stderr, wantErr)
 		}
@@ -695,8 +695,8 @@ func TestRunRemove(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "task 'tick-nonexist' not found") {
-			t.Errorf("stderr should contain \"task 'tick-nonexist' not found\", got %q", stderr)
+		if !strings.Contains(stderr, "task \"tick-nonexist\" not found") {
+			t.Errorf("stderr = %q, want it to contain %q", stderr, "task \"tick-nonexist\" not found")
 		}
 
 		// All-or-nothing: valid task must still exist.
@@ -720,8 +720,8 @@ func TestRunRemove(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "task 'tick-nonexist' not found") {
-			t.Errorf("stderr should contain \"task 'tick-nonexist' not found\", got %q", stderr)
+		if !strings.Contains(stderr, "task \"tick-nonexist\" not found") {
+			t.Errorf("stderr = %q, want it to contain %q", stderr, "task \"tick-nonexist\" not found")
 		}
 
 		// No tasks should be removed.
@@ -764,7 +764,7 @@ func TestRunRemove(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		wantErr := "Error: task 'tick-bad111' not found\n"
+		wantErr := "Error: task \"tick-bad111\" not found\n"
 		if stderr != wantErr {
 			t.Errorf("stderr = %q, want %q", stderr, wantErr)
 		}
@@ -1613,8 +1613,8 @@ func TestComputeBlastRadius(t *testing.T) {
 		if err == nil {
 			t.Fatal("expected error for nonexistent ID")
 		}
-		if !strings.Contains(err.Error(), "task 'tick-nonexist' not found") {
-			t.Errorf("error = %q, want to contain %q", err.Error(), "task 'tick-nonexist' not found")
+		if !strings.Contains(err.Error(), "task \"tick-nonexist\" not found") {
+			t.Errorf("error = %q, want to contain %q", err.Error(), "task \"tick-nonexist\" not found")
 		}
 	})
 

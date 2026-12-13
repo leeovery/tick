@@ -182,7 +182,7 @@ func TestResolveID(t *testing.T) {
 		if err == nil {
 			t.Fatal("expected not-found error, got nil")
 		}
-		expected := "task 'zzz' not found"
+		expected := "task \"zzz\" not found"
 		if err.Error() != expected {
 			t.Errorf("error = %q, want %q", err.Error(), expected)
 		}
@@ -242,7 +242,7 @@ func TestResolveID(t *testing.T) {
 		if err == nil {
 			t.Fatal("expected not-found error for 6-char non-match fallback, got nil")
 		}
-		expected := "task 'abcdef' not found"
+		expected := "task \"abcdef\" not found"
 		if err.Error() != expected {
 			t.Errorf("error = %q, want %q", err.Error(), expected)
 		}
@@ -300,7 +300,7 @@ func TestResolveID(t *testing.T) {
 		if err == nil {
 			t.Fatal("expected not-found error, got nil")
 		}
-		expected := "task 'TICK-ZZZ' not found"
+		expected := "task \"TICK-ZZZ\" not found"
 		if err.Error() != expected {
 			t.Errorf("error = %q, want %q", err.Error(), expected)
 		}
