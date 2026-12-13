@@ -45,72 +45,43 @@ func (o *updateOpts) addPositional(arg string) {
 func parseUpdateArgs(flagArgs, literals []string) (updateOpts, error) {
 	var opts updateOpts
 
-	s := newFlagScanner(flagArgs)
+	s := newFlagScanner(commandFlags["update"], flagArgs)
 	for s.next() {
 		switch s.name {
 		case "--title":
-			v, ok := s.value()
-			if !ok {
-				return opts, fmt.Errorf("--title requires a value")
-			}
-			opts.title = &v
+			opts.title = new(s.value)
 		case "--description":
-			v, ok := s.value()
-			if !ok {
-				return opts, fmt.Errorf("--description requires a value")
-			}
-			opts.description = &v
+			opts.description = new(s.value)
 		case "--priority":
-			v, ok := s.value()
-			if !ok {
-				return opts, fmt.Errorf("--priority requires a value")
-			}
-			p, err := task.ParsePriority(v)
+			p, err := task.ParsePriority(s.value)
 			if err != nil {
 				return opts, err
 			}
 			opts.priority = &p
 		case "--parent":
-			v, ok := s.value()
-			if !ok {
-				return opts, fmt.Errorf("--parent requires a value")
-			}
-			opts.parent = new(strings.ToLower(strings.TrimSpace(v)))
+			opts.parent = new(strings.ToLower(strings.TrimSpace(s.value)))
 		case "--clear-description":
 			opts.clearDescription = true
 		case "--type":
-			v, ok := s.value()
-			if !ok {
-				return opts, fmt.Errorf("--type requires a value")
-			}
-			opts.taskType = &v
+			opts.taskType = new(s.value)
 		case "--clear-type":
 			opts.clearType = true
 		case "--tags":
-			v, ok := s.value()
-			if !ok {
-				return opts, fmt.Errorf("--tags requires a value")
-			}
-			opts.tags = new(strings.Split(v, ","))
+			opts.tags = new(strings.Split(s.value, ","))
 		case "--clear-tags":
 			opts.clearTags = true
 		case "--refs":
-			v, ok := s.value()
-			if !ok {
-				return opts, fmt.Errorf("--refs requires a value")
-			}
-			opts.refs = new(strings.Split(v, ","))
+			opts.refs = new(strings.Split(s.value, ","))
 		case "--clear-refs":
 			opts.clearRefs = true
 		case "--blocks":
-			v, ok := s.value()
-			if !ok {
-				return opts, fmt.Errorf("--blocks requires a value")
-			}
-			opts.blocks = parseCommaSeparatedIDs(v)
+			opts.blocks = parseCommaSeparatedIDs(s.value)
 		default:
 			opts.addPositional(s.whole)
 		}
+	}
+	if s.err != nil {
+		return opts, s.err
 	}
 	for _, literal := range literals {
 		opts.addPositional(literal)
@@ -173,6 +144,9 @@ func RunUpdate(in Input) error {
 	if opts.title != nil {
 		trimmed := task.TrimTitle(*opts.title)
 		if err := task.ValidateTitle(trimmed); err != nil {
+			if errors.Is(err, task.ErrTitleRequired) {
+				return usageWithFix(err, "Omit the flag to keep the title.")
+			}
 			return usage(err)
 		}
 	}
@@ -268,7 +242,7 @@ func RunUpdate(in Input) error {
 				return nil, fmt.Errorf("task %s cannot be its own parent", opts.id)
 			}
 			if !idSet[*opts.parent] {
-				return nil, fmt.Errorf("task %q not found (referenced in --parent)", *opts.parent)
+				return nil, referencedNotFound(*opts.parent, "--parent")
 			}
 			// Validate parent allows adding children (Rule 7: blocks cancelled parent).
 			// If parent is done, trigger reopen cascade (Rule 6).
@@ -282,13 +256,13 @@ func RunUpdate(in Input) error {
 		}
 		for _, blockID := range opts.blocks {
 			if !idSet[blockID] {
-				return nil, fmt.Errorf("task %q not found (referenced in --blocks)", blockID)
+				return nil, referencedNotFound(blockID, "--blocks")
 			}
 		}
 
 		i, found := task.Find(tasks, opts.id)
 		if !found {
-			return nil, fmt.Errorf("task '%s' not found", opts.id)
+			return nil, task.NotFound(opts.id)
 		}
 
 		if opts.title != nil {

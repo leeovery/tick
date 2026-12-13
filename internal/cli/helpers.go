@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -30,6 +31,27 @@ func outputMutationResult(store *storage.Store, id string, fc FormatConfig, fmtr
 	detail.Changes = changes
 	document, err := fmtr.FormatTaskDetail(detail)
 	return printDocument(stdout, document, err)
+}
+
+// parseOrdinal reads a count, index or position named what from s, refusing
+// anything but an integer of 1 or more.
+func parseOrdinal(what, s string) (int, error) {
+	n, err := strconv.Atoi(s)
+	if err != nil || n < 1 {
+		return 0, ordinalError(what, s)
+	}
+	return n, nil
+}
+
+// ordinalError is parseOrdinal's refusal of s as the count, index or position
+// named what.
+func ordinalError(what, s string) error {
+	return fmt.Errorf("invalid %s %q: must be an integer of 1 or more", what, s)
+}
+
+// referencedNotFound is task.NotFound for an ID the flag named.
+func referencedNotFound(id, flag string) error {
+	return fmt.Errorf("%w (referenced in %s)", task.NotFound(id), flag)
 }
 
 // printDocument writes a rendered document to stdout, or returns the error that

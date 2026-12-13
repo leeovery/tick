@@ -3,6 +3,7 @@ package task
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -26,11 +27,16 @@ func Types() []Type {
 	return []Type{TypeBug, TypeFeature, TypeTask, TypeChore}
 }
 
+// Valid reports whether t is one of the four types Types returns; the empty
+// type, a task with none, is not.
+func (t Type) Valid() bool {
+	return slices.Contains(Types(), t)
+}
+
 // ParseType reads a type from its stored form, and refuses any other string,
 // the empty string included.
 func ParseType(s string) (Type, error) {
-	switch typ := Type(s); typ {
-	case TypeBug, TypeFeature, TypeTask, TypeChore:
+	if typ := Type(s); typ.Valid() {
 		return typ, nil
 	}
 	return "", fmt.Errorf("invalid type %q: must be one of %s", s, JoinValues(Types(), ", ", ", "))

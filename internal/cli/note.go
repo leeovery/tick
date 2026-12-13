@@ -2,7 +2,6 @@ package cli
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/leeovery/tick/internal/task"
@@ -64,7 +63,7 @@ func RunNoteAdd(in Input) error {
 	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
 		i, found := task.Find(tasks, id)
 		if !found {
-			return nil, fmt.Errorf("task '%s' not found", id)
+			return nil, task.NotFound(id)
 		}
 		now := in.Now()
 		note := task.Note{
@@ -97,12 +96,9 @@ func RunNoteRemove(in Input) error {
 
 	rawID := task.NormalizeID(args[0])
 
-	index, err := strconv.Atoi(args[1])
+	index, err := parseOrdinal("index", args[1])
 	if err != nil {
-		return usage(fmt.Errorf("invalid index %q: must be an integer", args[1]))
-	}
-	if index < 1 {
-		return usage(fmt.Errorf("index must be >= 1, got %d", index))
+		return usage(err)
 	}
 
 	store, err := openStore(in.Dir, in.Format)
@@ -119,7 +115,7 @@ func RunNoteRemove(in Input) error {
 	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
 		i, found := task.Find(tasks, id)
 		if !found {
-			return nil, fmt.Errorf("task '%s' not found", id)
+			return nil, task.NotFound(id)
 		}
 		if len(tasks[i].Notes) == 0 {
 			return nil, fmt.Errorf("task has no notes to remove")

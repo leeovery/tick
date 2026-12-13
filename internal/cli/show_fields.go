@@ -234,7 +234,7 @@ func (s *FieldSelection) addValue(value string) error {
 			return unknownFieldError(name)
 		}
 		if pos < 1 {
-			return withFix(fmt.Errorf("%s out of range: positions start at 1", name), helpFix("show"))
+			return withFix(ordinalError(base+" position", suffix), helpFix("show"))
 		}
 		s.addPosition(base, pos)
 	}
@@ -252,17 +252,13 @@ func parseShowArgs(flagArgs, literals []string) (string, *FieldSelection, error)
 	var id string
 	var selection *FieldSelection
 
-	s := newFlagScanner(flagArgs)
+	s := newFlagScanner(commandFlags["show"], flagArgs)
 	for s.next() {
 		if s.name == "--field" || s.name == "--fields" {
-			v, ok := s.value()
-			if !ok {
-				return "", nil, fmt.Errorf("--field requires a value")
-			}
 			if selection == nil {
 				selection = newFieldSelection()
 			}
-			if err := selection.addValue(v); err != nil {
+			if err := selection.addValue(s.value); err != nil {
 				return "", nil, err
 			}
 			continue
@@ -273,6 +269,9 @@ func parseShowArgs(flagArgs, literals []string) (string, *FieldSelection, error)
 		if id == "" {
 			id = s.whole
 		}
+	}
+	if s.err != nil {
+		return "", nil, s.err
 	}
 	if id == "" && len(literals) > 0 {
 		id = literals[0]

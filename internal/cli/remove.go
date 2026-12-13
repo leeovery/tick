@@ -99,7 +99,7 @@ func validateAndExpand(tasks []task.Task, ids []string) (map[string]int, map[str
 	// Validate all IDs exist before any mutation (all-or-nothing).
 	for _, id := range ids {
 		if _, ok := existingIDs[id]; !ok {
-			return nil, nil, nil, fmt.Errorf("task '%s' not found", id)
+			return nil, nil, nil, task.NotFound(id)
 		}
 	}
 

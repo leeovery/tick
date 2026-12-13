@@ -349,8 +349,8 @@ func TestNoteRemove(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "must be >= 1") {
-			t.Errorf("stderr should contain 'must be >= 1', got %q", stderr)
+		if want := "Error: invalid index \"0\": must be an integer of 1 or more\n"; stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -368,8 +368,8 @@ func TestNoteRemove(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "must be >= 1") {
-			t.Errorf("stderr should contain 'must be >= 1', got %q", stderr)
+		if want := "Error: invalid index \"-1\": must be an integer of 1 or more\n"; stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -410,8 +410,8 @@ func TestNoteRemove(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "invalid index") {
-			t.Errorf("stderr should contain 'invalid index', got %q", stderr)
+		if want := "Error: invalid index \"abc\": must be an integer of 1 or more\n"; stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 	})
 

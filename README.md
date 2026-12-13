@@ -427,7 +427,7 @@ Run diagnostic checks against your task data. Read-only, never modifies data.
 tick doctor
 ```
 
-Checks for: JSONL syntax errors, invalid IDs, duplicates, duplicate creation sequences, creation sequences with no room left, a value repeated in one task's tags, refs or blocked_by, unknown status values, orphaned references, self-referential dependencies, dependency cycles, parent/child constraint violations, and cache staleness.
+Checks for: JSONL syntax errors, invalid IDs, duplicates, duplicate creation sequences, creation sequences with no room left, a value repeated in one task's tags, refs or blocked_by, unknown status values, priorities outside 0–4, types outside the four, orphaned references, self-referential dependencies, dependency cycles, parent/child constraint violations, and cache staleness.
 
 ### `rebuild`
 

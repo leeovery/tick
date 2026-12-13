@@ -26,6 +26,8 @@ var lineConsumingChecks = []string{
 	"Sequence room",
 	"Repeated list values",
 	"Status values",
+	"Priority values",
+	"Type values",
 }
 
 // cutShortReader yields data, then fails every later read with err.

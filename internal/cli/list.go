@@ -3,7 +3,6 @@ package cli
 import (
 	"database/sql"
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/leeovery/tick/internal/task"
@@ -31,11 +30,11 @@ type ListFilter struct {
 
 // parseListFlags parses list-specific flags from flagArgs.
 // Returns the parsed filter and an error if validation fails.
-// list takes no positional argument, so the post-marker literals are ignored.
+// list takes no positional argument; validateCommandLine refuses one before parsing.
 func parseListFlags(flagArgs, _ []string) (ListFilter, error) {
 	var f ListFilter
 	var status, taskType string
-	s := newFlagScanner(flagArgs)
+	s := newFlagScanner(commandFlags["list"], flagArgs)
 	for s.next() {
 		switch s.name {
 		case "--ready":
@@ -43,40 +42,20 @@ func parseListFlags(flagArgs, _ []string) (ListFilter, error) {
 		case "--blocked":
 			f.Blocked = true
 		case "--status":
-			v, ok := s.value()
-			if !ok {
-				return f, fmt.Errorf("--status requires a value")
-			}
-			status = v
+			status = s.value
 		case "--priority":
-			v, ok := s.value()
-			if !ok {
-				return f, fmt.Errorf("--priority requires a value")
-			}
-			p, err := task.ParsePriority(v)
+			p, err := task.ParsePriority(s.value)
 			if err != nil {
 				return f, err
 			}
 			f.Priority = &p
 		case "--parent":
-			v, ok := s.value()
-			if !ok {
-				return f, fmt.Errorf("--parent requires a value")
-			}
-			f.Parent = task.NormalizeID(v)
+			f.Parent = task.NormalizeID(s.value)
 		case "--type":
-			v, ok := s.value()
-			if !ok {
-				return f, fmt.Errorf("--type requires a value")
-			}
-			taskType = task.NormalizeType(v)
+			taskType = task.NormalizeType(s.value)
 		case "--tag":
-			v, ok := s.value()
-			if !ok {
-				return f, fmt.Errorf("--tag requires a value")
-			}
 			var group []string
-			for p := range strings.SplitSeq(v, ",") {
+			for p := range strings.SplitSeq(s.value, ",") {
 				normalized := task.NormalizeTag(p)
 				if normalized == "" {
 					continue
@@ -87,17 +66,16 @@ func parseListFlags(flagArgs, _ []string) (ListFilter, error) {
 				f.TagGroups = append(f.TagGroups, group)
 			}
 		case "--count":
-			v, ok := s.value()
-			if !ok {
-				return f, fmt.Errorf("--count requires a value")
-			}
-			c, err := strconv.Atoi(v)
+			c, err := parseOrdinal("count", s.value)
 			if err != nil {
-				return f, fmt.Errorf("invalid count '%s': must be an integer", v)
+				return f, err
 			}
 			f.Count = c
 			f.HasCount = true
 		}
+	}
+	if s.err != nil {
+		return f, s.err
 	}
 
 	if f.Ready && f.Blocked {
@@ -124,10 +102,6 @@ func parseListFlags(flagArgs, _ []string) (ListFilter, error) {
 				return f, err
 			}
 		}
-	}
-
-	if f.HasCount && f.Count < 1 {
-		return f, fmt.Errorf("invalid count '%d': must be >= 1", f.Count)
 	}
 
 	return f, nil

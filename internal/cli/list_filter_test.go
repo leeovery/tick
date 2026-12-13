@@ -664,8 +664,8 @@ func TestListFilter(t *testing.T) {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 
-		if !strings.Contains(stderr, "must be >= 1") {
-			t.Errorf("stderr = %q, want to contain 'must be >= 1'", stderr)
+		if want := "Error: invalid count \"0\": must be an integer of 1 or more\n"; stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -677,8 +677,8 @@ func TestListFilter(t *testing.T) {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 
-		if !strings.Contains(stderr, "must be >= 1") {
-			t.Errorf("stderr = %q, want to contain 'must be >= 1'", stderr)
+		if want := "Error: invalid count \"-1\": must be an integer of 1 or more\n"; stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -690,8 +690,8 @@ func TestListFilter(t *testing.T) {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 
-		if !strings.Contains(stderr, "invalid count") {
-			t.Errorf("stderr = %q, want to contain 'invalid count'", stderr)
+		if want := "Error: invalid count \"abc\": must be an integer of 1 or more\n"; stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 	})
 

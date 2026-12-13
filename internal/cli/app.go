@@ -221,6 +221,9 @@ func (a *App) handleHelp(flagArgs, literals []string) int {
 	if len(args) == 0 {
 		return a.exitCode(printText(a.Stdout, topLevelHelp()))
 	}
+	if extra := helpExtraArgument(args); extra != "" {
+		return a.exitCode(unexpectedArgumentError(extra, "help"))
+	}
 	if len(flagArgs) > 0 && flagArgs[0] == "--all" {
 		return a.exitCode(printText(a.Stdout, allHelp()))
 	}
@@ -232,6 +235,22 @@ func (a *App) handleHelp(flagArgs, literals []string) int {
 		return a.exitCode(unknownCommandError(args[0]))
 	}
 	return a.exitCode(printText(a.Stdout, commandHelp(cmd)))
+}
+
+// helpExtraArgument returns the first of args help doesn't take, or "" when
+// it takes them all: a command name, then for a command with sub-commands
+// (dep, note) one of their names, whose help is the command's own.
+func helpExtraArgument(args []string) string {
+	taken := 1
+	if len(args) > 1 {
+		if _, ok := commandFlags[args[0]+" "+args[1]]; ok {
+			taken = 2
+		}
+	}
+	if len(args) > taken {
+		return args[taken]
+	}
+	return ""
 }
 
 const endOfFlagsMarker = "--"

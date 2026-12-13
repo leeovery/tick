@@ -3,7 +3,6 @@ package cli
 import (
 	"fmt"
 	"maps"
-	"slices"
 	"strings"
 )
 
@@ -124,8 +123,17 @@ func copyFlagsExcept(source map[string]FlagDef, exclude ...string) map[string]Fl
 // following argument. Global flags are always accepted, exact-match only. An unknown
 // flag is a usage error naming the whole argument and the command, with the command's
 // help as its fix; a two-level command ("dep add") points at its parent's help.
+// A separated value missing from the end of args is a usage error naming the flag.
 // Commands listed in flagScanLimit have only their leading arguments inspected.
 func ValidateFlags(command string, args []string, flags CommandFlags) error {
+	_, err := scanFlags(command, args, flags)
+	return err
+}
+
+// scanFlags checks args as ValidateFlags does, and returns the positional
+// arguments among them, in order: every argument that is neither a flag nor a
+// flag's separated value.
+func scanFlags(command string, args []string, flags CommandFlags) ([]string, error) {
 	cmdFlags := flags[command]
 
 	scanEnd := len(args)
@@ -133,60 +141,77 @@ func ValidateFlags(command string, args []string, flags CommandFlags) error {
 		scanEnd = min(limit, scanEnd)
 	}
 
-	for i := 0; i < scanEnd; i++ {
-		arg := args[i]
-		if !strings.HasPrefix(arg, "-") {
+	var positionals []string
+	s := newFlagScanner(cmdFlags, args[:scanEnd])
+	for s.next() {
+		if !isFlagShaped(s.whole) {
+			positionals = append(positionals, s.whole)
 			continue
 		}
-
-		// Numeric values like "-1" are not flags.
-		if len(arg) > 1 && arg[1] >= '0' && arg[1] <= '9' {
+		if globalFlagSet[s.whole] {
 			continue
 		}
-
-		if globalFlagSet[arg] {
-			continue
-		}
-
-		name, _, attached := cutFlagValue(arg)
-		def, ok := cmdFlags[name]
-		if !ok || (attached && !def.TakesValue) {
-			return unknownFlagError(arg, command)
-		}
-
-		if def.TakesValue && !attached {
-			i++
+		if def, ok := cmdFlags[s.name]; !ok || (s.attached && !def.TakesValue) {
+			return nil, unknownFlagError(s.whole, command)
 		}
 	}
+	if s.err != nil {
+		return nil, usage(s.err)
+	}
 
-	return nil
+	return append(positionals, args[scanEnd:]...), nil
 }
 
-// argumentFreeCommands are the commands that take no positional argument.
-var argumentFreeCommands = map[string]bool{
-	"setup":   true,
-	"init":    true,
-	"agent":   true,
-	"stats":   true,
-	"doctor":  true,
-	"rebuild": true,
-	"version": true,
+// isFlagShaped reports whether arg reads as a flag: it begins with "-" and is
+// not a negative number such as "-1".
+func isFlagShaped(arg string) bool {
+	if !strings.HasPrefix(arg, "-") {
+		return false
+	}
+	return len(arg) == 1 || arg[1] < '0' || arg[1] > '9'
+}
+
+// argumentLimits holds how many positional arguments each command takes at
+// most. A command absent from it takes any number: note add's text, remove's
+// IDs, and a dep or note command line whose sub-command its handler refuses.
+var argumentLimits = map[string]int{
+	"setup":       0,
+	"init":        0,
+	"agent":       0,
+	"list":        0,
+	"ready":       0,
+	"blocked":     0,
+	"stats":       0,
+	"doctor":      0,
+	"rebuild":     0,
+	"version":     0,
+	"create":      1,
+	"show":        1,
+	"update":      1,
+	"start":       1,
+	"done":        1,
+	"cancel":      1,
+	"reopen":      1,
+	"dep tree":    1,
+	"dep add":     2,
+	"dep remove":  2,
+	"note remove": 2,
 }
 
 // validateCommandLine checks command's flags through ValidateFlags, then refuses
-// any argument left, before or after the end-of-flags marker, for a command that
-// takes none.
+// the first positional argument, before or after the end-of-flags marker, past
+// the number argumentLimits allows command.
 func validateCommandLine(command string, flagArgs, literals []string) error {
-	if err := ValidateFlags(command, flagArgs, commandFlags); err != nil {
+	positionals, err := scanFlags(command, flagArgs, commandFlags)
+	if err != nil {
 		return err
 	}
-	if !argumentFreeCommands[command] {
+	positionals = append(positionals, literals...)
+	limit, limited := argumentLimits[command]
+	if !limited || len(positionals) <= limit {
 		return nil
 	}
-	if extra := slices.Concat(flagArgs, literals); len(extra) > 0 {
-		return usageWithFix(fmt.Errorf("unexpected argument %q for %q", extra[0], command), helpFix(command))
-	}
-	return nil
+	return unexpectedArgumentError(positionals[limit], command)
 }
 
 // knownCommand reports whether flags registers name as a command, alone or as
@@ -236,45 +261,50 @@ func cutFlagValue(arg string) (name, value string, attached bool) {
 }
 
 // flagScanner walks a command's flag arguments, exposing each one whole and cut
-// into an attached flag name and value, and resolving a flag's value from either
-// spelling. Callers switch on name, read whole for a positional, and call value
-// for a flag that takes one.
+// at its first "=" into a flag name and attached value. For a flag the
+// command's registry says takes a value, it resolves the value from either
+// spelling, consuming the following argument for a separated one. Callers
+// switch on name, read whole for a positional and value for a flag's value,
+// and check err once the walk ends, as with bufio.Scanner.
 type flagScanner struct {
-	args []string
-	i    int
+	flags map[string]FlagDef
+	args  []string
+	i     int
 	// whole is the current argument exactly as given.
 	whole string
 	// name is whole up to its first "=", for a flag-shaped argument.
-	name          string
-	attachedValue string
-	attached      bool
+	name string
+	// value is the current flag's value: attached, or the argument after it.
+	value    string
+	attached bool
+	// err is the missing value that ended the walk early, or nil.
+	err error
 }
 
-func newFlagScanner(args []string) *flagScanner {
-	return &flagScanner{args: args, i: -1}
+// newFlagScanner returns a scanner over args for the command whose flags are
+// flags, as commandFlags registers them.
+func newFlagScanner(flags map[string]FlagDef, args []string) *flagScanner {
+	return &flagScanner{flags: flags, args: args, i: -1}
 }
 
-// next advances to the following argument, reporting whether one was available.
+// next advances to the following argument, reporting whether one was
+// available. A value-taking flag that ends args without its value stops the
+// walk and sets err.
 func (s *flagScanner) next() bool {
 	s.i++
 	if s.i >= len(s.args) {
 		return false
 	}
 	s.whole = s.args[s.i]
-	s.name, s.attachedValue, s.attached = cutFlagValue(s.whole)
-	return true
-}
-
-// value returns the current flag's value: the attached one when the argument
-// carried "=", otherwise the following argument, which it consumes. ok is false
-// when a separated value is called for and no argument follows.
-func (s *flagScanner) value() (v string, ok bool) {
-	if s.attached {
-		return s.attachedValue, true
-	}
-	if s.i+1 >= len(s.args) {
-		return "", false
+	s.name, s.value, s.attached = cutFlagValue(s.whole)
+	if s.attached || !s.flags[s.name].TakesValue {
+		return true
 	}
 	s.i++
-	return s.args[s.i], true
+	if s.i >= len(s.args) {
+		s.err = fmt.Errorf("%s requires a value", s.name)
+		return false
+	}
+	s.value = s.args[s.i]
+	return true
 }

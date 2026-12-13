@@ -376,12 +376,12 @@ func (s *Store) ResolveID(input string) (string, error) {
 
 		switch len(matches) {
 		case 0:
-			return fmt.Errorf("task '%s' not found", originalInput)
+			return task.NotFound(originalInput)
 		case 1:
 			resolved = matches[0]
 			return nil
 		default:
-			return fmt.Errorf("ambiguous ID '%s' matches: %s", originalInput, strings.Join(matches, ", "))
+			return fmt.Errorf("ambiguous ID %q matches: %s", originalInput, strings.Join(matches, ", "))
 		}
 	})
 	if err != nil {

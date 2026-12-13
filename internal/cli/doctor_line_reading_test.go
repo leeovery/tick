@@ -207,13 +207,22 @@ func TestDoctorLineReading(t *testing.T) {
 		}
 	})
 
-	t.Run("it passes the JSONL check on a line that loads with values outside the allowed ones", func(t *testing.T) {
+	t.Run("it passes the JSONL check on a line that loads with values outside the allowed ones, and reports the value", func(t *testing.T) {
 		tests := []struct {
-			name string
-			line string
+			name        string
+			line        string
+			wantFailure string
 		}{
-			{"unknown type", strings.Replace(plainTaskLine("tick-ccc333"), `"priority":2`, `"priority":2,"type":"weird"`, 1)},
-			{"priority out of range", strings.Replace(plainTaskLine("tick-ccc333"), `"priority":2`, `"priority":9`, 1)},
+			{
+				"unknown type",
+				strings.Replace(plainTaskLine("tick-ccc333"), `"priority":2`, `"priority":2,"type":"weird"`, 1),
+				`✗ Type values: tick-ccc333 (line 3) has type "weird"`,
+			},
+			{
+				"priority out of range",
+				strings.Replace(plainTaskLine("tick-ccc333"), `"priority":2`, `"priority":9`, 1),
+				"✗ Priority values: tick-ccc333 (line 3) has priority 9",
+			},
 		}
 
 		for _, tc := range tests {
@@ -226,10 +235,14 @@ func TestDoctorLineReading(t *testing.T) {
 				if !strings.Contains(stdout, "✓ JSONL syntax: OK\n") {
 					t.Errorf("doctor stdout = %q, want a passing JSONL syntax check", stdout)
 				}
+				var failures []string
 				for line := range strings.SplitSeq(stdout, "\n") {
 					if strings.HasPrefix(line, "✗") && !strings.HasPrefix(line, "✗ Cache:") {
-						t.Errorf("doctor reports %q; want no failure but the cache's", line)
+						failures = append(failures, line)
 					}
+				}
+				if want := []string{tc.wantFailure}; !slices.Equal(failures, want) {
+					t.Errorf("doctor failures besides the cache's = %q, want %q", failures, want)
 				}
 			})
 		}

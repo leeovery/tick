@@ -813,6 +813,42 @@ func TestValidateSeqRoom(t *testing.T) {
 	})
 }
 
+func TestValidateNewSeqRoom(t *testing.T) {
+	cases := []struct {
+		name string
+		seqs []int
+	}{
+		{"it passes when every task is numbered and a new task takes one below the largest int", []int{4, math.MaxInt - 2}},
+		{"it passes when backfill and a new task together reach one below the largest int", []int{0, math.MaxInt - 3}},
+		{"it passes when no task carries a sequence", []int{0, 0}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := ValidateNewSeqRoom(tasksWithSeqs(tc.seqs...)); err != nil {
+				t.Errorf("ValidateNewSeqRoom(%v) = %v, want nil", tc.seqs, err)
+			}
+		})
+	}
+
+	refusals := []struct {
+		name string
+		seqs []int
+	}{
+		{"it refuses as NextSeq does when every task is numbered", []int{4, math.MaxInt - 1}},
+		{"it refuses when backfill takes the last sequence a new task could have", []int{0, math.MaxInt - 2}},
+	}
+	for _, tc := range refusals {
+		t.Run(tc.name, func(t *testing.T) {
+			err := ValidateNewSeqRoom(tasksWithSeqs(tc.seqs...))
+
+			want := fmt.Sprintf("seq %d on task tick-000001 leaves no sequence for a new task", tc.seqs[1])
+			if err == nil || err.Error() != want {
+				t.Errorf("ValidateNewSeqRoom(%v) = %v, want %q", tc.seqs, err, want)
+			}
+		})
+	}
+}
+
 // tasksWithSeqs returns a task per sequence, the i-th with ID tick-00000i.
 func tasksWithSeqs(seqs ...int) []Task {
 	tasks := make([]Task, len(seqs))

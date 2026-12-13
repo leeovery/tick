@@ -171,12 +171,21 @@ func Find(tasks []Task, id string) (int, bool) {
 	return -1, false
 }
 
+// ErrTitleRequired is ValidateTitle's refusal of a title that is empty or
+// only whitespace.
+var ErrTitleRequired = errors.New("title is required")
+
+// NotFound is the error for an ID that names no task.
+func NotFound(id string) error {
+	return fmt.Errorf("task %q not found", id)
+}
+
 // ValidateTitle checks that a title is non-empty, has no newlines, and is at most 500 characters.
 // The title should be trimmed before validation using TrimTitle.
 func ValidateTitle(title string) error {
 	trimmed := strings.TrimSpace(title)
 	if trimmed == "" {
-		return errors.New("title is required and cannot be empty")
+		return ErrTitleRequired
 	}
 	if strings.ContainsAny(trimmed, "\n\r") {
 		return errors.New("title must be a single line (no newlines)")
@@ -236,7 +245,22 @@ func ParseTimestamp(s string) (time.Time, error) {
 // highest sequence in tasks, or 1 when none carries one. It refuses when that
 // would be the largest int, a sequence loading refuses.
 func NextSeq(tasks []Task) (int, error) {
-	next, err := seqsAbove(tasks, 1)
+	return newTaskSeq(tasks, 1)
+}
+
+// ValidateNewSeqRoom reports whether NextSeq can number a new task once
+// BackfillSeqs has numbered every task without a sequence: it refuses, naming
+// the task carrying the highest sequence, when the new task's would reach the
+// largest int.
+func ValidateNewSeqRoom(tasks []Task) error {
+	_, err := newTaskSeq(tasks, unnumbered(tasks)+1)
+	return err
+}
+
+// newTaskSeq returns the sequence a new task takes after n-1 others numbered
+// above the highest in tasks, or NextSeq's refusal.
+func newTaskSeq(tasks []Task, n int) (int, error) {
+	next, err := seqsAbove(tasks, n)
 	if err != nil {
 		return 0, fmt.Errorf("%w for a new task", err)
 	}
@@ -272,20 +296,26 @@ func ValidateSeqRoom(tasks []Task) error {
 // backfillStart returns the sequence backfill hands the first task without
 // one, or ValidateSeqRoom's refusal.
 func backfillStart(tasks []Task) (int, error) {
-	unnumbered := 0
-	for _, t := range tasks {
-		if t.Seq == 0 {
-			unnumbered++
-		}
-	}
-	if unnumbered == 0 {
+	n := unnumbered(tasks)
+	if n == 0 {
 		return 0, nil
 	}
-	next, err := seqsAbove(tasks, unnumbered)
+	next, err := seqsAbove(tasks, n)
 	if err != nil {
 		return 0, fmt.Errorf("%w for the tasks stored without one", err)
 	}
 	return next, nil
+}
+
+// unnumbered counts the tasks without a sequence.
+func unnumbered(tasks []Task) int {
+	n := 0
+	for _, t := range tasks {
+		if t.Seq == 0 {
+			n++
+		}
+	}
+	return n
 }
 
 // seqsAbove returns the first of n sequences numbered above the highest in

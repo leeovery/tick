@@ -128,7 +128,7 @@ func TestErrorKinds(t *testing.T) {
 			name:       "a malformed argument is a usage error",
 			args:       []string{"note", "remove", "tick-aaa111", "x"},
 			wantCode:   2,
-			wantStderr: "Error: invalid index \"x\": must be an integer\n",
+			wantStderr: "Error: invalid index \"x\": must be an integer of 1 or more\n",
 		},
 		{
 			name:       "a flag without its value is a usage error",
@@ -182,7 +182,7 @@ func TestErrorKinds(t *testing.T) {
 			name:       "a show position below 1 is a usage error",
 			args:       []string{"show", "tick-aaa111", "--field", "notes.0"},
 			wantCode:   2,
-			wantStderr: "Error: notes.0 out of range: positions start at 1\nRun tick help show for usage.\n",
+			wantStderr: "Error: invalid notes position \"0\": must be an integer of 1 or more\nRun tick help show for usage.\n",
 		},
 		{
 			name:       "an argument to a command that takes none is a usage error",
@@ -236,13 +236,13 @@ func TestErrorKinds(t *testing.T) {
 			name:       "a well-formed ID no task has is a failure",
 			args:       []string{"show", "tick-fff"},
 			wantCode:   1,
-			wantStderr: "Error: task 'tick-fff' not found\n",
+			wantStderr: "Error: task \"tick-fff\" not found\n",
 		},
 		{
 			name:       "a task that isn't there is a failure",
 			args:       []string{"show", "tick-ccc333"},
 			wantCode:   1,
-			wantStderr: "Error: task 'tick-ccc333' not found\n",
+			wantStderr: "Error: task \"tick-ccc333\" not found\n",
 		},
 		{
 			name:       "a transition the status refuses is a failure",
@@ -333,6 +333,7 @@ func TestEmptyFlagValueFixes(t *testing.T) {
 		{[]string{"create", "T", "--type", ""}, "Error: --type cannot be empty\nOmit the flag to leave the type unset.\n"},
 		{[]string{"create", "T", "--tags", ""}, "Error: --tags cannot be empty\nOmit the flag to leave tags unset.\n"},
 		{[]string{"create", "T", "--refs", ""}, "Error: --refs cannot be empty\nOmit the flag to leave refs unset.\n"},
+		{[]string{"update", "tick-aaa111", "--title", "  "}, "Error: title is required\nOmit the flag to keep the title.\n"},
 		{[]string{"update", "tick-aaa111", "--description", ""}, "Error: --description cannot be empty\nUse --clear-description to remove the description.\n"},
 		{[]string{"update", "tick-aaa111", "--type", ""}, "Error: --type cannot be empty\nUse --clear-type to remove the type.\n"},
 		{[]string{"update", "tick-aaa111", "--tags", ""}, "Error: --tags cannot be empty\nUse --clear-tags to remove all tags.\n"},
@@ -351,24 +352,89 @@ func TestEmptyFlagValueFixes(t *testing.T) {
 	}
 }
 
-func TestArgumentFreeCommandsMatchHelp(t *testing.T) {
-	t.Run("every help entry whose usage takes nothing is argument-free", func(t *testing.T) {
+func TestCreateRefusesAnEmptyTitleOneWay(t *testing.T) {
+	for _, title := range []string{"", "   "} {
+		t.Run(fmt.Sprintf("title %q", title), func(t *testing.T) {
+			_, stderr, code := runTick(t, errorKindsProject(t), "create", title)
+
+			want := "Error: title is required\nUsage: tick create \"<title>\" [options]\n"
+			if code != 2 {
+				t.Errorf("tick create %q exit code = %d, want 2", title, code)
+			}
+			if stderr != want {
+				t.Errorf("tick create %q stderr = %q, want %q", title, stderr, want)
+			}
+		})
+	}
+}
+
+func TestEveryLookupReportsAMissingTaskOneWay(t *testing.T) {
+	tests := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{"show", []string{"show", "tick-fff999"}, `task "tick-fff999" not found`},
+		{"a transition", []string{"start", "tick-fff999"}, `task "tick-fff999" not found`},
+		{"update", []string{"update", "tick-fff999", "--title", "z"}, `task "tick-fff999" not found`},
+		{"update's --blocks", []string{"update", "tick-aaa111", "--blocks", "tick-fff999"}, `task "tick-fff999" not found`},
+		{"dep add", []string{"dep", "add", "tick-aaa111", "tick-fff999"}, `task "tick-fff999" not found`},
+		{"dep remove", []string{"dep", "remove", "tick-fff999", "tick-aaa111"}, `task "tick-fff999" not found`},
+		{"dep tree", []string{"dep", "tree", "tick-fff999"}, `task "tick-fff999" not found`},
+		{"note add", []string{"note", "add", "tick-fff999", "text"}, `task "tick-fff999" not found`},
+		{"note remove", []string{"note", "remove", "tick-fff999", "1"}, `task "tick-fff999" not found`},
+		{"remove", []string{"remove", "tick-fff999", "--force"}, `task "tick-fff999" not found`},
+		{"create's --parent, resolved before the write", []string{"create", "T", "--parent", "tick-fff999"}, `task "tick-fff999" not found`},
+		{"a partial ID", []string{"show", "fff"}, `task "fff" not found`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, stderr, code := runTick(t, errorKindsProject(t), tt.args...)
+
+			if code != 1 {
+				t.Errorf("tick %s exit code = %d, want 1", strings.Join(tt.args, " "), code)
+			}
+			if want := "Error: " + tt.want + "\n"; stderr != want {
+				t.Errorf("tick %s stderr = %q, want %q", strings.Join(tt.args, " "), stderr, want)
+			}
+		})
+	}
+}
+
+func TestArgumentLimitsMatchHelp(t *testing.T) {
+	takesNothing := func(cmd *commandInfo) bool {
+		return strings.TrimSuffix(cmd.Usage, " [flags]") == "tick "+cmd.Name
+	}
+
+	t.Run("every help entry whose usage takes nothing but flags is limited to no argument", func(t *testing.T) {
 		for _, cmd := range commands {
-			if cmd.Usage == "tick "+cmd.Name && !argumentFreeCommands[cmd.Name] {
-				t.Errorf("%q has usage %q but is missing from argumentFreeCommands", cmd.Name, cmd.Usage)
+			limit, limited := argumentLimits[cmd.Name]
+			if takesNothing(&cmd) && (!limited || limit != 0) {
+				t.Errorf("%q has usage %q but argumentLimits allows it arguments", cmd.Name, cmd.Usage)
 			}
 		}
 	})
 
-	t.Run("every argument-free command has a help entry whose usage takes nothing", func(t *testing.T) {
-		for name := range argumentFreeCommands {
-			cmd := findCommand(name)
-			if cmd == nil {
-				t.Errorf("argumentFreeCommands holds %q, which has no help entry", name)
+	t.Run("every command limited to no argument has a help entry whose usage takes nothing but flags", func(t *testing.T) {
+		for name, limit := range argumentLimits {
+			if limit != 0 {
 				continue
 			}
-			if cmd.Usage != "tick "+name {
-				t.Errorf("argumentFreeCommands holds %q, but its usage %q takes arguments", name, cmd.Usage)
+			cmd := findCommand(name)
+			if cmd == nil {
+				t.Errorf("argumentLimits holds %q, which has no help entry", name)
+				continue
+			}
+			if !takesNothing(cmd) {
+				t.Errorf("argumentLimits refuses %q any argument, but its usage %q takes some", name, cmd.Usage)
+			}
+		}
+	})
+
+	t.Run("every command argumentLimits holds is one Tick has", func(t *testing.T) {
+		for name := range argumentLimits {
+			if _, ok := commandFlags[name]; !ok && name != "version" {
+				t.Errorf("argumentLimits holds %q, which commandFlags does not register", name)
 			}
 		}
 	})

@@ -75,11 +75,11 @@ func RunDepAdd(in Input) error {
 	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
 		taskIdx, found := task.Find(tasks, taskID)
 		if !found {
-			return nil, fmt.Errorf("task '%s' not found", taskID)
+			return nil, task.NotFound(taskID)
 		}
 
 		if _, found := task.Find(tasks, blockedByID); !found {
-			return nil, fmt.Errorf("task '%s' not found", blockedByID)
+			return nil, task.NotFound(blockedByID)
 		}
 
 		if slices.Contains(tasks[taskIdx].BlockedBy, blockedByID) {
@@ -133,7 +133,7 @@ func RunDepRemove(in Input) error {
 	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
 		taskIdx, found := task.Find(tasks, taskID)
 		if !found {
-			return nil, fmt.Errorf("task '%s' not found", taskID)
+			return nil, task.NotFound(taskID)
 		}
 
 		depIdx := -1

@@ -97,7 +97,7 @@ func queryShowData(store *storage.Store, id string) (showData, error) {
 			id,
 		).Scan(&data.id, &data.title, &data.status, &data.priority, &typePtr, &descPtr, &parentPtr, &data.created, &data.updated, &closedPtr)
 		if errors.Is(err, sql.ErrNoRows) {
-			return fmt.Errorf("task '%s' not found", id)
+			return task.NotFound(id)
 		}
 		if err != nil {
 			return fmt.Errorf("could not query task: %w", err)

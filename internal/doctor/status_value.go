@@ -19,30 +19,50 @@ type StatusValueCheck struct{}
 // the store holds, whatever spelling of the key carried it; a line that does
 // not load is the JSONL syntax check's to report.
 func (c *StatusValueCheck) Run(_ string, scan Scan) []CheckResult {
-	const checkName = "Status values"
+	return fieldValueResults(scan, fieldValueRule{
+		checkName:  "Status values",
+		suggestion: "Correct the status to " + task.JoinValues(task.Statuses(), ", ", " or "),
+		problem: func(t task.Task) string {
+			switch {
+			case t.Status.Valid():
+				return ""
+			case t.Status == "":
+				return "has no status"
+			default:
+				return fmt.Sprintf("has status %q", t.Status)
+			}
+		},
+	})
+}
 
+// fieldValueRule is a field value check: its name, what is wrong with a
+// task's value ("" when nothing is), and how to correct it.
+type fieldValueRule struct {
+	checkName  string
+	suggestion string
+	problem    func(task.Task) string
+}
+
+// fieldValueResults runs rule over each task scan loads, returning one
+// SeverityError result per task whose value the rule finds wrong, in line
+// order, or a single passing result when it finds none.
+func fieldValueResults(scan Scan, rule fieldValueRule) []CheckResult {
 	if scan.Err != nil {
-		return unreadableTasksResult(checkName, scan.Err)
+		return unreadableTasksResult(rule.checkName, scan.Err)
 	}
 
 	var failures []CheckResult
 	for line := range scan.loaded() {
-		t := line.Task
-		if t.Status.Valid() {
+		problem := rule.problem(line.Task)
+		if problem == "" {
 			continue
 		}
-
-		problem := "has no status"
-		if t.Status != "" {
-			problem = fmt.Sprintf("has status %q", t.Status)
-		}
-
 		failures = append(failures, CheckResult{
-			Name:       checkName,
+			Name:       rule.checkName,
 			Passed:     false,
 			Severity:   SeverityError,
-			Details:    lineLabel(t.ID, line.LineNum) + " " + problem,
-			Suggestion: "Correct the status to " + task.JoinValues(task.Statuses(), ", ", " or "),
+			Details:    lineLabel(line.Task.ID, line.LineNum) + " " + problem,
+			Suggestion: rule.suggestion,
 		})
 	}
 
@@ -51,7 +71,7 @@ func (c *StatusValueCheck) Run(_ string, scan Scan) []CheckResult {
 	}
 
 	return []CheckResult{{
-		Name:   checkName,
+		Name:   rule.checkName,
 		Passed: true,
 	}}
 }

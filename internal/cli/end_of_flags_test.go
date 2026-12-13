@@ -404,19 +404,14 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 
 		_, stderr, exitCode := runCreate(t, dir, "--", "--description", "foo")
-		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
-
-		tasks := readPersistedTasks(t, tickDir)
-		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+		if want := "Error: unexpected argument \"foo\" for \"create\"\nRun tick help create for usage.\n"; stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
-		if tasks[0].Title != "--description" {
-			t.Errorf("title = %q, want %q", tasks[0].Title, "--description")
-		}
-		if tasks[0].Description != "" {
-			t.Errorf("description = %q, want empty", tasks[0].Description)
+		if tasks := readPersistedTasks(t, tickDir); len(tasks) != 0 {
+			t.Errorf("tasks = %v, want none", tasks)
 		}
 	})
 
@@ -443,33 +438,33 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 		}
 	})
 
-	t.Run("it ignores a second post-marker positional on create", func(t *testing.T) {
+	t.Run("it refuses a second post-marker positional on create", func(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 
 		_, stderr, exitCode := runCreate(t, dir, "--", "- first", "second")
-		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
-
-		tasks := readPersistedTasks(t, tickDir)
-		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+		if want := "Error: unexpected argument \"second\" for \"create\"\nRun tick help create for usage.\n"; stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
-		if tasks[0].Title != "- first" {
-			t.Errorf("title = %q, want %q", tasks[0].Title, "- first")
+		if tasks := readPersistedTasks(t, tickDir); len(tasks) != 0 {
+			t.Errorf("tasks = %v, want none", tasks)
 		}
 	})
 
 	t.Run("it treats a post-marker field flag as text on show", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		want, _, wantCode := runShow(t, dir, existingTask.ID)
 		got, stderr, exitCode := runShow(t, dir, existingTask.ID, "--", "--field", "title")
-		if exitCode != wantCode {
-			t.Fatalf("exit code = %d, want %d; stderr = %q", exitCode, wantCode, stderr)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
-		if got != want {
-			t.Errorf("output = %q, want the full document %q", got, want)
+		if want := "Error: unexpected argument \"--field\" for \"show\"\nRun tick help show for usage.\n"; stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
+		}
+		if got != "" {
+			t.Errorf("output = %q, want none", got)
 		}
 	})
 
@@ -489,17 +484,17 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 	t.Run("it treats a post-marker global flag as text on update", func(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		stdout, stderr, exitCode := runUpdate(t, dir, existingTask.ID, "--title", "x", "--", "--json")
-		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+		_, stderr, exitCode := runUpdate(t, dir, existingTask.ID, "--title", "x", "--", "--json")
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
+		}
+		if want := "Error: unexpected argument \"--json\" for \"update\"\nRun tick help update for usage.\n"; stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
-		if tasks[0].Title != "x" {
-			t.Errorf("title = %q, want %q", tasks[0].Title, "x")
-		}
-		if json.Valid([]byte(stdout)) {
-			t.Errorf("output rendered as JSON: %q", stdout)
+		if tasks[0].Title != existingTask.Title {
+			t.Errorf("title = %q, want %q unchanged", tasks[0].Title, existingTask.Title)
 		}
 	})
 
@@ -510,7 +505,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1; stderr = %q", exitCode, stderr)
 		}
-		if !strings.Contains(stderr, `task '--force' not found`) {
+		if !strings.Contains(stderr, `task "--force" not found`) {
 			t.Errorf("stderr = %q, want it to report the unresolved ID", stderr)
 		}
 		if len(readPersistedTasks(t, tickDir)) != 1 {
@@ -518,16 +513,15 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 		}
 	})
 
-	t.Run("it ignores a post-marker flag name on list", func(t *testing.T) {
+	t.Run("it treats a post-marker flag name on list as an argument it refuses", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		want, _, wantCode := runList(t, dir)
-		got, stderr, exitCode := runList(t, dir, "--", "--status")
-		if exitCode != wantCode {
-			t.Fatalf("exit code = %d, want %d; stderr = %q", exitCode, wantCode, stderr)
+		_, stderr, exitCode := runList(t, dir, "--", "--status")
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
-		if got != want {
-			t.Errorf("output = %q, want %q", got, want)
+		if want := "Error: unexpected argument \"--status\" for \"list\"\nRun tick help list for usage.\n"; stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 	})
 

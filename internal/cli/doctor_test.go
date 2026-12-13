@@ -334,8 +334,8 @@ func TestDoctorFourChecks(t *testing.T) {
 		stdout, _, _ := runDoctor(t, dir)
 
 		checkCount := strings.Count(stdout, "\u2713")
-		if checkCount != 14 {
-			t.Errorf("expected 14 check marks, got %d; stdout = %q", checkCount, stdout)
+		if checkCount != 16 {
+			t.Errorf("expected 16 check marks, got %d; stdout = %q", checkCount, stdout)
 		}
 	})
 
@@ -561,10 +561,10 @@ func TestDoctorAllChecks(t *testing.T) {
 		"Self-referential dependencies", "Dependency cycles",
 		"Child blocked by parent", "Parent done with open children",
 		"Sequence uniqueness", "Sequence room", "Repeated list values",
-		"Status values",
+		"Status values", "Priority values", "Type values",
 	}
 
-	t.Run("it registers all 14 checks", func(t *testing.T) {
+	t.Run("it registers all 16 checks", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContent(t, healthyAllChecksContent())
 
 		stdout, _, _ := runDoctor(t, dir)
@@ -576,18 +576,18 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it runs all 14 checks in a single tick doctor invocation", func(t *testing.T) {
+	t.Run("it runs all 16 checks in a single tick doctor invocation", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContent(t, healthyAllChecksContent())
 
 		stdout, _, _ := runDoctor(t, dir)
 
 		checkCount := strings.Count(stdout, "\u2713")
-		if checkCount != 14 {
-			t.Errorf("expected 14 check marks, got %d; stdout = %q", checkCount, stdout)
+		if checkCount != 16 {
+			t.Errorf("expected 16 check marks, got %d; stdout = %q", checkCount, stdout)
 		}
 	})
 
-	t.Run("it exits 0 when all 14 checks pass (healthy store)", func(t *testing.T) {
+	t.Run("it exits 0 when all 16 checks pass (healthy store)", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContent(t, healthyAllChecksContent())
 
 		_, _, exitCode := runDoctor(t, dir)
@@ -731,7 +731,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it displays results for all 14 checks in output (14 check labels visible when all pass)", func(t *testing.T) {
+	t.Run("it displays results for all 16 checks in output (16 check labels visible when all pass)", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContent(t, healthyAllChecksContent())
 
 		stdout, _, _ := runDoctor(t, dir)
@@ -771,7 +771,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it runs all 14 checks even when early checks fail (no short-circuit)", func(t *testing.T) {
+	t.Run("it runs all 16 checks even when early checks fail (no short-circuit)", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContentStale(t, healthyAllChecksContent())
 
 		stdout, _, _ := runDoctor(t, dir)
@@ -783,7 +783,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it handles empty tasks.jsonl - all 14 checks report their respective passing/failing results", func(t *testing.T) {
+	t.Run("it handles empty tasks.jsonl - all 16 checks report their respective passing/failing results", func(t *testing.T) {
 		dir, _ := setupDoctorProject(t) // Empty tasks.jsonl, fresh cache.
 
 		stdout, _, exitCode := runDoctor(t, dir)
@@ -798,7 +798,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it does not modify tasks.jsonl or cache.db (read-only invariant preserved with 14 checks)", func(t *testing.T) {
+	t.Run("it does not modify tasks.jsonl or cache.db (read-only invariant preserved with 16 checks)", func(t *testing.T) {
 		dir, tickDir := setupDoctorProjectWithContent(t, healthyAllChecksContent())
 
 		jsonlPath := filepath.Join(tickDir, "tasks.jsonl")
@@ -825,14 +825,14 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 
 		if string(jsonlBefore) != string(jsonlAfter) {
-			t.Error("tasks.jsonl was modified by doctor with 14 checks")
+			t.Error("tasks.jsonl was modified by doctor with 16 checks")
 		}
 		if string(cacheBefore) != string(cacheAfter) {
-			t.Error("cache.db was modified by doctor with 14 checks")
+			t.Error("cache.db was modified by doctor with 16 checks")
 		}
 	})
 
-	t.Run("it shows 'No issues found.' summary when all 14 checks pass", func(t *testing.T) {
+	t.Run("it shows 'No issues found.' summary when all 16 checks pass", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContent(t, healthyAllChecksContent())
 
 		stdout, _, _ := runDoctor(t, dir)
@@ -909,8 +909,8 @@ func TestDoctorDuplicateSequence(t *testing.T) {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("stdout should contain %q, got %q", want, stdout)
 		}
-		if got := strings.Count(stdout, "✓"); got != 13 {
-			t.Errorf("expected the 13 other checks passing, got %d check marks; stdout = %q", got, stdout)
+		if got := strings.Count(stdout, "✓"); got != 15 {
+			t.Errorf("expected the 15 other checks passing, got %d check marks; stdout = %q", got, stdout)
 		}
 		if !strings.HasSuffix(stdout, "\n1 issue found.\n") {
 			t.Errorf("stdout should end with the 1 issue summary, got %q", stdout)
@@ -926,8 +926,8 @@ func TestDoctorDuplicateSequence(t *testing.T) {
 		assertSeqCheckPasses(t, dir)
 
 		stdout, _, _ := runDoctor(t, dir)
-		if got := strings.Count(stdout, "✓"); got != 14 {
-			t.Errorf("expected 14 check marks, got %d; stdout = %q", got, stdout)
+		if got := strings.Count(stdout, "✓"); got != 16 {
+			t.Errorf("expected 16 check marks, got %d; stdout = %q", got, stdout)
 		}
 	})
 
