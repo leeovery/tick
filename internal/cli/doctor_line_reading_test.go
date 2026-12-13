@@ -212,7 +212,6 @@ func TestDoctorLineReading(t *testing.T) {
 			name string
 			line string
 		}{
-			{"unknown status", strings.Replace(plainTaskLine("tick-ccc333"), `"status":"open"`, `"status":"bogus"`, 1)},
 			{"unknown type", strings.Replace(plainTaskLine("tick-ccc333"), `"priority":2`, `"priority":2,"type":"weird"`, 1)},
 			{"priority out of range", strings.Replace(plainTaskLine("tick-ccc333"), `"priority":2`, `"priority":9`, 1)},
 		}

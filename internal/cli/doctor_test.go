@@ -44,7 +44,7 @@ func setupDoctorProjectStale(t *testing.T) (string, string) {
 	if err := os.Mkdir(tickDir, 0755); err != nil {
 		t.Fatalf("failed to create .tick/: %v", err)
 	}
-	content := []byte(`{"id":"tick-aaa111","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`)
+	content := []byte(`{"id":"tick-aaa111","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`)
 	jsonlPath := filepath.Join(tickDir, "tasks.jsonl")
 	if err := os.WriteFile(jsonlPath, content, 0644); err != nil {
 		t.Fatalf("failed to create tasks.jsonl: %v", err)
@@ -328,13 +328,13 @@ func TestDoctorFourChecks(t *testing.T) {
 		stdout, _, _ := runDoctor(t, dir)
 
 		checkCount := strings.Count(stdout, "\u2713")
-		if checkCount != 12 {
-			t.Errorf("expected 12 check marks, got %d; stdout = %q", checkCount, stdout)
+		if checkCount != 13 {
+			t.Errorf("expected 13 check marks, got %d; stdout = %q", checkCount, stdout)
 		}
 	})
 
 	t.Run("it exits 0 when all four checks pass", func(t *testing.T) {
-		dir, _ := setupDoctorProjectWithContent(t, `{"id":"tick-aaa111","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`)
+		dir, _ := setupDoctorProjectWithContent(t, `{"id":"tick-aaa111","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`)
 
 		_, _, exitCode := runDoctor(t, dir)
 
@@ -356,7 +356,7 @@ func TestDoctorFourChecks(t *testing.T) {
 
 	t.Run("it exits 1 when only the ID format check fails (other three pass)", func(t *testing.T) {
 		// Valid JSON, valid cache hash, but invalid ID format.
-		dir, _ := setupDoctorProjectWithContent(t, `{"id":"bad-id","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`)
+		dir, _ := setupDoctorProjectWithContent(t, `{"id":"bad-id","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`)
 
 		_, _, exitCode := runDoctor(t, dir)
 
@@ -382,9 +382,9 @@ func TestDoctorFourChecks(t *testing.T) {
 		// Line 2: valid JSON, bad ID (id format fails).
 		// Line 3 & 4: valid JSON, duplicate IDs (dup check fails).
 		content := `not valid json
-{"id":"bad-id","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}
-{"id":"tick-bbb222","title":"Dup1","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}
-{"id":"tick-bbb222","title":"Dup2","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`
+{"id":"bad-id","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}
+{"id":"tick-bbb222","title":"Dup1","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}
+{"id":"tick-bbb222","title":"Dup2","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
 
 		_, _, exitCode := runDoctor(t, dir)
@@ -397,9 +397,9 @@ func TestDoctorFourChecks(t *testing.T) {
 	t.Run("it exits 1 when all four checks fail", func(t *testing.T) {
 		// Invalid JSON + bad ID + duplicates + stale cache.
 		content := `not valid json
-{"id":"bad-id","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}
-{"id":"tick-bbb222","title":"Dup1","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}
-{"id":"tick-bbb222","title":"Dup2","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`
+{"id":"bad-id","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}
+{"id":"tick-bbb222","title":"Dup1","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}
+{"id":"tick-bbb222","title":"Dup2","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`
 		dir, _ := setupDoctorProjectWithContentStale(t, content)
 
 		_, _, exitCode := runDoctor(t, dir)
@@ -410,7 +410,7 @@ func TestDoctorFourChecks(t *testing.T) {
 	})
 
 	t.Run("it exits 1 when cache check fails but all three new checks pass", func(t *testing.T) {
-		dir, _ := setupDoctorProjectWithContentStale(t, `{"id":"tick-aaa111","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`)
+		dir, _ := setupDoctorProjectWithContentStale(t, `{"id":"tick-aaa111","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`)
 
 		_, _, exitCode := runDoctor(t, dir)
 
@@ -421,7 +421,7 @@ func TestDoctorFourChecks(t *testing.T) {
 
 	t.Run("it reports mixed results correctly — passing checks show checkmark, failing checks show details", func(t *testing.T) {
 		// Only ID format fails: valid JSON, fresh cache, no duplicates, but bad ID.
-		dir, _ := setupDoctorProjectWithContent(t, `{"id":"bad-id","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`)
+		dir, _ := setupDoctorProjectWithContent(t, `{"id":"bad-id","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`)
 
 		stdout, _, _ := runDoctor(t, dir)
 
@@ -442,7 +442,7 @@ func TestDoctorFourChecks(t *testing.T) {
 	})
 
 	t.Run("it displays results for all four checks in output (four check labels visible)", func(t *testing.T) {
-		dir, _ := setupDoctorProjectWithContent(t, `{"id":"tick-aaa111","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`)
+		dir, _ := setupDoctorProjectWithContent(t, `{"id":"tick-aaa111","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`)
 
 		stdout, _, _ := runDoctor(t, dir)
 
@@ -461,9 +461,9 @@ func TestDoctorFourChecks(t *testing.T) {
 		// Cache: fresh.
 		// Total: 3 errors (syntax=1, id=1, dup=1).
 		content := `not valid json
-{"id":"bad-id","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}
-{"id":"tick-bbb222","title":"Dup1","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}
-{"id":"tick-bbb222","title":"Dup2","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`
+{"id":"bad-id","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}
+{"id":"tick-bbb222","title":"Dup1","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}
+{"id":"tick-bbb222","title":"Dup2","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
 
 		stdout, _, _ := runDoctor(t, dir)
@@ -475,7 +475,7 @@ func TestDoctorFourChecks(t *testing.T) {
 
 	t.Run("it runs all four checks even when the first check fails (no short-circuit)", func(t *testing.T) {
 		// Stale cache (first check fails), but the other three checks should still run.
-		dir, _ := setupDoctorProjectWithContentStale(t, `{"id":"tick-aaa111","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`)
+		dir, _ := setupDoctorProjectWithContentStale(t, `{"id":"tick-aaa111","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`)
 
 		stdout, _, _ := runDoctor(t, dir)
 
@@ -555,9 +555,10 @@ func TestDoctorAllChecks(t *testing.T) {
 		"Self-referential dependencies", "Dependency cycles",
 		"Child blocked by parent", "Parent done with open children",
 		"Sequence uniqueness", "Repeated list values",
+		"Status values",
 	}
 
-	t.Run("it registers all 12 checks", func(t *testing.T) {
+	t.Run("it registers all 13 checks", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContent(t, healthyAllChecksContent())
 
 		stdout, _, _ := runDoctor(t, dir)
@@ -569,18 +570,18 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it runs all 12 checks in a single tick doctor invocation", func(t *testing.T) {
+	t.Run("it runs all 13 checks in a single tick doctor invocation", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContent(t, healthyAllChecksContent())
 
 		stdout, _, _ := runDoctor(t, dir)
 
 		checkCount := strings.Count(stdout, "\u2713")
-		if checkCount != 12 {
-			t.Errorf("expected 12 check marks, got %d; stdout = %q", checkCount, stdout)
+		if checkCount != 13 {
+			t.Errorf("expected 13 check marks, got %d; stdout = %q", checkCount, stdout)
 		}
 	})
 
-	t.Run("it exits 0 when all 12 checks pass (healthy store)", func(t *testing.T) {
+	t.Run("it exits 0 when all 13 checks pass (healthy store)", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContent(t, healthyAllChecksContent())
 
 		_, _, exitCode := runDoctor(t, dir)
@@ -590,7 +591,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it exits 1 when only the orphaned parent check fails (other 11 pass)", func(t *testing.T) {
+	t.Run("it exits 1 when only the orphaned parent check fails (other 12 pass)", func(t *testing.T) {
 		content := `{"id":"tick-aaa111","title":"Task","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-ffffff"}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
 
@@ -601,7 +602,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it exits 1 when only the orphaned dependency check fails (other 11 pass)", func(t *testing.T) {
+	t.Run("it exits 1 when only the orphaned dependency check fails (other 12 pass)", func(t *testing.T) {
 		content := `{"id":"tick-aaa111","title":"Task","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","blocked_by":["tick-ffffff"]}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
 
@@ -612,7 +613,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it exits 1 when only the self-referential dependency check fails (other 11 pass)", func(t *testing.T) {
+	t.Run("it exits 1 when only the self-referential dependency check fails (other 12 pass)", func(t *testing.T) {
 		content := `{"id":"tick-aaa111","title":"Task","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","blocked_by":["tick-aaa111"]}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
 
@@ -623,7 +624,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it exits 1 when only the dependency cycle check fails (other 11 pass)", func(t *testing.T) {
+	t.Run("it exits 1 when only the dependency cycle check fails (other 12 pass)", func(t *testing.T) {
 		content := `{"id":"tick-aaa111","title":"Task A","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","blocked_by":["tick-bbb222"]}
 {"id":"tick-bbb222","title":"Task B","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","blocked_by":["tick-aaa111"]}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
@@ -635,7 +636,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it exits 1 when only the child-blocked-by-parent check fails (other 11 pass)", func(t *testing.T) {
+	t.Run("it exits 1 when only the child-blocked-by-parent check fails (other 12 pass)", func(t *testing.T) {
 		content := `{"id":"tick-aaa111","title":"Parent","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}
 {"id":"tick-bbb222","title":"Child","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-aaa111","blocked_by":["tick-aaa111"]}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
@@ -724,7 +725,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it displays results for all 12 checks in output (11 check labels visible when all pass)", func(t *testing.T) {
+	t.Run("it displays results for all 13 checks in output (13 check labels visible when all pass)", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContent(t, healthyAllChecksContent())
 
 		stdout, _, _ := runDoctor(t, dir)
@@ -764,7 +765,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it runs all 12 checks even when early checks fail (no short-circuit)", func(t *testing.T) {
+	t.Run("it runs all 13 checks even when early checks fail (no short-circuit)", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContentStale(t, healthyAllChecksContent())
 
 		stdout, _, _ := runDoctor(t, dir)
@@ -776,7 +777,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it handles empty tasks.jsonl - all 12 checks report their respective passing/failing results", func(t *testing.T) {
+	t.Run("it handles empty tasks.jsonl - all 13 checks report their respective passing/failing results", func(t *testing.T) {
 		dir, _ := setupDoctorProject(t) // Empty tasks.jsonl, fresh cache.
 
 		stdout, _, exitCode := runDoctor(t, dir)
@@ -791,7 +792,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 	})
 
-	t.Run("it does not modify tasks.jsonl or cache.db (read-only invariant preserved with 11 checks)", func(t *testing.T) {
+	t.Run("it does not modify tasks.jsonl or cache.db (read-only invariant preserved with 13 checks)", func(t *testing.T) {
 		dir, tickDir := setupDoctorProjectWithContent(t, healthyAllChecksContent())
 
 		jsonlPath := filepath.Join(tickDir, "tasks.jsonl")
@@ -818,14 +819,14 @@ func TestDoctorAllChecks(t *testing.T) {
 		}
 
 		if string(jsonlBefore) != string(jsonlAfter) {
-			t.Error("tasks.jsonl was modified by doctor with 11 checks")
+			t.Error("tasks.jsonl was modified by doctor with 13 checks")
 		}
 		if string(cacheBefore) != string(cacheAfter) {
-			t.Error("cache.db was modified by doctor with 11 checks")
+			t.Error("cache.db was modified by doctor with 13 checks")
 		}
 	})
 
-	t.Run("it shows 'No issues found.' summary when all 12 checks pass", func(t *testing.T) {
+	t.Run("it shows 'No issues found.' summary when all 13 checks pass", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContent(t, healthyAllChecksContent())
 
 		stdout, _, _ := runDoctor(t, dir)
@@ -868,15 +869,15 @@ func TestDoctorDuplicateSequence(t *testing.T) {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("stdout should contain %q, got %q", want, stdout)
 		}
-		if got := strings.Count(stdout, "✓"); got != 11 {
-			t.Errorf("expected the 11 other checks passing, got %d check marks; stdout = %q", got, stdout)
+		if got := strings.Count(stdout, "✓"); got != 12 {
+			t.Errorf("expected the 12 other checks passing, got %d check marks; stdout = %q", got, stdout)
 		}
 		if !strings.HasSuffix(stdout, "\n1 issue found.\n") {
 			t.Errorf("stdout should end with the 1 issue summary, got %q", stdout)
 		}
 	})
 
-	t.Run("it passes the sequence check alongside the eleven other checks when sequences are distinct", func(t *testing.T) {
+	t.Run("it passes the sequence check alongside the twelve other checks when sequences are distinct", func(t *testing.T) {
 		content := `{"id":"tick-aaa111","title":"First","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","seq":1}
 {"id":"tick-bbb222","title":"Second","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","seq":2}
 {"id":"tick-ccc333","title":"Third","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"done","seq":3}`
@@ -885,8 +886,8 @@ func TestDoctorDuplicateSequence(t *testing.T) {
 		assertSeqCheckPasses(t, dir)
 
 		stdout, _, _ := runDoctor(t, dir)
-		if got := strings.Count(stdout, "✓"); got != 12 {
-			t.Errorf("expected 12 check marks, got %d; stdout = %q", got, stdout)
+		if got := strings.Count(stdout, "✓"); got != 13 {
+			t.Errorf("expected 13 check marks, got %d; stdout = %q", got, stdout)
 		}
 	})
 

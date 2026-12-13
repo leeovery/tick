@@ -27,6 +27,16 @@ const (
 	StatusCancelled Status = "cancelled"
 )
 
+// Statuses returns the four statuses a task can hold, in lifecycle order.
+func Statuses() []Status {
+	return []Status{StatusOpen, StatusInProgress, StatusDone, StatusCancelled}
+}
+
+// Valid reports whether s is one of the four statuses Statuses returns.
+func (s Status) Valid() bool {
+	return slices.Contains(Statuses(), s)
+}
+
 const (
 	maxIDRetries      = 5
 	idByteLength      = 3

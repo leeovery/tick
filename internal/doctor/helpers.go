@@ -2,6 +2,7 @@ package doctor
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 )
 
@@ -34,4 +35,13 @@ func unreadableTasksResult(checkName string, err error) []CheckResult {
 		Details:    err.Error(),
 		Suggestion: "Verify tasks.jsonl is readable",
 	}}
+}
+
+// lineLabel names a parsed line in a check's details: by its task ID and line
+// number, or by the line number alone when the line has no string id.
+func lineLabel(line JSONLine) string {
+	if id, ok := line.Parsed["id"].(string); ok {
+		return fmt.Sprintf("%s (line %d)", id, line.LineNum)
+	}
+	return fmt.Sprintf("line %d", line.LineNum)
 }

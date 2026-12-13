@@ -27,6 +27,7 @@ var lineConsumingChecks = []string{
 	"Parent done with open children",
 	"Sequence uniqueness",
 	"Repeated list values",
+	"Status values",
 }
 
 // cutShortReader yields data, then fails every later read with err.

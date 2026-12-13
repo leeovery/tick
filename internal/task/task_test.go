@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -346,6 +347,36 @@ func TestStatus(t *testing.T) {
 		}
 		if StatusCancelled != "cancelled" {
 			t.Errorf("StatusCancelled = %q, want %q", StatusCancelled, "cancelled")
+		}
+	})
+
+	t.Run("it lists the four statuses in lifecycle order", func(t *testing.T) {
+		want := []Status{StatusOpen, StatusInProgress, StatusDone, StatusCancelled}
+		if got := Statuses(); !slices.Equal(got, want) {
+			t.Errorf("Statuses() = %v, want %v", got, want)
+		}
+	})
+
+	t.Run("it hands each caller its own copy of the set", func(t *testing.T) {
+		Statuses()[0] = "closed"
+		if got := Statuses()[0]; got != StatusOpen {
+			t.Errorf("Statuses()[0] = %q after a caller changed its copy, want %q", got, StatusOpen)
+		}
+	})
+
+	t.Run("it reports each of the four as valid", func(t *testing.T) {
+		for _, s := range Statuses() {
+			if !s.Valid() {
+				t.Errorf("Status(%q).Valid() = false, want true", s)
+			}
+		}
+	})
+
+	t.Run("it reports any other value as invalid", func(t *testing.T) {
+		for _, s := range []Status{"", "Done", "OPEN", "closed", "in-progress", " open"} {
+			if s.Valid() {
+				t.Errorf("Status(%q).Valid() = true, want false", s)
+			}
 		}
 	})
 }
