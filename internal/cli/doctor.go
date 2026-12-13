@@ -4,14 +4,15 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/leeovery/tick/internal/doctor"
 )
 
 // RunDoctor executes the doctor diagnostic command, writing the report to
-// stdout and returning the process exit code. Doctor is read-only and never
-// modifies data.
-func RunDoctor(ctx context.Context, stdout io.Writer, stderr io.Writer, tickDir string) int {
+// stdout and returning the exit code the report maps to, or the error of a
+// failed write. Doctor is read-only and never modifies data.
+func RunDoctor(ctx context.Context, stdout io.Writer, tickDir string) (int, error) {
 	runner := doctor.NewDiagnosticRunner()
 	runner.Register(&doctor.CacheStalenessCheck{})
 	runner.Register(&doctor.JsonlSyntaxCheck{})
@@ -32,9 +33,13 @@ func RunDoctor(ctx context.Context, stdout io.Writer, stderr io.Writer, tickDir 
 
 	report := runner.RunAll(ctx, tickDir)
 
-	doctor.FormatReport(stdout, report)
+	var b strings.Builder
+	doctor.FormatReport(&b, report)
+	if err := printText(stdout, b.String()); err != nil {
+		return 0, err
+	}
 
-	return doctor.ExitCode(report)
+	return doctor.ExitCode(report), nil
 }
 
 // handleDoctor implements the doctor subcommand. It discovers the .tick directory, naming
@@ -53,5 +58,9 @@ func (a *App) handleDoctor(logger *VerboseLogger) int {
 		return 1
 	}
 
-	return RunDoctor(context.Background(), a.Stdout, a.Stderr, tickDir)
+	code, err := RunDoctor(context.Background(), a.Stdout, tickDir)
+	if err != nil {
+		return a.exitCode(err)
+	}
+	return code
 }

@@ -69,26 +69,22 @@ func RunShow(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals []s
 	}
 
 	if value, ok := bareFieldValue(detail, selection); ok {
-		if value != "" {
-			fmt.Fprintln(stdout, value)
+		if value == "" {
+			return nil
 		}
-		return nil
+		return printLine(stdout, value)
 	}
 
 	if fc.Quiet {
-		fmt.Fprintln(stdout, data.id)
-		return nil
+		return printLine(stdout, data.id)
 	}
 
 	detail.Fields = selection
 	document, err := fmtr.FormatTaskDetail(detail)
-	if err != nil {
+	if err != nil || document == "" {
 		return err
 	}
-	if document != "" {
-		fmt.Fprintln(stdout, document)
-	}
-	return nil
+	return printLine(stdout, document)
 }
 
 // queryShowData queries a task by ID from SQLite and returns its full details

@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"strings"
 
@@ -69,6 +70,9 @@ type FormatConfig struct {
 	Verbose bool
 	// Logger is the verbose logger. Nil when verbose is disabled.
 	Logger *VerboseLogger
+	// Warnings receives the store's warnings, one "warning: " line each. Nil
+	// drops them.
+	Warnings io.Writer
 }
 
 // NewFormatConfig builds a FormatConfig from parsed global flags and TTY state.

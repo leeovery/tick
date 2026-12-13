@@ -19,6 +19,5 @@ The person you're working with has asked you to set this project up with Tick. T
 
 // RunSetup prints the setup guide. It reads no project and changes nothing.
 func RunSetup(stdout io.Writer) error {
-	_, err := io.WriteString(stdout, setupGuide)
-	return err
+	return printText(stdout, setupGuide)
 }

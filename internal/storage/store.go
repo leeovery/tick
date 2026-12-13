@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"log"
 	"os"
 	"path/filepath"
 	"strings"
@@ -30,6 +29,9 @@ type Store struct {
 	// verboseLog is an optional logging function for verbose debug output.
 	// When non-nil, key operations log debug messages through it.
 	verboseLog func(msg string)
+	// warnLog receives warnings about the cache the store recovered from.
+	// When nil, warnings are dropped.
+	warnLog func(msg string)
 }
 
 // StoreOption configures a Store.
@@ -47,6 +49,14 @@ func WithLockTimeout(d time.Duration) StoreOption {
 func WithVerbose(fn func(msg string)) StoreOption {
 	return func(s *Store) {
 		s.verboseLog = fn
+	}
+}
+
+// WithWarnings sets the function that receives a warning whenever the store
+// recovers from a cache failure, such as a corrupt cache.db it recreated.
+func WithWarnings(fn func(msg string)) StoreOption {
+	return func(s *Store) {
+		s.warnLog = fn
 	}
 }
 
@@ -77,6 +87,13 @@ func NewStore(tickDir string, opts ...StoreOption) (*Store, error) {
 func (s *Store) verbose(msg string) {
 	if s.verboseLog != nil {
 		s.verboseLog(msg)
+	}
+}
+
+// warn reports a recovered failure if a warning sink is set.
+func (s *Store) warn(msg string) {
+	if s.warnLog != nil {
+		s.warnLog(msg)
 	}
 }
 
@@ -212,7 +229,7 @@ func (s *Store) Mutate(fn func(tasks []task.Task) ([]task.Task, error)) error {
 	// Rebuild cache from the same bytes that were written — no re-read needed.
 	s.verbose("rebuilding cache from JSONL")
 	if err := s.cache.Rebuild(mutated, newRawJSONL); err != nil {
-		log.Printf("warning: failed to update cache after write: %v", err)
+		s.warn(fmt.Sprintf("failed to update cache after write: %v", err))
 		// Close the corrupted cache so it will be recreated on next use.
 		s.cache.Close()
 		s.cache = nil
@@ -388,7 +405,7 @@ func (s *Store) ensureFresh(rawJSONL []byte, tasks []task.Task) error {
 		cache, err := OpenCache(s.cachePath)
 		if err != nil {
 			// Cache file might be corrupted — delete and recreate.
-			log.Printf("warning: cache open failed, recreating: %v", err)
+			s.warn(fmt.Sprintf("cache open failed, recreating: %v", err))
 			if rmErr := s.removeCache(); rmErr != nil {
 				return rmErr
 			}
@@ -406,7 +423,7 @@ func (s *Store) ensureFresh(rawJSONL []byte, tasks []task.Task) error {
 	// will return false and Rebuild() will repopulate it.
 	ver, err := s.cache.SchemaVersion()
 	if err != nil {
-		log.Printf("warning: schema version check failed, recreating: %v", err)
+		s.warn(fmt.Sprintf("schema version check failed, recreating: %v", err))
 		if err := s.recreateCache("schema version error"); err != nil {
 			return err
 		}
@@ -419,7 +436,7 @@ func (s *Store) ensureFresh(rawJSONL []byte, tasks []task.Task) error {
 
 	fresh, err := s.cache.IsFresh(rawJSONL)
 	if err != nil {
-		log.Printf("warning: cache freshness check failed, recreating: %v", err)
+		s.warn(fmt.Sprintf("cache freshness check failed, recreating: %v", err))
 		if err := s.recreateCache("freshness check corruption"); err != nil {
 			return err
 		}
