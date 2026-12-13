@@ -203,8 +203,8 @@ func Find(tasks []Task, id ID) (int, bool) {
 // only whitespace.
 var ErrTitleRequired = errors.New("title is required")
 
-// NotFound is the error for an ID, as typed or as resolved, that names no task.
-func NotFound[T ~string](id T) error {
+// NotFound is the error for an ID that names no task.
+func NotFound(id ID) error {
 	return fmt.Errorf("task %q not found", id)
 }
 

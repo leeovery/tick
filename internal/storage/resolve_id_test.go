@@ -288,7 +288,23 @@ func TestResolveID(t *testing.T) {
 		}
 	})
 
-	t.Run("it preserves original input in not-found error message", func(t *testing.T) {
+	t.Run("it quotes the input lower-cased in the ambiguous error message", func(t *testing.T) {
+		tickDir := setupTickDirWithTasks(t, baseTasks)
+		store, err := NewStore(tickDir)
+		if err != nil {
+			t.Fatalf("NewStore returned error: %v", err)
+		}
+		defer store.Close()
+
+		_, err = store.ResolveID("TICK-A3F")
+
+		want := `ambiguous ID "tick-a3f" matches: tick-a3f1b2, tick-a3f1b3`
+		if err == nil || err.Error() != want {
+			t.Errorf("ResolveID(%q) error = %v, want %q", "TICK-A3F", err, want)
+		}
+	})
+
+	t.Run("it quotes the input lower-cased in the not-found error message", func(t *testing.T) {
 		tickDir := setupTickDirWithTasks(t, baseTasks)
 		store, err := NewStore(tickDir)
 		if err != nil {
@@ -300,7 +316,7 @@ func TestResolveID(t *testing.T) {
 		if err == nil {
 			t.Fatal("expected not-found error, got nil")
 		}
-		expected := "task \"TICK-ZZZ\" not found"
+		expected := "task \"tick-zzz\" not found"
 		if err.Error() != expected {
 			t.Errorf("error = %q, want %q", err.Error(), expected)
 		}

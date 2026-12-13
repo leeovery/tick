@@ -36,7 +36,7 @@ func (o updateOpts) hasChanges() bool {
 // addPositional records a positional argument: the task ID, first one winning.
 func (o *updateOpts) addPositional(arg string) {
 	if o.id == "" {
-		o.id = strings.ToLower(strings.TrimSpace(arg))
+		o.id = strings.TrimSpace(arg)
 	}
 }
 
@@ -60,7 +60,7 @@ func parseUpdateArgs(flagArgs, literals []string) (updateOpts, error) {
 			}
 			opts.priority = &p
 		case "--parent":
-			opts.parent = new(strings.ToLower(strings.TrimSpace(s.value)))
+			opts.parent = new(strings.TrimSpace(s.value))
 		case "--clear-description":
 			opts.clearDescription = true
 		case "--type":

@@ -54,7 +54,7 @@ func parseCreateArgs(flagArgs, literals []string) (createOpts, error) {
 		case "--blocks":
 			opts.blocks = parseCommaSeparatedIDs(s.value)
 		case "--parent":
-			opts.parent = strings.ToLower(strings.TrimSpace(s.value))
+			opts.parent = strings.TrimSpace(s.value)
 		case "--type":
 			opts.taskType = s.value
 			opts.hasType = true

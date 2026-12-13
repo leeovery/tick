@@ -53,9 +53,9 @@ func TestParseCommaSeparatedIDs(t *testing.T) {
 			nil,
 		},
 		{
-			"normalizes to lowercase",
+			"keeps each ID as typed, leaving case to ResolveID",
 			"TICK-AAA111,Tick-BBB222",
-			[]string{"tick-aaa111", "tick-bbb222"},
+			[]string{"TICK-AAA111", "Tick-BBB222"},
 		},
 		{
 			"filters empty segments from trailing comma",

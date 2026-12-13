@@ -224,3 +224,67 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 		}
 	})
 }
+
+func TestUpperCaseIDNamingNoTask(t *testing.T) {
+	const want = "Error: task \"tick-fff999\" not found\n"
+	commands := [][]string{
+		{"show", "TICK-FFF999"},
+		{"start", "TICK-FFF999"},
+		{"done", "TICK-FFF999"},
+		{"cancel", "TICK-FFF999"},
+		{"reopen", "TICK-FFF999"},
+		{"update", "TICK-FFF999", "--title", "T"},
+		{"update", "tick-aaa111", "--parent", "TICK-FFF999"},
+		{"update", "tick-aaa111", "--blocks", "TICK-FFF999"},
+		{"create", "T", "--parent", "TICK-FFF999"},
+		{"create", "T", "--blocked-by", "TICK-FFF999"},
+		{"create", "T", "--blocks", "TICK-FFF999"},
+		{"dep", "add", "TICK-FFF999", "tick-aaa111"},
+		{"dep", "add", "tick-aaa111", "TICK-FFF999"},
+		{"dep", "remove", "TICK-FFF999", "tick-aaa111"},
+		{"dep", "tree", "TICK-FFF999"},
+		{"note", "add", "TICK-FFF999", "text"},
+		{"note", "remove", "TICK-FFF999", "1"},
+		{"list", "--parent", "TICK-FFF999"},
+		{"ready", "--parent", "TICK-FFF999"},
+		{"blocked", "--parent", "TICK-FFF999"},
+		{"remove", "TICK-FFF999", "--force"},
+	}
+	for _, args := range commands {
+		t.Run("tick "+strings.Join(args, " ")+" quotes the ID lower-cased", func(t *testing.T) {
+			dir, _ := setupRawProject(t, mixedCaseLine("tick-aaa111", "A", ""))
+
+			_, stderr, exitCode := runTick(t, dir, args...)
+
+			if exitCode != 1 || stderr != want {
+				t.Errorf("tick %v = (exit %d, stderr %q), want (exit 1, stderr %q)", args, exitCode, stderr, want)
+			}
+		})
+	}
+}
+
+func TestCaseOnlyDuplicateID(t *testing.T) {
+	lines := []string{mixedCaseLine("tick-aaa111", "a", ""), mixedCaseLine("TICK-AAA111", "b", "")}
+
+	t.Run("it refuses to open a store holding one ID in two cases", func(t *testing.T) {
+		dir, _ := setupRawProject(t, lines...)
+
+		_, stderr, exitCode := runTick(t, dir, "list")
+
+		const wantPrefix = "Error: could not rebuild cache.db: insert task tick-aaa111: "
+		if exitCode != 1 || !strings.HasPrefix(stderr, wantPrefix) || !strings.Contains(stderr, "UNIQUE constraint failed: tasks.id") {
+			t.Errorf("tick list = (exit %d, stderr %q), want exit 1 and the duplicate refused", exitCode, stderr)
+		}
+	})
+
+	t.Run("it has doctor report the duplicate, naming each ID as written", func(t *testing.T) {
+		dir, _ := setupRawProject(t, lines...)
+
+		stdout, _, exitCode := runDoctor(t, dir)
+
+		const want = "Duplicate ID tick-aaa111: tick-aaa111 (line 1), TICK-AAA111 (line 2)"
+		if exitCode != 1 || !strings.Contains(stdout, want) {
+			t.Errorf("doctor = (exit %d, stdout %q), want exit 1 reporting %q", exitCode, stdout, want)
+		}
+	})
+}

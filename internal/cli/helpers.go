@@ -125,12 +125,12 @@ func locateTickDir(dir string, logger *VerboseLogger) (string, error) {
 }
 
 // parseCommaSeparatedIDs splits a comma-separated string of task IDs,
-// trims whitespace, lowercases, and filters empty values.
+// trims whitespace, and filters empty values.
 // Does not resolve them to full IDs: callers resolve them through resolveIDs.
 func parseCommaSeparatedIDs(s string) []string {
 	var ids []string
 	for part := range strings.SplitSeq(s, ",") {
-		trimmed := strings.ToLower(strings.TrimSpace(part))
+		trimmed := strings.TrimSpace(part)
 		if trimmed != "" {
 			ids = append(ids, trimmed)
 		}

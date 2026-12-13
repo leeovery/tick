@@ -15,9 +15,8 @@ type ListFilter struct {
 	Status  task.Status
 	// Priority restricts results to one priority; nil leaves them unfiltered.
 	Priority *task.Priority
-	// Parent restricts results to descendants of the specified task ID: as
-	// typed once parsed, and the task's full ID once RunList resolves it.
-	Parent string
+	// Parent restricts results to descendants of the specified task.
+	Parent task.ID
 	// Type restricts results to tasks of the specified type.
 	Type task.Type
 	// TagGroups holds tag filter groups. Comma-separated values within a single --tag
@@ -30,10 +29,10 @@ type ListFilter struct {
 }
 
 // parseListFlags parses list-specific flags from flagArgs.
-// Returns the parsed filter and an error if validation fails.
+// Returns the parsed filter, --parent's value as typed, and an error if
+// validation fails.
 // list takes no positional argument; validateCommandLine refuses one before parsing.
-func parseListFlags(flagArgs, _ []string) (ListFilter, error) {
-	var f ListFilter
+func parseListFlags(flagArgs, _ []string) (f ListFilter, parent string, err error) {
 	var status, taskType string
 	s := newFlagScanner(commandFlags["list"], flagArgs)
 	for s.next() {
@@ -47,11 +46,11 @@ func parseListFlags(flagArgs, _ []string) (ListFilter, error) {
 		case "--priority":
 			p, err := task.ParsePriority(s.value)
 			if err != nil {
-				return f, err
+				return f, "", err
 			}
 			f.Priority = &p
 		case "--parent":
-			f.Parent = s.value
+			parent = s.value
 		case "--type":
 			taskType = task.NormalizeType(s.value)
 		case "--tag":
@@ -69,43 +68,41 @@ func parseListFlags(flagArgs, _ []string) (ListFilter, error) {
 		case "--count":
 			c, err := parseOrdinal("count", s.value)
 			if err != nil {
-				return f, err
+				return f, "", err
 			}
 			f.Count = c
 			f.HasCount = true
 		}
 	}
 	if s.err != nil {
-		return f, s.err
+		return f, "", s.err
 	}
 
 	if f.Ready && f.Blocked {
-		return f, fmt.Errorf("--ready and --blocked are mutually exclusive")
+		return f, "", fmt.Errorf("--ready and --blocked are mutually exclusive")
 	}
 
 	if status != "" {
-		var err error
 		if f.Status, err = task.ParseStatus(status); err != nil {
-			return f, err
+			return f, "", err
 		}
 	}
 
 	if taskType != "" {
-		var err error
 		if f.Type, err = task.ParseType(taskType); err != nil {
-			return f, err
+			return f, "", err
 		}
 	}
 
 	for _, group := range f.TagGroups {
 		for _, tag := range group {
 			if err := task.ValidateTag(tag); err != nil {
-				return f, err
+				return f, "", err
 			}
 		}
 	}
 
-	return f, nil
+	return f, parent, nil
 }
 
 // RunList executes the list command: queries tasks from SQLite with optional filters
@@ -118,12 +115,10 @@ func RunList(in ListInput) error {
 	}
 	defer store.Close()
 
-	if filter.Parent != "" {
-		parent, err := store.ResolveID(filter.Parent)
-		if err != nil {
+	if in.Parent != "" {
+		if filter.Parent, err = store.ResolveID(in.Parent); err != nil {
 			return err
 		}
-		filter.Parent = string(parent)
 	}
 
 	type listRow struct {
@@ -196,7 +191,7 @@ func RunList(in ListInput) error {
 
 // queryDescendantIDs executes a recursive CTE to collect all descendant task IDs
 // of the given parent ID. The parent itself is excluded from results.
-func queryDescendantIDs(db *sql.DB, parentID string) ([]string, error) {
+func queryDescendantIDs(db *sql.DB, parentID task.ID) ([]string, error) {
 	const descendantCTE = `
 		WITH RECURSIVE descendants(id) AS (
 			SELECT id FROM tasks WHERE parent = ?
@@ -206,7 +201,7 @@ func queryDescendantIDs(db *sql.DB, parentID string) ([]string, error) {
 		)
 		SELECT id FROM descendants`
 
-	rows, err := db.Query(descendantCTE, parentID)
+	rows, err := db.Query(descendantCTE, string(parentID))
 	if err != nil {
 		return nil, fmt.Errorf("could not query descendants: %w", err)
 	}
