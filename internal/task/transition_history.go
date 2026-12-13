@@ -41,7 +41,7 @@ func (tr *TransitionRecord) UnmarshalJSON(data []byte) error {
 		return err
 	}
 
-	at, err := time.Parse(TimestampFormat, jt.At)
+	at, err := ParseTimestamp(jt.At)
 	if err != nil {
 		return fmt.Errorf("invalid transition at timestamp %q: %w", jt.At, err)
 	}
