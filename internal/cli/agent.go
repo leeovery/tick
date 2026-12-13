@@ -59,6 +59,7 @@ Reading:
   - Named alone, a list section prints the detail narrowed to it. blocked_by and children never print bare: with a position, as blocked_by.1, they print a one-row table.
   - Several names, comma-separated, print the detail narrowed to them.
   - Whatever doesn't print bare follows the format flags.
+  - --quiet can't be combined with --field or --fields.
 - tick dep tree [id]: the whole dependency graph, or one task's blockers and what it blocks.
 - tick stats: counts by status, ready and blocked, and priority.
 
