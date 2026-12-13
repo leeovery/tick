@@ -47,7 +47,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - A read error names its line, and the task ID where the line has one (D742, D743).
 - No archiving: done tasks stay in the one file (D126, D127).
 - A value repeated within one task's tags, refs or blocked_by list is dropped on load, the first kept, so the store still opens; doctor warns of it (D822).
-- A status other than open, in_progress, done or cancelled loads as it is, and doctor reports it as an error to correct (D835).
+- A status other than open, in_progress, done or cancelled, a priority outside 0–4, or a type outside the four loads as it is, and doctor reports it as an error to correct (D835, D846 (Claude's call)).
 - Open: whether archiving comes back if large files prove slow (Q56). Whether the store becomes an append-only log of events, worth it only if Tick becomes multi-user (Q155).
 
 ## Dependencies and ready
@@ -88,7 +88,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - list filters by `--status`, `--priority`, `--parent`, `--type`, `--tag` and `--count`; commas in one `--tag` mean all, several `--tag` flags mean any (D459, D356, D357).
 - create and update set type, tags and refs; update replaces them, and `--clear-type`, `--clear-tags` and `--clear-refs` remove them (D351, D352, D354).
 - `tick remove` deletes for good, with its descendants, scrubbing the IDs from every blocked_by; it takes several IDs, all or nothing (D294, D300, D298, D309, D311). It asks first unless `--force`, whatever the terminal, and git history is the undo (D303, D308, D295).
-- Every command rejects an unknown flag, naming it and pointing at help; global flags pass (D452, D453, D464).
+- Every command rejects an unknown flag, naming it and pointing at help; global flags pass (D452, D453, D464). It refuses an argument it doesn't take as well; help takes a command and, for dep and note, one sub-command word (D845 (Claude's call)).
 - `--` ends the flags, so free text may begin with a dash; `--flag=value` works too (D645, D646).
 - Exit 0 on success, 2 for a usage error and 1 for any other error; errors go to stderr as plain text whatever the format, an error's fix on a line of its own (D840, D67, D841).
 - tick init creates `.tick/`, an empty tasks.jsonl, `.tick/.gitignore` and Tick's section of CLAUDE.md; where `.tick/` exists it adds whichever of the last two is missing, and in a linked worktree it refuses, naming the main checkout (D83, D826, D829, D825, D828, D830).
@@ -111,7 +111,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 ## Doctor
 
 - `tick doctor` reports and never changes data; it runs every check, lists each problem, and exits 1 only for errors (D185, D188, D196, D197).
-- Errors: a stale cache, a line tick can't load, duplicate IDs, a malformed ID, an orphaned parent or dependency, a task depending on itself, a cycle, a child blocked by its parent, and creation sequences with no room left (D171, D172, D173, D174, D175, D176, D177, D178, D179, D844 (Claude's call)).
+- Errors: a stale cache, a line tick can't load, duplicate IDs, a malformed ID, an orphaned parent or dependency, a task depending on itself, a cycle, a child blocked by its parent, a status, priority or type outside its values, and creation sequences with no room left, for the tasks stored without one or for a new task (D171, D172, D173, D174, D175, D176, D177, D178, D179, D835, D846 (Claude's call), D844 (Claude's call), D847 (Claude's call)).
 - Warnings: a done parent with open children, and duplicate creation sequences (D180, D688).
 - A clean run means every command can open the store, as doctor reads each line the way tick loads it (D752, D748).
 - A stale cache suggests `tick rebuild`, but never while lines fail to load or sequences have no room left; any other error needs a fix by hand (D186, D761, D187, D844 (Claude's call)).
