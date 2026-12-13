@@ -498,9 +498,6 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		if report.HasErrors() {
 			t.Error("expected HasErrors false for warnings-only report")
 		}
-		if got := ExitCode(report); got != 0 {
-			t.Errorf("expected exit code 0 for warnings-only, got %d", got)
-		}
 		if report.WarningCount() != 1 {
 			t.Errorf("expected 1 warning, got %d", report.WarningCount())
 		}

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -45,7 +46,7 @@ func ResolveFormat(flags globalFlags, isTTY bool) (Format, error) {
 		count++
 	}
 	if count > 1 {
-		return 0, fmt.Errorf("only one format flag (--toon, --pretty, --json) may be specified")
+		return 0, usage(errors.New("only one format flag (--toon, --pretty, --json) may be specified"))
 	}
 
 	if flags.toon {

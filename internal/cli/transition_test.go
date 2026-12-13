@@ -200,8 +200,8 @@ func TestTransitionCommands(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runTransition(t, dir, "start")
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "Error:") {
 			t.Errorf("stderr should contain Error:, got %q", stderr)
@@ -278,8 +278,8 @@ func TestTransitionCommands(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, _, exitCode := runTransition(t, dir, "start")
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 	})
 

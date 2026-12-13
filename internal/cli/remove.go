@@ -12,13 +12,13 @@ import (
 	"github.com/leeovery/tick/internal/task"
 )
 
-// errAborted is a sentinel error returned when the user declines a confirmation prompt.
-// App.Run detects this to return exit code 1 without the "Error: " prefix.
-var errAborted = errors.New("aborted")
+// errAborted is returned when the user declines a confirmation prompt, which has
+// already said so.
+var errAborted = fmt.Errorf("aborted: %w", errReported)
 
 // errRemovalChanged is returned when the tasks to remove or the dependencies to update,
 // recomputed inside the write, differ from those the confirmation prompt showed.
-var errRemovalChanged = errors.New("the tasks to remove or update changed after confirmation; run tick remove again")
+var errRemovalChanged = withFix(errors.New("the tasks to remove or update changed after confirmation"), "Run tick remove again.")
 
 // parseRemoveArgs extracts raw task ID arguments and --force flag from remove command arguments.
 // Returns raw positional args (preserving first-occurrence order, deduped by lowercase) and whether --force was set.

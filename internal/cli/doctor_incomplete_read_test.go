@@ -44,16 +44,13 @@ func (r *cutShortReader) Read(p []byte) (int, error) {
 
 func (r *cutShortReader) Close() error { return nil }
 
-func runDoctorWithOpener(t *testing.T, dir string, open func(string) (io.ReadCloser, error)) (string, int) {
+func runDoctorWithOpener(t *testing.T, dir string, open func(string) (io.ReadCloser, error)) (string, error) {
 	t.Helper()
 	runner := newDoctorRunner()
 	runner.OpenTasks = open
 	var stdout bytes.Buffer
-	code, err := RunDoctor(&stdout, runner, filepath.Join(dir, ".tick"))
-	if err != nil {
-		t.Fatalf("RunDoctor: %v", err)
-	}
-	return stdout.String(), code
+	err := RunDoctor(&stdout, runner, filepath.Join(dir, ".tick"))
+	return stdout.String(), err
 }
 
 func reportFor(stdout, check string) []string {
@@ -77,10 +74,10 @@ func TestDoctorIncompleteRead(t *testing.T) {
 	t.Run("it fails naming line 3 when the read stops there after lines 1 and 2", func(t *testing.T) {
 		dir := setupListedProject(t, twoLines)
 
-		stdout, code := runDoctorWithOpener(t, dir, cutAtLine3)
+		stdout, err := runDoctorWithOpener(t, dir, cutAtLine3)
 
-		if code != 1 {
-			t.Fatalf("doctor exit code = %d, want 1; stdout = %q", code, stdout)
+		if !errors.Is(err, errDoctorFoundErrors) {
+			t.Fatalf("RunDoctor error = %v, want %v; stdout = %q", err, errDoctorFoundErrors, stdout)
 		}
 		if !strings.Contains(stdout, wantDetail) {
 			t.Errorf("doctor stdout = %q, want it to contain %q", stdout, wantDetail)
@@ -123,10 +120,10 @@ func TestDoctorIncompleteRead(t *testing.T) {
 			t.Fatalf("remove tasks.jsonl: %v", err)
 		}
 
-		stdout, code := runDoctorWithOpener(t, dir, nil)
+		stdout, err := runDoctorWithOpener(t, dir, nil)
 
-		if code != 1 {
-			t.Fatalf("doctor exit code = %d, want 1; stdout = %q", code, stdout)
+		if !errors.Is(err, errDoctorFoundErrors) {
+			t.Fatalf("RunDoctor error = %v, want %v; stdout = %q", err, errDoctorFoundErrors, stdout)
 		}
 		for _, check := range lineConsumingChecks {
 			want := []string{"✗ " + check + ": tasks.jsonl not found"}
@@ -160,10 +157,10 @@ func TestDoctorSharesOneScan(t *testing.T) {
 		dir := setupListedProject(t, twoLines)
 		open, _ := countingOpener(twoLines, boom, firstOnly)
 
-		stdout, code := runDoctorWithOpener(t, dir, open)
+		stdout, err := runDoctorWithOpener(t, dir, open)
 
-		if code != 1 {
-			t.Fatalf("doctor exit code = %d, want 1; stdout = %q", code, stdout)
+		if !errors.Is(err, errDoctorFoundErrors) {
+			t.Fatalf("RunDoctor error = %v, want %v; stdout = %q", err, errDoctorFoundErrors, stdout)
 		}
 		for _, check := range lineConsumingChecks {
 			want := []string{"✗ " + check + ": " + wantDetail}
@@ -255,10 +252,10 @@ func TestDoctorUnreadableTasksFile(t *testing.T) {
 		}
 		t.Cleanup(func() { _ = os.Chmod(jsonlPath, 0o644) })
 
-		stdout, code := runDoctorWithOpener(t, dir, nil)
+		stdout, err := runDoctorWithOpener(t, dir, nil)
 
-		if code != 1 {
-			t.Fatalf("doctor exit code = %d, want 1; stdout = %q", code, stdout)
+		if !errors.Is(err, errDoctorFoundErrors) {
+			t.Fatalf("RunDoctor error = %v, want %v; stdout = %q", err, errDoctorFoundErrors, stdout)
 		}
 		denied := "open " + jsonlPath + ": permission denied"
 		for _, check := range lineConsumingChecks {

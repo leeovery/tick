@@ -223,8 +223,8 @@ func TestEndOfFlagsMarker(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
 		_, stderr, exitCode := runList(t, dir, "--stauts", "open", "--", "x")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1; stderr = %q", exitCode, stderr)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
 		if !strings.Contains(stderr, `unknown flag "--stauts" for "list"`) {
 			t.Errorf("stderr = %q, want it to report the unknown flag", stderr)
@@ -584,8 +584,8 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
 		_, stderr, exitCode := runShow(t, dir, existingTask.ID, "--field", "--", "title")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1; stderr = %q", exitCode, stderr)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
 		if !strings.Contains(stderr, "--field requires a value") {
 			t.Errorf("stderr = %q, want it to report the missing value", stderr)

@@ -11,6 +11,10 @@ import (
 	"github.com/leeovery/tick/internal/task"
 )
 
+// noteUsage is the note command's usage line, the fix for a note command line
+// with no sub-command or an unknown one.
+const noteUsage = "tick note <add|remove> <task_id> <text>"
+
 // handleNote implements the note subcommand, routing to add and remove sub-subcommands.
 func (a *App) handleNote(fc FormatConfig, fmtr Formatter, flagArgs, literals []string) error {
 	dir, err := a.Getwd()
@@ -19,7 +23,7 @@ func (a *App) handleNote(fc FormatConfig, fmtr Formatter, flagArgs, literals []s
 	}
 
 	if len(flagArgs) == 0 {
-		return fmt.Errorf("sub-command required. Usage: tick note <add|remove> <task_id> <text>")
+		return missingArgument("sub-command is required", noteUsage)
 	}
 
 	subCmd := flagArgs[0]
@@ -31,7 +35,7 @@ func (a *App) handleNote(fc FormatConfig, fmtr Formatter, flagArgs, literals []s
 	case "remove":
 		return RunNoteRemove(dir, fc, fmtr, rest, literals, a.Stdout)
 	default:
-		return fmt.Errorf("unknown note sub-command '%s'. Usage: tick note <add|remove> <task_id> <text>", subCmd)
+		return usageWithFix(fmt.Errorf("unknown note sub-command %q", subCmd), "Usage: "+noteUsage)
 	}
 }
 
@@ -42,7 +46,7 @@ func RunNoteAdd(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals 
 	positional := slices.Concat(flagArgs, literals)
 
 	if len(positional) == 0 {
-		return fmt.Errorf("task ID is required. Usage: tick note add <task_id> <text>")
+		return missingArgument("task ID is required", "tick note add <task_id> <text>")
 	}
 
 	rawID := task.NormalizeID(positional[0])
@@ -51,7 +55,7 @@ func RunNoteAdd(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals 
 	text := task.TrimNoteText(strings.Join(textParts, " "))
 
 	if err := task.ValidateNoteText(text); err != nil {
-		return err
+		return usage(err)
 	}
 
 	store, err := openStore(dir, fc)
@@ -93,20 +97,20 @@ func RunNoteAdd(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals 
 func RunNoteRemove(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals []string, stdout io.Writer) error {
 	args := slices.Concat(flagArgs, literals)
 	if len(args) < 1 {
-		return fmt.Errorf("task ID is required. Usage: tick note remove <task_id> <index>")
+		return missingArgument("task ID is required", "tick note remove <task_id> <index>")
 	}
 	if len(args) < 2 {
-		return fmt.Errorf("index is required. Usage: tick note remove <task_id> <index>")
+		return missingArgument("index is required", "tick note remove <task_id> <index>")
 	}
 
 	rawID := task.NormalizeID(args[0])
 
 	index, err := strconv.Atoi(args[1])
 	if err != nil {
-		return fmt.Errorf("invalid index %q: must be an integer", args[1])
+		return usage(fmt.Errorf("invalid index %q: must be an integer", args[1]))
 	}
 	if index < 1 {
-		return fmt.Errorf("index must be >= 1, got %d", index)
+		return usage(fmt.Errorf("index must be >= 1, got %d", index))
 	}
 
 	store, err := openStore(dir, fc)

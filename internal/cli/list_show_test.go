@@ -397,11 +397,11 @@ func TestShow(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runShow(t, dir)
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "task ID is required. Usage: tick show <id>") {
-			t.Errorf("stderr = %q, want to contain usage hint", stderr)
+		if want := "Error: task ID is required\nUsage: tick show <id>\n"; stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -1389,7 +1389,7 @@ func TestShowFieldPositionOutOfRange(t *testing.T) {
 		if code == 0 {
 			t.Fatalf("exit code = 0, want non-zero")
 		}
-		want := "Error: unknown field \"notes.x\" for \"show\". Run 'tick help show' for usage.\n"
+		want := "Error: unknown field \"notes.x\" for \"show\"\nRun 'tick help show' for usage.\n"
 		if stderr != want {
 			t.Errorf("stderr = %q, want %q", stderr, want)
 		}

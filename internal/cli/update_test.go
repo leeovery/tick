@@ -76,8 +76,8 @@ func TestUpdate(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
 		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--description", "")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "--clear-description") {
 			t.Errorf("stderr should mention --clear-description, got %q", stderr)
@@ -98,8 +98,8 @@ func TestUpdate(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
 		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--description", "   ")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "--clear-description") {
 			t.Errorf("stderr should mention --clear-description, got %q", stderr)
@@ -137,8 +137,8 @@ func TestUpdate(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
 		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--description", "New desc", "--clear-description")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "mutually exclusive") {
 			t.Errorf("stderr should mention 'mutually exclusive', got %q", stderr)
@@ -395,8 +395,8 @@ func TestUpdate(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
 		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111")
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "Error:") {
 			t.Errorf("stderr should contain 'Error:', got %q", stderr)
@@ -411,8 +411,8 @@ func TestUpdate(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runUpdate(t, dir)
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "task ID is required") {
 			t.Errorf("stderr = %q, want to contain 'task ID is required'", stderr)
@@ -451,8 +451,8 @@ func TestUpdate(t *testing.T) {
 			t.Run(tt.name, func(t *testing.T) {
 				dir, _ := setupTickProjectWithTasks(t, tasks)
 				_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--title", tt.title)
-				if exitCode != 1 {
-					t.Errorf("exit code = %d, want 1", exitCode)
+				if exitCode != 2 {
+					t.Errorf("exit code = %d, want 2", exitCode)
 				}
 				if !strings.Contains(stderr, "Error:") {
 					t.Errorf("stderr should contain 'Error:', got %q", stderr)
@@ -480,8 +480,8 @@ func TestUpdate(t *testing.T) {
 			t.Run(tt.name, func(t *testing.T) {
 				dir, _ := setupTickProjectWithTasks(t, tasks)
 				_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--priority", tt.priority)
-				if exitCode != 1 {
-					t.Errorf("exit code = %d, want 1", exitCode)
+				if exitCode != 2 {
+					t.Errorf("exit code = %d, want 2", exitCode)
 				}
 				if !strings.Contains(stderr, "Error:") {
 					t.Errorf("stderr should contain 'Error:', got %q", stderr)
@@ -695,8 +695,8 @@ func TestUpdate(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
 		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--type", "bug", "--clear-type")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "mutually exclusive") {
 			t.Errorf("stderr should mention 'mutually exclusive', got %q", stderr)
@@ -711,8 +711,8 @@ func TestUpdate(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
 		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--type", "")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "--clear-type") {
 			t.Errorf("stderr should mention --clear-type, got %q", stderr)
@@ -733,8 +733,8 @@ func TestUpdate(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
 		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--type", "epic")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "invalid type") {
 			t.Errorf("stderr should contain 'invalid type', got %q", stderr)
@@ -797,8 +797,8 @@ func TestUpdate(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
 		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--tags", "api", "--clear-tags")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "mutually exclusive") {
 			t.Errorf("stderr should mention 'mutually exclusive', got %q", stderr)
@@ -813,8 +813,8 @@ func TestUpdate(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
 		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--tags", "")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "--clear-tags") {
 			t.Errorf("stderr should mention --clear-tags, got %q", stderr)
@@ -943,8 +943,8 @@ func TestUpdate(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
 		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--refs", "gh-123", "--clear-refs")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "mutually exclusive") {
 			t.Errorf("stderr should mention 'mutually exclusive', got %q", stderr)
@@ -959,8 +959,8 @@ func TestUpdate(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
 		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--refs", "")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "--clear-refs") {
 			t.Errorf("stderr should mention --clear-refs, got %q", stderr)
@@ -1524,8 +1524,8 @@ func TestUpdateDescriptionCap(t *testing.T) {
 		cacheBefore := readFileBytes(t, cachePath)
 
 		stdout, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--description", strings.Repeat("a", 50001))
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 		if stderr != refusal {
 			t.Errorf("stderr = %q, want %q", stderr, refusal)
@@ -1547,8 +1547,8 @@ func TestUpdateDescriptionCap(t *testing.T) {
 	t.Run("it refuses a title change carried alongside an over-cap description", func(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{seedTask("short")})
 		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--title", "New", "--description", strings.Repeat("a", 50001))
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 		if stderr != refusal {
 			t.Errorf("stderr = %q, want %q", stderr, refusal)
@@ -1566,8 +1566,8 @@ func TestUpdateDescriptionCap(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{seedTask("short")})
 		description := "  \n\t" + strings.Repeat("a", 50001) + "\t\n  "
 		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--description", description)
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 		if stderr != refusal {
 			t.Errorf("stderr = %q, want %q", stderr, refusal)

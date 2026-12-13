@@ -16,7 +16,7 @@ import (
 func RunTransition(dir string, action task.Action, fc FormatConfig, fmtr Formatter, flagArgs, literals []string, stdout io.Writer) error {
 	args := slices.Concat(flagArgs, literals)
 	if len(args) == 0 {
-		return fmt.Errorf("task ID is required. Usage: tick %s <id>", action)
+		return missingArgument("task ID is required", fmt.Sprintf("tick %s <id>", action))
 	}
 
 	store, err := openStore(dir, fc)

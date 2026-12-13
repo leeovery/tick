@@ -304,8 +304,8 @@ func TestDepAdd(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runDep(t, dir, "add", "tick-aaa111")
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "Usage:") {
 			t.Errorf("stderr should contain usage hint, got %q", stderr)
@@ -316,8 +316,8 @@ func TestDepAdd(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runDep(t, dir, "add")
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "Usage:") {
 			t.Errorf("stderr should contain usage hint, got %q", stderr)
@@ -545,8 +545,8 @@ func TestDepRemove(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runDep(t, dir, "remove", "tick-aaa111")
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "Usage:") {
 			t.Errorf("stderr should contain usage hint, got %q", stderr)
@@ -557,8 +557,8 @@ func TestDepRemove(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runDep(t, dir, "remove")
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "Usage:") {
 			t.Errorf("stderr should contain usage hint, got %q", stderr)
@@ -890,11 +890,11 @@ func TestDepRmReturnsError(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		_, stderr, exitCode := runDep(t, dir, "rm", "tick-aaa111", "tick-bbb222")
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "unknown dep sub-command 'rm'") {
-			t.Errorf("stderr should contain unknown sub-command error, got %q", stderr)
+		if want := "Error: unknown dep sub-command \"rm\"\nUsage: tick dep <add|remove|tree> <task_id> <blocked_by_id>\n"; stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 	})
 }
@@ -904,8 +904,8 @@ func TestDepNoSubcommand(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runDep(t, dir)
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "Usage:") {
 			t.Errorf("stderr should contain usage hint, got %q", stderr)

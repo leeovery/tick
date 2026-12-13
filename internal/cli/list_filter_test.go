@@ -229,8 +229,8 @@ func TestListFilter(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runList(t, dir, "--ready", "--blocked")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 
 		if !strings.Contains(stderr, "--ready and --blocked are mutually exclusive") {
@@ -242,8 +242,8 @@ func TestListFilter(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runList(t, dir, "--status", "invalid")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 
 		if !strings.Contains(stderr, "invalid status") {
@@ -259,8 +259,8 @@ func TestListFilter(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runList(t, dir, "--priority", "5")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 
 		if !strings.Contains(stderr, "invalid priority") {
@@ -275,8 +275,8 @@ func TestListFilter(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runList(t, dir, "--priority", "abc")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 
 		if !strings.Contains(stderr, "invalid priority") {
@@ -451,8 +451,8 @@ func TestListFilter(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runList(t, dir, "--type", "epic")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 
 		if !strings.Contains(stderr, "invalid type") {
@@ -597,8 +597,8 @@ func TestListFilter(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runList(t, dir, "--type")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 
 		if !strings.Contains(stderr, "--type requires a value") {
@@ -656,8 +656,8 @@ func TestListFilter(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runList(t, dir, "--count", "0")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 
 		if !strings.Contains(stderr, "must be >= 1") {
@@ -669,8 +669,8 @@ func TestListFilter(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runList(t, dir, "--count", "-1")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 
 		if !strings.Contains(stderr, "must be >= 1") {
@@ -682,8 +682,8 @@ func TestListFilter(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runList(t, dir, "--count", "abc")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 
 		if !strings.Contains(stderr, "invalid count") {
@@ -695,8 +695,8 @@ func TestListFilter(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runList(t, dir, "--count")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 
 		if !strings.Contains(stderr, "--count requires a value") {

@@ -313,7 +313,7 @@ func TestSequenceNotSurfaced(t *testing.T) {
 		if code == 0 {
 			t.Fatal("exit code = 0, want non-zero")
 		}
-		want := "Error: unknown field \"seq\" for \"show\". Run 'tick help show' for usage.\n"
+		want := "Error: unknown field \"seq\" for \"show\"\nRun 'tick help show' for usage.\n"
 		if stderr != want {
 			t.Errorf("stderr = %q, want %q", stderr, want)
 		}

@@ -251,8 +251,8 @@ func TestCreate(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				_, stderr, exitCode := runCreate(t, dir, "Bad priority", "--priority", tt.priority)
-				if exitCode != 1 {
-					t.Errorf("exit code = %d, want 1", exitCode)
+				if exitCode != 2 {
+					t.Errorf("exit code = %d, want 2", exitCode)
 				}
 				if !strings.Contains(stderr, "Error:") {
 					t.Errorf("stderr should contain error, got %q", stderr)
@@ -396,8 +396,8 @@ func TestCreate(t *testing.T) {
 	t.Run("it errors when title is missing", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runCreate(t, dir)
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "title is required") {
 			t.Errorf("stderr = %q, want to contain 'title is required'", stderr)
@@ -407,8 +407,8 @@ func TestCreate(t *testing.T) {
 	t.Run("it errors when title is empty string", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runCreate(t, dir, "")
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "Error:") {
 			t.Errorf("stderr should contain error, got %q", stderr)
@@ -418,8 +418,8 @@ func TestCreate(t *testing.T) {
 	t.Run("it errors when title is whitespace only", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runCreate(t, dir, "   ")
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "Error:") {
 			t.Errorf("stderr should contain error, got %q", stderr)
@@ -868,19 +868,19 @@ func TestCreate(t *testing.T) {
 	t.Run("it errors on create with empty --type value", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runCreate(t, dir, "Bad type", "--type", "")
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "--clear-type") {
-			t.Errorf("stderr should mention --clear-type, got %q", stderr)
+		if want := "Error: --type cannot be empty\nOmit the flag to leave the type unset.\n"; stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 	})
 
 	t.Run("it errors on create with invalid --type value", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runCreate(t, dir, "Bad type", "--type", "epic")
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "invalid type") {
 			t.Errorf("stderr should contain 'invalid type', got %q", stderr)
@@ -890,11 +890,11 @@ func TestCreate(t *testing.T) {
 	t.Run("it errors on create with whitespace-only --type", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runCreate(t, dir, "Bad type", "--type", "   ")
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "--clear-type") {
-			t.Errorf("stderr should mention --clear-type, got %q", stderr)
+		if want := "Error: --type cannot be empty\nOmit the flag to leave the type unset.\n"; stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -937,8 +937,8 @@ func TestCreate(t *testing.T) {
 	t.Run("it errors on create with empty --tags value", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runCreate(t, dir, "Bad tags", "--tags", "")
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "--tags") {
 			t.Errorf("stderr should mention --tags, got %q", stderr)
@@ -978,8 +978,8 @@ func TestCreate(t *testing.T) {
 	t.Run("it rejects invalid kebab-case tag on create", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runCreate(t, dir, "Bad tag", "--tags", "my tag")
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "kebab-case") {
 			t.Errorf("stderr should mention kebab-case, got %q", stderr)
@@ -990,8 +990,8 @@ func TestCreate(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		tags := "t1,t2,t3,t4,t5,t6,t7,t8,t9,t10,t11"
 		_, stderr, exitCode := runCreate(t, dir, "Too many tags", "--tags", tags)
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "too many tags") {
 			t.Errorf("stderr should mention 'too many tags', got %q", stderr)
@@ -1037,8 +1037,8 @@ func TestCreate(t *testing.T) {
 	t.Run("it errors on create with empty --refs value", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runCreate(t, dir, "Bad refs", "--refs", "")
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "--refs") {
 			t.Errorf("stderr should mention --refs, got %q", stderr)
@@ -1060,8 +1060,8 @@ func TestCreate(t *testing.T) {
 	t.Run("it rejects invalid ref (contains whitespace) on create", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runCreate(t, dir, "Bad ref", "--refs", "gh 123")
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "whitespace") {
 			t.Errorf("stderr should mention whitespace, got %q", stderr)
@@ -1565,8 +1565,8 @@ func TestCreateDescriptionCap(t *testing.T) {
 		cacheBefore := readFileBytes(t, cachePath)
 
 		stdout, stderr, exitCode := runCreate(t, dir, "T", "--description", strings.Repeat("a", 50001))
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 		want := "Error: description is 50001 characters, over the 50000-character limit; nothing was saved\n"
 		if stderr != want {
@@ -1587,8 +1587,8 @@ func TestCreateDescriptionCap(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		description := "  \n\t" + strings.Repeat("世", 50001) + "\t\n  "
 		_, stderr, exitCode := runCreate(t, dir, "T", "--description", description)
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 		want := "Error: description is 50001 characters, over the 50000-character limit; nothing was saved\n"
 		if stderr != want {
@@ -1602,8 +1602,8 @@ func TestCreateDescriptionCap(t *testing.T) {
 	t.Run("it keeps the title refusal message", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runCreate(t, dir, strings.Repeat("a", 501))
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 		want := "Error: title exceeds maximum length of 500 characters\n"
 		if stderr != want {
@@ -1617,8 +1617,8 @@ func TestCreateDescriptionCap(t *testing.T) {
 			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
 		})
 		_, stderr, exitCode := runNote(t, dir, "add", "tick-aaa111", strings.Repeat("a", 2001))
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 		want := "Error: note text exceeds maximum length of 2000 characters\n"
 		if stderr != want {

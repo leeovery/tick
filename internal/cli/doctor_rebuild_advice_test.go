@@ -147,10 +147,10 @@ func TestDoctorRebuildAdvice(t *testing.T) {
 			return &cutShortReader{data: []byte(twoTaskContent()), err: errors.New("device went away")}, nil
 		}
 
-		stdout, code := runDoctorWithOpener(t, dir, cutShort)
+		stdout, err := runDoctorWithOpener(t, dir, cutShort)
 
-		if code != 1 {
-			t.Fatalf("doctor exit code = %d, want 1; stdout = %q", code, stdout)
+		if !errors.Is(err, errDoctorFoundErrors) {
+			t.Fatalf("RunDoctor error = %v, want %v; stdout = %q", err, errDoctorFoundErrors, stdout)
 		}
 		assertCacheReport(t, stdout, "✗ Cache: "+staleCacheDetails, fixLinesAdvice)
 		assertNoRebuildAdvice(t, stdout)

@@ -91,8 +91,8 @@ func TestNoteAdd(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runNote(t, dir, "add")
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "Usage:") {
 			t.Errorf("stderr should contain 'Usage:', got %q", stderr)
@@ -107,8 +107,8 @@ func TestNoteAdd(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := runNote(t, dir, "add", "tick-aaa111")
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "note text is required") {
 			t.Errorf("stderr should contain 'note text is required', got %q", stderr)
@@ -124,8 +124,8 @@ func TestNoteAdd(t *testing.T) {
 
 		longText := strings.Repeat("a", 2001)
 		_, stderr, exitCode := runNote(t, dir, "add", "tick-aaa111", longText)
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "exceeds maximum length") {
 			t.Errorf("stderr should contain 'exceeds maximum length', got %q", stderr)
@@ -350,8 +350,8 @@ func TestNoteRemove(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := runNote(t, dir, "remove", "tick-aaa111", "0")
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "must be >= 1") {
 			t.Errorf("stderr should contain 'must be >= 1', got %q", stderr)
@@ -369,8 +369,8 @@ func TestNoteRemove(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := runNote(t, dir, "remove", "tick-aaa111", "-1")
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "must be >= 1") {
 			t.Errorf("stderr should contain 'must be >= 1', got %q", stderr)
@@ -411,8 +411,8 @@ func TestNoteRemove(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := runNote(t, dir, "remove", "tick-aaa111", "abc")
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "invalid index") {
 			t.Errorf("stderr should contain 'invalid index', got %q", stderr)
@@ -516,8 +516,8 @@ func TestNoteNoSubcommand(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runNote(t, dir)
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "Usage:") {
 			t.Errorf("stderr should contain usage hint, got %q", stderr)
@@ -541,8 +541,8 @@ func TestNoteTreeRejection(t *testing.T) {
 			t.Fatal("expected non-zero exit code for tick note tree")
 		}
 		stderr := stderrBuf.String()
-		if !strings.Contains(stderr, "unknown note sub-command 'tree'") {
-			t.Errorf("stderr should contain \"unknown note sub-command 'tree'\", got %q", stderr)
+		if want := "Error: unknown note sub-command \"tree\"\nUsage: tick note <add|remove> <task_id> <text>\n"; stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -782,10 +782,10 @@ func TestNoteAddFreeText(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
 		_, stderr, exitCode := runNote(t, dir, "add", "--bogus", existingTask.ID, "text")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
-		want := "Error: unknown flag \"--bogus\" for \"note add\". Run 'tick help note' for usage.\n"
+		want := "Error: unknown flag \"--bogus\" for \"note add\"\nRun 'tick help note' for usage.\n"
 		if stderr != want {
 			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
@@ -820,10 +820,10 @@ func TestNoteAddFreeText(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
 		_, stderr, exitCode := runNote(t, dir, "remove", existingTask.ID, "--bogus", "1")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
-		want := "Error: unknown flag \"--bogus\" for \"note remove\". Run 'tick help note' for usage.\n"
+		want := "Error: unknown flag \"--bogus\" for \"note remove\"\nRun 'tick help note' for usage.\n"
 		if stderr != want {
 			t.Errorf("stderr = %q, want %q", stderr, want)
 		}

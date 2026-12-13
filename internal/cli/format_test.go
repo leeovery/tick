@@ -462,8 +462,8 @@ func TestCLIDispatchRejectsConflictingFlags(t *testing.T) {
 			Getwd:  func() (string, error) { return dir, nil },
 		}
 		exitCode := app.Run([]string{"tick", "--toon", "--json", "init"})
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		expectedErr := "Error: only one format flag (--toon, --pretty, --json) may be specified\n"
 		if stderr.String() != expectedErr {

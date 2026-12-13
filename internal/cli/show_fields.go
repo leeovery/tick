@@ -239,7 +239,7 @@ func (s *FieldSelection) addValue(value string) error {
 }
 
 func unknownFieldError(name string) error {
-	return fmt.Errorf("unknown field %q for \"show\". Run 'tick help show' for usage.", name)
+	return withFix(fmt.Errorf("unknown field %q for \"show\"", name), helpFix("show"))
 }
 
 // parseShowArgs separates the task ID from the field selection in show's

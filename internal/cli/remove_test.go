@@ -239,8 +239,8 @@ func TestRunRemove(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runRemove(t, dir, "--force")
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if !strings.Contains(stderr, "task ID is required") {
 			t.Errorf("stderr should contain 'task ID is required', got %q", stderr)
@@ -289,10 +289,10 @@ func TestRunRemove(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runRemove(t, dir)
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		wantErr := "Error: task ID is required. Usage: tick remove <id> [<id>...]\n"
+		wantErr := "Error: task ID is required\nUsage: tick remove <id> [<id>...]\n"
 		if stderr != wantErr {
 			t.Errorf("stderr = %q, want %q", stderr, wantErr)
 		}
@@ -359,10 +359,10 @@ func TestRunRemove(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runRemove(t, dir, "--force")
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		wantErr := "Error: task ID is required. Usage: tick remove <id> [<id>...]\n"
+		wantErr := "Error: task ID is required\nUsage: tick remove <id> [<id>...]\n"
 		if stderr != wantErr {
 			t.Errorf("stderr = %q, want %q", stderr, wantErr)
 		}
@@ -1938,7 +1938,8 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 		}
 	}
 	ids := []string{"tick-abc123"}
-	wantErr := "the tasks to remove or update changed after confirmation; run tick remove again"
+	wantErr := "the tasks to remove or update changed after confirmation"
+	wantFix := "Run tick remove again."
 	addTask := func(added task.Task) func(tasks []task.Task) ([]task.Task, error) {
 		return func(tasks []task.Task) ([]task.Task, error) {
 			return append(tasks, added), nil
@@ -1970,9 +1971,7 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 		if !errors.Is(err, errRemovalChanged) {
 			t.Fatalf("RunRemove error = %v, want %v", err, errRemovalChanged)
 		}
-		if err.Error() != wantErr {
-			t.Errorf("RunRemove error = %q, want %q", err.Error(), wantErr)
-		}
+		assertFix(t, err, wantErr, wantFix)
 		if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, before) {
 			t.Errorf("tasks.jsonl changed after refusal:\ngot  %s\nwant %s", after, before)
 		}
@@ -2103,8 +2102,8 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 			if exitCode != 1 {
 				t.Errorf("tick remove exit code = %d, want 1", exitCode)
 			}
-			if !strings.HasSuffix(stderr, "Error: "+wantErr+"\n") {
-				t.Errorf("tick remove stderr = %q, want it to end with %q", stderr, "Error: "+wantErr+"\n")
+			if want := "Error: " + wantErr + "\n" + wantFix + "\n"; !strings.HasSuffix(stderr, want) {
+				t.Errorf("tick remove stderr = %q, want it to end with %q", stderr, want)
 			}
 			if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, stdin.afterChange) {
 				t.Errorf("tasks.jsonl changed after refusal:\ngot  %s\nwant %s", after, stdin.afterChange)

@@ -112,50 +112,45 @@ func parseCreateArgs(flagArgs, literals []string) (createOpts, error) {
 func RunCreate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals []string, stdout io.Writer) error {
 	opts, err := parseCreateArgs(flagArgs, literals)
 	if err != nil {
-		return err
+		return usage(err)
 	}
 
-	// Validate title presence.
 	if opts.title == "" {
-		return fmt.Errorf("title is required. Usage: tick create \"<title>\" [options]")
+		return missingArgument("title is required", `tick create "<title>" [options]`)
 	}
 
 	trimmedTitle := task.TrimTitle(opts.title)
 	if err := task.ValidateTitle(trimmedTitle); err != nil {
-		return err
+		return usage(err)
 	}
 
 	if err := task.ValidateDescription(opts.description); err != nil {
-		return err
+		return usage(err)
 	}
 
-	// Validate priority.
 	if err := task.ValidatePriority(opts.priority); err != nil {
-		return err
+		return usage(err)
 	}
 
-	// Validate type if provided.
 	var taskType task.Type
 	if opts.hasType {
-		taskType, err = validateTypeFlag(opts.taskType)
+		taskType, err = validateTypeFlag(opts.taskType, "Omit the flag to leave the type unset.")
 		if err != nil {
-			return err
+			return usage(err)
 		}
 	}
 
-	// Validate tags if provided.
 	if opts.hasTags {
-		opts.tags, err = validateTagsFlag(opts.tags, "--tags cannot be empty; omit the flag to leave tags unset")
+		opts.tags, err = validateTagsFlag(opts.tags, "Omit the flag to leave tags unset.")
 		if err != nil {
-			return err
+			return usage(err)
 		}
 	}
 
-	// Validate refs if provided.
 	if opts.hasRefs {
-		opts.refs, err = validateRefsFlag(opts.refs, "--refs cannot be empty; omit the flag to leave refs unset")
+		opts.refs, err = validateRefsFlag(opts.refs, "Omit the flag to leave refs unset.")
 		if err != nil {
-			return err
+			return usage(err)
 		}
 	}
 

@@ -67,10 +67,10 @@ func TestAgent(t *testing.T) {
 	t.Run("it rejects a flag of its own", func(t *testing.T) {
 		_, stderr, exitCode := runTick(t, t.TempDir(), "agent", "--all")
 
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if want := `Error: unknown flag "--all" for "agent". Run 'tick help agent' for usage.` + "\n"; stderr != want {
+		if want := `Error: unknown flag "--all" for "agent"` + "\n" + `Run 'tick help agent' for usage.` + "\n"; stderr != want {
 			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 	})

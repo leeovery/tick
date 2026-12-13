@@ -116,12 +116,9 @@ func copyFlagsExcept(source map[string]FlagDef, exclude ...string) map[string]Fl
 
 // ValidateFlags checks that all flag-like arguments in args are valid for the given command.
 // A value-taking flag may carry its value attached as "--flag=value" or separated as the
-// following argument. Global flags are always accepted, exact-match only. Unknown flags
-// produce an error naming the whole argument, with the format:
-//
-//	unknown flag "{flag}" for "{command}". Run 'tick help {helpCmd}' for usage.
-//
-// For two-level commands (e.g. "dep add"), the help reference uses the parent command.
+// following argument. Global flags are always accepted, exact-match only. An unknown
+// flag is a usage error naming the whole argument and the command, with the command's
+// help as its fix; a two-level command ("dep add") points at its parent's help.
 // Commands listed in flagScanLimit have only their leading arguments inspected.
 func ValidateFlags(command string, args []string, flags CommandFlags) error {
 	cmdFlags := flags[command]
@@ -150,7 +147,7 @@ func ValidateFlags(command string, args []string, flags CommandFlags) error {
 		name, _, attached := cutFlagValue(arg)
 		def, ok := cmdFlags[name]
 		if !ok || (attached && !def.TakesValue) {
-			return fmt.Errorf("unknown flag %q for %q. Run 'tick help %s' for usage.", arg, command, helpCommand(command))
+			return usageWithFix(fmt.Errorf("unknown flag %q for %q", arg, command), helpFix(command))
 		}
 
 		if def.TakesValue && !attached {
@@ -162,10 +159,11 @@ func ValidateFlags(command string, args []string, flags CommandFlags) error {
 }
 
 // knownCommand reports whether flags registers name as a command, alone or as
-// the parent of its sub-commands ("dep" for "dep add").
+// the parent of its sub-commands ("dep" for "dep add"). A two-level key given
+// as one argument ("dep add") names no command.
 func knownCommand(flags CommandFlags, name string) bool {
 	for command := range flags {
-		if command == name || strings.HasPrefix(command, name+" ") {
+		if helpCommand(command) == name {
 			return true
 		}
 	}

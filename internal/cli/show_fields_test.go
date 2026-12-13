@@ -192,10 +192,7 @@ func TestParseShowArgs(t *testing.T) {
 				t.Errorf("parseShowArgs(%v) returned nil error", tc.args)
 				continue
 			}
-			want := `unknown field "` + tc.name + `" for "show". Run 'tick help show' for usage.`
-			if err.Error() != want {
-				t.Errorf("error = %q, want %q", err.Error(), want)
-			}
+			assertFix(t, err, `unknown field "`+tc.name+`" for "show"`, "Run 'tick help show' for usage.")
 		}
 	})
 

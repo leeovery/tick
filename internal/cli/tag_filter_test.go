@@ -132,8 +132,8 @@ func TestTagFilter(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runList(t, dir, "--tag", "not valid")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 
 		if !strings.Contains(stderr, "kebab-case") {
