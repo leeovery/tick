@@ -5,12 +5,12 @@ import "testing"
 func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 	t.Run("it returns passing result when no parent is done with open children", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","status":"open"}` + "\n" +
-			`{"id":"tick-bbb222","parent":"tick-aaa111","status":"open"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"open"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -25,7 +25,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte{})
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -37,13 +37,13 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it returns passing result when parent is done and all children are done", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","status":"done"}` + "\n" +
-			`{"id":"tick-bbb222","parent":"tick-aaa111","status":"done"}` + "\n" +
-			`{"id":"tick-ccc333","parent":"tick-aaa111","status":"done"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"done"}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"done"}` + "\n" +
+			`{"id":"tick-ccc333","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"done"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -55,13 +55,13 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it returns passing result when parent is done and all children are cancelled", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","status":"done"}` + "\n" +
-			`{"id":"tick-bbb222","parent":"tick-aaa111","status":"cancelled"}` + "\n" +
-			`{"id":"tick-ccc333","parent":"tick-aaa111","status":"cancelled"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"done"}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"cancelled"}` + "\n" +
+			`{"id":"tick-ccc333","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"cancelled"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -73,13 +73,13 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it returns passing result when parent is done with mix of done and cancelled children (no open)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","status":"done"}` + "\n" +
-			`{"id":"tick-bbb222","parent":"tick-aaa111","status":"done"}` + "\n" +
-			`{"id":"tick-ccc333","parent":"tick-aaa111","status":"cancelled"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"done"}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"done"}` + "\n" +
+			`{"id":"tick-ccc333","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"cancelled"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -91,12 +91,12 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it returns passing result when parent is open with open children (not flagged)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","status":"open"}` + "\n" +
-			`{"id":"tick-bbb222","parent":"tick-aaa111","status":"open"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"open"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -108,12 +108,12 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it returns passing result when parent is in_progress with open children (not flagged)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","status":"in_progress"}` + "\n" +
-			`{"id":"tick-bbb222","parent":"tick-aaa111","status":"open"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"in_progress"}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"open"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -125,12 +125,12 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it returns passing result when parent is cancelled with open children (not flagged)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","status":"cancelled"}` + "\n" +
-			`{"id":"tick-bbb222","parent":"tick-aaa111","status":"open"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"cancelled"}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"open"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -142,13 +142,13 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it returns passing result when parent is done with a child whose status is outside the four (not flagged)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","status":"done"}` + "\n" +
-			`{"id":"tick-bbb222","parent":"tick-aaa111","status":"closed"}` + "\n" +
-			`{"id":"tick-ccc333","parent":"tick-aaa111"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"done"}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"closed"}` + "\n" +
+			`{"id":"tick-ccc333","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -160,12 +160,12 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it returns warning result when parent is done with one open child (status open)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","status":"done"}` + "\n" +
-			`{"id":"tick-bbb222","parent":"tick-aaa111","status":"open"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"done"}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"open"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -180,12 +180,12 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it returns warning result when parent is done with one in_progress child", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","status":"done"}` + "\n" +
-			`{"id":"tick-bbb222","parent":"tick-aaa111","status":"in_progress"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"done"}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"in_progress"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -200,13 +200,13 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it returns one warning per open child when parent is done with multiple open children", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","status":"done"}` + "\n" +
-			`{"id":"tick-bbb222","parent":"tick-aaa111","status":"open"}` + "\n" +
-			`{"id":"tick-ccc333","parent":"tick-aaa111","status":"in_progress"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"done"}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"open"}` + "\n" +
+			`{"id":"tick-ccc333","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"in_progress"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
 			t.Fatalf("expected 2 results, got %d", len(results))
@@ -223,15 +223,15 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it returns warnings only for open children - done and cancelled children of same parent not flagged", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","status":"done"}` + "\n" +
-			`{"id":"tick-bbb222","parent":"tick-aaa111","status":"open"}` + "\n" +
-			`{"id":"tick-ccc333","parent":"tick-aaa111","status":"done"}` + "\n" +
-			`{"id":"tick-ddd444","parent":"tick-aaa111","status":"cancelled"}` + "\n" +
-			`{"id":"tick-eee555","parent":"tick-aaa111","status":"in_progress"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"done"}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"open"}` + "\n" +
+			`{"id":"tick-ccc333","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"done"}` + "\n" +
+			`{"id":"tick-ddd444","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"cancelled"}` + "\n" +
+			`{"id":"tick-eee555","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"in_progress"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
 			t.Fatalf("expected 2 results (open + in_progress), got %d", len(results))
@@ -245,14 +245,14 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it returns warnings across multiple parents - each done parent with open children produces own warnings", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","status":"done"}` + "\n" +
-			`{"id":"tick-bbb222","parent":"tick-aaa111","status":"open"}` + "\n" +
-			`{"id":"tick-ccc333","status":"done"}` + "\n" +
-			`{"id":"tick-ddd444","parent":"tick-ccc333","status":"in_progress"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"done"}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"open"}` + "\n" +
+			`{"id":"tick-ccc333","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"done"}` + "\n" +
+			`{"id":"tick-ddd444","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-ccc333","status":"in_progress"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
 			t.Fatalf("expected 2 results, got %d", len(results))
@@ -266,12 +266,12 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it uses SeverityWarning for parent-done-with-open-children findings", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","status":"done"}` + "\n" +
-			`{"id":"tick-bbb222","parent":"tick-aaa111","status":"open"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"done"}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"open"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -285,7 +285,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		tickDir := setupTickDir(t)
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -300,12 +300,12 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it includes parent ID and child ID in warning details", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-parent1","status":"done"}` + "\n" +
-			`{"id":"tick-child1","parent":"tick-parent1","status":"open"}` + "\n"
+		content := `{"id":"tick-parent1","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"done"}` + "\n" +
+			`{"id":"tick-child1","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-parent1","status":"open"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -318,12 +318,12 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it follows wording 'tick-{parent} is done but has open child tick-{child}' in details", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","status":"done"}` + "\n" +
-			`{"id":"tick-bbb222","parent":"tick-aaa111","status":"in_progress"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"done"}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"in_progress"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -336,12 +336,12 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it suggests 'Review whether parent was completed prematurely' for warnings", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","status":"done"}` + "\n" +
-			`{"id":"tick-bbb222","parent":"tick-aaa111","status":"open"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"done"}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"open"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -361,7 +361,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 				name: "passing",
 				setup: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					writeJSONL(t, tickDir, []byte(`{"id":"tick-aaa111","status":"open"}`+"\n"))
+					writeJSONL(t, tickDir, []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`+"\n"))
 					return tickDir
 				},
 			},
@@ -369,8 +369,8 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 				name: "warning",
 				setup: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					content := `{"id":"tick-aaa111","status":"done"}` + "\n" +
-						`{"id":"tick-bbb222","parent":"tick-aaa111","status":"open"}` + "\n"
+					content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"done"}` + "\n" +
+						`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"open"}` + "\n"
 					writeJSONL(t, tickDir, []byte(content))
 					return tickDir
 				},
@@ -387,7 +387,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				tickDir := tc.setup(t)
 				check := &ParentDoneWithOpenChildrenCheck{}
-				results := check.Run(ctxWithTickDir(tickDir), tickDir)
+				results := check.Run(tickDir, scanOf(tickDir))
 
 				for i, r := range results {
 					if r.Name != "Parent done with open children" {
@@ -402,11 +402,11 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		tickDir := setupTickDir(t)
 		// tick-bbb222 references parent tick-missing which doesn't exist in data
 		// The check should skip tick-missing as a parent since it's not in the status map
-		content := `{"id":"tick-bbb222","parent":"tick-missing","status":"open"}` + "\n"
+		content := `{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-missing","status":"open"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -418,13 +418,13 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it skips unparseable lines - does not report them in parent-child analysis", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","status":"done"}` + "\n" +
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"done"}` + "\n" +
 			"not json\n" +
-			`{"id":"tick-bbb222","parent":"tick-aaa111","status":"done"}` + "\n"
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"done"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -438,7 +438,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		tickDir := setupTickDir(t)
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -459,12 +459,12 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		// Parent tick-AAA111 (uppercase) exists with status done
 		// Child references parent tick-aaa111 (lowercase) — different as-is
 		// So parent "tick-aaa111" is not found in status map → skipped
-		content := `{"id":"tick-AAA111","status":"done"}` + "\n" +
-			`{"id":"tick-bbb222","parent":"tick-aaa111","status":"open"}` + "\n"
+		content := `{"id":"tick-AAA111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"done"}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"open"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -476,24 +476,24 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it does not modify tasks.jsonl (read-only verification)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := []byte(`{"id":"tick-aaa111","status":"done"}` + "\n" +
-			`{"id":"tick-bbb222","parent":"tick-aaa111","status":"open"}` + "\n")
+		content := []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"done"}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"open"}` + "\n")
 		assertReadOnly(t, tickDir, content, func() {
 			check := &ParentDoneWithOpenChildrenCheck{}
-			check.Run(ctxWithTickDir(tickDir), tickDir)
+			check.Run(tickDir, scanOf(tickDir))
 		})
 	})
 
 	t.Run("warnings-only report produces exit code 0 when combined with DiagnosticRunner (integration)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","status":"done"}` + "\n" +
-			`{"id":"tick-bbb222","parent":"tick-aaa111","status":"open"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"done"}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"open"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		runner := NewDiagnosticRunner()
 		runner.Register(&ParentDoneWithOpenChildrenCheck{})
 
-		report := runner.RunAll(t.Context(), tickDir)
+		report := runner.RunAll(tickDir)
 
 		if report.HasErrors() {
 			t.Error("expected HasErrors false for warnings-only report")

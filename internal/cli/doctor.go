@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"context"
 	"fmt"
 	"io"
 	"strings"
@@ -9,15 +8,14 @@ import (
 	"github.com/leeovery/tick/internal/doctor"
 )
 
-// RunDoctor executes the doctor diagnostic command, writing the report to
-// stdout and returning the exit code the report maps to, or the error of a
-// failed write. Doctor is read-only and never modifies data.
-func RunDoctor(ctx context.Context, stdout io.Writer, tickDir string) (int, error) {
+// newDoctorRunner returns a runner holding every diagnostic check, in the
+// order doctor reports them.
+func newDoctorRunner() *doctor.DiagnosticRunner {
 	runner := doctor.NewDiagnosticRunner()
 	runner.Register(&doctor.CacheStalenessCheck{})
 	runner.Register(&doctor.JsonlSyntaxCheck{})
-	runner.Register(&doctor.IdFormatCheck{})
-	runner.Register(&doctor.DuplicateIdCheck{})
+	runner.Register(&doctor.IDFormatCheck{})
+	runner.Register(&doctor.DuplicateIDCheck{})
 	runner.Register(&doctor.OrphanedParentCheck{})
 	runner.Register(&doctor.OrphanedDependencyCheck{})
 	runner.Register(&doctor.SelfReferentialDepCheck{})
@@ -27,11 +25,14 @@ func RunDoctor(ctx context.Context, stdout io.Writer, tickDir string) (int, erro
 	runner.Register(&doctor.DuplicateSeqCheck{})
 	runner.Register(&doctor.RepeatedListValueCheck{})
 	runner.Register(&doctor.StatusValueCheck{})
+	return runner
+}
 
-	lines, err := doctor.ScanJSONLines(ctx, tickDir)
-	ctx = doctor.WithScan(ctx, lines, err)
-
-	report := runner.RunAll(ctx, tickDir)
+// RunDoctor runs runner's checks against tickDir, writing the report to
+// stdout and returning the exit code the report maps to, or the error of a
+// failed write. Doctor is read-only and never modifies data.
+func RunDoctor(stdout io.Writer, runner *doctor.DiagnosticRunner, tickDir string) (int, error) {
+	report := runner.RunAll(tickDir)
 
 	var b strings.Builder
 	doctor.FormatReport(&b, report)
@@ -58,7 +59,7 @@ func (a *App) handleDoctor(logger *VerboseLogger) int {
 		return 1
 	}
 
-	code, err := RunDoctor(context.Background(), a.Stdout, tickDir)
+	code, err := RunDoctor(a.Stdout, newDoctorRunner(), tickDir)
 	if err != nil {
 		return a.exitCode(err)
 	}

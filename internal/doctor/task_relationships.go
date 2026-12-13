@@ -1,10 +1,6 @@
 package doctor
 
-import (
-	"context"
-
-	"github.com/leeovery/tick/internal/task"
-)
+import "github.com/leeovery/tick/internal/task"
 
 // TaskRelationshipData holds the fields extracted from a single task line
 // that are needed by relationship and hierarchy checks.
@@ -22,71 +18,40 @@ type TaskRelationshipData struct {
 }
 
 // taskRelationshipsFromLines converts a slice of JSONLine into
-// TaskRelationshipData entries. Lines where Parsed is nil, or where the id
-// field is missing or non-string, are skipped. This is a pure function with
-// no I/O.
+// TaskRelationshipData entries, from the task each line loads as, so a field
+// is read whatever spelling of its key carried it. Lines that do not load, and
+// tasks with no ID, are skipped. This is a pure function with no I/O.
 func taskRelationshipsFromLines(lines []JSONLine) []TaskRelationshipData {
-	var result []TaskRelationshipData
-
-	for _, jl := range lines {
-		if jl.Parsed == nil {
+	result := []TaskRelationshipData{}
+	for _, line := range lines {
+		t := line.Task
+		if line.LoadErr != nil || t.ID == "" {
 			continue
 		}
 
-		idVal, exists := jl.Parsed["id"]
-		if !exists {
-			continue
-		}
-		idStr, ok := idVal.(string)
-		if !ok {
-			continue
+		blockedBy := t.BlockedBy
+		if blockedBy == nil {
+			blockedBy = []string{}
 		}
 
-		entry := TaskRelationshipData{
-			ID:        idStr,
-			Line:      jl.LineNum,
-			BlockedBy: []string{},
-		}
-
-		if parentVal, exists := jl.Parsed["parent"]; exists {
-			if parentStr, ok := parentVal.(string); ok {
-				entry.Parent = parentStr
-			}
-		}
-
-		if blockedVal, exists := jl.Parsed["blocked_by"]; exists {
-			if blockedArr, ok := blockedVal.([]any); ok {
-				for _, item := range blockedArr {
-					if s, ok := item.(string); ok {
-						entry.BlockedBy = append(entry.BlockedBy, s)
-					}
-				}
-			}
-		}
-
-		if statusVal, exists := jl.Parsed["status"]; exists {
-			if statusStr, ok := statusVal.(string); ok {
-				entry.Status = task.Status(statusStr)
-			}
-		}
-
-		result = append(result, entry)
+		result = append(result, TaskRelationshipData{
+			ID:        t.ID,
+			Parent:    t.Parent,
+			BlockedBy: blockedBy,
+			Status:    t.Status,
+			Line:      line.LineNum,
+		})
 	}
-
-	if result == nil {
-		result = []TaskRelationshipData{}
-	}
-
 	return result
 }
 
 // ParseTaskRelationships reads tasks.jsonl from the given tick directory and
-// extracts relationship data for each valid task line. Unparseable JSON and
-// lines with missing or non-string id fields are silently skipped. Returns an
-// error if the file cannot be opened or read in full, and an empty slice for
-// an empty file. This function is read-only and never modifies the file.
+// extracts relationship data for each task line that loads. Lines that do not
+// load, and tasks with no ID, are silently skipped. Returns an error if the
+// file cannot be opened or read in full, and an empty slice for an empty file.
+// This function is read-only and never modifies the file.
 func ParseTaskRelationships(tickDir string) ([]TaskRelationshipData, error) {
-	lines, err := ScanJSONLines(context.Background(), tickDir)
+	lines, err := ScanJSONLines(tickDir, nil)
 	if err != nil {
 		return nil, err
 	}

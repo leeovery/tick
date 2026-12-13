@@ -1,17 +1,36 @@
 package doctor
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
 
-func TestDuplicateIdCheck(t *testing.T) {
+func TestDuplicateIDCheck(t *testing.T) {
+	t.Run("it groups the IDs the store loads, whatever spelling of the key carried each", func(t *testing.T) {
+		tickDir := setupTickDir(t)
+		writeJSONL(t, tickDir, []byte(`{"ID":"tick-abc123","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`+"\n"+
+			`{"Id":"TICK-ABC123","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`+"\n"+
+			`{"id":"tick-zzz999","ID":"tick-def456","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`+"\n"+
+			`{"id":"tick-zzz999","ID":"tick-def456","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`+"\n"))
+
+		results := (&DuplicateIDCheck{}).Run(tickDir, scanOf(tickDir))
+
+		want := []CheckResult{
+			{Name: "ID uniqueness", Passed: false, Severity: SeverityError, Details: "Duplicate ID tick-abc123: tick-abc123 (line 1), TICK-ABC123 (line 2)", Suggestion: "Manual fix required"},
+			{Name: "ID uniqueness", Passed: false, Severity: SeverityError, Details: "Duplicate ID tick-def456: tick-def456 (line 3), tick-def456 (line 4)", Suggestion: "Manual fix required"},
+		}
+		if !slices.Equal(results, want) {
+			t.Errorf("results = %+v, want %+v", results, want)
+		}
+	})
+
 	t.Run("it returns passing result when no duplicate IDs exist", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-a1b2c3\"}\n{\"id\":\"tick-d4e5f6\"}\n"))
+		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-a1b2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-d4e5f6\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 
-		check := &DuplicateIdCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &DuplicateIDCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -23,10 +42,10 @@ func TestDuplicateIdCheck(t *testing.T) {
 
 	t.Run("it returns passing result for a single task", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-a1b2c3\"}\n"))
+		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-a1b2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 
-		check := &DuplicateIdCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &DuplicateIDCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -40,8 +59,8 @@ func TestDuplicateIdCheck(t *testing.T) {
 		tickDir := setupTickDir(t)
 		writeJSONL(t, tickDir, []byte{})
 
-		check := &DuplicateIdCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &DuplicateIDCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -53,10 +72,10 @@ func TestDuplicateIdCheck(t *testing.T) {
 
 	t.Run("it detects exact-case duplicates (tick-abc123 appears twice)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-abc123\"}\n{\"id\":\"tick-abc123\"}\n"))
+		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-abc123\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-abc123\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 
-		check := &DuplicateIdCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &DuplicateIDCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -68,10 +87,10 @@ func TestDuplicateIdCheck(t *testing.T) {
 
 	t.Run("it detects mixed-case duplicates (tick-ABC123 and tick-abc123)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-ABC123\"}\n{\"id\":\"tick-abc123\"}\n"))
+		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-ABC123\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-abc123\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 
-		check := &DuplicateIdCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &DuplicateIDCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -83,11 +102,11 @@ func TestDuplicateIdCheck(t *testing.T) {
 
 	t.Run("it reports more than two duplicates of the same ID in a single result", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := "{\"id\":\"tick-abc123\"}\n{\"id\":\"tick-abc123\"}\n{\"id\":\"tick-abc123\"}\n"
+		content := "{\"id\":\"tick-abc123\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-abc123\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-abc123\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"
 		writeJSONL(t, tickDir, []byte(content))
 
-		check := &DuplicateIdCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &DuplicateIDCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result for single duplicate group, got %d", len(results))
@@ -109,11 +128,11 @@ func TestDuplicateIdCheck(t *testing.T) {
 
 	t.Run("it reports multiple distinct duplicate groups as separate results", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := "{\"id\":\"tick-aaa111\"}\n{\"id\":\"tick-bbb222\"}\n{\"id\":\"tick-aaa111\"}\n{\"id\":\"tick-bbb222\"}\n"
+		content := "{\"id\":\"tick-aaa111\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-bbb222\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-aaa111\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-bbb222\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"
 		writeJSONL(t, tickDir, []byte(content))
 
-		check := &DuplicateIdCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &DuplicateIDCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
 			t.Fatalf("expected 2 results (one per duplicate group), got %d", len(results))
@@ -127,10 +146,10 @@ func TestDuplicateIdCheck(t *testing.T) {
 
 	t.Run("it includes line numbers in the details for each duplicate occurrence", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-abc123\"}\n{\"id\":\"tick-d4e5f6\"}\n{\"id\":\"tick-abc123\"}\n"))
+		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-abc123\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-d4e5f6\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-abc123\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 
-		check := &DuplicateIdCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &DuplicateIDCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -145,10 +164,10 @@ func TestDuplicateIdCheck(t *testing.T) {
 
 	t.Run("it includes original-case ID forms in the details", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-ABC123\"}\n{\"id\":\"tick-abc123\"}\n"))
+		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-ABC123\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-abc123\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 
-		check := &DuplicateIdCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &DuplicateIDCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -163,11 +182,11 @@ func TestDuplicateIdCheck(t *testing.T) {
 
 	t.Run("it skips blank and whitespace-only lines", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := "{\"id\":\"tick-a1b2c3\"}\n\n   \n{\"id\":\"tick-d4e5f6\"}\n"
+		content := "{\"id\":\"tick-a1b2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n\n   \n{\"id\":\"tick-d4e5f6\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"
 		writeJSONL(t, tickDir, []byte(content))
 
-		check := &DuplicateIdCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &DuplicateIDCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -179,11 +198,11 @@ func TestDuplicateIdCheck(t *testing.T) {
 
 	t.Run("it skips lines with invalid JSON silently", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := "{\"id\":\"tick-a1b2c3\"}\nnot json at all\n{\"id\":\"tick-d4e5f6\"}\n"
+		content := "{\"id\":\"tick-a1b2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\nnot json at all\n{\"id\":\"tick-d4e5f6\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"
 		writeJSONL(t, tickDir, []byte(content))
 
-		check := &DuplicateIdCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &DuplicateIDCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -195,11 +214,11 @@ func TestDuplicateIdCheck(t *testing.T) {
 
 	t.Run("it skips lines with missing or empty id field", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := "{\"id\":\"tick-a1b2c3\"}\n{\"title\":\"no id\"}\n{\"id\":\"\"}\n{\"id\":\"tick-d4e5f6\"}\n"
+		content := "{\"id\":\"tick-a1b2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"title\":\"no id\"}\n{\"id\":\"\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-d4e5f6\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"
 		writeJSONL(t, tickDir, []byte(content))
 
-		check := &DuplicateIdCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &DuplicateIDCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -213,8 +232,8 @@ func TestDuplicateIdCheck(t *testing.T) {
 		tickDir := setupTickDir(t)
 		// No tasks.jsonl created
 
-		check := &DuplicateIdCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &DuplicateIDCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -232,10 +251,10 @@ func TestDuplicateIdCheck(t *testing.T) {
 
 	t.Run("it suggests Manual fix required for duplicate ID errors", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-abc123\"}\n{\"id\":\"tick-abc123\"}\n"))
+		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-abc123\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-abc123\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 
-		check := &DuplicateIdCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &DuplicateIDCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -254,7 +273,7 @@ func TestDuplicateIdCheck(t *testing.T) {
 				name: "passing",
 				setup: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					writeJSONL(t, tickDir, []byte("{\"id\":\"tick-a1b2c3\"}\n"))
+					writeJSONL(t, tickDir, []byte("{\"id\":\"tick-a1b2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 					return tickDir
 				},
 			},
@@ -262,7 +281,7 @@ func TestDuplicateIdCheck(t *testing.T) {
 				name: "duplicate",
 				setup: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					writeJSONL(t, tickDir, []byte("{\"id\":\"tick-abc123\"}\n{\"id\":\"tick-abc123\"}\n"))
+					writeJSONL(t, tickDir, []byte("{\"id\":\"tick-abc123\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-abc123\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 					return tickDir
 				},
 			},
@@ -277,8 +296,8 @@ func TestDuplicateIdCheck(t *testing.T) {
 		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
 				tickDir := tc.setup(t)
-				check := &DuplicateIdCheck{}
-				results := check.Run(ctxWithTickDir(tickDir), tickDir)
+				check := &DuplicateIDCheck{}
+				results := check.Run(tickDir, scanOf(tickDir))
 
 				for i, r := range results {
 					if r.Name != "ID uniqueness" {
@@ -298,7 +317,7 @@ func TestDuplicateIdCheck(t *testing.T) {
 				name: "duplicate",
 				setup: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					writeJSONL(t, tickDir, []byte("{\"id\":\"tick-abc123\"}\n{\"id\":\"tick-abc123\"}\n"))
+					writeJSONL(t, tickDir, []byte("{\"id\":\"tick-abc123\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-abc123\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 					return tickDir
 				},
 			},
@@ -313,8 +332,8 @@ func TestDuplicateIdCheck(t *testing.T) {
 		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
 				tickDir := tc.setup(t)
-				check := &DuplicateIdCheck{}
-				results := check.Run(ctxWithTickDir(tickDir), tickDir)
+				check := &DuplicateIDCheck{}
+				results := check.Run(tickDir, scanOf(tickDir))
 
 				for i, r := range results {
 					if r.Passed {
@@ -331,11 +350,11 @@ func TestDuplicateIdCheck(t *testing.T) {
 	t.Run("it reports correct 1-based line numbers", func(t *testing.T) {
 		tickDir := setupTickDir(t)
 		// Line 1: unique, Line 2: blank, Line 3: blank, Line 4: duplicate of line 1's id, Line 5: unique
-		content := "{\"id\":\"tick-abc123\"}\n\n\n{\"id\":\"tick-abc123\"}\n{\"id\":\"tick-d4e5f6\"}\n"
+		content := "{\"id\":\"tick-abc123\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n\n\n{\"id\":\"tick-abc123\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-d4e5f6\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"
 		writeJSONL(t, tickDir, []byte(content))
 
-		check := &DuplicateIdCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		check := &DuplicateIDCheck{}
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -350,10 +369,10 @@ func TestDuplicateIdCheck(t *testing.T) {
 
 	t.Run("it does not modify tasks.jsonl (read-only verification)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := []byte("{\"id\":\"tick-a1b2c3\"}\n{\"id\":\"tick-a1b2c3\"}\n{\"id\":\"tick-d4e5f6\"}\n")
+		content := []byte("{\"id\":\"tick-a1b2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-a1b2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-d4e5f6\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n")
 		assertReadOnly(t, tickDir, content, func() {
-			check := &DuplicateIdCheck{}
-			check.Run(ctxWithTickDir(tickDir), tickDir)
+			check := &DuplicateIDCheck{}
+			check.Run(tickDir, scanOf(tickDir))
 		})
 	})
 }

@@ -7,13 +7,13 @@ import (
 func TestChildBlockedByParentCheck(t *testing.T) {
 	t.Run("it returns passing result when no child tasks are blocked by their parent", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","parent":"tick-bbb222","blocked_by":["tick-ccc333"]}` + "\n" +
-			`{"id":"tick-bbb222"}` + "\n" +
-			`{"id":"tick-ccc333"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-bbb222","blocked_by":["tick-ccc333"]}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n" +
+			`{"id":"tick-ccc333","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -28,7 +28,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte{})
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -40,14 +40,14 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 	t.Run("it returns passing result when tasks have parents and blocked_by but no overlap", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","parent":"tick-bbb222","blocked_by":["tick-ccc333","tick-ddd444"]}` + "\n" +
-			`{"id":"tick-bbb222"}` + "\n" +
-			`{"id":"tick-ccc333"}` + "\n" +
-			`{"id":"tick-ddd444"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-bbb222","blocked_by":["tick-ccc333","tick-ddd444"]}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n" +
+			`{"id":"tick-ccc333","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n" +
+			`{"id":"tick-ddd444","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -59,12 +59,12 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 	t.Run("it returns passing result when task has parent but empty blocked_by (no dependencies)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","parent":"tick-bbb222","blocked_by":[]}` + "\n" +
-			`{"id":"tick-bbb222"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-bbb222","blocked_by":[]}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -76,12 +76,12 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 	t.Run("it returns passing result when task has blocked_by but no parent (root task)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","blocked_by":["tick-bbb222"]}` + "\n" +
-			`{"id":"tick-bbb222"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-bbb222"]}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -93,12 +93,12 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 	t.Run("it returns failing result when a child has its direct parent in blocked_by", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","parent":"tick-bbb222","blocked_by":["tick-bbb222"]}` + "\n" +
-			`{"id":"tick-bbb222"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-bbb222","blocked_by":["tick-bbb222"]}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -110,14 +110,14 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 	t.Run("it returns failing result when child is blocked by parent among other valid deps", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","parent":"tick-bbb222","blocked_by":["tick-ccc333","tick-bbb222","tick-ddd444"]}` + "\n" +
-			`{"id":"tick-bbb222"}` + "\n" +
-			`{"id":"tick-ccc333"}` + "\n" +
-			`{"id":"tick-ddd444"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-bbb222","blocked_by":["tick-ccc333","tick-bbb222","tick-ddd444"]}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n" +
+			`{"id":"tick-ccc333","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n" +
+			`{"id":"tick-ddd444","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -129,13 +129,13 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 	t.Run("it returns one failing result per child when multiple children are blocked by the same parent", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","parent":"tick-ccc333","blocked_by":["tick-ccc333"]}` + "\n" +
-			`{"id":"tick-bbb222","parent":"tick-ccc333","blocked_by":["tick-ccc333"]}` + "\n" +
-			`{"id":"tick-ccc333"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-ccc333","blocked_by":["tick-ccc333"]}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-ccc333","blocked_by":["tick-ccc333"]}` + "\n" +
+			`{"id":"tick-ccc333","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
 			t.Fatalf("expected 2 results, got %d", len(results))
@@ -151,13 +151,13 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 		tickDir := setupTickDir(t)
 		// tick-aaa111's parent is tick-bbb222, grandparent is tick-ccc333
 		// tick-aaa111 is blocked by tick-ccc333 (grandparent) — should NOT be flagged
-		content := `{"id":"tick-aaa111","parent":"tick-bbb222","blocked_by":["tick-ccc333"]}` + "\n" +
-			`{"id":"tick-bbb222","parent":"tick-ccc333"}` + "\n" +
-			`{"id":"tick-ccc333"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-bbb222","blocked_by":["tick-ccc333"]}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-ccc333"}` + "\n" +
+			`{"id":"tick-ccc333","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -169,12 +169,12 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 	t.Run("it includes child ID and parent ID in error details", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-abc123","parent":"tick-def456","blocked_by":["tick-def456"]}` + "\n" +
-			`{"id":"tick-def456"}` + "\n"
+		content := `{"id":"tick-abc123","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-def456","blocked_by":["tick-def456"]}` + "\n" +
+			`{"id":"tick-def456","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -187,12 +187,12 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 	t.Run("it follows wording 'tick-{child} is blocked by its parent tick-{parent}' in details", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-111aaa","parent":"tick-222bbb","blocked_by":["tick-222bbb"]}` + "\n" +
-			`{"id":"tick-222bbb"}` + "\n"
+		content := `{"id":"tick-111aaa","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-222bbb","blocked_by":["tick-222bbb"]}` + "\n" +
+			`{"id":"tick-222bbb","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -205,12 +205,12 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 	t.Run("it reports one error per child even if parent appears multiple times in blocked_by", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","parent":"tick-bbb222","blocked_by":["tick-bbb222","tick-bbb222"]}` + "\n" +
-			`{"id":"tick-bbb222"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-bbb222","blocked_by":["tick-bbb222","tick-bbb222"]}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result (deduplicated), got %d", len(results))
@@ -222,14 +222,14 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 	t.Run("it skips unparseable lines - does not report them as child-blocked-by-parent", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","parent":"tick-bbb222","blocked_by":["tick-ccc333"]}` + "\n" +
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-bbb222","blocked_by":["tick-ccc333"]}` + "\n" +
 			"not json\n" +
-			`{"id":"tick-bbb222"}` + "\n" +
-			`{"id":"tick-ccc333"}` + "\n"
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n" +
+			`{"id":"tick-ccc333","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -243,7 +243,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 		tickDir := setupTickDir(t)
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -261,12 +261,12 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 	t.Run("it suggests fix mentioning deadlock with leaf-only ready rule", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","parent":"tick-bbb222","blocked_by":["tick-bbb222"]}` + "\n" +
-			`{"id":"tick-bbb222"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-bbb222","blocked_by":["tick-bbb222"]}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -286,7 +286,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 				name: "passing",
 				setup: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					writeJSONL(t, tickDir, []byte(`{"id":"tick-aaa111"}`+"\n"))
+					writeJSONL(t, tickDir, []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`+"\n"))
 					return tickDir
 				},
 			},
@@ -294,8 +294,8 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 				name: "child blocked by parent",
 				setup: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					content := `{"id":"tick-aaa111","parent":"tick-bbb222","blocked_by":["tick-bbb222"]}` + "\n" +
-						`{"id":"tick-bbb222"}` + "\n"
+					content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-bbb222","blocked_by":["tick-bbb222"]}` + "\n" +
+						`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 					writeJSONL(t, tickDir, []byte(content))
 					return tickDir
 				},
@@ -312,7 +312,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				tickDir := tc.setup(t)
 				check := &ChildBlockedByParentCheck{}
-				results := check.Run(ctxWithTickDir(tickDir), tickDir)
+				results := check.Run(tickDir, scanOf(tickDir))
 
 				for i, r := range results {
 					if r.Name != "Child blocked by parent" {
@@ -332,8 +332,8 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 				name: "child blocked by parent",
 				setup: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					content := `{"id":"tick-aaa111","parent":"tick-bbb222","blocked_by":["tick-bbb222"]}` + "\n" +
-						`{"id":"tick-bbb222"}` + "\n"
+					content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-bbb222","blocked_by":["tick-bbb222"]}` + "\n" +
+						`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 					writeJSONL(t, tickDir, []byte(content))
 					return tickDir
 				},
@@ -350,7 +350,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				tickDir := tc.setup(t)
 				check := &ChildBlockedByParentCheck{}
-				results := check.Run(ctxWithTickDir(tickDir), tickDir)
+				results := check.Run(tickDir, scanOf(tickDir))
 
 				for i, r := range results {
 					if r.Passed {
@@ -367,12 +367,12 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 	t.Run("it does not normalize IDs before comparison (compares as-is)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
 		// Parent is tick-AAA111 (uppercase), blocked_by has tick-aaa111 (lowercase) — different as-is
-		content := `{"id":"tick-aaa111","parent":"tick-AAA222","blocked_by":["tick-aaa222"]}` + "\n" +
-			`{"id":"tick-AAA222"}` + "\n"
+		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-AAA222","blocked_by":["tick-aaa222"]}` + "\n" +
+			`{"id":"tick-AAA222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -384,11 +384,11 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 	t.Run("it does not modify tasks.jsonl (read-only verification)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := []byte(`{"id":"tick-aaa111","parent":"tick-bbb222","blocked_by":["tick-bbb222"]}` + "\n" +
-			`{"id":"tick-bbb222"}` + "\n")
+		content := []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-bbb222","blocked_by":["tick-bbb222"]}` + "\n" +
+			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n")
 		assertReadOnly(t, tickDir, content, func() {
 			check := &ChildBlockedByParentCheck{}
-			check.Run(ctxWithTickDir(tickDir), tickDir)
+			check.Run(tickDir, scanOf(tickDir))
 		})
 	})
 }

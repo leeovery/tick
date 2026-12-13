@@ -2,22 +2,26 @@ package doctor
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"fmt"
 	"io"
+	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/leeovery/tick/internal/jsonl"
+	"github.com/leeovery/tick/internal/storage"
+	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/testutil"
 )
 
 func TestScanJSONLines(t *testing.T) {
 	t.Run("it returns error for missing file", func(t *testing.T) {
 		tickDir := setupTickDir(t)
 
-		_, err := ScanJSONLines(context.Background(), tickDir)
+		_, err := ScanJSONLines(tickDir, nil)
 
 		if err == nil {
 			t.Fatal("expected error for missing file, got nil")
@@ -28,7 +32,7 @@ func TestScanJSONLines(t *testing.T) {
 		tickDir := setupTickDir(t)
 		writeJSONL(t, tickDir, []byte{})
 
-		lines, err := ScanJSONLines(context.Background(), tickDir)
+		lines, err := ScanJSONLines(tickDir, nil)
 
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -43,7 +47,7 @@ func TestScanJSONLines(t *testing.T) {
 		// Line 1: valid JSON, Line 2: blank, Line 3: blank, Line 4: valid JSON
 		writeJSONL(t, tickDir, []byte("{\"id\":\"abc\"}\n\n\n{\"id\":\"def\"}\n"))
 
-		lines, err := ScanJSONLines(context.Background(), tickDir)
+		lines, err := ScanJSONLines(tickDir, nil)
 
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -59,34 +63,33 @@ func TestScanJSONLines(t *testing.T) {
 		}
 	})
 
-	t.Run("it returns parsed map for valid JSON lines", func(t *testing.T) {
+	t.Run("it decodes a line as the store loads it, whatever spelling of a key carries a field", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"abc\",\"status\":\"open\"}\n"))
+		raw := `{"ID":"tick-aaa111","title":"T","Status":"done","priority":2,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`
+		writeJSONL(t, tickDir, []byte(raw+"\n"))
 
-		lines, err := ScanJSONLines(context.Background(), tickDir)
+		lines, err := ScanJSONLines(tickDir, nil)
 
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf("ScanJSONLines error = %v", err)
 		}
-		if len(lines) != 1 {
-			t.Fatalf("expected 1 line, got %d", len(lines))
+		want, err := storage.DecodeTaskLine([]byte(raw))
+		if err != nil {
+			t.Fatalf("DecodeTaskLine(%q) error = %v", raw, err)
 		}
-		if lines[0].Parsed == nil {
-			t.Fatal("expected Parsed to be non-nil for valid JSON")
+		if len(lines) != 1 || lines[0].LoadErr != nil || !reflect.DeepEqual(lines[0].Task, want) {
+			t.Fatalf("ScanJSONLines = %+v, want one line loading as %+v", lines, want)
 		}
-		if lines[0].Parsed["id"] != "abc" {
-			t.Errorf("expected Parsed[\"id\"] = \"abc\", got %v", lines[0].Parsed["id"])
-		}
-		if lines[0].Parsed["status"] != "open" {
-			t.Errorf("expected Parsed[\"status\"] = \"open\", got %v", lines[0].Parsed["status"])
+		if lines[0].Task.ID != "tick-aaa111" || lines[0].Task.Status != task.StatusDone {
+			t.Errorf("Task ID, Status = %q, %q, want %q, %q", lines[0].Task.ID, lines[0].Task.Status, "tick-aaa111", task.StatusDone)
 		}
 	})
 
-	t.Run("it returns nil Parsed for invalid JSON lines with Raw still populated", func(t *testing.T) {
+	t.Run("it records the loader's reason for a line that does not load, with Raw still populated", func(t *testing.T) {
 		tickDir := setupTickDir(t)
 		writeJSONL(t, tickDir, []byte("not json\n"))
 
-		lines, err := ScanJSONLines(context.Background(), tickDir)
+		lines, err := ScanJSONLines(tickDir, nil)
 
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -94,8 +97,12 @@ func TestScanJSONLines(t *testing.T) {
 		if len(lines) != 1 {
 			t.Fatalf("expected 1 line, got %d", len(lines))
 		}
-		if lines[0].Parsed != nil {
-			t.Error("expected Parsed to be nil for invalid JSON")
+		_, wantErr := storage.DecodeTaskLine([]byte("not json"))
+		if lines[0].LoadErr == nil || lines[0].LoadErr.Error() != wantErr.Error() {
+			t.Errorf("LoadErr = %v, want %v", lines[0].LoadErr, wantErr)
+		}
+		if !reflect.DeepEqual(lines[0].Task, task.Task{}) {
+			t.Errorf("Task = %+v, want the zero Task", lines[0].Task)
 		}
 		if lines[0].Raw != "not json" {
 			t.Errorf("expected Raw = %q, got %q", "not json", lines[0].Raw)
@@ -109,7 +116,7 @@ func TestScanJSONLines(t *testing.T) {
 		tickDir := setupTickDir(t)
 		writeJSONL(t, tickDir, []byte("{\"id\":\"abc\"}\n"))
 
-		lines, err := ScanJSONLines(context.Background(), tickDir)
+		lines, err := ScanJSONLines(tickDir, nil)
 
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -122,29 +129,29 @@ func TestScanJSONLines(t *testing.T) {
 		}
 	})
 
-	t.Run("it keeps whitespace-only lines, numbered, with nil Parsed", func(t *testing.T) {
+	t.Run("it keeps whitespace-only lines, numbered, as lines that do not load", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("   \n\t\n{\"id\":\"abc\"}\n"))
+		writeJSONL(t, tickDir, []byte("   \n\t\n"+loadableLine("tick-aaa111")+"\n"))
 
-		lines, err := ScanJSONLines(context.Background(), tickDir)
+		lines, err := ScanJSONLines(tickDir, nil)
 
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		want := []JSONLine{
-			{LineNum: 1, Raw: "   "},
-			{LineNum: 2, Raw: "\t"},
-			{LineNum: 3, Raw: `{"id":"abc"}`, Parsed: map[string]any{"id": "abc"}},
+		want := []testutil.NumberedLine{{Num: 1, Text: "   "}, {Num: 2, Text: "\t"}, {Num: 3, Text: loadableLine("tick-aaa111")}}
+		assertNumberedLines(t, lines, want)
+		if loads := []bool{lines[0].LoadErr == nil, lines[1].LoadErr == nil, lines[2].LoadErr == nil}; !slices.Equal(loads, []bool{false, false, true}) {
+			t.Errorf("lines load = %v, want [false false true]", loads)
 		}
-		assertJSONLines(t, lines, want)
 	})
 
 	t.Run("it reads a line over 64 KiB and the lines after it", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		long := `{"id":"abc","description":"` + strings.Repeat("d", 70000) + `"}`
+		description := strings.Repeat("d", 70000)
+		long := `{"id":"tick-aaa111","title":"T","status":"open","priority":2,"description":"` + description + `","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`
 		writeJSONL(t, tickDir, []byte(long+"\n{\"id\":\"def\"}\n"))
 
-		lines, err := ScanJSONLines(context.Background(), tickDir)
+		lines, err := ScanJSONLines(tickDir, nil)
 
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -152,8 +159,8 @@ func TestScanJSONLines(t *testing.T) {
 		if len(lines) != 2 {
 			t.Fatalf("expected 2 lines, got %d", len(lines))
 		}
-		if lines[0].Raw != long || lines[0].Parsed == nil {
-			t.Errorf("long line not read whole: len(Raw) = %d, Parsed nil = %t", len(lines[0].Raw), lines[0].Parsed == nil)
+		if lines[0].Raw != long || lines[0].Task.Description != description {
+			t.Errorf("long line not read whole: len(Raw) = %d, len(Description) = %d, LoadErr = %v", len(lines[0].Raw), len(lines[0].Task.Description), lines[0].LoadErr)
 		}
 		if lines[1].LineNum != 2 || lines[1].Raw != `{"id":"def"}` {
 			t.Errorf("second line = %d %q, want 2 %q", lines[1].LineNum, lines[1].Raw, `{"id":"def"}`)
@@ -164,16 +171,13 @@ func TestScanJSONLines(t *testing.T) {
 		tickDir := setupTickDir(t)
 		writeJSONL(t, tickDir, []byte("{\"id\":\"abc\"}\r\n\r\n{\"id\":\"def\"}\n\r"))
 
-		lines, err := ScanJSONLines(context.Background(), tickDir)
+		lines, err := ScanJSONLines(tickDir, nil)
 
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		want := []JSONLine{
-			{LineNum: 1, Raw: `{"id":"abc"}`, Parsed: map[string]any{"id": "abc"}},
-			{LineNum: 3, Raw: `{"id":"def"}`, Parsed: map[string]any{"id": "def"}},
-		}
-		assertJSONLines(t, lines, want)
+		want := []testutil.NumberedLine{{Num: 1, Text: `{"id":"abc"}`}, {Num: 3, Text: `{"id":"def"}`}}
+		assertNumberedLines(t, lines, want)
 	})
 
 	t.Run("it reads the same lines with the same numbers as the store's line reader", func(t *testing.T) {
@@ -181,7 +185,7 @@ func TestScanJSONLines(t *testing.T) {
 		content := []byte("\r\n{\"id\":\"abc\"}\r\n\n  \n{\"id\":\"def\"}\n\r\n\t\r\nnot json")
 		writeJSONL(t, tickDir, content)
 
-		lines, err := ScanJSONLines(context.Background(), tickDir)
+		lines, err := ScanJSONLines(tickDir, nil)
 
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
@@ -202,131 +206,119 @@ func TestScanJSONLines(t *testing.T) {
 			}
 		}
 	})
-}
 
-func ctxWithoutOpening(t *testing.T) context.Context {
-	t.Helper()
-	return WithTasksOpener(context.Background(), func(path string) (io.ReadCloser, error) {
-		t.Errorf("opened %s, want the stored scan used", path)
-		return nil, errors.New("unexpected open")
+	t.Run("it opens tasks.jsonl in tickDir with the opener it is given", func(t *testing.T) {
+		var opened []string
+		open := func(path string) (io.ReadCloser, error) {
+			opened = append(opened, path)
+			return io.NopCloser(strings.NewReader(loadableLine("tick-aaa111") + "\n")), nil
+		}
+
+		lines, err := ScanJSONLines("tick", open)
+
+		if err != nil {
+			t.Fatalf("ScanJSONLines error = %v", err)
+		}
+		if want := []string{filepath.Join("tick", "tasks.jsonl")}; !slices.Equal(opened, want) {
+			t.Errorf("opened %q, want %q", opened, want)
+		}
+		if len(lines) != 1 || lines[0].Task.ID != "tick-aaa111" {
+			t.Errorf("lines = %+v, want the opener's one line", lines)
+		}
 	})
 }
 
-func assertJSONLines(t *testing.T, got, want []JSONLine) {
+func assertNumberedLines(t *testing.T, got []JSONLine, want []testutil.NumberedLine) {
 	t.Helper()
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("lines = %#v, want %#v", got, want)
+	numbered := make([]testutil.NumberedLine, len(got))
+	for i, line := range got {
+		numbered[i] = testutil.NumberedLine{Num: line.LineNum, Text: line.Raw}
+	}
+	if !slices.Equal(numbered, want) {
+		t.Errorf("lines = %+v, want %+v", numbered, want)
 	}
 }
 
-func TestGetJSONLines(t *testing.T) {
-	t.Run("it returns the stored lines without opening tasks.jsonl", func(t *testing.T) {
-		tickDir := setupTickDir(t)
-		preloaded := []JSONLine{
-			{LineNum: 1, Raw: "{\"id\":\"abc\"}", Parsed: map[string]any{"id": "abc"}},
-		}
-		ctx := WithScan(ctxWithoutOpening(t), preloaded, nil)
+// scanRecorder is a check that records the scan it was given.
+type scanRecorder struct {
+	scans []Scan
+}
 
-		lines, err := getJSONLines(ctx, tickDir)
+func (r *scanRecorder) Run(_ string, scan Scan) []CheckResult {
+	r.scans = append(r.scans, scan)
+	return nil
+}
 
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+func TestDiagnosticRunnerSharesOneScan(t *testing.T) {
+	t.Run("it opens tasks.jsonl once with its opener and hands every check that scan", func(t *testing.T) {
+		opens := 0
+		runner := NewDiagnosticRunner()
+		runner.OpenTasks = func(string) (io.ReadCloser, error) {
+			opens++
+			return io.NopCloser(strings.NewReader(loadableLine("tick-aaa111") + "\n")), nil
 		}
-		assertJSONLines(t, lines, preloaded)
+		first, second := &scanRecorder{}, &scanRecorder{}
+		runner.Register(first)
+		runner.Register(second)
+
+		runner.RunAll("tick")
+
+		if opens != 1 {
+			t.Errorf("RunAll opened tasks.jsonl %d times, want 1", opens)
+		}
+		for i, r := range []*scanRecorder{first, second} {
+			if len(r.scans) != 1 || r.scans[0].Err != nil || len(r.scans[0].Lines) != 1 || r.scans[0].Lines[0].Task.ID != "tick-aaa111" {
+				t.Errorf("check %d got scans %+v, want one scan of the opener's line", i, r.scans)
+			}
+		}
 	})
 
-	t.Run("it returns the stored read error without opening tasks.jsonl", func(t *testing.T) {
-		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"def\"}\n"))
-		stored := fmt.Errorf("%w: read line 3: device went away", errIncompleteRead)
-		ctx := WithScan(ctxWithoutOpening(t), nil, stored)
+	t.Run("it hands every check the read error in place of lines", func(t *testing.T) {
+		boom := errors.New("device went away")
+		runner := NewDiagnosticRunner()
+		runner.OpenTasks = func(string) (io.ReadCloser, error) { return nil, boom }
+		check := &scanRecorder{}
+		runner.Register(check)
 
-		lines, err := getJSONLines(ctx, tickDir)
+		runner.RunAll("tick")
 
-		if !errors.Is(err, stored) {
-			t.Fatalf("error = %v, want the stored error %v", err, stored)
-		}
-		if lines != nil {
-			t.Errorf("lines = %#v, want nil", lines)
-		}
-	})
-
-	t.Run("it falls back to ScanJSONLines when no scan is stored", func(t *testing.T) {
-		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"def\"}\n"))
-
-		ctx := ctxWithTickDir(tickDir)
-
-		lines, err := getJSONLines(ctx, tickDir)
-
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if len(lines) != 1 {
-			t.Fatalf("expected 1 line, got %d", len(lines))
-		}
-		if lines[0].Raw != "{\"id\":\"def\"}" {
-			t.Errorf("expected Raw %q, got %q", "{\"id\":\"def\"}", lines[0].Raw)
+		if len(check.scans) != 1 || !errors.Is(check.scans[0].Err, boom) || check.scans[0].Lines != nil {
+			t.Errorf("check got scans %+v, want one scan carrying %v", check.scans, boom)
 		}
 	})
 }
 
-func TestGetTaskRelationships(t *testing.T) {
-	t.Run("it derives data from the stored lines without opening tasks.jsonl", func(t *testing.T) {
-		tickDir := setupTickDir(t)
-		preloaded := []JSONLine{
-			{LineNum: 1, Raw: `{"id":"tick-aaa111","status":"open"}`, Parsed: map[string]any{"id": "tick-aaa111", "status": "open"}},
+func TestScanRelationships(t *testing.T) {
+	t.Run("it derives the data from the scanned lines", func(t *testing.T) {
+		raw := loadableLine("tick-aaa111")
+		lines, err := ScanJSONLines("tick", func(string) (io.ReadCloser, error) {
+			return io.NopCloser(strings.NewReader(raw + "\n")), nil
+		})
+		if err != nil {
+			t.Fatalf("ScanJSONLines error = %v", err)
 		}
-		ctx := WithScan(ctxWithoutOpening(t), preloaded, nil)
 
-		tasks, err := getTaskRelationships(ctx, tickDir)
+		tasks, err := Scan{Lines: lines}.relationships()
 
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf("relationships() error = %v", err)
 		}
-		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
-		}
-		if tasks[0].ID != "tick-aaa111" {
-			t.Errorf("expected ID %q, got %q", "tick-aaa111", tasks[0].ID)
-		}
-		if tasks[0].Status != "open" {
-			t.Errorf("expected Status %q, got %q", "open", tasks[0].Status)
+		want := []TaskRelationshipData{{ID: "tick-aaa111", BlockedBy: []string{}, Status: "open", Line: 1}}
+		if !reflect.DeepEqual(tasks, want) {
+			t.Errorf("relationships() = %+v, want %+v", tasks, want)
 		}
 	})
 
-	t.Run("it returns the stored read error without opening tasks.jsonl", func(t *testing.T) {
-		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-bbb222\",\"status\":\"open\"}\n"))
+	t.Run("it returns the scan's read error", func(t *testing.T) {
 		stored := fmt.Errorf("%w: read line 3: device went away", errIncompleteRead)
-		ctx := WithScan(ctxWithoutOpening(t), nil, stored)
 
-		tasks, err := getTaskRelationships(ctx, tickDir)
+		tasks, err := Scan{Err: stored}.relationships()
 
 		if !errors.Is(err, stored) {
-			t.Fatalf("error = %v, want the stored error %v", err, stored)
+			t.Fatalf("relationships() error = %v, want %v", err, stored)
 		}
 		if tasks != nil {
-			t.Errorf("tasks = %#v, want nil", tasks)
-		}
-	})
-
-	t.Run("it falls back to ScanJSONLines when no scan is stored", func(t *testing.T) {
-		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-bbb222\",\"status\":\"open\"}\n"))
-
-		ctx := ctxWithTickDir(tickDir)
-
-		tasks, err := getTaskRelationships(ctx, tickDir)
-
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
-		}
-		if tasks[0].ID != "tick-bbb222" {
-			t.Errorf("expected ID %q, got %q", "tick-bbb222", tasks[0].ID)
+			t.Errorf("relationships() = %#v, want nil", tasks)
 		}
 	})
 }

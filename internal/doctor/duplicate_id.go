@@ -1,7 +1,6 @@
 package doctor
 
 import (
-	"context"
 	"fmt"
 	"strings"
 )
@@ -12,20 +11,19 @@ type idOccurrence struct {
 	lineNumber int
 }
 
-// DuplicateIdCheck validates that no two tasks in tasks.jsonl share the same ID
+// DuplicateIDCheck validates that no two tasks in tasks.jsonl share the same ID
 // when compared case-insensitively. Each group of duplicates is reported as an
 // individual error with line numbers and original-case forms. It is read-only
 // and never modifies the file.
-type DuplicateIdCheck struct{}
+type DuplicateIDCheck struct{}
 
-// Run executes the duplicate ID check. It reads tasks.jsonl from the given tick
-// directory and groups IDs by their lowercase-normalized form. Any group with
-// more than one entry produces a failing result. Unparseable JSON and
-// missing/empty IDs are silently skipped.
-func (c *DuplicateIdCheck) Run(ctx context.Context, tickDir string) []CheckResult {
-	lines, err := getJSONLines(ctx, tickDir)
-	if err != nil {
-		return unreadableTasksResult("ID uniqueness", err)
+// Run executes the duplicate ID check against the scan of tasks.jsonl. It
+// groups the IDs the lines load with by their lowercase-normalized form. Any
+// group with more than one entry produces a failing result. Lines that do not
+// load, and lines with no ID, are silently skipped.
+func (c *DuplicateIDCheck) Run(_ string, scan Scan) []CheckResult {
+	if scan.Err != nil {
+		return unreadableTasksResult("ID uniqueness", scan.Err)
 	}
 
 	// Map from lowercase(id) to list of occurrences.
@@ -33,18 +31,9 @@ func (c *DuplicateIdCheck) Run(ctx context.Context, tickDir string) []CheckResul
 	// Track insertion order of keys for deterministic output.
 	var keyOrder []string
 
-	for _, line := range lines {
-		if line.Parsed == nil {
-			continue
-		}
-
-		idVal, exists := line.Parsed["id"]
-		if !exists {
-			continue
-		}
-
-		idStr, ok := idVal.(string)
-		if !ok || idStr == "" {
+	for line := range scan.loaded() {
+		idStr := line.Task.ID
+		if idStr == "" {
 			continue
 		}
 

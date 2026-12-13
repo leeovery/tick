@@ -1,7 +1,6 @@
 package doctor
 
 import (
-	"context"
 	"fmt"
 	"maps"
 	"slices"
@@ -15,13 +14,13 @@ import (
 // never modifies the file.
 type ParentDoneWithOpenChildrenCheck struct{}
 
-// Run executes the parent-done-with-open-children check. It parses task
-// relationships from the given tick directory and checks that no done parent
+// Run executes the parent-done-with-open-children check. It reads task
+// relationships from the scan of tasks.jsonl and checks that no done parent
 // has open or in_progress children. Returns a single passing result if no
 // issues are found, or one failing result per done-parent + open-child pair
 // with SeverityWarning.
-func (c *ParentDoneWithOpenChildrenCheck) Run(ctx context.Context, tickDir string) []CheckResult {
-	tasks, err := getTaskRelationships(ctx, tickDir)
+func (c *ParentDoneWithOpenChildrenCheck) Run(_ string, scan Scan) []CheckResult {
+	tasks, err := scan.relationships()
 	if err != nil {
 		return unreadableTasksResult("Parent done with open children", err)
 	}

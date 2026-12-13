@@ -1,7 +1,6 @@
 package doctor
 
 import (
-	"context"
 	"fmt"
 	"slices"
 )
@@ -11,12 +10,12 @@ import (
 // It is read-only and never modifies the file.
 type SelfReferentialDepCheck struct{}
 
-// Run executes the self-referential dependency check. It parses task
-// relationships from the given tick directory and checks that no task references
+// Run executes the self-referential dependency check. It reads task
+// relationships from the scan of tasks.jsonl and checks that no task references
 // itself in its blocked_by list. Returns a single passing result if no
 // self-references are found, or one failing result per self-referential task.
-func (c *SelfReferentialDepCheck) Run(ctx context.Context, tickDir string) []CheckResult {
-	tasks, err := getTaskRelationships(ctx, tickDir)
+func (c *SelfReferentialDepCheck) Run(_ string, scan Scan) []CheckResult {
+	tasks, err := scan.relationships()
 	if err != nil {
 		return unreadableTasksResult("Self-referential dependencies", err)
 	}

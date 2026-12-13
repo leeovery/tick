@@ -1,7 +1,7 @@
 package doctor
 
 import (
-	"context"
+	"encoding/json"
 	"fmt"
 	"regexp"
 )
@@ -9,65 +9,42 @@ import (
 // idFormatRegex matches valid tick IDs: tick- followed by exactly 6 lowercase hex chars.
 var idFormatRegex = regexp.MustCompile(`^tick-[0-9a-f]{6}$`)
 
-// IdFormatCheck validates that every task in tasks.jsonl has an id field matching
+// IDFormatCheck validates that every task in tasks.jsonl has an id field matching
 // the required pattern tick-{6 hex}. Each invalid ID is reported as an individual
 // error with its 1-based line number. It is read-only and never modifies the file.
-type IdFormatCheck struct{}
+type IDFormatCheck struct{}
 
-// Run executes the ID format check. It reads tasks.jsonl from the given tick
-// directory and validates each task's id field. Unparseable JSON lines are
-// skipped silently (syntax check handles those). Returns a single passing
-// result if all IDs are valid, or one failing result per invalid ID.
-func (c *IdFormatCheck) Run(ctx context.Context, tickDir string) []CheckResult {
-	lines, err := getJSONLines(ctx, tickDir)
-	if err != nil {
-		return unreadableTasksResult("ID format", err)
+// Run executes the ID format check against the scan of tasks.jsonl, judging
+// the ID each line loads with, whatever spelling of the key carried it. Lines
+// that do not load are skipped (the JSONL syntax check reports those). Returns
+// a single passing result if all IDs are valid, or one failing result per
+// invalid ID.
+func (c *IDFormatCheck) Run(_ string, scan Scan) []CheckResult {
+	const checkName = "ID format"
+
+	if scan.Err != nil {
+		return unreadableTasksResult(checkName, scan.Err)
 	}
 
 	var failures []CheckResult
-	for _, line := range lines {
-		if line.Parsed == nil {
+	for line := range scan.loaded() {
+		id := line.Task.ID
+		var details string
+		switch {
+		case id == "" && !carriesID(line.Raw):
+			details = fmt.Sprintf("Line %d: missing id field", line.LineNum)
+		case !idFormatRegex.MatchString(id):
+			details = fmt.Sprintf("Line %d: invalid ID '%s' — expected format tick-{6 hex}", line.LineNum, id)
+		default:
 			continue
 		}
-
-		// Extract the id field.
-		idVal, exists := line.Parsed["id"]
-		if !exists {
-			failures = append(failures, CheckResult{
-				Name:       "ID format",
-				Passed:     false,
-				Severity:   SeverityError,
-				Details:    fmt.Sprintf("Line %d: missing id field", line.LineNum),
-				Suggestion: "Manual fix required",
-			})
-			continue
-		}
-
-		// Check if id is a string.
-		idStr, ok := idVal.(string)
-		if !ok {
-			display := formatNonStringID(idVal)
-			failures = append(failures, CheckResult{
-				Name:       "ID format",
-				Passed:     false,
-				Severity:   SeverityError,
-				Details:    fmt.Sprintf("Line %d: invalid ID '%s' — expected format tick-{6 hex}", line.LineNum, display),
-				Suggestion: "Manual fix required",
-			})
-			continue
-		}
-
-		// Validate against regex.
-		if !idFormatRegex.MatchString(idStr) {
-			failures = append(failures, CheckResult{
-				Name:       "ID format",
-				Passed:     false,
-				Severity:   SeverityError,
-				Details:    fmt.Sprintf("Line %d: invalid ID '%s' — expected format tick-{6 hex}", line.LineNum, idStr),
-				Suggestion: "Manual fix required",
-			})
-			continue
-		}
+		failures = append(failures, CheckResult{
+			Name:       checkName,
+			Passed:     false,
+			Severity:   SeverityError,
+			Details:    details,
+			Suggestion: "Manual fix required",
+		})
 	}
 
 	if len(failures) > 0 {
@@ -75,23 +52,18 @@ func (c *IdFormatCheck) Run(ctx context.Context, tickDir string) []CheckResult {
 	}
 
 	return []CheckResult{{
-		Name:   "ID format",
+		Name:   checkName,
 		Passed: true,
 	}}
 }
 
-// formatNonStringID returns a display string for non-string id values.
-func formatNonStringID(val any) string {
-	if val == nil {
-		return "<null>"
+// carriesID reports whether a line that loads holds an id key with a string
+// value. Loading reads an absent id and a null one as empty, so only the raw
+// line tells them from an empty string. encoding/json matches the key as
+// loading does, case-insensitively with the last match winning.
+func carriesID(raw string) bool {
+	var probe struct {
+		ID *string `json:"id"`
 	}
-	// For numbers, json.Unmarshal decodes to float64.
-	if num, ok := val.(float64); ok {
-		// If it's a whole number, show without decimal.
-		if num == float64(int64(num)) {
-			return fmt.Sprintf("%d", int64(num))
-		}
-		return fmt.Sprintf("%g", num)
-	}
-	return fmt.Sprintf("%v", val)
+	return json.Unmarshal([]byte(raw), &probe) == nil && probe.ID != nil
 }

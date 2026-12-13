@@ -1,13 +1,17 @@
 package doctor
 
 import (
-	"context"
+	"encoding/json"
 	"fmt"
 )
 
-// repeatedListFields are the task lists whose values the cache holds unique,
-// in the order the check reports them.
-var repeatedListFields = []string{"tags", "refs", "blocked_by"}
+// rawLists holds a task line's tags, refs and blocked_by lists as the file
+// holds them, repeats included, which loading drops.
+type rawLists struct {
+	Tags      []string `json:"tags"`
+	Refs      []string `json:"refs"`
+	BlockedBy []string `json:"blocked_by"`
+}
 
 // RepeatedListValueCheck warns of a value repeated within one task's own tags,
 // refs or blocked_by list. The store drops such a repeat on read, keeping the
@@ -16,33 +20,27 @@ var repeatedListFields = []string{"tags", "refs", "blocked_by"}
 // is read-only and never modifies the file.
 type RepeatedListValueCheck struct{}
 
-// Run executes the repeated list value check against tasks.jsonl in tickDir.
+// Run executes the repeated list value check against the scan of tasks.jsonl.
 // It returns one SeverityWarning result per repeated value, in line order, then
 // list order, then the order each value first appears, or a single passing
-// result when no list repeats a value. Unparseable lines are skipped.
-func (c *RepeatedListValueCheck) Run(ctx context.Context, tickDir string) []CheckResult {
+// result when no list repeats a value. Lines that do not load are skipped.
+func (c *RepeatedListValueCheck) Run(_ string, scan Scan) []CheckResult {
 	const checkName = "Repeated list values"
 
-	lines, err := getJSONLines(ctx, tickDir)
-	if err != nil {
-		return unreadableTasksResult(checkName, err)
+	if scan.Err != nil {
+		return unreadableTasksResult(checkName, scan.Err)
 	}
 
 	var failures []CheckResult
-	for _, line := range lines {
-		if line.Parsed == nil {
-			continue
-		}
-
-		id, _ := line.Parsed["id"].(string)
-		where := lineLabel(id, line.LineNum)
-		for _, field := range repeatedListFields {
-			for _, value := range repeatedValues(line.Parsed[field]) {
+	for line := range scan.loaded() {
+		where := lineLabel(line.Task.ID, line.LineNum)
+		for _, list := range listsOf(line.Raw) {
+			for _, value := range repeatedValues(list.values) {
 				failures = append(failures, CheckResult{
 					Name:       checkName,
 					Passed:     false,
 					Severity:   SeverityWarning,
-					Details:    fmt.Sprintf("%s repeats %q in %s", where, value, field),
+					Details:    fmt.Sprintf("%s repeats %q in %s", where, value, list.field),
 					Suggestion: "Tick reads the first and drops the repeat; the next command that writes removes it from tasks.jsonl",
 				})
 			}
@@ -59,32 +57,42 @@ func (c *RepeatedListValueCheck) Run(ctx context.Context, tickDir string) []Chec
 	}}
 }
 
-// repeatedValues returns each string value a JSON array holds more than once,
-// once each, in the order it first appears. Anything other than an array, and
-// any item other than a string, yields nothing.
-func repeatedValues(list any) []string {
-	items, ok := list.([]any)
-	if !ok {
+type namedList struct {
+	field  string
+	values []string
+}
+
+// listsOf returns the tags, refs and blocked_by lists of a line that loads, in
+// the order the check reports them. encoding/json matches each key as loading
+// does, case-insensitively with the last match winning.
+func listsOf(raw string) []namedList {
+	var lists rawLists
+	if err := json.Unmarshal([]byte(raw), &lists); err != nil {
 		return nil
 	}
+	return []namedList{
+		{"tags", lists.Tags},
+		{"refs", lists.Refs},
+		{"blocked_by", lists.BlockedBy},
+	}
+}
 
-	counts := make(map[string]int, len(items))
+// repeatedValues returns each value a list holds more than once, once each, in
+// the order it first appears.
+func repeatedValues(values []string) []string {
+	counts := make(map[string]int, len(values))
 	var order []string
-	for _, item := range items {
-		s, ok := item.(string)
-		if !ok {
-			continue
+	for _, v := range values {
+		if counts[v] == 0 {
+			order = append(order, v)
 		}
-		if counts[s] == 0 {
-			order = append(order, s)
-		}
-		counts[s]++
+		counts[v]++
 	}
 
 	var repeated []string
-	for _, s := range order {
-		if counts[s] > 1 {
-			repeated = append(repeated, s)
+	for _, v := range order {
+		if counts[v] > 1 {
+			repeated = append(repeated, v)
 		}
 	}
 	return repeated

@@ -1,9 +1,7 @@
 package doctor
 
 import (
-	"context"
 	"fmt"
-	"strconv"
 	"strings"
 )
 
@@ -17,37 +15,30 @@ type seqOccurrence struct {
 // and are not compared. It is read-only and never modifies the file.
 type DuplicateSeqCheck struct{}
 
-// Run executes the duplicate sequence check against tasks.jsonl in tickDir.
+// Run executes the duplicate sequence check against the scan of tasks.jsonl.
 // It returns one SeverityWarning result per shared sequence, in order of first
-// appearance, or a single passing result when no sequence is shared.
-// Unparseable lines are skipped.
-func (c *DuplicateSeqCheck) Run(ctx context.Context, tickDir string) []CheckResult {
+// appearance, or a single passing result when no sequence is shared. Lines
+// that do not load are skipped.
+func (c *DuplicateSeqCheck) Run(_ string, scan Scan) []CheckResult {
 	const checkName = "Sequence uniqueness"
 
-	lines, err := getJSONLines(ctx, tickDir)
-	if err != nil {
-		return unreadableTasksResult(checkName, err)
+	if scan.Err != nil {
+		return unreadableTasksResult(checkName, scan.Err)
 	}
 
-	groups := make(map[float64][]seqOccurrence)
-	var seqOrder []float64
+	groups := make(map[int][]seqOccurrence)
+	var seqOrder []int
 
-	for _, line := range lines {
-		if line.Parsed == nil {
-			continue
-		}
-
-		// Sequences decode as float64; zero means the record carries none.
-		seq, ok := line.Parsed["seq"].(float64)
-		if !ok || seq == 0 {
+	for line := range scan.loaded() {
+		seq := line.Task.Seq
+		if seq == 0 {
 			continue
 		}
 
 		if _, seen := groups[seq]; !seen {
 			seqOrder = append(seqOrder, seq)
 		}
-		id, _ := line.Parsed["id"].(string)
-		groups[seq] = append(groups[seq], seqOccurrence{id: id, lineNumber: line.LineNum})
+		groups[seq] = append(groups[seq], seqOccurrence{id: line.Task.ID, lineNumber: line.LineNum})
 	}
 
 	var failures []CheckResult
@@ -66,7 +57,7 @@ func (c *DuplicateSeqCheck) Run(ctx context.Context, tickDir string) []CheckResu
 			Name:       checkName,
 			Passed:     false,
 			Severity:   SeverityWarning,
-			Details:    fmt.Sprintf("Duplicate sequence %s: %s", strconv.FormatFloat(seq, 'f', -1, 64), strings.Join(parts, ", ")),
+			Details:    fmt.Sprintf("Duplicate sequence %d: %s", seq, strings.Join(parts, ", ")),
 			Suggestion: "Edit the seq values in tasks.jsonl so they differ",
 		})
 	}

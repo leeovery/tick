@@ -16,7 +16,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(loadableLine("tick-aaa111")+"\n"+loadableLine("tick-bbb222")+"\n"))
 
 		check := &JsonlSyntaxCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -31,7 +31,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte{})
 
 		check := &JsonlSyntaxCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -46,7 +46,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte("\n\n\n"))
 
 		check := &JsonlSyntaxCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -61,7 +61,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte("   \n\n  \t  \n"))
 
 		check := &JsonlSyntaxCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
 			t.Fatalf("expected 2 results, got %d", len(results))
@@ -81,7 +81,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(loadableLine("tick-aaa111")+"\nnot json\n"+loadableLine("tick-bbb222")+"\n"))
 
 		check := &JsonlSyntaxCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -99,7 +99,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte("bad1\nbad2\nbad3\n"))
 
 		check := &JsonlSyntaxCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 3 {
 			t.Fatalf("expected 3 results, got %d", len(results))
@@ -116,7 +116,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(loadableLine("tick-aaa111")+"\nnot json\n"+loadableLine("tick-bbb222")+"\nalso bad\n"))
 
 		check := &JsonlSyntaxCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
 			t.Fatalf("expected 2 failing results, got %d", len(results))
@@ -134,7 +134,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(loadableLine("tick-aaa111")+"\n\nnot json\n"))
 
 		check := &JsonlSyntaxCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		// Only the invalid line should produce a result
 		if len(results) != 1 {
@@ -154,7 +154,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(loadableLine("tick-aaa111")+"\n"))
 
 		check := &JsonlSyntaxCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -169,7 +169,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		// No tasks.jsonl created
 
 		check := &JsonlSyntaxCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -187,7 +187,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte("not json\n"))
 
 		check := &JsonlSyntaxCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -201,7 +201,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		tickDir := setupTickDir(t)
 
 		check := &JsonlSyntaxCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -245,7 +245,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				tickDir := tc.setup(t)
 				check := &JsonlSyntaxCheck{}
-				results := check.Run(ctxWithTickDir(tickDir), tickDir)
+				results := check.Run(tickDir, scanOf(tickDir))
 
 				for i, r := range results {
 					if r.Name != "JSONL syntax" {
@@ -281,7 +281,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				tickDir := tc.setup(t)
 				check := &JsonlSyntaxCheck{}
-				results := check.Run(ctxWithTickDir(tickDir), tickDir)
+				results := check.Run(tickDir, scanOf(tickDir))
 
 				for i, r := range results {
 					if r.Passed {
@@ -301,7 +301,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(loadableLine("tick-aaa111")+"\n\n\nnot json\n"+loadableLine("tick-bbb222")+"\n"))
 
 		check := &JsonlSyntaxCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -317,7 +317,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(longLine+"\n"))
 
 		check := &JsonlSyntaxCheck{}
-		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+		results := check.Run(tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -360,7 +360,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 				tickDir := setupTickDir(t)
 				writeJSONL(t, tickDir, []byte(loadableLine("tick-aaa111")+"\n"+loadableLine("tick-bbb222")+"\n"+tc.line+"\n"))
 
-				results := (&JsonlSyntaxCheck{}).Run(ctxWithTickDir(tickDir), tickDir)
+				results := (&JsonlSyntaxCheck{}).Run(tickDir, scanOf(tickDir))
 
 				if len(results) != 1 {
 					t.Fatalf("expected 1 result, got %d: %+v", len(results), results)
@@ -400,7 +400,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 				line := `{"id":"tick-bbb222","title":"T",` + tc.fields + `,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`
 				writeJSONL(t, tickDir, []byte(loadableLine("tick-aaa111")+"\n"+line+"\n"))
 
-				results := (&JsonlSyntaxCheck{}).Run(ctxWithTickDir(tickDir), tickDir)
+				results := (&JsonlSyntaxCheck{}).Run(tickDir, scanOf(tickDir))
 
 				want := []CheckResult{{Name: "JSONL syntax", Passed: true}}
 				if !slices.Equal(results, want) {
@@ -415,7 +415,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		content := []byte(loadableLine("tick-aaa111") + "\nnot json\n" + loadableLine("tick-bbb222") + "\n")
 		assertReadOnly(t, tickDir, content, func() {
 			check := &JsonlSyntaxCheck{}
-			check.Run(ctxWithTickDir(tickDir), tickDir)
+			check.Run(tickDir, scanOf(tickDir))
 		})
 	})
 }

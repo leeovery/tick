@@ -2,7 +2,6 @@ package doctor
 
 import (
 	"cmp"
-	"context"
 	"fmt"
 	"maps"
 	"slices"
@@ -15,12 +14,12 @@ import (
 // It is read-only and never modifies the file.
 type DependencyCycleCheck struct{}
 
-// Run executes the dependency cycle check. It parses task relationships from
-// the given tick directory, builds a dependency graph, and runs DFS with
+// Run executes the dependency cycle check. It reads task relationships from
+// the scan of tasks.jsonl, builds a dependency graph, and runs DFS with
 // three-color marking to detect cycles. Returns a single passing result if no
 // cycles are found, or one failing result per unique cycle.
-func (c *DependencyCycleCheck) Run(ctx context.Context, tickDir string) []CheckResult {
-	tasks, err := getTaskRelationships(ctx, tickDir)
+func (c *DependencyCycleCheck) Run(_ string, scan Scan) []CheckResult {
+	tasks, err := scan.relationships()
 	if err != nil {
 		return unreadableTasksResult("Dependency cycles", err)
 	}
