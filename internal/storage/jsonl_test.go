@@ -4,10 +4,13 @@ import (
 	"bytes"
 	"encoding/json"
 	"flag"
+	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -1018,6 +1021,22 @@ func TestParseJSONLBackfillsSequence(t *testing.T) {
 	t.Run("it keeps carried sequences unchanged", func(t *testing.T) {
 		got := seqsOf(t, record("tick-ccc333", `"seq":9,`), record("tick-bbb222", `"seq":4,`))
 		assertSeqs(t, got, []int{9, 4})
+	})
+
+	t.Run("it refuses a sequence at the largest int, naming the task, rather than numbering past it", func(t *testing.T) {
+		content := record("tick-aaa111", "") + "\n" + record("tick-bbb222", `"seq":`+strconv.Itoa(math.MaxInt)+`,`) + "\n"
+
+		tasks, err := ParseJSONL([]byte(content))
+
+		want := fmt.Sprintf("line 2 (tick-bbb222): seq %d leaves no sequence for the next task", math.MaxInt)
+		if err == nil || err.Error() != want {
+			t.Errorf("ParseJSONL() = %v, %v, want error %q", tasks, err, want)
+		}
+	})
+
+	t.Run("it loads a sequence one below the largest int", func(t *testing.T) {
+		got := seqsOf(t, record("tick-bbb222", `"seq":`+strconv.Itoa(math.MaxInt-1)+`,`), record("tick-aaa111", ""))
+		assertSeqs(t, got, []int{math.MaxInt - 1, math.MaxInt})
 	})
 }
 
