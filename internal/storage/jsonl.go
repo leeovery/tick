@@ -143,16 +143,29 @@ func dropRepeats(values []string) []string {
 	return kept
 }
 
-// lineError names a line that failed to load by number and, when the line is
-// a JSON object whose id is a string, by that task ID.
+// lineError names a line that failed to load by number and, when the line
+// names an ID, by that task ID.
 func lineError(line jsonl.Line, err error) error {
+	id, ok := LineID(line.Text)
+	if !ok {
+		return fmt.Errorf("line %d: %w", line.Num, err)
+	}
+	return fmt.Errorf("line %d (%s): %w", line.Num, id, err)
+}
+
+// LineID returns the ID a tasks.jsonl line names, and whether it names one:
+// whether the line is a JSON object whose id is a string. It reads the line
+// whether or not it loads as a task, matching the key as loading does,
+// case-insensitively with the last match winning. An absent or null id names
+// none.
+func LineID(text []byte) (string, bool) {
 	var probe struct {
 		ID *string `json:"id"`
 	}
-	if json.Unmarshal(line.Text, &probe) != nil || probe.ID == nil {
-		return fmt.Errorf("line %d: %w", line.Num, err)
+	if json.Unmarshal(text, &probe) != nil || probe.ID == nil {
+		return "", false
 	}
-	return fmt.Errorf("line %d (%s): %w", line.Num, *probe.ID, err)
+	return *probe.ID, true
 }
 
 // backfillSeqs numbers tasks without a sequence above the highest any task

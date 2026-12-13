@@ -1,7 +1,6 @@
 package doctor
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -25,26 +24,23 @@ type JSONLine struct {
 	Task task.Task
 	// LoadErr is why the line does not load as a task, or nil when it does.
 	LoadErr error
+
+	// rawID and namesRawID are the ID the raw line names, read whether or not
+	// it loads; see storage.LineID.
+	rawID      string
+	namesRawID bool
 }
 
 // id returns the ID the line names and whether it names one. A line that
 // loads names the ID it loads with; loading reads an absent or null id as
 // empty, so the raw line tells those from an empty string. A line that does not
-// load is still in the file, so its ID is read from the raw line, as the
-// store's own load error names it. encoding/json matches the key as loading
-// does, case-insensitively with the last match winning.
+// load is still in the file, so its ID is the one the raw line names, as the
+// store's own load error names it.
 func (l JSONLine) id() (string, bool) {
-	var probe struct {
-		ID *string `json:"id"`
-	}
-	raw := json.Unmarshal([]byte(l.Raw), &probe) == nil && probe.ID != nil
 	if l.LoadErr != nil {
-		if !raw {
-			return "", false
-		}
-		return *probe.ID, true
+		return l.rawID, l.namesRawID
 	}
-	return l.Task.ID, raw || l.Task.ID != ""
+	return l.Task.ID, l.namesRawID || l.Task.ID != ""
 }
 
 // Scan is the one read of tasks.jsonl every check shares: the lines read, or
@@ -110,6 +106,7 @@ func ScanJSONLines(tickDir string, open func(path string) (io.ReadCloser, error)
 		}
 
 		line := JSONLine{LineNum: l.Num, Raw: string(l.Text)}
+		line.rawID, line.namesRawID = storage.LineID(l.Text)
 		if t, err := storage.DecodeTaskLine(l.Text); err != nil {
 			line.LoadErr = err
 		} else {
