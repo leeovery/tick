@@ -41,13 +41,15 @@ func printDocument(stdout io.Writer, document string, err error) error {
 	return nil
 }
 
-// openStore discovers the .tick directory from the given dir and opens a Store.
+// openStore discovers the .tick directory from the given dir, names it in verbose output,
+// and opens a Store.
 // Callers must defer store.Close() themselves since Go defers are scope-bound.
 func openStore(dir string, fc FormatConfig) (*storage.Store, error) {
 	tickDir, err := DiscoverTickDir(dir)
 	if err != nil {
 		return nil, err
 	}
+	fc.Logger.Log("using " + tickDir)
 	return storage.NewStore(tickDir, storeOpts(fc)...)
 }
 

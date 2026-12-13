@@ -34,6 +34,10 @@ func RunInit(dir string, fc FormatConfig, fmtr Formatter, stdout io.Writer) erro
 		return fmt.Errorf("could not resolve absolute path: %w", err)
 	}
 
+	if worktree, ok := findLinkedWorktree(absDir); ok {
+		return fmt.Errorf("tick init runs in the repository's main checkout: %s", worktree.mainRoot)
+	}
+
 	tickDir := filepath.Join(absDir, ".tick")
 
 	tickLine, err := ensureTickDir(absDir, tickDir)
