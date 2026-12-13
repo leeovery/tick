@@ -3,6 +3,8 @@ package doctor
 import (
 	"fmt"
 	"strings"
+
+	"github.com/leeovery/tick/internal/task"
 )
 
 // idOccurrence records a single occurrence of an ID with its original case and line number.
@@ -37,7 +39,7 @@ func (c *DuplicateIDCheck) Run(_ string, scan Scan) []CheckResult {
 			continue
 		}
 
-		key := strings.ToLower(idStr)
+		key := task.NormalizeID(idStr)
 		if _, seen := groups[key]; !seen {
 			keyOrder = append(keyOrder, key)
 		}
