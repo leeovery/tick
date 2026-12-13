@@ -16,7 +16,7 @@ diff_exclude = ["go.sum", "analysis"]
 # Tracked churn that is never user-facing release content: dogfooded task data,
 # the design record, agent and workflow directories, and the agent file. Commit
 # messages still read them, so a record-only commit has a diff to describe.
-diff_exclude = [".tick", ".ledger", ".claude", ".agntc", ".workflows", "CLAUDE.md"]
+diff_exclude = [".tick", ".ledger", ".claude", ".agntc", "CLAUDE.md", "*_test.go", ".ledger.toml"]
 
 [release.hooks]
 # No CI builds a release: it happens on this Mac, before the irreversible tag
