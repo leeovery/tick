@@ -5,11 +5,18 @@
 # Config reference (every key, level, and default): https://github.com/leeovery/mint
 # AI-assisted setup (inspects your project and proposes config): run `mint setup`
 
+# Noise neither release notes nor commit messages read: lockfile churn (go.mod
+# stays in the diff). "analysis" is historical: a 47k-line agent-report dir
+# deleted in v0.2.1 that otherwise swamps that version's diff on regenerate. It
+# stays here, not under [release], since mint drops a [release] entry that
+# matches nothing at HEAD or the last tag.
+diff_exclude = ["go.sum", "analysis"]
+
+[release]
 # Tracked churn that is never user-facing release content: dogfooded task data,
-# agent/workflow directories, and lockfile noise (go.mod stays in the diff).
-# "analysis" is historical: a 47k-line agent-report dir deleted in v0.2.1 that
-# otherwise swamps that version's diff on regenerate.
-diff_exclude = [".tick", ".workflows", ".ledger", ".claude", ".agntc", "CLAUDE.md", "go.sum", "analysis"]
+# the design record, agent and workflow directories, and the agent file. Commit
+# messages still read them, so a record-only commit has a diff to describe.
+diff_exclude = [".tick", ".ledger", ".claude", ".agntc", ".workflows", "CLAUDE.md"]
 
 [release.hooks]
 # No CI builds a release: it happens on this Mac, before the irreversible tag
