@@ -120,6 +120,53 @@ func TestHelp(t *testing.T) {
 		}
 	})
 
+	t.Run("tick help create spells the priority range, default and type set", func(t *testing.T) {
+		stdout, _, code := runHelp(t, "help", "create")
+		want := `Usage: tick create <title> [flags]
+
+Creates a new task with the given title. A unique ID is generated
+automatically. Priority defaults to 2 (medium).
+If the parent task is done, it is automatically reopened.
+Put -- before a title that begins with a dash; everything after
+-- is text.
+
+Flags:
+  --priority <0-4>                 Task priority (default: 2)
+  --description <text>             Task description
+  --type <bug|feature|task|chore>  Task type
+  --tags <tag,...>                 Comma-separated tags (kebab-case)
+  --refs <ref,...>                 Comma-separated external references
+  --parent <id>                    Parent task ID (creates a subtask)
+  --blocked-by <id,...>            Task IDs this is blocked by
+  --blocks <id,...>                Task IDs this blocks
+`
+		if code != 0 || stdout != want {
+			t.Errorf("tick help create = %d, %q; want 0, %q", code, stdout, want)
+		}
+	})
+
+	t.Run("tick help list spells the status set, priority range and type set", func(t *testing.T) {
+		stdout, _, code := runHelp(t, "help", "list")
+		want := `Usage: tick list [flags]
+
+Lists tasks with optional filtering by status, priority, parent,
+or dependency state. --ready and --blocked are mutually exclusive.
+
+Flags:
+  --status <open|in_progress|done|cancelled>  Filter by status
+  --priority <0-4>                            Filter by priority
+  --type <bug|feature|task|chore>             Filter by type
+  --tag <tag,...>                             Filter by tag (AND within flag, OR across flags)
+  --parent <id>                               Filter by parent task
+  --ready                                     Show only ready tasks (no blockers, children, or blocked ancestor)
+  --blocked                                   Show only blocked tasks
+  --count <n>                                 Limit results to N tasks
+`
+		if code != 0 || stdout != want {
+			t.Errorf("tick help list = %d, %q; want 0, %q", code, stdout, want)
+		}
+	})
+
 	t.Run("tick help dep shows subcommands", func(t *testing.T) {
 		stdout, _, code := runHelp(t, "help", "dep")
 		if code != 0 {

@@ -443,6 +443,28 @@ func TestStatus(t *testing.T) {
 	})
 }
 
+func TestJoinValues(t *testing.T) {
+	tests := []struct {
+		name         string
+		values       []Status
+		sep, lastSep string
+		want         string
+	}{
+		{"none", nil, ", ", " or ", ""},
+		{"one", []Status{StatusOpen}, ", ", " or ", "open"},
+		{"two", []Status{StatusOpen, StatusDone}, ", ", " or ", "open or done"},
+		{"the four, last after or", Statuses(), ", ", " or ", "open, in_progress, done or cancelled"},
+		{"the four, one separator", Statuses(), "|", "|", "open|in_progress|done|cancelled"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := JoinValues(tt.values, tt.sep, tt.lastSep); got != tt.want {
+				t.Errorf("JoinValues(%v, %q, %q) = %q, want %q", tt.values, tt.sep, tt.lastSep, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestAction(t *testing.T) {
 	t.Run("it lists the four actions by their command names", func(t *testing.T) {
 		want := []Action{"start", "done", "cancel", "reopen"}

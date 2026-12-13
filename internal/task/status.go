@@ -31,7 +31,7 @@ func ParseStatus(s string) (Status, error) {
 	if st := Status(s); st.Valid() {
 		return st, nil
 	}
-	return "", fmt.Errorf("invalid status '%s': must be one of %s", s, joinValues(Statuses(), ", "))
+	return "", fmt.Errorf("invalid status '%s': must be one of %s", s, JoinValues(Statuses(), ", ", ", "))
 }
 
 // Valid reports whether s is one of the four statuses Statuses returns.

@@ -33,7 +33,7 @@ func ParseType(s string) (Type, error) {
 	case TypeBug, TypeFeature, TypeTask, TypeChore:
 		return typ, nil
 	}
-	return "", fmt.Errorf("invalid type %q: must be one of %s", s, joinValues(Types(), ", "))
+	return "", fmt.Errorf("invalid type %q: must be one of %s", s, JoinValues(Types(), ", ", ", "))
 }
 
 // NormalizeType trims whitespace and lowercases a type string.

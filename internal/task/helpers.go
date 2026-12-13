@@ -20,11 +20,16 @@ func deduplicateStrings(items []string, normalize func(string) string) []string 
 	return result
 }
 
-// joinValues joins a vocabulary's values with sep, for a message listing them.
-func joinValues[T ~string](values []T, sep string) string {
+// JoinValues joins a vocabulary's values for text that lists them: sep between
+// each pair, and lastSep before the last, as "a, b or c".
+func JoinValues[T ~string](values []T, sep, lastSep string) string {
 	names := make([]string, len(values))
 	for i, v := range values {
 		names[i] = string(v)
 	}
-	return strings.Join(names, sep)
+	if len(names) < 2 {
+		return strings.Join(names, sep)
+	}
+	last := len(names) - 1
+	return strings.Join(names[:last], sep) + lastSep + names[last]
 }

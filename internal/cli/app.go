@@ -125,6 +125,11 @@ func (a *App) Run(args []string) int {
 		err = a.handleShow(fc, fmtr, flagArgs, literals)
 	case "update":
 		err = a.handleUpdate(fc, fmtr, flagArgs, literals)
+	case string(task.ActionStart), string(task.ActionDone), string(task.ActionCancel), string(task.ActionReopen):
+		var action task.Action
+		if action, err = task.ParseAction(subcmd); err == nil {
+			err = a.handleTransition(action, fc, fmtr, flagArgs, literals)
+		}
 	case "ready":
 		err = a.handleReady(fc, fmtr, flagArgs, literals)
 	case "blocked":
@@ -140,11 +145,7 @@ func (a *App) Run(args []string) int {
 	case "rebuild":
 		err = a.handleRebuild(fc, fmtr)
 	default:
-		action, parseErr := task.ParseAction(subcmd)
-		if parseErr != nil {
-			return a.unknownCommand(subcmd)
-		}
-		err = a.handleTransition(action, fc, fmtr, flagArgs, literals)
+		return a.unknownCommand(subcmd)
 	}
 
 	return a.exitCode(err)

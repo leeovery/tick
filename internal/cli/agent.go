@@ -1,14 +1,20 @@
 package cli
 
-import "io"
+import (
+	"fmt"
+	"io"
+
+	"github.com/leeovery/tick/internal/task"
+)
 
 // agentNotSetUp opens the agent guide where no .tick/ directory is found.
 const agentNotSetUp = "This project isn't set up for Tick: run `tick setup` and follow it.\n\n"
 
 // agentGuide is written for Claude and other agents. It teaches how Tick
 // works, never when to use it nor a caller's conventions, and carries no
-// state of any project's list.
-const agentGuide = `# How Tick works
+// state of any project's list. The status and type sets and the priority
+// range and default come from the task package.
+var agentGuide = fmt.Sprintf(`# How Tick works
 
 Tick is a task tracker for the command line: tasks with a status, a priority, a place in a hierarchy and dependencies on each other, kept in the repository.
 
@@ -22,9 +28,9 @@ Tick is a task tracker for the command line: tasks with a status, a priority, a 
 ## Tasks
 - id: tick- and six hex characters, as tick-a1b2c3. Wherever a command takes an ID, a unique prefix of three or more hex characters will do, with or without tick-: a1b or tick-a1b.
 - title: one line, required.
-- status: open, in_progress, done or cancelled. A new task is open.
-- priority: 0 to 4, 0 highest. The default is 2.
-- type: bug, feature, task or chore. Optional.
+- status: %[1]s. A new task is %[2]s.
+- priority: %[3]d to %[4]d, %[3]d highest. The default is %[5]d.
+- type: %[6]s. Optional.
 - tags: kebab-case labels, as auth or tech-debt.
 - refs: external references, as a URL or an issue key, with no spaces or commas.
 - description: free text, over several lines if need be.
@@ -105,7 +111,14 @@ Upkeep:
 - A flag's value may follow it or be attached: --priority 1 or --priority=1.
 - -- ends the flags: everything after it is text, so a title or note may begin with a dash, as tick create -- "-x flag fails".
 - Errors go to stderr, with a non-zero exit.
-`
+`,
+	task.JoinValues(task.Statuses(), ", ", " or "),
+	task.StatusOpen,
+	task.PriorityMin,
+	task.PriorityMax,
+	task.PriorityDefault,
+	task.JoinValues(task.Types(), ", ", " or "),
+)
 
 // RunAgent prints the agent guide. Where dir lies in no project set up for
 // Tick, it says so first, pointing to tick setup, and still prints the guide.

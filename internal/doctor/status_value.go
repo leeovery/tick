@@ -3,7 +3,6 @@ package doctor
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
@@ -46,7 +45,7 @@ func (c *StatusValueCheck) Run(ctx context.Context, tickDir string) []CheckResul
 			Passed:     false,
 			Severity:   SeverityError,
 			Details:    lineLabel(t.ID, line.LineNum) + " " + problem,
-			Suggestion: "Correct the status to " + statusChoices(),
+			Suggestion: "Correct the status to " + task.JoinValues(task.Statuses(), ", ", " or "),
 		})
 	}
 
@@ -58,16 +57,4 @@ func (c *StatusValueCheck) Run(ctx context.Context, tickDir string) []CheckResul
 		Name:   checkName,
 		Passed: true,
 	}}
-}
-
-// statusChoices lists the four statuses as a sentence names them, the last
-// after "or".
-func statusChoices() string {
-	statuses := task.Statuses()
-	names := make([]string, len(statuses))
-	for i, s := range statuses {
-		names[i] = string(s)
-	}
-	last := len(names) - 1
-	return strings.Join(names[:last], ", ") + " or " + names[last]
 }

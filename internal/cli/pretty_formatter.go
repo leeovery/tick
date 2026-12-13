@@ -465,9 +465,6 @@ func typeOrDash(typ task.Type) string {
 	return cmp.Or(string(typ), "-")
 }
 
-// priorityLabels names each priority in the stats, most urgent first.
-var priorityLabels = [task.PriorityMax + 1]string{"critical", "high", "medium", "low", "backlog"}
-
 // truncateTitle truncates a title to maxListTitleLen characters, appending "..." if truncated.
 func truncateTitle(title string) string {
 	if len(title) <= maxListTitleLen {

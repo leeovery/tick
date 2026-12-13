@@ -10,19 +10,10 @@ import (
 // The arguments of the flags that take a status, a type or a priority, spelled
 // from the task package's own sets.
 var (
-	statusArg   = choicesArg(task.Statuses())
-	typeArg     = choicesArg(task.Types())
+	statusArg   = "<" + task.JoinValues(task.Statuses(), "|", "|") + ">"
+	typeArg     = "<" + task.JoinValues(task.Types(), "|", "|") + ">"
 	priorityArg = fmt.Sprintf("<%d-%d>", task.PriorityMin, task.PriorityMax)
 )
-
-// choicesArg spells the argument of a flag that takes one of values: "<a|b|c>".
-func choicesArg[T ~string](values []T) string {
-	names := make([]string, len(values))
-	for i, v := range values {
-		names[i] = string(v)
-	}
-	return "<" + strings.Join(names, "|") + ">"
-}
 
 // flagInfo describes a single command flag for help output.
 type flagInfo struct {
