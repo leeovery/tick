@@ -717,7 +717,6 @@ func TestVerboseNamesTickDirInUse(t *testing.T) {
 		}
 		assertStderrLine(t, stderr, "verbose: using "+mainTick)
 	})
-
 }
 
 func skipWithoutGit(t *testing.T) {

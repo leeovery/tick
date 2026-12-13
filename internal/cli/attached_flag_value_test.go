@@ -198,7 +198,6 @@ func TestAttachedFlagValue(t *testing.T) {
 		if stdout != existingTask.Title+"\n" {
 			t.Errorf("show stdout = %q, want %q", stdout, existingTask.Title+"\n")
 		}
-
 	})
 }
 

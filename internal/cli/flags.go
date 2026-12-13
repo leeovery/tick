@@ -161,6 +161,17 @@ func ValidateFlags(command string, args []string, flags CommandFlags) error {
 	return nil
 }
 
+// knownCommand reports whether flags registers name as a command, alone or as
+// the parent of its sub-commands ("dep" for "dep add").
+func knownCommand(flags CommandFlags, name string) bool {
+	for command := range flags {
+		if command == name || strings.HasPrefix(command, name+" ") {
+			return true
+		}
+	}
+	return false
+}
+
 // helpCommand returns the command name to use in help references.
 // For two-level commands (containing a space), it returns the parent command.
 // For single-level commands, it returns the command itself.

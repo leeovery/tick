@@ -159,6 +159,24 @@ func TestFlagValidationAllCommands(t *testing.T) {
 	}
 }
 
+func TestKnownCommand(t *testing.T) {
+	flags := CommandFlags{"list": {}, "dep add": {}}
+	for name, want := range map[string]bool{
+		"list":    true,
+		"dep":     true,
+		"dep add": true,
+		"de":      false,
+		"lis":     false,
+		"migrate": false,
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got := knownCommand(flags, name); got != want {
+				t.Errorf("knownCommand(%q) = %v, want %v", name, got, want)
+			}
+		})
+	}
+}
+
 func TestReadyRejectsReady(t *testing.T) {
 	t.Run("ready rejects --ready", func(t *testing.T) {
 		err := ValidateFlags("ready", []string{"--ready"}, commandFlags)
