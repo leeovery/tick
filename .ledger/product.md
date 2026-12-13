@@ -28,6 +28,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - Notes are timestamped text, added and removed by position, never edited, beside the description (D799, D341, D343, D344), each capped at 2,000 characters (D801, D776).
 - Timestamps are ISO 8601 in UTC with Z: created at creation, updated on every change, closed on done or cancel and cleared by reopen (D21, D18, D19, D20). A stored timestamp with a fraction of a second loads truncated to the second, the precision Tick writes (D842 (Claude's call)).
 - Each task carries a creation sequence, `seq`, that orders tasks created in the same second; a task without one gets the next on read, in line order, and no command prints it (D664, D672, D678, D679).
+- A seq never runs past the largest int: loading refuses a store that would, naming the task with the highest seq, and create refuses before writing (D844 (Claude's call)).
 - Invalid values are refused before anything is written (D37, D365).
 - A task has sixteen fields, which its tasks.jsonl line writes in one fixed order (D809).
 - Open: whether a task gains an assignee, worth it only if Tick becomes multi-user (Q154).
@@ -110,10 +111,10 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 ## Doctor
 
 - `tick doctor` reports and never changes data; it runs every check, lists each problem, and exits 1 only for errors (D185, D188, D196, D197).
-- Errors: a stale cache, a line tick can't load, duplicate IDs, a malformed ID, an orphaned parent or dependency, a task depending on itself, a cycle, and a child blocked by its parent (D171, D172, D173, D174, D175, D176, D177, D178, D179).
+- Errors: a stale cache, a line tick can't load, duplicate IDs, a malformed ID, an orphaned parent or dependency, a task depending on itself, a cycle, a child blocked by its parent, and creation sequences with no room left (D171, D172, D173, D174, D175, D176, D177, D178, D179, D844 (Claude's call)).
 - Warnings: a done parent with open children, and duplicate creation sequences (D180, D688).
 - A clean run means every command can open the store, as doctor reads each line the way tick loads it (D752, D748).
-- A stale cache suggests `tick rebuild`, but never while lines fail to load; any other error needs a fix by hand (D186, D761, D187).
+- A stale cache suggests `tick rebuild`, but never while lines fail to load or sequences have no room left; any other error needs a fix by hand (D186, D761, D187, D844 (Claude's call)).
 - Plain text only: a tick or a cross a check, and a count of issues (D193, D194, D195).
 - Cache repair is `tick rebuild`, separate from doctor (D189).
 
