@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -232,11 +233,59 @@ func ParseTimestamp(s string) (time.Time, error) {
 }
 
 // NextSeq returns the creation sequence a new task takes: one above the
-// highest sequence in tasks, or 1 when none carries one.
-func NextSeq(tasks []Task) int {
-	highest := 0
-	for _, t := range tasks {
-		highest = max(highest, t.Seq)
+// highest sequence in tasks, or 1 when none carries one. It refuses when that
+// would be the largest int, a sequence loading refuses.
+func NextSeq(tasks []Task) (int, error) {
+	next, err := seqsAbove(tasks, 1)
+	if err != nil {
+		return 0, fmt.Errorf("%w for a new task", err)
 	}
-	return highest + 1
+	return next, nil
+}
+
+// BackfillSeqs numbers the tasks without a sequence, in order, above the
+// highest any task carries, not the highest seen so far: that would duplicate
+// sequences carried further down. It refuses, numbering none, when the last
+// would reach the largest int.
+func BackfillSeqs(tasks []Task) error {
+	unnumbered := 0
+	for _, t := range tasks {
+		if t.Seq == 0 {
+			unnumbered++
+		}
+	}
+	if unnumbered == 0 {
+		return nil
+	}
+	next, err := seqsAbove(tasks, unnumbered)
+	if err != nil {
+		return fmt.Errorf("%w for the tasks stored without one", err)
+	}
+	for i := range tasks {
+		if tasks[i].Seq == 0 {
+			tasks[i].Seq = next
+			next++
+		}
+	}
+	return nil
+}
+
+// seqsAbove returns the first of n sequences numbered above the highest in
+// tasks, refusing, and naming the task carrying the highest, when the last
+// would reach the largest int.
+func seqsAbove(tasks []Task, n int) (int, error) {
+	highest := -1
+	for i := range tasks {
+		if highest < 0 || tasks[i].Seq > tasks[highest].Seq {
+			highest = i
+		}
+	}
+	if highest < 0 || tasks[highest].Seq <= 0 {
+		return 1, nil
+	}
+	top := tasks[highest]
+	if top.Seq >= math.MaxInt-n {
+		return 0, fmt.Errorf("seq %d on task %s leaves no sequence", top.Seq, top.ID)
+	}
+	return top.Seq + 1, nil
 }

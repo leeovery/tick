@@ -3,6 +3,7 @@ package task
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"reflect"
 	"regexp"
 	"slices"
@@ -731,18 +732,69 @@ func TestNextSeq(t *testing.T) {
 		{"it starts at 1 for no tasks", nil, 1},
 		{"it starts at 1 when no task carries a sequence", []int{0, 0}, 1},
 		{"it numbers one above the highest, not the last or the count", []int{3, 7, 5}, 8},
+		{"it hands out one below the largest int", []int{4, math.MaxInt - 2}, math.MaxInt - 1},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			tasks := make([]Task, len(tc.seqs))
-			for i, s := range tc.seqs {
-				tasks[i] = Task{Seq: s}
-			}
-			if got := NextSeq(tasks); got != tc.want {
-				t.Errorf("NextSeq = %d, want %d", got, tc.want)
+			got, err := NextSeq(tasksWithSeqs(tc.seqs...))
+			if err != nil || got != tc.want {
+				t.Errorf("NextSeq = %d, %v, want %d, nil", got, err, tc.want)
 			}
 		})
 	}
+
+	t.Run("it refuses to hand out the largest int, naming the task with the highest sequence", func(t *testing.T) {
+		got, err := NextSeq(tasksWithSeqs(4, math.MaxInt-1, 2))
+
+		want := fmt.Sprintf("seq %d on task tick-000001 leaves no sequence for a new task", math.MaxInt-1)
+		if err == nil || err.Error() != want {
+			t.Errorf("NextSeq = %d, %v, want error %q", got, err, want)
+		}
+	})
+}
+
+func TestBackfillSeqs(t *testing.T) {
+	t.Run("it numbers tasks without a sequence above the highest any task carries", func(t *testing.T) {
+		tasks := tasksWithSeqs(0, 2, 0, 5)
+
+		if err := BackfillSeqs(tasks); err != nil {
+			t.Fatalf("BackfillSeqs returned error: %v", err)
+		}
+		if got, want := seqsOf(tasks), []int{6, 2, 7, 5}; !slices.Equal(got, want) {
+			t.Errorf("seqs = %v, want %v", got, want)
+		}
+	})
+
+	t.Run("it refuses, numbering none, when the last sequence would reach the largest int", func(t *testing.T) {
+		tasks := tasksWithSeqs(0, math.MaxInt-2, 0)
+
+		err := BackfillSeqs(tasks)
+
+		want := fmt.Sprintf("seq %d on task tick-000001 leaves no sequence for the tasks stored without one", math.MaxInt-2)
+		if err == nil || err.Error() != want {
+			t.Errorf("BackfillSeqs = %v, want %q", err, want)
+		}
+		if got, want := seqsOf(tasks), []int{0, math.MaxInt - 2, 0}; !slices.Equal(got, want) {
+			t.Errorf("seqs after a refusal = %v, want %v", got, want)
+		}
+	})
+}
+
+// tasksWithSeqs returns a task per sequence, the i-th with ID tick-00000i.
+func tasksWithSeqs(seqs ...int) []Task {
+	tasks := make([]Task, len(seqs))
+	for i, s := range seqs {
+		tasks[i] = Task{ID: fmt.Sprintf("tick-%06d", i), Seq: s}
+	}
+	return tasks
+}
+
+func seqsOf(tasks []Task) []int {
+	seqs := make([]int, len(tasks))
+	for i, t := range tasks {
+		seqs[i] = t.Seq
+	}
+	return seqs
 }
 
 func TestValidateDescription(t *testing.T) {

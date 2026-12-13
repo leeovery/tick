@@ -195,6 +195,11 @@ func RunCreate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 			return nil, err
 		}
 
+		seq, err := task.NextSeq(tasks)
+		if err != nil {
+			return nil, err
+		}
+
 		now := time.Now().UTC().Truncate(time.Second)
 
 		newTask := task.Task{
@@ -208,7 +213,7 @@ func RunCreate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 			Description: task.TrimDescription(opts.description),
 			BlockedBy:   opts.blockedBy,
 			Parent:      opts.parent,
-			Seq:         task.NextSeq(tasks),
+			Seq:         seq,
 			Created:     now,
 			Updated:     now,
 		}

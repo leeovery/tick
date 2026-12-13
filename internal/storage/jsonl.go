@@ -96,7 +96,9 @@ func ParseJSONL(data []byte) ([]task.Task, error) {
 		tasks = append(tasks, t)
 	}
 
-	backfillSeqs(tasks)
+	if err := task.BackfillSeqs(tasks); err != nil {
+		return nil, err
+	}
 	return tasks, nil
 }
 
@@ -161,17 +163,4 @@ func LineID(text []byte) (string, bool) {
 		return "", false
 	}
 	return *probe.ID, true
-}
-
-// backfillSeqs numbers tasks without a sequence above the highest any task
-// carries, not the highest seen so far: that would duplicate sequences carried
-// further down.
-func backfillSeqs(tasks []task.Task) {
-	next := task.NextSeq(tasks)
-	for i := range tasks {
-		if tasks[i].Seq == 0 {
-			tasks[i].Seq = next
-			next++
-		}
-	}
 }

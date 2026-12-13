@@ -1034,10 +1034,28 @@ func TestParseJSONLBackfillsSequence(t *testing.T) {
 		}
 	})
 
-	t.Run("it loads a sequence one below the largest int", func(t *testing.T) {
-		got := seqsOf(t, record("tick-bbb222", `"seq":`+strconv.Itoa(math.MaxInt-1)+`,`), record("tick-aaa111", ""))
-		assertSeqs(t, got, []int{math.MaxInt - 1, math.MaxInt})
+	top := record("tick-bbb222", `"seq":`+strconv.Itoa(math.MaxInt-1)+`,`)
+
+	t.Run("it loads a sequence one below the largest int when no task needs numbering", func(t *testing.T) {
+		got := seqsOf(t, record("tick-aaa111", `"seq":3,`), top)
+		assertSeqs(t, got, []int{3, math.MaxInt - 1})
 	})
+
+	for _, unnumbered := range []int{1, 2} {
+		t.Run(fmt.Sprintf("it refuses %d unnumbered tasks above a sequence one below the largest int, naming its task", unnumbered), func(t *testing.T) {
+			lines := []string{top}
+			for i := range unnumbered {
+				lines = append(lines, record(fmt.Sprintf("tick-ccc%03d", i), ""))
+			}
+
+			tasks, err := ParseJSONL([]byte(strings.Join(lines, "\n") + "\n"))
+
+			want := fmt.Sprintf("seq %d on task tick-bbb222 leaves no sequence for the tasks stored without one", math.MaxInt-1)
+			if err == nil || err.Error() != want {
+				t.Errorf("ParseJSONL() = %v, %v, want error %q", tasks, err, want)
+			}
+		})
+	}
 }
 
 func TestLineID(t *testing.T) {

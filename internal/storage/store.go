@@ -238,7 +238,9 @@ func (s *Store) Mutate(fn func(tasks []task.Task) ([]task.Task, error)) error {
 	if err != nil {
 		return err
 	}
-	backfillSeqs(mutated)
+	if err := task.BackfillSeqs(mutated); err != nil {
+		return err
+	}
 
 	// Marshal to bytes once — used for both atomic write and cache rebuild (no re-read).
 	newRawJSONL, err := MarshalJSONL(mutated)
