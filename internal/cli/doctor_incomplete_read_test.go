@@ -243,3 +243,36 @@ func TestDoctorSharesOneScan(t *testing.T) {
 		})
 	}
 }
+
+func TestDoctorUnreadableTasksFile(t *testing.T) {
+	t.Run("it reports the permission error, not not-found, from every check that reads tasks.jsonl", func(t *testing.T) {
+		if os.Geteuid() == 0 {
+			t.Skip("root reads a mode-000 file")
+		}
+		dir := setupListedProject(t, plainTaskLine("tick-aaa111")+"\n")
+		jsonlPath := filepath.Join(dir, ".tick", "tasks.jsonl")
+		if err := os.Chmod(jsonlPath, 0o000); err != nil {
+			t.Fatalf("chmod tasks.jsonl: %v", err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(jsonlPath, 0o644) })
+
+		stdout, code := runDoctorWithOpener(t, dir, nil)
+
+		if code != 1 {
+			t.Fatalf("doctor exit code = %d, want 1; stdout = %q", code, stdout)
+		}
+		denied := "open " + jsonlPath + ": permission denied"
+		for _, check := range lineConsumingChecks {
+			want := []string{"✗ " + check + ": open tasks.jsonl: " + denied}
+			if got := reportFor(stdout, check); !slices.Equal(got, want) {
+				t.Errorf("%s report = %q, want %q; stdout = %q", check, got, want, stdout)
+			}
+		}
+		if got, want := reportFor(stdout, "Cache"), []string{"✗ Cache: " + denied}; !slices.Equal(got, want) {
+			t.Errorf("Cache report = %q, want %q", got, want)
+		}
+		if strings.Contains(stdout, "not found") || strings.Contains(stdout, "tick init") {
+			t.Errorf("doctor stdout = %q, want no not-found result or advice to initialise", stdout)
+		}
+	})
+}

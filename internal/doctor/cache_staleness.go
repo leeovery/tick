@@ -10,37 +10,35 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/leeovery/tick/internal/storage"
 	_ "modernc.org/sqlite"
 )
 
+const (
+	staleHashDetail   = "cache.db is stale — hash mismatch between tasks.jsonl and cache"
+	staleSchemaDetail = "cache.db is stale — schema version mismatch between cache and tick"
+)
+
 // CacheStalenessCheck verifies that the SQLite cache (cache.db) is in sync
-// with the JSONL source of truth (tasks.jsonl) by comparing SHA256 content hashes.
+// with the JSONL source of truth (tasks.jsonl) by comparing SHA256 content
+// hashes, and that it was built for the schema version the store expects.
 // It implements the Check interface and is read-only — it never modifies any files.
 type CacheStalenessCheck struct{}
 
 // Run executes the cache staleness check. It computes the SHA256 hash of
-// tasks.jsonl and compares it to the hash stored in cache.db's metadata table.
+// tasks.jsonl and compares it to the hash stored in cache.db's metadata table,
+// then compares the stored schema version to the store's.
 func (c *CacheStalenessCheck) Run(ctx context.Context, tickDir string) []CheckResult {
 	jsonlPath := filepath.Join(tickDir, "tasks.jsonl")
 	cachePath := filepath.Join(tickDir, "cache.db")
 
-	// Step 1: Read tasks.jsonl.
 	rawJSONL, err := os.ReadFile(jsonlPath)
 	if err != nil {
-		return []CheckResult{{
-			Name:       "Cache",
-			Passed:     false,
-			Severity:   SeverityError,
-			Details:    fmt.Sprintf("tasks.jsonl not found or unreadable: %v", err),
-			Suggestion: "Run tick init or verify .tick directory",
-		}}
+		return unreadableTasksResult("Cache", err)
 	}
-
-	// Step 2: Compute SHA256 hash of raw JSONL content.
 	h := sha256.Sum256(rawJSONL)
 	jsonlHash := hex.EncodeToString(h[:])
 
-	// Step 3: Check if cache.db exists.
 	if _, err := os.Stat(cachePath); os.IsNotExist(err) {
 		return []CheckResult{{
 			Name:       "Cache",
@@ -51,33 +49,35 @@ func (c *CacheStalenessCheck) Run(ctx context.Context, tickDir string) []CheckRe
 		}}
 	}
 
-	// Step 4: Open cache.db in read-only mode and query the stored hash.
-	storedHash, err := queryStoredHash(cachePath)
+	db, err := sql.Open("sqlite", fmt.Sprintf("file:%s?mode=ro", cachePath))
 	if err != nil {
-		// Corrupted, missing table, missing key — treat as stale.
-		return []CheckResult{{
-			Name:       "Cache",
-			Passed:     false,
-			Severity:   SeverityError,
-			Details:    "cache.db is stale — hash mismatch between tasks.jsonl and cache",
-			Suggestion: refreshSuggestion(ctx, tickDir),
-		}}
+		return staleResult(ctx, tickDir, staleHashDetail)
 	}
+	defer db.Close()
 
-	// Step 5: Compare hashes.
-	if jsonlHash != storedHash {
-		return []CheckResult{{
-			Name:       "Cache",
-			Passed:     false,
-			Severity:   SeverityError,
-			Details:    "cache.db is stale — hash mismatch between tasks.jsonl and cache",
-			Suggestion: refreshSuggestion(ctx, tickDir),
-		}}
+	// Corrupted, missing table, missing key — treat as stale.
+	if storedHash, err := queryStoredHash(db); err != nil || storedHash != jsonlHash {
+		return staleResult(ctx, tickDir, staleHashDetail)
+	}
+	if v, err := storage.ReadSchemaVersion(db); err != nil || v != storage.CurrentSchemaVersion() {
+		return staleResult(ctx, tickDir, staleSchemaDetail)
 	}
 
 	return []CheckResult{{
 		Name:   "Cache",
 		Passed: true,
+	}}
+}
+
+// staleResult is the failure for a cache the store would rebuild, for the
+// reason details gives.
+func staleResult(ctx context.Context, tickDir, details string) []CheckResult {
+	return []CheckResult{{
+		Name:       "Cache",
+		Passed:     false,
+		Severity:   SeverityError,
+		Details:    details,
+		Suggestion: refreshSuggestion(ctx, tickDir),
 	}}
 }
 
@@ -91,23 +91,12 @@ func refreshSuggestion(ctx context.Context, tickDir string) string {
 	return "Run `tick rebuild` to refresh cache"
 }
 
-// queryStoredHash opens cache.db in read-only mode, queries the metadata table
-// for the jsonl_hash key, and returns the stored value. It returns an error if
-// the database cannot be opened, the metadata table does not exist, or the key
-// is missing.
-func queryStoredHash(cachePath string) (string, error) {
-	dsn := fmt.Sprintf("file:%s?mode=ro", cachePath)
-	db, err := sql.Open("sqlite", dsn)
-	if err != nil {
-		return "", fmt.Errorf("failed to open cache.db: %w", err)
-	}
-	defer db.Close()
-
+// queryStoredHash returns the jsonl_hash value from the cache's metadata
+// table. It returns an error if the metadata table or the key is missing.
+func queryStoredHash(db *sql.DB) (string, error) {
 	var storedHash string
-	err = db.QueryRow("SELECT value FROM metadata WHERE key = 'jsonl_hash'").Scan(&storedHash)
-	if err != nil {
-		return "", fmt.Errorf("failed to query jsonl_hash: %w", err)
+	if err := db.QueryRow("SELECT value FROM metadata WHERE key = 'jsonl_hash'").Scan(&storedHash); err != nil {
+		return "", fmt.Errorf("query jsonl_hash: %w", err)
 	}
-
 	return storedHash, nil
 }

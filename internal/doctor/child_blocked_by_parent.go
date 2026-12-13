@@ -22,7 +22,7 @@ type ChildBlockedByParentCheck struct{}
 func (c *ChildBlockedByParentCheck) Run(ctx context.Context, tickDir string) []CheckResult {
 	tasks, err := getTaskRelationships(ctx, tickDir)
 	if err != nil {
-		return linesUnavailableResult("Child blocked by parent", err)
+		return unreadableTasksResult("Child blocked by parent", err)
 	}
 
 	var failures []CheckResult

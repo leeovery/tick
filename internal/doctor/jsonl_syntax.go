@@ -19,7 +19,7 @@ type JsonlSyntaxCheck struct{}
 func (c *JsonlSyntaxCheck) Run(ctx context.Context, tickDir string) []CheckResult {
 	lines, err := getJSONLines(ctx, tickDir)
 	if err != nil {
-		return linesUnavailableResult("JSONL syntax", err)
+		return unreadableTasksResult("JSONL syntax", err)
 	}
 
 	if failures := loadFailures(lines); len(failures) > 0 {

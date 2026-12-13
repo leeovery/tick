@@ -2,8 +2,11 @@ package storage
 
 import (
 	"bytes"
+	"context"
 	"database/sql"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -153,6 +156,83 @@ func TestStoreLockTimeout(t *testing.T) {
 		expected := "could not acquire lock on .tick/lock - another process may be using tick"
 		if err.Error() != expected {
 			t.Errorf("error = %q, want %q", err.Error(), expected)
+		}
+	})
+}
+
+func TestStoreLockFailureNamesItsCause(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root opens a mode-000 file")
+	}
+	tests := []struct {
+		name string
+		act  func(s *Store) error
+	}{
+		{"exclusive", func(s *Store) error {
+			return s.Mutate(func(tasks []task.Task) ([]task.Task, error) { return tasks, nil })
+		}},
+		{"shared", func(s *Store) error {
+			return s.Query(func(*sql.DB) error { return nil })
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tickDir := setupTickDir(t)
+			if err := os.WriteFile(filepath.Join(tickDir, "lock"), nil, 0o000); err != nil {
+				t.Fatalf("failed to create lock file: %v", err)
+			}
+			store, err := NewStore(tickDir, WithLockTimeout(100*time.Millisecond))
+			if err != nil {
+				t.Fatalf("NewStore returned error: %v", err)
+			}
+			defer store.Close()
+
+			err = tt.act(store)
+
+			if !errors.Is(err, fs.ErrPermission) {
+				t.Fatalf("%s lock on a mode-000 lock file: error = %v, want one wrapping fs.ErrPermission", tt.name, err)
+			}
+			if !strings.HasPrefix(err.Error(), "could not lock .tick/lock: ") {
+				t.Errorf("%s lock on a mode-000 lock file: error = %q, want it to start %q", tt.name, err, "could not lock .tick/lock: ")
+			}
+		})
+	}
+}
+
+func TestLockFailure(t *testing.T) {
+	t.Run("it reports a lock not acquired within the wait as busy", func(t *testing.T) {
+		tests := []struct {
+			name string
+			err  error
+		}{
+			{"not locked with no error", nil},
+			{"the wait timed out", context.DeadlineExceeded},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				err := lockFailure(false, tt.err)
+
+				if err == nil || err.Error() != lockErrMsg {
+					t.Errorf("lockFailure(false, %v) = %v, want %q", tt.err, err, lockErrMsg)
+				}
+			})
+		}
+	})
+
+	t.Run("it wraps any other failure with its cause", func(t *testing.T) {
+		cause := errors.New("input/output error")
+
+		err := lockFailure(false, cause)
+
+		want := "could not lock .tick/lock: input/output error"
+		if !errors.Is(err, cause) || err.Error() != want {
+			t.Errorf("lockFailure(false, %v) = %v, want %q wrapping the cause", cause, err, want)
+		}
+	})
+
+	t.Run("it reports nothing for a lock acquired", func(t *testing.T) {
+		if err := lockFailure(true, nil); err != nil {
+			t.Errorf("lockFailure(true, nil) = %v, want nil", err)
 		}
 	})
 }

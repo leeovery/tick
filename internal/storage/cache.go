@@ -288,8 +288,14 @@ func (c *Cache) IsFresh(rawJSONL []byte) (bool, error) {
 // SchemaVersion reads the schema version from the metadata table.
 // Returns 0, nil when the row is missing (pre-versioning cache).
 func (c *Cache) SchemaVersion() (int, error) {
+	return ReadSchemaVersion(c.db)
+}
+
+// ReadSchemaVersion reads the schema version a cache database records in its
+// metadata table. Returns 0, nil when the row is missing (pre-versioning cache).
+func ReadSchemaVersion(db *sql.DB) (int, error) {
 	var value string
-	err := c.db.QueryRow("SELECT value FROM metadata WHERE key = 'schema_version'").Scan(&value)
+	err := db.QueryRow("SELECT value FROM metadata WHERE key = 'schema_version'").Scan(&value)
 	if errors.Is(err, sql.ErrNoRows) {
 		return 0, nil
 	}
