@@ -87,12 +87,12 @@ type Cache struct {
 func OpenCache(path string) (*Cache, error) {
 	db, err := sql.Open("sqlite", path)
 	if err != nil {
-		return nil, fmt.Errorf("failed to open cache database: %w", err)
+		return nil, err
 	}
 
 	if _, err := db.Exec(schemaSQL); err != nil {
 		db.Close()
-		return nil, fmt.Errorf("failed to create cache schema: %w", err)
+		return nil, fmt.Errorf("create schema: %w", err)
 	}
 
 	return &Cache{db: db, path: path}, nil
@@ -113,64 +113,64 @@ func (c *Cache) DB() *sql.DB {
 func (c *Cache) Rebuild(tasks []task.Task, rawJSONL []byte) error {
 	tx, err := c.db.Begin()
 	if err != nil {
-		return fmt.Errorf("failed to begin rebuild transaction: %w", err)
+		return fmt.Errorf("begin transaction: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
 
 	// Clear existing data.
 	if _, err := tx.Exec("DELETE FROM task_transitions"); err != nil {
-		return fmt.Errorf("failed to clear task_transitions: %w", err)
+		return fmt.Errorf("clear task_transitions: %w", err)
 	}
 	if _, err := tx.Exec("DELETE FROM task_notes"); err != nil {
-		return fmt.Errorf("failed to clear task_notes: %w", err)
+		return fmt.Errorf("clear task_notes: %w", err)
 	}
 	if _, err := tx.Exec("DELETE FROM task_refs"); err != nil {
-		return fmt.Errorf("failed to clear task_refs: %w", err)
+		return fmt.Errorf("clear task_refs: %w", err)
 	}
 	if _, err := tx.Exec("DELETE FROM task_tags"); err != nil {
-		return fmt.Errorf("failed to clear task_tags: %w", err)
+		return fmt.Errorf("clear task_tags: %w", err)
 	}
 	if _, err := tx.Exec("DELETE FROM dependencies"); err != nil {
-		return fmt.Errorf("failed to clear dependencies: %w", err)
+		return fmt.Errorf("clear dependencies: %w", err)
 	}
 	if _, err := tx.Exec("DELETE FROM tasks"); err != nil {
-		return fmt.Errorf("failed to clear tasks: %w", err)
+		return fmt.Errorf("clear tasks: %w", err)
 	}
 
 	// Insert all tasks.
 	insertTask, err := tx.Prepare(`INSERT INTO tasks (id, title, status, priority, description, type, parent, created, updated, closed, seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
 	if err != nil {
-		return fmt.Errorf("failed to prepare task insert: %w", err)
+		return fmt.Errorf("prepare task insert: %w", err)
 	}
 	defer insertTask.Close()
 
 	insertDep, err := tx.Prepare(`INSERT INTO dependencies (task_id, blocked_by, ordinal) VALUES (?, ?, ?)`)
 	if err != nil {
-		return fmt.Errorf("failed to prepare dependency insert: %w", err)
+		return fmt.Errorf("prepare dependency insert: %w", err)
 	}
 	defer insertDep.Close()
 
 	insertTag, err := tx.Prepare(`INSERT INTO task_tags (task_id, tag) VALUES (?, ?)`)
 	if err != nil {
-		return fmt.Errorf("failed to prepare tag insert: %w", err)
+		return fmt.Errorf("prepare tag insert: %w", err)
 	}
 	defer insertTag.Close()
 
 	insertRef, err := tx.Prepare(`INSERT INTO task_refs (task_id, ref) VALUES (?, ?)`)
 	if err != nil {
-		return fmt.Errorf("failed to prepare ref insert: %w", err)
+		return fmt.Errorf("prepare ref insert: %w", err)
 	}
 	defer insertRef.Close()
 
 	insertNote, err := tx.Prepare(`INSERT INTO task_notes (task_id, text, created) VALUES (?, ?, ?)`)
 	if err != nil {
-		return fmt.Errorf("failed to prepare note insert: %w", err)
+		return fmt.Errorf("prepare note insert: %w", err)
 	}
 	defer insertNote.Close()
 
 	insertTransition, err := tx.Prepare(`INSERT INTO task_transitions (task_id, from_status, to_status, at, auto) VALUES (?, ?, ?, ?, ?)`)
 	if err != nil {
-		return fmt.Errorf("failed to prepare transition insert: %w", err)
+		return fmt.Errorf("prepare transition insert: %w", err)
 	}
 	defer insertTransition.Close()
 
@@ -209,30 +209,30 @@ func (c *Cache) Rebuild(tasks []task.Task, rawJSONL []byte) error {
 			closedStr,
 			t.Seq,
 		); err != nil {
-			return fmt.Errorf("failed to insert task %s: %w", t.ID, err)
+			return fmt.Errorf("insert task %s: %w", t.ID, err)
 		}
 
 		for i, dep := range t.BlockedBy {
 			if _, err := insertDep.Exec(t.ID, dep, i); err != nil {
-				return fmt.Errorf("failed to insert dependency %s -> %s: %w", t.ID, dep, err)
+				return fmt.Errorf("insert dependency %s -> %s: %w", t.ID, dep, err)
 			}
 		}
 
 		for _, tag := range t.Tags {
 			if _, err := insertTag.Exec(t.ID, tag); err != nil {
-				return fmt.Errorf("failed to insert tag %s -> %s: %w", t.ID, tag, err)
+				return fmt.Errorf("insert tag %s -> %s: %w", t.ID, tag, err)
 			}
 		}
 
 		for _, ref := range t.Refs {
 			if _, err := insertRef.Exec(t.ID, ref); err != nil {
-				return fmt.Errorf("failed to insert ref %s -> %s: %w", t.ID, ref, err)
+				return fmt.Errorf("insert ref %s -> %s: %w", t.ID, ref, err)
 			}
 		}
 
 		for _, note := range t.Notes {
 			if _, err := insertNote.Exec(t.ID, note.Text, task.FormatTimestamp(note.Created)); err != nil {
-				return fmt.Errorf("failed to insert note for %s: %w", t.ID, err)
+				return fmt.Errorf("insert note for %s: %w", t.ID, err)
 			}
 		}
 
@@ -242,7 +242,7 @@ func (c *Cache) Rebuild(tasks []task.Task, rawJSONL []byte) error {
 				autoInt = 1
 			}
 			if _, err := insertTransition.Exec(t.ID, string(tr.From), string(tr.To), task.FormatTimestamp(tr.At), autoInt); err != nil {
-				return fmt.Errorf("failed to insert transition for %s: %w", t.ID, err)
+				return fmt.Errorf("insert transition for %s: %w", t.ID, err)
 			}
 		}
 	}
@@ -253,7 +253,7 @@ func (c *Cache) Rebuild(tasks []task.Task, rawJSONL []byte) error {
 		`INSERT OR REPLACE INTO metadata (key, value) VALUES ('jsonl_hash', ?)`,
 		hash,
 	); err != nil {
-		return fmt.Errorf("failed to store JSONL hash: %w", err)
+		return fmt.Errorf("store JSONL hash: %w", err)
 	}
 
 	// Store the schema version.
@@ -261,11 +261,11 @@ func (c *Cache) Rebuild(tasks []task.Task, rawJSONL []byte) error {
 		`INSERT OR REPLACE INTO metadata (key, value) VALUES ('schema_version', ?)`,
 		fmt.Sprintf("%d", schemaVersion),
 	); err != nil {
-		return fmt.Errorf("failed to store schema version: %w", err)
+		return fmt.Errorf("store schema version: %w", err)
 	}
 
 	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("failed to commit rebuild transaction: %w", err)
+		return fmt.Errorf("commit: %w", err)
 	}
 
 	return nil
@@ -280,7 +280,7 @@ func (c *Cache) IsFresh(rawJSONL []byte) (bool, error) {
 		return false, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("failed to read JSONL hash from metadata: %w", err)
+		return false, fmt.Errorf("read JSONL hash: %w", err)
 	}
 
 	currentHash := computeHash(rawJSONL)
@@ -302,11 +302,11 @@ func ReadSchemaVersion(db *sql.DB) (int, error) {
 		return 0, nil
 	}
 	if err != nil {
-		return 0, fmt.Errorf("failed to read schema version from metadata: %w", err)
+		return 0, fmt.Errorf("read schema version: %w", err)
 	}
 	v, err := strconv.Atoi(value)
 	if err != nil {
-		return 0, fmt.Errorf("failed to parse schema version %q: %w", value, err)
+		return 0, fmt.Errorf("schema version: %w", err)
 	}
 	return v, nil
 }

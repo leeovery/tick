@@ -6,7 +6,6 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -44,8 +43,9 @@ func TestStoreWarnings(t *testing.T) {
 			t.Fatalf("Query with a corrupt cache = %v, want nil", err)
 		}
 
-		if len(warnings) != 1 || !strings.HasPrefix(warnings[0], "cache open failed, recreating: ") {
-			t.Errorf("warnings = %q, want one starting %q", warnings, "cache open failed, recreating: ")
+		want := "could not open cache.db, recreating it: create schema: file is not a database (26)"
+		if len(warnings) != 1 || warnings[0] != want {
+			t.Errorf("warnings = %q, want [%q]", warnings, want)
 		}
 	})
 
@@ -70,8 +70,9 @@ func TestStoreWarnings(t *testing.T) {
 			t.Fatalf("Mutate with a failing cache update = %v, want nil", err)
 		}
 
-		if len(warnings) != 1 || !strings.HasPrefix(warnings[0], "failed to update cache after write: ") {
-			t.Errorf("warnings = %q, want one starting %q", warnings, "failed to update cache after write: ")
+		want := "could not update cache.db after the write: clear task_transitions: attempt to write a readonly database (1032)"
+		if len(warnings) != 1 || warnings[0] != want {
+			t.Errorf("warnings = %q, want [%q]", warnings, want)
 		}
 	})
 

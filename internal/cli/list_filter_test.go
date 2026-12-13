@@ -238,7 +238,7 @@ func TestListFilter(t *testing.T) {
 		}
 	})
 
-	t.Run("it errors for invalid status value", func(t *testing.T) {
+	t.Run("it errors for invalid status value, naming the four", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runList(t, dir, "--status", "invalid")
@@ -246,41 +246,25 @@ func TestListFilter(t *testing.T) {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 
-		if !strings.Contains(stderr, "invalid status") {
-			t.Errorf("stderr = %q, want to contain 'invalid status'", stderr)
-		}
-		// Should list valid options
-		if !strings.Contains(stderr, "open") || !strings.Contains(stderr, "in_progress") || !strings.Contains(stderr, "done") || !strings.Contains(stderr, "cancelled") {
-			t.Errorf("stderr = %q, want to contain valid status options", stderr)
+		want := "Error: invalid status \"invalid\": must be one of open, in_progress, done, cancelled\n"
+		if stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 	})
 
-	t.Run("it errors for invalid priority value", func(t *testing.T) {
-		dir, _ := setupTickProject(t)
+	t.Run("it errors for a priority outside 0-4 or not an integer, in one wording", func(t *testing.T) {
+		for _, value := range []string{"5", "-1", "abc"} {
+			dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runList(t, dir, "--priority", "5")
-		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
-		}
+			_, stderr, exitCode := runList(t, dir, "--priority", value)
+			if exitCode != 2 {
+				t.Fatalf("list --priority %s exit code = %d, want 2", value, exitCode)
+			}
 
-		if !strings.Contains(stderr, "invalid priority") {
-			t.Errorf("stderr = %q, want to contain 'invalid priority'", stderr)
-		}
-		if !strings.Contains(stderr, "0-4") {
-			t.Errorf("stderr = %q, want to contain valid range '0-4'", stderr)
-		}
-	})
-
-	t.Run("it errors for non-numeric priority value", func(t *testing.T) {
-		dir, _ := setupTickProject(t)
-
-		_, stderr, exitCode := runList(t, dir, "--priority", "abc")
-		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
-		}
-
-		if !strings.Contains(stderr, "invalid priority") {
-			t.Errorf("stderr = %q, want to contain 'invalid priority'", stderr)
+			want := "Error: invalid priority \"" + value + "\": must be an integer from 0 to 4\n"
+			if stderr != want {
+				t.Errorf("list --priority %s stderr = %q, want %q", value, stderr, want)
+			}
 		}
 	})
 

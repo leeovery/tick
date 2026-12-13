@@ -26,7 +26,7 @@ func TestValidateFlags(t *testing.T) {
 		if err == nil {
 			t.Fatal("expected error, got nil")
 		}
-		assertUsageError(t, err, `unknown flag "--blocks" for "dep add"`, "Run 'tick help dep' for usage.")
+		assertUsageError(t, err, `unknown flag "--blocks" for "dep add"`, "Run tick help dep for usage.")
 	})
 
 	t.Run("it accepts -f on remove", func(t *testing.T) {
@@ -66,7 +66,7 @@ func TestFlagValidationWiring(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		want := `unknown flag "--bogus"` + "\nRun 'tick help' for usage.\n"
+		want := `unknown flag "--bogus"` + "\nRun tick help for usage.\n"
 		if !strings.Contains(stderr.String(), want) {
 			t.Errorf("stderr = %q, want to contain %q", stderr.String(), want)
 		}

@@ -460,7 +460,7 @@ func TestDispatch(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		expected := "Error: unknown command \"foobar\"\nRun 'tick help' for usage.\n"
+		expected := "Error: unknown command \"foobar\"\nRun tick help for usage.\n"
 		if stderr.String() != expected {
 			t.Errorf("stderr = %q, want %q", stderr.String(), expected)
 		}
@@ -478,7 +478,7 @@ func TestDispatch(t *testing.T) {
 		} {
 			dir, _ := setupTickProject(t)
 			stdout, stderr, exitCode := runTick(t, dir, args...)
-			want := "Error: unknown command \"" + args[0] + "\"\nRun 'tick help' for usage.\n"
+			want := "Error: unknown command \"" + args[0] + "\"\nRun tick help for usage.\n"
 			if exitCode != 2 || stdout != "" || stderr != want {
 				t.Errorf("tick %v = %d, stdout %q, stderr %q; want 2, nothing and %q", args, exitCode, stdout, stderr, want)
 			}
@@ -489,7 +489,7 @@ func TestDispatch(t *testing.T) {
 		for _, parent := range []string{"dep", "note"} {
 			dir, _ := setupTickProject(t)
 			stdout, stderr, exitCode := runTick(t, dir, parent, "bogus", "--x")
-			want := `Error: unknown flag "--x" for "` + parent + `"` + "\n" + `Run 'tick help ` + parent + `' for usage.` + "\n"
+			want := `Error: unknown flag "--x" for "` + parent + `"` + "\n" + `Run tick help ` + parent + ` for usage.` + "\n"
 			if exitCode != 2 || stdout != "" || stderr != want {
 				t.Errorf("tick %s bogus --x = %d, stdout %q, stderr %q; want 2, nothing and %q", parent, exitCode, stdout, stderr, want)
 			}

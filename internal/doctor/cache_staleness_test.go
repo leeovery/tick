@@ -234,7 +234,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
 		}
-		expected := "Run `tick rebuild` to refresh cache"
+		expected := "Run tick rebuild to refresh cache"
 		if results[0].Suggestion != expected {
 			t.Errorf("expected Suggestion %q, got %q", expected, results[0].Suggestion)
 		}
@@ -250,7 +250,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
 		}
-		expected := "Run `tick rebuild` to refresh cache"
+		expected := "Run tick rebuild to refresh cache"
 		if results[0].Suggestion != expected {
 			t.Errorf("expected Suggestion %q, got %q", expected, results[0].Suggestion)
 		}
@@ -565,7 +565,7 @@ func TestCacheStalenessCheckReadsAnOldSchemaCacheAsStale(t *testing.T) {
 				Passed:     false,
 				Severity:   SeverityError,
 				Details:    "cache.db is stale — schema version mismatch between cache and tick",
-				Suggestion: "Run `tick rebuild` to refresh cache",
+				Suggestion: "Run tick rebuild to refresh cache",
 			}
 			if len(results) != 1 || results[0] != want {
 				t.Errorf("Run on a cache with a matching hash and %s = %+v, want [%+v]", tt.name, results, want)
@@ -629,7 +629,7 @@ func TestCacheStalenessCheckWhileALineFailsToLoad(t *testing.T) {
 
 		results := (&CacheStalenessCheck{}).Run(tickDir, scanOf(tickDir))
 
-		if len(results) != 1 || results[0].Suggestion != "Run `tick rebuild` to refresh cache" {
+		if len(results) != 1 || results[0].Suggestion != "Run tick rebuild to refresh cache" {
 			t.Errorf("results = %+v, want the rebuild suggestion", results)
 		}
 	})

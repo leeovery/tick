@@ -461,7 +461,7 @@ func TestUpdate(t *testing.T) {
 		}
 	})
 
-	t.Run("it errors on invalid priority (outside 0-4)", func(t *testing.T) {
+	t.Run("it errors on invalid priority (outside 0-4 or not an integer), in one wording", func(t *testing.T) {
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
 			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
@@ -474,6 +474,7 @@ func TestUpdate(t *testing.T) {
 			{"negative", "-1"},
 			{"above max", "5"},
 			{"way above", "100"},
+			{"not an integer", "high"},
 		}
 
 		for _, tt := range tests {
@@ -483,8 +484,9 @@ func TestUpdate(t *testing.T) {
 				if exitCode != 2 {
 					t.Errorf("exit code = %d, want 2", exitCode)
 				}
-				if !strings.Contains(stderr, "Error:") {
-					t.Errorf("stderr should contain 'Error:', got %q", stderr)
+				want := "Error: invalid priority \"" + tt.priority + "\": must be an integer from 0 to 4\n"
+				if stderr != want {
+					t.Errorf("stderr = %q, want %q", stderr, want)
 				}
 			})
 		}

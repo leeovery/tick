@@ -10,8 +10,8 @@ import (
 
 var (
 	jsonlFailureLine = regexp.MustCompile(`(?m)^✗ JSONL syntax: Line (\d+):`)
-	listFailureLine  = regexp.MustCompile(`failed to parse tasks.jsonl: line (\d+)`)
-	listFailReason   = regexp.MustCompile(`failed to parse tasks.jsonl: line \d+(?: \([^)]*\))?: (.*)`)
+	listFailureLine  = regexp.MustCompile(`could not parse tasks.jsonl: line (\d+)`)
+	listFailReason   = regexp.MustCompile(`could not parse tasks.jsonl: line \d+(?: \([^)]*\))?: (.*)`)
 )
 
 // relatedTaskLine renders a stored task naming parent and blocker, either of

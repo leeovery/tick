@@ -1,8 +1,6 @@
 package doctor
 
 import (
-	"errors"
-	"fmt"
 	"io/fs"
 	"testing"
 )
@@ -19,7 +17,7 @@ func TestUnreadableTasksResult(t *testing.T) {
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
-				err := fmt.Errorf("open tasks.jsonl: %w", fs.ErrNotExist)
+				err := &fs.PathError{Op: "open", Path: "/p/.tick/tasks.jsonl", Err: fs.ErrNotExist}
 
 				results := unreadableTasksResult(tt.checkName, err)
 
@@ -38,7 +36,7 @@ func TestUnreadableTasksResult(t *testing.T) {
 	})
 
 	t.Run("it reports any other read error itself without the advice to initialise", func(t *testing.T) {
-		err := fmt.Errorf("open tasks.jsonl: %w", errors.Join(fs.ErrPermission, errors.New("permission denied")))
+		err := &fs.PathError{Op: "open", Path: "/p/.tick/tasks.jsonl", Err: fs.ErrPermission}
 
 		results := unreadableTasksResult("ID format", err)
 
@@ -46,7 +44,7 @@ func TestUnreadableTasksResult(t *testing.T) {
 			Name:       "ID format",
 			Passed:     false,
 			Severity:   SeverityError,
-			Details:    err.Error(),
+			Details:    "open /p/.tick/tasks.jsonl: permission denied",
 			Suggestion: "Verify tasks.jsonl is readable",
 		}
 		if len(results) != 1 || results[0] != want {

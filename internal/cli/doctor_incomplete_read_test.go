@@ -241,7 +241,7 @@ func TestDoctorSharesOneScan(t *testing.T) {
 }
 
 func TestDoctorUnreadableTasksFile(t *testing.T) {
-	t.Run("it reports the permission error, not not-found, from every check that reads tasks.jsonl", func(t *testing.T) {
+	t.Run("it reports the permission error, not not-found, in one shape from every check that reads tasks.jsonl", func(t *testing.T) {
 		if os.Geteuid() == 0 {
 			t.Skip("root reads a mode-000 file")
 		}
@@ -259,7 +259,7 @@ func TestDoctorUnreadableTasksFile(t *testing.T) {
 		}
 		denied := "open " + jsonlPath + ": permission denied"
 		for _, check := range lineConsumingChecks {
-			want := []string{"✗ " + check + ": open tasks.jsonl: " + denied}
+			want := []string{"✗ " + check + ": " + denied}
 			if got := reportFor(stdout, check); !slices.Equal(got, want) {
 				t.Errorf("%s report = %q, want %q; stdout = %q", check, got, want, stdout)
 			}

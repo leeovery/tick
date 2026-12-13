@@ -137,7 +137,7 @@ func TestStoreWarningsReachAppStderr(t *testing.T) {
 	if !strings.Contains(stdout.String(), "tick-aaa111") {
 		t.Errorf("stdout = %q, want the task listed", stdout.String())
 	}
-	const want = "warning: cache open failed, recreating: "
+	const want = "warning: could not open cache.db, recreating it: "
 	lines := strings.Split(strings.TrimSuffix(stderr.String(), "\n"), "\n")
 	if len(lines) != 1 || !strings.HasPrefix(lines[0], want) {
 		t.Errorf("stderr = %q, want one line starting %q", stderr.String(), want)

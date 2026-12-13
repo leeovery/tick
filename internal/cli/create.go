@@ -3,7 +3,6 @@ package cli
 import (
 	"fmt"
 	"io"
-	"strconv"
 	"strings"
 	"time"
 
@@ -47,11 +46,11 @@ func parseCreateArgs(flagArgs, literals []string) (createOpts, error) {
 			if !ok {
 				return opts, fmt.Errorf("--priority requires a value")
 			}
-			p, err := strconv.Atoi(v)
+			p, err := task.ParsePriority(v)
 			if err != nil {
-				return opts, fmt.Errorf("--priority must be an integer, got %q", v)
+				return opts, err
 			}
-			opts.priority = task.Priority(p)
+			opts.priority = p
 		case "--description":
 			v, ok := s.value()
 			if !ok {
@@ -125,10 +124,6 @@ func RunCreate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 	}
 
 	if err := task.ValidateDescription(opts.description); err != nil {
-		return usage(err)
-	}
-
-	if err := task.ValidatePriority(opts.priority); err != nil {
 		return usage(err)
 	}
 

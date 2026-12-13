@@ -192,8 +192,9 @@ func TestStoreLockFailureNamesItsCause(t *testing.T) {
 			if !errors.Is(err, fs.ErrPermission) {
 				t.Fatalf("%s lock on a mode-000 lock file: error = %v, want one wrapping fs.ErrPermission", tt.name, err)
 			}
-			if !strings.HasPrefix(err.Error(), "could not lock .tick/lock: ") {
-				t.Errorf("%s lock on a mode-000 lock file: error = %q, want it to start %q", tt.name, err, "could not lock .tick/lock: ")
+			want := "could not acquire lock: open " + filepath.Join(tickDir, "lock") + ": permission denied"
+			if err.Error() != want {
+				t.Errorf("%s lock on a mode-000 lock file: error = %q, want %q", tt.name, err, want)
 			}
 		})
 	}
@@ -219,12 +220,12 @@ func TestLockFailure(t *testing.T) {
 		}
 	})
 
-	t.Run("it wraps any other failure with its cause", func(t *testing.T) {
+	t.Run("it wraps a failure naming no file with its cause, naming the lock file", func(t *testing.T) {
 		cause := errors.New("input/output error")
 
 		err := lockFailure(false, cause)
 
-		want := "could not lock .tick/lock: input/output error"
+		want := "could not acquire lock on .tick/lock: input/output error"
 		if !errors.Is(err, cause) || err.Error() != want {
 			t.Errorf("lockFailure(false, %v) = %v, want %q wrapping the cause", cause, err, want)
 		}
