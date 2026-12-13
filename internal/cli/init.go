@@ -55,12 +55,11 @@ func RunInit(dir string, fc FormatConfig, fmtr Formatter, stdout io.Writer) erro
 		return err
 	}
 
-	if !fc.Quiet {
-		msg := strings.Join([]string{tickLine, gitignoreLine, claudeLine}, "\n")
-		fmt.Fprintln(stdout, fmtr.FormatMessage(msg))
+	if fc.Quiet {
+		return nil
 	}
-
-	return nil
+	msg := strings.Join([]string{tickLine, gitignoreLine, claudeLine}, "\n")
+	return printLine(stdout, fmtr.FormatMessage(msg))
 }
 
 // ensureTickDir creates .tick/ and an empty tasks.jsonl unless .tick/ already

@@ -45,7 +45,8 @@ func storeOpts(fc FormatConfig) []storage.StoreOption {
 	}
 	if fc.Warnings != nil {
 		opts = append(opts, storage.WithWarnings(func(msg string) {
-			fmt.Fprintf(fc.Warnings, "warning: %s\n", msg)
+			// A warning that can't reach stderr has nowhere left to go.
+			_, _ = fmt.Fprintf(fc.Warnings, "warning: %s\n", msg)
 		}))
 	}
 	return opts

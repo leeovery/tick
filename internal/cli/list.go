@@ -220,7 +220,9 @@ func RunList(dir string, fc FormatConfig, fmtr Formatter, filter ListFilter, std
 
 	if fc.Quiet {
 		for _, t := range tasks {
-			fmt.Fprintln(stdout, t.ID)
+			if err := printLine(stdout, t.ID); err != nil {
+				return err
+			}
 		}
 		return nil
 	}

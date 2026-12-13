@@ -24,7 +24,13 @@ func escapingOutputProject(t *testing.T) (dir, tickDir string) {
 	now := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
 	return setupTickProjectWithTasks(t, []task.Task{
 		{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+		{ID: "tick-bbb222", Title: "Other", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
 	})
+}
+
+func seededProjectDir(t *testing.T) string {
+	dir, _ := escapingOutputProject(t)
+	return dir
 }
 
 func TestPrintDocumentReturnsAFailedWrite(t *testing.T) {
@@ -36,17 +42,39 @@ func TestPrintDocumentReturnsAFailedWrite(t *testing.T) {
 }
 
 func TestAppExitsOneWhenStdoutFails(t *testing.T) {
-	dir, _ := escapingOutputProject(t)
-	var stderr bytes.Buffer
-	app := &App{Stdout: failingWriter{}, Stderr: &stderr, Getwd: func() (string, error) { return dir, nil }}
-
-	code := app.Run([]string{"tick", "list"})
-
-	if code != 1 {
-		t.Errorf("tick list into a failing stdout exited %d, want 1", code)
+	tests := []struct {
+		name    string
+		project func(t *testing.T) string
+		args    []string
+	}{
+		{"list", seededProjectDir, []string{"list"}},
+		{"list --quiet", seededProjectDir, []string{"--quiet", "list"}},
+		{"show", seededProjectDir, []string{"show", "tick-aaa111"}},
+		{"show --field", seededProjectDir, []string{"show", "tick-aaa111", "--field", "title"}},
+		{"show --quiet", seededProjectDir, []string{"--quiet", "show", "tick-aaa111"}},
+		{"create", seededProjectDir, []string{"create", "New"}},
+		{"create --quiet", seededProjectDir, []string{"--quiet", "create", "New"}},
+		{"start", seededProjectDir, []string{"start", "tick-aaa111"}},
+		{"dep add", seededProjectDir, []string{"dep", "add", "tick-aaa111", "tick-bbb222"}},
+		{"remove --force", seededProjectDir, []string{"remove", "tick-aaa111", "--force"}},
+		{"rebuild", seededProjectDir, []string{"rebuild"}},
+		{"init", func(t *testing.T) string { return t.TempDir() }, []string{"init"}},
 	}
-	if want := "Error: " + errStdoutFull.Error() + "\n"; stderr.String() != want {
-		t.Errorf("stderr = %q, want %q", stderr.String(), want)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := tt.project(t)
+			var stderr bytes.Buffer
+			app := &App{Stdout: failingWriter{}, Stderr: &stderr, Getwd: func() (string, error) { return dir, nil }}
+
+			code := app.Run(append([]string{"tick"}, tt.args...))
+
+			if code != 1 {
+				t.Errorf("tick %s into a failing stdout exited %d, want 1", tt.name, code)
+			}
+			if want := "Error: " + errStdoutFull.Error() + "\n"; stderr.String() != want {
+				t.Errorf("tick %s stderr = %q, want %q", tt.name, stderr.String(), want)
+			}
+		})
 	}
 }
 

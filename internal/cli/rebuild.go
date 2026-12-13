@@ -20,11 +20,8 @@ func RunRebuild(dir string, fc FormatConfig, fmtr Formatter, stdout io.Writer) e
 		return err
 	}
 
-	// Output confirmation.
-	if !fc.Quiet {
-		msg := fmt.Sprintf("Cache rebuilt: %d tasks", count)
-		fmt.Fprintln(stdout, fmtr.FormatMessage(msg))
+	if fc.Quiet {
+		return nil
 	}
-
-	return nil
+	return printLine(stdout, fmtr.FormatMessage(fmt.Sprintf("Cache rebuilt: %d tasks", count)))
 }

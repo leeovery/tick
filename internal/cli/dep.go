@@ -121,11 +121,10 @@ func RunDepAdd(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 		return err
 	}
 
-	if !fc.Quiet {
-		fmt.Fprintln(stdout, fmtr.FormatDepChange("added", taskID, blockedByID))
+	if fc.Quiet {
+		return nil
 	}
-
-	return nil
+	return printLine(stdout, fmtr.FormatDepChange("added", taskID, blockedByID))
 }
 
 // RunDepRemove executes the dep remove command: resolves partial IDs, finds the task, removes
@@ -191,9 +190,8 @@ func RunDepRemove(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literal
 		return err
 	}
 
-	if !fc.Quiet {
-		fmt.Fprintln(stdout, fmtr.FormatDepChange("removed", taskID, blockedByID))
+	if fc.Quiet {
+		return nil
 	}
-
-	return nil
+	return printLine(stdout, fmtr.FormatDepChange("removed", taskID, blockedByID))
 }

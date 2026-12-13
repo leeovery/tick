@@ -190,11 +190,10 @@ func RunRemove(dir string, fc FormatConfig, fmtr Formatter, ids []string, stdout
 		return err
 	}
 
-	if !fc.Quiet {
-		fmt.Fprintln(stdout, fmtr.FormatRemoval(result))
+	if fc.Quiet {
+		return nil
 	}
-
-	return nil
+	return printLine(stdout, fmtr.FormatRemoval(result))
 }
 
 // confirmRemovalWithCascade shows the confirmation prompt with full blast radius information.

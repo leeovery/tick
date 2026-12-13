@@ -16,8 +16,7 @@ import (
 // document without a changed section.
 func outputMutationResult(store *storage.Store, id string, fc FormatConfig, fmtr Formatter, stdout io.Writer, changes *StatusChanges) error {
 	if fc.Quiet {
-		fmt.Fprintln(stdout, id)
-		return nil
+		return printLine(stdout, id)
 	}
 
 	data, err := queryShowData(store, id)
@@ -32,13 +31,18 @@ func outputMutationResult(store *storage.Store, id string, fc FormatConfig, fmtr
 }
 
 // printDocument writes a rendered document to stdout, or returns the error that
-// refused it and leaves stdout untouched. A failed write is returned too, so
-// output cut short never passes for success.
+// refused it and leaves stdout untouched.
 func printDocument(stdout io.Writer, document string, err error) error {
 	if err != nil {
 		return err
 	}
-	_, err = fmt.Fprintln(stdout, document)
+	return printLine(stdout, document)
+}
+
+// printLine writes line and a newline to stdout, returning the error of a failed
+// write so output cut short never passes for success.
+func printLine(stdout io.Writer, line string) error {
+	_, err := fmt.Fprintln(stdout, line)
 	return err
 }
 
