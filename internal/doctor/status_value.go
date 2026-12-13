@@ -24,7 +24,7 @@ func (c *StatusValueCheck) Run(ctx context.Context, tickDir string) []CheckResul
 
 	lines, err := getJSONLines(ctx, tickDir)
 	if err != nil {
-		return linesUnavailableResult(checkName, err)
+		return unreadableTasksResult(checkName, err)
 	}
 
 	var failures []CheckResult
