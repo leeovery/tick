@@ -35,6 +35,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 ## Storage
 
 - `.tick/tasks.jsonl`, committed, is the truth; `.tick/cache.db`, ignored by git, is an expendable SQLite cache; `.tick/lock` guards access (D38, D39).
+- Every worktree of a repository reads and writes the main checkout's `.tick/`, found through git's common directory without running git; with none there, or in a bare repository, Tick looks upward from where it runs (D827, D830).
 - One JSON object a line, empty optional fields left out (D33, D34). A line may be any length; the store and doctor read through one shared line reader (D731, D733).
 - Every operation reads the file once and hashes it with SHA256; a hash differing from the cache's own, a missing cache or a failing one rebuilds the cache from what was read (D40, D41, D46, D47, D48).
 - The cache carries a schema version, bumped with every schema change; a mismatch deletes and rebuilds it, with no ALTER TABLE migrations (D386, D389, D391, D393).
@@ -79,7 +80,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 
 ## Commands
 
-- The commands: init, create, update, start, done, cancel, reopen, list, show, ready, blocked, dep add, dep remove, dep tree, note add, note remove, stats, doctor, rebuild, migrate and remove, with help and version (D813, D803, D500, D341). dep takes the task, then its blocker (D811, D812).
+- The commands: init, create, update, start, done, cancel, reopen, list, show, ready, blocked, dep add, dep remove, dep tree, note add, note remove, stats, doctor, rebuild, migrate and remove, with setup, agent, help and version (D813, D823, D824, D803, D500, D341). dep takes the task, then its blocker (D811, D812).
 - `tick ready` and `tick blocked` are list with `--ready` and `--blocked`, taking its other filters (D60, D460).
 - list filters by `--status`, `--priority`, `--parent`, `--type`, `--tag` and `--count`; commas in one `--tag` mean all, several `--tag` flags mean any (D459, D356, D357).
 - create and update set type, tags and refs; update replaces them, and `--clear-type`, `--clear-tags` and `--clear-refs` remove them (D351, D352, D354).
@@ -87,13 +88,13 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - Every command rejects an unknown flag, naming it and pointing at help; global flags pass (D452, D453, D464).
 - `--` ends the flags, so free text may begin with a dash; `--flag=value` works too (D645, D646).
 - Exit 0 on success and 1 on any error; errors go to stderr as plain text (D66, D67).
-- tick init creates `.tick/` and an empty tasks.jsonl, and errors where `.tick/` exists (D83, D84).
+- tick init creates `.tick/`, an empty tasks.jsonl, `.tick/.gitignore` and Tick's section of CLAUDE.md; where `.tick/` exists it adds whichever of the last two is missing, and in a linked worktree it refuses, naming the main checkout (D83, D826, D829, D825, D828, D830).
 - One format flag at most; a flag and its clear flag, or `--ready` and `--blocked`, refuse each other; a value flag given twice keeps the last, but `--tag` (D818).
 - No bulk create (D69). Open: a bulk import later (Q24).
 
 ## Output
 
-- The format follows the terminal: TOON when piped, pretty on a terminal; `--toon`, `--pretty` and `--json` override it (D57, D58).
+- The format follows the terminal: TOON when piped, pretty on a terminal; `--toon`, `--pretty` and `--json` override it, but for doctor, setup and agent, which print plain text (D57, D832).
 - Every data command's TOON output reads with a standard TOON reader, encoded by toon-go (D577, D160).
 - A document puts a task's own fields at its top level and each list in a table with its count, even when empty; related tasks carry their title and status (D607, D141, D140).
 - Free text survives a read-edit-write round trip byte for byte: the description is one TOON-quoted value, and every free-text field is trimmed before it's stored (D579, D612, D584).
@@ -131,4 +132,6 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - Installed, in order of preference, by the install script, Homebrew, a GitHub release or go install (D200).
 - The install script serves Linux: it detects the platform, installs the latest release to `/usr/local/bin` or else `~/.local/bin`, and has no fallbacks; on macOS it hands over to Homebrew (D209, D212, D213, D215).
 - press builds, signs and publishes releases, with binaries for macOS and Linux on amd64 and arm64, and macOS installs with `brew install leeovery/tools/tick` (D805, D204). No Windows support and no Windows binaries (D221, D819).
+- `tick setup` prints the guide Claude follows to set a project up; `tick agent` prints how Tick works, never when to use it, and outside a project points to `tick setup` (D823, D824, D831).
+- CLAUDE.md's Tick section only points to `tick agent`, tied to reading or changing the list, and is the only Tick text a repo keeps (D825).
 - No self-update: Tick updates the way it was installed (D222, D223). Ephemeral environments run the install script at session setup (D199). The install script installs the latest release, with no pin (D820).
