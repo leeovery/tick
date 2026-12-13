@@ -90,6 +90,7 @@ func (a *App) Run(args []string) int {
 	}
 
 	fc.Logger = a.verboseLogger(fc.Verbose)
+	fc.Warnings = a.Stderr
 
 	fmtr := NewFormatter(fc.Format)
 

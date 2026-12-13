@@ -32,13 +32,14 @@ func outputMutationResult(store *storage.Store, id string, fc FormatConfig, fmtr
 }
 
 // printDocument writes a rendered document to stdout, or returns the error that
-// refused it and leaves stdout untouched.
+// refused it and leaves stdout untouched. A failed write is returned too, so
+// output cut short never passes for success.
 func printDocument(stdout io.Writer, document string, err error) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintln(stdout, document)
-	return nil
+	_, err = fmt.Fprintln(stdout, document)
+	return err
 }
 
 // openStore discovers the .tick directory from the given dir and opens a Store.

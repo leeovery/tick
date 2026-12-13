@@ -36,13 +36,17 @@ func (a *App) verboseLogger(verbose bool) *VerboseLogger {
 	return NewVerboseLogger(a.Stderr)
 }
 
-// storeOpts returns storage.StoreOption(s) that configure verbose logging
-// based on the FormatConfig. Returns nil if verbose is not enabled.
+// storeOpts returns the storage.StoreOption(s) the FormatConfig asks for: verbose
+// logging when it has a Logger, and warnings when it has a Warnings writer.
 func storeOpts(fc FormatConfig) []storage.StoreOption {
-	if fc.Logger == nil {
-		return nil
+	var opts []storage.StoreOption
+	if fc.Logger != nil {
+		opts = append(opts, storage.WithVerbose(fc.Logger.Log))
 	}
-	return []storage.StoreOption{
-		storage.WithVerbose(fc.Logger.Log),
+	if fc.Warnings != nil {
+		opts = append(opts, storage.WithWarnings(func(msg string) {
+			fmt.Fprintf(fc.Warnings, "warning: %s\n", msg)
+		}))
 	}
+	return opts
 }
