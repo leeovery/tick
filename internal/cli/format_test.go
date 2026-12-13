@@ -182,93 +182,6 @@ func TestNewFormatConfig(t *testing.T) {
 	})
 }
 
-// stubFormatter is a Formatter that renders every document as empty.
-type stubFormatter struct{}
-
-func (s *stubFormatter) FormatTaskList(_ []task.Task) (string, error)            { return "", nil }
-func (s *stubFormatter) FormatTaskDetail(_ TaskDetail) (string, error)           { return "", nil }
-func (s *stubFormatter) FormatDepChange(_, _, _ string) string                   { return "" }
-func (s *stubFormatter) FormatStats(_ Stats) (string, error)                     { return "", nil }
-func (s *stubFormatter) FormatMessage(_ string) string                           { return "" }
-func (s *stubFormatter) FormatRemoval(_ RemovalResult) string                    { return "" }
-func (s *stubFormatter) FormatCascadeTransition(_ CascadeResult) (string, error) { return "", nil }
-func (s *stubFormatter) FormatDepTree(_ DepTreeResult) (string, error)           { return "", nil }
-
-func TestFormatterInterface(t *testing.T) {
-	t.Run("it satisfies Formatter interface with stub", func(t *testing.T) {
-		var f Formatter = &stubFormatter{}
-
-		// FormatTaskList
-		result := formatted(t).of(f.FormatTaskList(nil))
-		if result != "" {
-			t.Errorf("FormatTaskList = %q, want empty string", result)
-		}
-
-		// FormatTaskDetail accepts TaskDetail with related task context
-		detail := TaskDetail{
-			Task:        task.Task{},
-			BlockedBy:   []RelatedTask{{ID: "tick-abc123", Title: "dep", Status: "open"}},
-			Children:    []RelatedTask{{ID: "tick-def456", Title: "child", Status: "done"}},
-			ParentTitle: "parent task",
-		}
-		result = formatted(t).of(f.FormatTaskDetail(detail))
-		if result != "" {
-			t.Errorf("FormatTaskDetail = %q, want empty string", result)
-		}
-
-		// FormatDepChange
-		result = f.FormatDepChange("added", "tick-abc123", "tick-def456")
-		if result != "" {
-			t.Errorf("FormatDepChange = %q, want empty string", result)
-		}
-
-		// FormatStats accepts typed Stats struct
-		stats := Stats{
-			Total:      47,
-			Open:       12,
-			InProgress: 3,
-			Done:       28,
-			Cancelled:  4,
-			Ready:      8,
-			Blocked:    4,
-			ByPriority: [5]int{2, 8, 25, 7, 5},
-		}
-		result = formatted(t).of(f.FormatStats(stats))
-		if result != "" {
-			t.Errorf("FormatStats = %q, want empty string", result)
-		}
-
-		// FormatMessage
-		result = f.FormatMessage("hello")
-		if result != "" {
-			t.Errorf("FormatMessage = %q, want empty string", result)
-		}
-
-		// FormatRemoval
-		result = f.FormatRemoval(RemovalResult{
-			Removed:     []RemovedTask{{ID: "tick-abc123", Title: "test"}},
-			DepsUpdated: []string{"tick-def456"},
-		})
-		if result != "" {
-			t.Errorf("FormatRemoval = %q, want empty string", result)
-		}
-	})
-}
-
-func TestStubFormatterFormatRemoval(t *testing.T) {
-	t.Run("it returns empty string", func(t *testing.T) {
-		f := &stubFormatter{}
-		result := f.FormatRemoval(RemovalResult{
-			Removed: []RemovedTask{
-				{ID: "tick-a1b2", Title: "My task"},
-			},
-		})
-		if result != "" {
-			t.Errorf("result = %q, want empty string", result)
-		}
-	})
-}
-
 func TestTaskDetailStruct(t *testing.T) {
 	t.Run("it holds task with related context for show output", func(t *testing.T) {
 		detail := TaskDetail{
@@ -362,22 +275,15 @@ func TestStatsStruct(t *testing.T) {
 	})
 }
 
-func TestFormatterInterfaceCompileCheck(t *testing.T) {
-	// Compile-time check that stubFormatter implements Formatter.
-	var _ Formatter = (*stubFormatter)(nil)
-}
-
 func TestCascadeTypes(t *testing.T) {
 	t.Run("it compiles with FormatCascadeTransition on all formatter types", func(t *testing.T) {
 		// Compile-time verification that all formatters implement FormatCascadeTransition
-		var _ Formatter = (*stubFormatter)(nil)
 		var _ Formatter = (*ToonFormatter)(nil)
 		var _ Formatter = (*PrettyFormatter)(nil)
 		var _ Formatter = (*JSONFormatter)(nil)
 
 		// Call FormatCascadeTransition on each to verify method exists
 		formatters := []Formatter{
-			&stubFormatter{},
 			&ToonFormatter{},
 			&PrettyFormatter{},
 			&JSONFormatter{},
@@ -396,33 +302,10 @@ func TestCascadeTypes(t *testing.T) {
 		}
 	})
 
-	t.Run("it returns empty string from stub implementation", func(t *testing.T) {
-		f := &stubFormatter{}
-		result := formatted(t).of(f.FormatCascadeTransition(CascadeResult{
-			TaskID:    "tick-abc123",
-			TaskTitle: "Test",
-			OldStatus: "open",
-			NewStatus: "done",
-			Cascaded: []CascadeEntry{
-				{ID: "tick-def456", Title: "Child", OldStatus: "open", NewStatus: "done"},
-			},
-		}))
-		if result != "" {
-			t.Errorf("FormatCascadeTransition = %q, want empty string", result)
-		}
-	})
-
 	t.Run("it handles empty CascadeResult", func(t *testing.T) {
-		formatters := []Formatter{
-			&stubFormatter{},
-			&PrettyFormatter{},
-		}
 		empty := CascadeResult{}
-		for _, f := range formatters {
-			got := formatted(t).of(f.FormatCascadeTransition(empty))
-			if got != "" {
-				t.Errorf("FormatCascadeTransition on empty result = %q, want empty string", got)
-			}
+		if got := formatted(t).of((&PrettyFormatter{}).FormatCascadeTransition(empty)); got != "" {
+			t.Errorf("PrettyFormatter.FormatCascadeTransition on empty result = %q, want empty string", got)
 		}
 		assertCountZeroSection(t, formatted(t).of((&ToonFormatter{}).FormatCascadeTransition(empty)), "changed[0]{id,title,from,to,auto}:")
 		if got := formatted(t).of((&JSONFormatter{}).FormatCascadeTransition(empty)); len(changedRows(t, got)) != 0 {
