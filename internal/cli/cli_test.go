@@ -192,6 +192,7 @@ func TestInit(t *testing.T) {
 			{"with a trailing newline", "# Project\n", "# Project\n\n" + wantClaudeSection},
 			{"without a trailing newline", "# Project", "# Project\n\n" + wantClaudeSection},
 			{"with the heading text only inside a line", "See ## Tasks in Tick later\n", "See ## Tasks in Tick later\n\n" + wantClaudeSection},
+			{"to an empty file, with no blank line before it", "", wantClaudeSection},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
