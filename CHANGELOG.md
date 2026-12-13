@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-13
+
+Set up Tick for a project by pasting one prompt into Claude, and share one task list across all git worktrees.
+
+✨ Added
+- `tick setup` prints the guide Claude follows to set a project up for Tick, and `tick agent` prints how Tick works for Claude and other agents.
+- Every git worktree now reads and writes the main checkout's `.tick/` — no more forked copies of the list per branch.
+- `tick init` writes a `.tick/.gitignore` that keeps the cache, lock and temporary files out of git.
+- `tick init` adds a "Tasks in Tick" section to `CLAUDE.md`, creating the file if missing, to point agents at `tick agent`.
+- `tick init` in an already initialized project fills in whatever is missing and reports what it wrote and what it left.
+- `tick help` now points agents to `tick agent`.
+- `--verbose` names the `.tick/` directory in use, including for `doctor` and `migrate`.
+
+🔧 Changed
+- `tick init` in a linked worktree refuses and names the main checkout where it belongs.
+- Re-running `tick init` in an initialized project now succeeds with exit 0 instead of erroring.
+
 ## [0.3.2] - 2026-09-29
 
 ✨ Added
