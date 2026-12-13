@@ -9,7 +9,7 @@
 # agent/workflow directories, and lockfile noise (go.mod stays in the diff).
 # "analysis" is historical: a 47k-line agent-report dir deleted in v0.2.1 that
 # otherwise swamps that version's diff on regenerate.
-diff_exclude = [".tick", ".workflows", ".claude", ".agntc", "CLAUDE.md", "go.sum", "analysis"]
+diff_exclude = [".tick", ".workflows", ".ledger", ".claude", ".agntc", "CLAUDE.md", "go.sum", "analysis"]
 
 [release.hooks]
 # No CI builds a release: it happens on this Mac, before the irreversible tag
