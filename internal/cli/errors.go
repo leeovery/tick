@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/leeovery/tick/internal/storage"
+	"github.com/leeovery/tick/internal/task"
 )
 
 // fixed is an error that says what the person does about it.
@@ -108,13 +108,13 @@ func (a *App) exitCode(err error) int {
 }
 
 // classify marks the wrong calls other packages report, which know nothing of
-// usage errors or fixes: storage's ErrIDTooShort becomes a usage error with
+// usage errors or fixes: task's ErrIDTooShort becomes a usage error with
 // shortIDFix. Any other err is returned as it is.
 func classify(err error) error {
 	if _, ok := errors.AsType[*usageError](err); ok {
 		return err
 	}
-	if errors.Is(err, storage.ErrIDTooShort) {
+	if errors.Is(err, task.ErrIDTooShort) {
 		return usageWithFix(err, shortIDFix)
 	}
 	return err

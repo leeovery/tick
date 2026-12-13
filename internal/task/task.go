@@ -142,7 +142,7 @@ type ID string
 // ParseID reads an ID from text that comes from outside the program, stored or
 // typed, lower-cased. It refuses nothing: loading stays tolerant of a malformed
 // stored ID, which doctor's ID format check reports, and a typed ID is checked
-// as storage's ResolveID resolves it.
+// as ResolveID resolves it.
 func ParseID(s string) ID {
 	return ID(strings.ToLower(s))
 }

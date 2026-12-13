@@ -4,10 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
@@ -47,37 +45,6 @@ func parseOrdinal(what, s string) (int, error) {
 // named what.
 func ordinalError(what, s string) error {
 	return fmt.Errorf("invalid %s %q: must be an integer of 1 or more", what, s)
-}
-
-// referencedNotFound is task.NotFound for an ID the flag named.
-func referencedNotFound(id task.ID, flag string) error {
-	return fmt.Errorf("%w (referenced in %s)", task.NotFound(id), flag)
-}
-
-// idsOf returns the set of the IDs tasks hold.
-func idsOf(tasks []task.Task) map[task.ID]bool {
-	ids := make(map[task.ID]bool, len(tasks))
-	for i := range tasks {
-		ids[tasks[i].ID] = true
-	}
-	return ids
-}
-
-// resolveIDs resolves each of inputs, as typed, to the ID of the task it names,
-// in order. No inputs resolve to nil.
-func resolveIDs(store *storage.Store, inputs []string) ([]task.ID, error) {
-	if len(inputs) == 0 {
-		return nil, nil
-	}
-	ids := make([]task.ID, len(inputs))
-	for i, input := range inputs {
-		id, err := store.ResolveID(input)
-		if err != nil {
-			return nil, err
-		}
-		ids[i] = id
-	}
-	return ids, nil
 }
 
 // printDocument writes a rendered document to stdout, or returns the error that
@@ -126,7 +93,7 @@ func locateTickDir(dir string, logger *VerboseLogger) (string, error) {
 
 // parseCommaSeparatedIDs splits a comma-separated string of task IDs,
 // trims whitespace, and filters empty values.
-// Does not resolve them to full IDs: callers resolve them through resolveIDs.
+// Does not resolve them to full IDs: callers resolve them through task.ResolveIDs.
 func parseCommaSeparatedIDs(s string) []string {
 	var ids []string
 	for part := range strings.SplitSeq(s, ",") {
@@ -179,40 +146,4 @@ func validateRefsFlag(refs []string, emptyFix string) ([]string, error) {
 func outputStatusChanges(stdout io.Writer, fmtr Formatter, cr CascadeResult) error {
 	document, err := fmtr.FormatCascadeTransition(cr)
 	return printDocument(stdout, document, err)
-}
-
-// validateAndReopenParent finds the parent task in tasks by parentID, validates that
-// a child can be added (Rule 7: blocks cancelled parent), and if the parent is done,
-// triggers a reopen cascade (Rule 6). It returns the reopen's cascade result, built
-// while the tasks slice is valid, or nil when the parent was not reopened.
-func validateAndReopenParent(tasks []task.Task, parentID task.ID, now time.Time) (*CascadeResult, error) {
-	i, found := task.Find(tasks, parentID)
-	if !found {
-		return nil, nil
-	}
-	if err := task.ValidateAddChild(&tasks[i]); err != nil {
-		return nil, err
-	}
-	if tasks[i].Status != task.StatusDone {
-		return nil, nil
-	}
-	r, c, err := task.ApplySystemTransition(tasks, &tasks[i], task.ActionReopen, now)
-	if err != nil {
-		return nil, err
-	}
-	cr := buildCascadeResult(tasks[i].ID, tasks[i].Title, r, c, tasks)
-	return &cr, nil
-}
-
-// applyBlocks appends sourceID to the BlockedBy of each task named in blockIDs and
-// sets its Updated timestamp, skipping a task already blocked by sourceID.
-func applyBlocks(tasks []task.Task, sourceID task.ID, blockIDs []task.ID, now time.Time) {
-	for _, blockID := range blockIDs {
-		i, found := task.Find(tasks, blockID)
-		if !found || slices.Contains(tasks[i].BlockedBy, sourceID) {
-			continue
-		}
-		tasks[i].BlockedBy = append(tasks[i].BlockedBy, sourceID)
-		tasks[i].Updated = now
-	}
 }
