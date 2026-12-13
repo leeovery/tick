@@ -122,4 +122,4 @@ The design record is kept with Ledger, in `.ledger/`: the decisions, questions a
 
 `ledger agent` holds the practice. Beyond it, for Tick:
 
-- **The decisions from Workflows** keep who it said made them. Most are Claude's calls, carried from the discussions before Workflows' record with their maker unknown (`origin.given` says `carried`). They wait on Lee's agreement, and none was checked against the code: where one disagrees with the code or later work, the code wins, and a new decision replaces it when the ground comes up again.
+- **The decisions from Workflows** keep who it said made them. Most were carried from the discussions before Workflows' record, their maker unknown (`origin.given` says `carried`), and Lee agreed them on 13 Dec 2026 as describing what's built. None was checked line by line against the code: where one disagrees with the code, the code wins, and a new decision replaces it when the ground comes up, as seven replaced eleven on the move.
