@@ -48,8 +48,11 @@ Refactoring, apart from the error wording in 2.4.
 - One way to find a task by ID in a slice replaces the hand-written loops, with one equality rule.
 - `App` gains a `Now func() time.Time`, set in main, passed to what stamps time; the nine copies of `time.Now().UTC().Truncate(time.Second)` go. Timestamp tests pin exact values.
 
-### 2.3 One error renderer
-Every path returns its error to `exitCode`, which alone prints `Error:` and picks the code. Doctor's own "not a tick project" wording goes.
+### 2.3 One error renderer, exit codes and fix lines
+- Every path returns its error to `exitCode`, which alone prints `Error:` and picks the code. Doctor's own "not a tick project" wording goes.
+- A usage error (an unknown command or flag, a missing or malformed argument) exits 2; any other error exits 1 (D840). An unknown command given a flag reports the unknown command, not an unknown flag pointing at help that doesn't exist.
+- An error carries its fix apart from its message, through a small behaviour interface the renderer asks; the renderer prints the fix on a line of its own (D841). The "Usage: …" and "Run 'tick help' …" text inside messages moves there. Errors stay plain text whatever the format (D67).
+- With fixes out of the messages, error strings follow Go's style (lower case, no closing punctuation), so phase 5 can turn ST1005 back on.
 
 ### 2.4 Error wording
 One voice for the whole program, without "failed to" and without a cause restated at every layer: the storage chain "failed to ensure cache freshness: failed to rebuild cache: failed to …" becomes one line. A helper returns bare and its caller wraps once; paths the os error already names aren't repeated. The status and priority errors get one wording each.
@@ -76,7 +79,8 @@ Refactoring.
 - create, update, dep add, dep remove, note add, note remove and remove become operations in `internal/task`: pure functions over the task slice taking typed input and the time, returning the new slice and what changed. Handlers parse, call one operation inside `Store.Mutate`, and render. The blocks create and update share today (parent lookup, the not-found checks) exist once.
 - ID resolution moves out of the handlers into the operation's input or a store method used inside the write.
 - `task.ID` is a named type, parsed (lower-cased and checked) at the edges, so the `NormalizeID` calls inside the domain go (D97, D98).
-- Patterns Lee changes for the skills: pending his answer to the recorded-patterns question.
+- Handlers take one input struct in place of the positional `Run<Command>(dir, fc, fmtr, flagArgs, literals, stdout)` (D838); CLAUDE.md's handler-signature line changes with it.
+- The state machine becomes package functions in `internal/task`, with no `StateMachine` struct (D839). D435 and D438, which describe its API, are replaced or kept once the new API exists, with Lee's word.
 
 ## 4. The queries, behind storage
 

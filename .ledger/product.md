@@ -75,7 +75,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
   - adding an unfinished child to a done parent reopens it (D410).
 - Cancelled is a hard stop and done can be revisited: nothing is added under or made to depend on a cancelled task, and nothing reopens under one (D421, D422, D423, D425).
 - Dependencies stay advisory and gate no status change (D427).
-- One stateless StateMachine holds all eleven rules; cascades run from a work queue and persist in one atomic write (D428, D434, D435, D440).
+- The eleven rules live together in internal/task as plain functions, not a struct's methods; cascades run from a work queue and persist in one atomic write (D428, D839, D435, D440).
 - Each task keeps its transitions, each with from, to, at and auto (D413). A user's command records auto=false, through ApplyUserTransition; a side effect auto=true, through ApplySystemTransition (D474, D477, D478).
 - Cascade output lists only real changes, never unchanged tasks (D802, D486, D487).
 - Open: whether the two exported transition entry points that skip the history are closed (Q195).
@@ -89,7 +89,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - `tick remove` deletes for good, with its descendants, scrubbing the IDs from every blocked_by; it takes several IDs, all or nothing (D294, D300, D298, D309, D311). It asks first unless `--force`, whatever the terminal, and git history is the undo (D303, D308, D295).
 - Every command rejects an unknown flag, naming it and pointing at help; global flags pass (D452, D453, D464).
 - `--` ends the flags, so free text may begin with a dash; `--flag=value` works too (D645, D646).
-- Exit 0 on success and 1 on any error; errors go to stderr as plain text (D66, D67).
+- Exit 0 on success, 2 for a usage error and 1 for any other error; errors go to stderr as plain text whatever the format, an error's fix on a line of its own (D840, D67, D841).
 - tick init creates `.tick/`, an empty tasks.jsonl, `.tick/.gitignore` and Tick's section of CLAUDE.md; where `.tick/` exists it adds whichever of the last two is missing, and in a linked worktree it refuses, naming the main checkout (D83, D826, D829, D825, D828, D830).
 - One format flag at most; a flag and its clear flag, or `--ready` and `--blocked`, refuse each other; a value flag given twice keeps the last, but `--tag` (D818).
 - No bulk create (D69). Open: a bulk import later (Q24).
