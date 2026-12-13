@@ -31,6 +31,7 @@ preflight = ['press check "$MINT_NEW_VERSION"']
 pre_tag = ["go vet ./...", "golangci-lint run ./...", "go test ./...", 'press run prepare "$MINT_NEW_VERSION"']
 # Once the tag and the release are up: press run publish, the process's
 # publish workflow, uploads the kept archives to the release and moves the
-# Homebrew formula on to them. mint only warns when it fails, so
-# press run publish <version>, run by hand, finishes the release.
-post_release = ['press run publish "$MINT_NEW_VERSION"']
+# Homebrew formula on to them; then this Mac upgrades to the release from
+# Homebrew. mint only warns when one fails, and stops at it: press run publish
+# <version>, run by hand, finishes the release.
+post_release = ['press run publish "$MINT_NEW_VERSION"', 'brew update && brew upgrade leeovery/tools/tick']
