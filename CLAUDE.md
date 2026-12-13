@@ -62,7 +62,7 @@ release                   → runs mint release (see Releasing with mint)
 - **Cache schema versioning:** `schemaVersion` constant in `cache.go` (currently v3); `ensureFresh()` checks version before freshness hash — mismatch triggers delete+recreate+rebuild.
 - **Flag validation:** `ValidateFlags()` in `flags.go` rejects unknown flags before store access. Central `commandFlags` registry maps each command to its valid flags. `ready`/`blocked` flag sets derived from `list` via `copyFlagsExcept()` to prevent drift. Drift-detection test ensures `commandFlags` stays in sync with the help registry.
 - **Flag value spellings:** a value-taking flag accepts `--flag value` and `--flag=value`. `cutFlagValue()` in `flags.go` cuts a flag-shaped argument at its first `=`; `flagScanner` walks a parser's flag arguments and resolves the value from either spelling. Each parser that holds value cases switches on the cut name and records the whole argument for positionals, so text carrying `=` or spelling a flag survives intact. Global flags stay exact-match in `applyGlobalFlag`.
-- **Tests:** stdlib `testing` only (no testify), `t.Run()` subtests, `t.TempDir()` for isolation, `t.Helper()` on helpers. Toon/JSON assertions decode the output and check values (`decodeToonDoc`, `toonRows`, `assertToonFields` in `test_helpers_test.go`); pretty keeps golden-string assertions.
+- **Tests:** stdlib `testing` only (no testify), `t.Run()` subtests, `t.TempDir()` for isolation, `t.Helper()` on helpers. Toon/JSON assertions decode the output and check values (`decodeToonDoc`, `toonRows`, `assertToonFields` in `toon_decode_test.go`); pretty keeps golden-string assertions.
 - **Conformance inventory:** `conformance_test.go` lists every document the CLI produces (`conformanceDocs`) and decodes each with a real TOON reader and a strict single-value JSON decoder. `TestConformanceInventoryCoversEveryCommand` requires every key of `commandFlags` to be claimed exactly once by the must-parse, prose or out-of-scope set under both drivers — a new command needs an inventory entry or a declared exemption.
 - **README samples are tested:** `readme_samples_test.go` renders each `$ tick …` fence in README.md against a seeded project and compares byte-for-byte (`readmeSampleGroups`). Every prompted fence must be claimed by a `readmeSample` or listed in `readmeSampleExemptions`; the `show` section must document every flag `tick help show` lists; the Global Flags block must list `--`. Changing formatter output or a README sample means updating both.
 
@@ -123,3 +123,7 @@ The design record is kept with Ledger, in `.ledger/`: the decisions, questions a
 `ledger agent` holds the practice. Beyond it, for Tick:
 
 - **The decisions from Workflows** keep who it said made them. Most were carried from the discussions before Workflows' record, their maker unknown (`origin.given` says `carried`), and Lee agreed them on 13 Dec 2026 as describing what's built. None was checked line by line against the code: where one disagrees with the code, the code wins, and a new decision replaces it when the ground comes up, as seven replaced eleven on the move.
+
+## Tasks in Tick
+
+This repo keeps a task list with Tick, in `.tick/`. Before reading or changing it, run `tick agent`.

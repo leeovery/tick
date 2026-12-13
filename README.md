@@ -77,7 +77,9 @@ tick done tick-a1b2                 # in_progress → done
 
 ### `init`
 
-Initialize a new tick project in the current directory. Creates a `.tick/` directory with an empty `tasks.jsonl` file.
+Initialize a new tick project in the current directory. Creates a `.tick/` directory holding an empty `tasks.jsonl` and a `.gitignore` that keeps the SQLite cache and lock file out of git (`tasks.jsonl` is committed). It also adds a short section headed `## Tasks in Tick` to the project's `CLAUDE.md`, pointing agents at `tick agent`, and creates `CLAUDE.md` where there is none; a `CLAUDE.md` that already has the heading is left as it is.
+
+Run in a project that already has `.tick/`, init fills in whichever of `.tick/.gitignore` and the `CLAUDE.md` section is missing, reports what it wrote and what it left, and never touches `tasks.jsonl`. It exits 0 either way.
 
 ```bash
 tick init
@@ -641,12 +643,16 @@ Tick stores data in a `.tick/` directory at your project root:
 - `cache.db` — SQLite cache (auto-rebuilt when JSONL changes, do not commit)
 - `lock` — file lock for safe concurrent access
 
-Add to `.gitignore`:
+`tick init` writes `.tick/.gitignore`, which keeps the cache, SQLite's side files, the lock and tick's in-flight rewrites of `tasks.jsonl` out of git:
 
 ```
-.tick/cache.db
-.tick/lock
+cache.db
+cache.db-*
+lock
+.tasks-*.jsonl.tmp
 ```
+
+Commit `tasks.jsonl` and `.tick/.gitignore`. In a project initialized before init wrote this file, run `tick init` again to add it.
 
 ## Global Flags
 
