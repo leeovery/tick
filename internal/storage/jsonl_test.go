@@ -1,7 +1,9 @@
 package storage
 
 import (
+	"bytes"
 	"encoding/json"
+	"flag"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -51,7 +53,7 @@ func TestJSONLFormat(t *testing.T) {
 	t.Run("it writes a task with every field set as this exact line", func(t *testing.T) {
 		full := everyFieldTask()
 		if zero := testutil.ZeroFields(full); len(zero) > 0 {
-			t.Fatalf("everyFieldTask leaves %v unset; set them and add them to the pinned line", zero)
+			t.Fatalf("everyFieldTask leaves %v unset; set them and rerun with -update to pin them", zero)
 		}
 
 		got, err := MarshalJSONL([]task.Task{full})
@@ -59,11 +61,29 @@ func TestJSONLFormat(t *testing.T) {
 			t.Fatalf("MarshalJSONL returned error: %v", err)
 		}
 
-		want := `{"id":"tick-c3d4e5","title":"Every field","status":"done","priority":1,"type":"bug","tags":["backend","ui"],"refs":["gh-42"],"description":"Details \"here\"\nsecond line","notes":[{"text":"First note","created":"2026-01-19T11:00:00Z"}],"transitions":[{"from":"open","to":"in_progress","at":"2026-01-19T12:00:00Z","auto":true},{"from":"in_progress","to":"done","at":"2026-01-19T16:00:00Z","auto":true}],"blocked_by":["tick-a1b2c3"],"parent":"tick-e5f6a7","seq":7,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T14:00:00Z","closed":"2026-01-19T16:00:00Z"}` + "\n"
-		if string(got) != want {
-			t.Errorf("MarshalJSONL(everyFieldTask)\n got %s\nwant %s", got, want)
-		}
+		checkGolden(t, "every-field", got)
 	})
+}
+
+var update = flag.Bool("update", false, "rewrite the golden files in testdata")
+
+// checkGolden compares got with testdata/name.golden, rewriting the file first
+// when -update is set.
+func checkGolden(t *testing.T, name string, got []byte) {
+	t.Helper()
+	path := filepath.Join("testdata", name+".golden")
+	if *update {
+		if err := os.WriteFile(path, got, 0o644); err != nil {
+			t.Fatalf("update %s: %v", path, err)
+		}
+	}
+	want, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read %s: %v (go test -update writes it)", path, err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Errorf("%s differs\n got %s\nwant %s", path, got, want)
+	}
 }
 
 func TestWriteJSONL(t *testing.T) {

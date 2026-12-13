@@ -18,6 +18,7 @@ type record struct {
 	At     time.Time
 	Leaves []leaf
 	Best   *leaf
+	hidden string
 }
 
 func TestZeroFields(t *testing.T) {
@@ -31,26 +32,43 @@ func TestZeroFields(t *testing.T) {
 	}
 	tests := []struct {
 		name  string
-		input func() record
+		input func() any
 		want  []string
 	}{
-		{"reports nothing when every exported field is set", full, nil},
-		{"names a zero top-level field", func() record {
+		{"reports nothing when every exported field is set", func() any { return full() }, nil},
+		{"ignores a zero unexported field", func() any {
+			r := full()
+			r.hidden = ""
+			return r
+		}, nil},
+		{"names an empty slice as unset", func() any {
+			r := full()
+			r.Leaves = []leaf{}
+			return r
+		}, []string{"record.Leaves"}},
+		{"names fields under a pointer argument after the pointed-to type", func() any {
+			r := full()
+			r.Title = ""
+			return &r
+		}, []string{"record.Title"}},
+		{"names a nil pointer argument as unset whole", func() any { return (*record)(nil) }, []string{"record"}},
+		{"reports a nil argument as unset whole", func() any { return nil }, []string{"<nil>"}},
+		{"names a zero top-level field", func() any {
 			r := full()
 			r.At = time.Time{}
 			return r
 		}, []string{"record.At"}},
-		{"names a nil slice and a nil pointer", func() record {
+		{"names a nil slice and a nil pointer", func() any {
 			r := full()
 			r.Leaves, r.Best = nil, nil
 			return r
 		}, []string{"record.Leaves", "record.Best"}},
-		{"walks into each slice element", func() record {
+		{"walks into each slice element", func() any {
 			r := full()
 			r.Leaves = append(r.Leaves, leaf{Name: "c"})
 			return r
 		}, []string{"record.Leaves[1].On"}},
-		{"walks through a pointer", func() record {
+		{"walks through a pointer", func() any {
 			r := full()
 			r.Best.Name = ""
 			return r
