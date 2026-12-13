@@ -109,10 +109,11 @@ func smValidateChildBlockedByParent(tasks []Task, taskID, blockerID string) erro
 }
 
 // smDetectCycle performs DFS from blockerID following blocked_by edges to
-// determine if taskID is reachable. If so, a cycle would be created.
-// Returns an error with the full cycle path using original (non-normalized) IDs.
+// determine if taskID is reachable. If so, a cycle would be created, and the
+// error names its full path. Both IDs arrive normalized and the graph is built
+// from normalized IDs, so the path prints lower-cased whatever case the store
+// holds, as every printed ID is.
 func smDetectCycle(tasks []Task, taskID, blockerID string) error {
-	// Self-reference: taskID blocked by itself
 	if taskID == blockerID {
 		return fmt.Errorf(
 			"cannot add dependency - creates cycle: %s → %s",
@@ -120,49 +121,27 @@ func smDetectCycle(tasks []Task, taskID, blockerID string) error {
 		)
 	}
 
-	// Build adjacency map with normalized keys and normalized dep values.
-	// Also build origID map: normalized → first original ID seen (for error messages).
 	blockedByMap := make(map[string][]string, len(tasks))
-	origID := make(map[string]string, len(tasks))
 	for i := range tasks {
-		nid := NormalizeID(tasks[i].ID)
-		if _, ok := origID[nid]; !ok {
-			origID[nid] = tasks[i].ID
+		if len(tasks[i].BlockedBy) == 0 {
+			continue
 		}
-		if len(tasks[i].BlockedBy) > 0 {
-			deps := make([]string, len(tasks[i].BlockedBy))
-			for j, dep := range tasks[i].BlockedBy {
-				nd := NormalizeID(dep)
-				deps[j] = nd
-				if _, ok := origID[nd]; !ok {
-					origID[nd] = dep
-				}
-			}
-			blockedByMap[nid] = deps
+		deps := make([]string, len(tasks[i].BlockedBy))
+		for j, dep := range tasks[i].BlockedBy {
+			deps[j] = NormalizeID(dep)
 		}
+		blockedByMap[NormalizeID(tasks[i].ID)] = deps
 	}
 
-	// DFS from blockerID following blocked_by edges looking for taskID
 	visited := make(map[string]bool)
 	path := []string{taskID, blockerID}
-
-	if found := smDFS(blockerID, taskID, blockedByMap, visited, &path); found {
-		// Convert normalized path to original IDs for error messages.
-		display := make([]string, len(path))
-		for i, p := range path {
-			if orig, ok := origID[p]; ok {
-				display[i] = orig
-			} else {
-				display[i] = p
-			}
-		}
-		return fmt.Errorf(
-			"cannot add dependency - creates cycle: %s",
-			strings.Join(display, " → "),
-		)
+	if !smDFS(blockerID, taskID, blockedByMap, visited, &path) {
+		return nil
 	}
-
-	return nil
+	return fmt.Errorf(
+		"cannot add dependency - creates cycle: %s",
+		strings.Join(path, " → "),
+	)
 }
 
 // smDFS performs depth-first search from current following blocked_by edges,

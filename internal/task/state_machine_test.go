@@ -506,6 +506,32 @@ func TestStateMachine_ValidateAddDep(t *testing.T) {
 		}
 	})
 
+	t.Run("it prints a cycle's IDs lower-cased whatever case they are stored in", func(t *testing.T) {
+		tasks := []Task{
+			{ID: "TICK-AAA", BlockedBy: []string{"Tick-Ccc"}},
+			{ID: "tick-bbb", BlockedBy: []string{"TICK-AAA"}},
+			{ID: "Tick-Ccc"},
+		}
+
+		err := sm.ValidateAddDep(tasks, "TICK-CCC", "tick-bbb")
+
+		want := "cannot add dependency - creates cycle: tick-ccc \u2192 tick-bbb \u2192 tick-aaa \u2192 tick-ccc"
+		if err == nil || err.Error() != want {
+			t.Errorf("ValidateAddDep() = %v, want %q", err, want)
+		}
+	})
+
+	t.Run("it prints a self-referencing ID lower-cased", func(t *testing.T) {
+		tasks := []Task{{ID: "TICK-AAA"}}
+
+		err := sm.ValidateAddDep(tasks, "TICK-AAA", "Tick-Aaa")
+
+		want := "cannot add dependency - creates cycle: tick-aaa \u2192 tick-aaa"
+		if err == nil || err.Error() != want {
+			t.Errorf("ValidateAddDep() = %v, want %q", err, want)
+		}
+	})
+
 	t.Run("it detects cycle with mixed-case IDs", func(t *testing.T) {
 		tasks := []Task{
 			{ID: "tick-aaa", BlockedBy: []string{"tick-bbb"}},
