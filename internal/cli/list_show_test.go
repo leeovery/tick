@@ -397,11 +397,11 @@ func TestShow(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runShow(t, dir)
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "task ID is required. Usage: tick show <id>") {
-			t.Errorf("stderr = %q, want to contain usage hint", stderr)
+		if want := "Error: task ID is required\nUsage: tick show <id>\n"; stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -1331,11 +1331,11 @@ func TestShowFieldPositionOutOfRange(t *testing.T) {
 		return dir
 	}
 
-	assertRejected := func(t *testing.T, dir string, field string, want string) {
+	assertRejected := func(t *testing.T, dir string, field string, want string, wantCode int) {
 		t.Helper()
 		stdout, stderr, code := runShow(t, dir, "tick-a1b2c3", "--field", field)
-		if code == 0 {
-			t.Fatalf("exit code = 0 for --field %s, want non-zero; stdout = %q", field, stdout)
+		if code != wantCode {
+			t.Fatalf("exit code = %d for --field %s, want %d; stdout = %q", code, field, wantCode, stdout)
 		}
 		if stdout != "" {
 			t.Errorf("stdout = %q, want empty", stdout)
@@ -1346,41 +1346,41 @@ func TestShowFieldPositionOutOfRange(t *testing.T) {
 	}
 
 	t.Run("it rejects a position past the end of the notes", func(t *testing.T) {
-		assertRejected(t, richProject(t), "notes.4", "notes.4 out of range: task has 2 note(s)")
+		assertRejected(t, richProject(t), "notes.4", "notes.4 out of range: task has 2 note(s)", 1)
 	})
 
-	t.Run("it rejects position zero", func(t *testing.T) {
-		assertRejected(t, richProject(t), "notes.0", "notes.0 out of range: task has 2 note(s)")
+	t.Run("it rejects position zero as a wrong call", func(t *testing.T) {
+		assertRejected(t, richProject(t), "notes.0", "notes.0 out of range: positions start at 1\nRun 'tick help show' for usage.", 2)
 	})
 
-	t.Run("it rejects a negative position", func(t *testing.T) {
-		assertRejected(t, richProject(t), "notes.-1", "notes.-1 out of range: task has 2 note(s)")
+	t.Run("it rejects a negative position as a wrong call", func(t *testing.T) {
+		assertRejected(t, richProject(t), "notes.-1", "notes.-1 out of range: positions start at 1\nRun 'tick help show' for usage.", 2)
 	})
 
 	t.Run("it rejects a position on a section the task does not carry", func(t *testing.T) {
-		assertRejected(t, bareProject(t), "tags.1", "tags.1 out of range: task has 0 tag(s)")
+		assertRejected(t, bareProject(t), "tags.1", "tags.1 out of range: task has 0 tag(s)", 1)
 	})
 
 	t.Run("it rejects an out-of-range children position", func(t *testing.T) {
-		assertRejected(t, richProject(t), "children.2", "children.2 out of range: task has 1 child(ren)")
+		assertRejected(t, richProject(t), "children.2", "children.2 out of range: task has 1 child(ren)", 1)
 	})
 
 	t.Run("it rejects an out-of-range blocked_by position", func(t *testing.T) {
-		assertRejected(t, richProject(t), "blocked_by.2", "blocked_by.2 out of range: task has 1 blocker(s)")
+		assertRejected(t, richProject(t), "blocked_by.2", "blocked_by.2 out of range: task has 1 blocker(s)", 1)
 	})
 
 	t.Run("it rejects an out-of-range refs position", func(t *testing.T) {
-		assertRejected(t, richProject(t), "refs.3", "refs.3 out of range: task has 1 ref(s)")
+		assertRejected(t, richProject(t), "refs.3", "refs.3 out of range: task has 1 ref(s)", 1)
 	})
 
 	t.Run("it prints nothing on stdout when a position is out of range", func(t *testing.T) {
-		assertRejected(t, richProject(t), "title,notes.4", "notes.4 out of range: task has 2 note(s)")
+		assertRejected(t, richProject(t), "title,notes.4", "notes.4 out of range: task has 2 note(s)", 1)
 	})
 
 	t.Run("it reports the first failure deterministically", func(t *testing.T) {
 		dir := richProject(t)
 		for range 3 {
-			assertRejected(t, dir, "refs.9,notes.9", "refs.9 out of range: task has 1 ref(s)")
+			assertRejected(t, dir, "refs.9,notes.9", "refs.9 out of range: task has 1 ref(s)", 1)
 		}
 	})
 
@@ -1389,7 +1389,7 @@ func TestShowFieldPositionOutOfRange(t *testing.T) {
 		if code == 0 {
 			t.Fatalf("exit code = 0, want non-zero")
 		}
-		want := "Error: unknown field \"notes.x\" for \"show\". Run 'tick help show' for usage.\n"
+		want := "Error: unknown field \"notes.x\" for \"show\"\nRun 'tick help show' for usage.\n"
 		if stderr != want {
 			t.Errorf("stderr = %q, want %q", stderr, want)
 		}

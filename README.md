@@ -243,7 +243,7 @@ Blocked on the migration landing
 
 A lone position on `children` or `blocked_by` returns its one-row section instead, because a row is not a value. Inside a multi-name selection a position always returns a section, narrowed to the items it names while the count follows the selection. A narrowed `notes` section keeps each row's real 1-based `index`, so `--field title,notes.2` renders `notes[1]{index,text,created}:` with a row indexed `2` and the position you read is still the one to act on. The other sections carry no index column, so a narrowed one hands back the item without its position.
 
-A request that returns a bare value ignores `--toon`, `--pretty` and `--json`; a request that returns a document honours them. `--quiet` together with a field selection is refused. An unrecognised name and a position outside its section both exit non-zero.
+A request that returns a bare value ignores `--toon`, `--pretty` and `--json`; a request that returns a document honours them. `--quiet` together with a field selection is refused. An unrecognised name or a position below 1 is a wrong call and exits 2; a position past the end of its section exits 1.
 
 ### `update`
 
@@ -686,10 +686,21 @@ Global flags are accepted on every command. Unknown or misspelled flags are reje
 
 ```
 $ tick list --stauts open
-unknown flag "--stauts" for "list". Run 'tick help list' for usage.
+Error: unknown flag "--stauts" for "list"
+Run 'tick help list' for usage.
 ```
 
 Flags come before `--`; everything after it is text, including an argument that spells a global flag exactly, so `tick note add tick-a1b2 -- --json` stores the literal note `--json`. On `note add` the marker is recommended rather than required — dash-leading note text that does not spell a global flag is read as text without it. `create` checks its title against its own flags, so a dash-leading title needs the marker. A flag that takes a value also accepts it attached as `--flag=value`, which is how a value that is exactly `--`, or one that spells a global flag, is written: `tick update tick-a1b2 --title=-- --description=--json`.
+
+## Errors and Exit Codes
+
+Errors go to stderr as plain text, whatever the output format: one line saying what went wrong, then, where there is something to do about it, a line of its own saying what, as the unknown flag above points at `tick help list`.
+
+| Code | When |
+|---|---|
+| 0 | It worked. |
+| 1 | The command failed: a task that isn't there, a change the rules refuse, a store that can't be read, or `tick doctor` finding errors. |
+| 2 | It was called wrongly: an unknown command or flag, a missing or malformed argument, or a flag value that doesn't parse. |
 
 ## License
 

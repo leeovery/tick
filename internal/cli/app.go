@@ -1,9 +1,9 @@
 package cli
 
 import (
-	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/leeovery/tick/internal/task"
@@ -33,13 +33,13 @@ type App struct {
 	IsTTY bool
 }
 
-// Run parses args, dispatches subcommands, and returns an exit code (0 = success, 1 = error).
+// Run parses args, dispatches subcommands, and returns the exit code exitCode
+// maps the outcome to.
 func (a *App) Run(args []string) int {
 	// Parse global flags and extract subcommand.
 	flags, subcmd, subArgs, parseErr := parseArgs(args[1:])
 	if parseErr != nil {
-		fmt.Fprintf(a.Stderr, "Error: %s\n", parseErr)
-		return 1
+		return a.exitCode(parseErr)
 	}
 
 	flagArgs, literals := splitLiteralArgs(subArgs, flags.literals)
@@ -56,36 +56,37 @@ func (a *App) Run(args []string) int {
 
 	// Version bypasses format/formatter machinery — always plain text.
 	if subcmd == "version" {
+		if err := validateCommandLine(subcmd, flagArgs, literals); err != nil {
+			return a.exitCode(err)
+		}
 		return a.exitCode(printVersion(a.Stdout))
 	}
 
 	// Help bypasses format/formatter machinery — always plain text.
 	if subcmd == "help" {
-		return a.handleHelp(subArgs)
+		return a.handleHelp(flagArgs, literals)
 	}
 	if flags.help {
-		return a.handleHelp([]string{subcmd})
+		return a.handleHelp([]string{subcmd}, nil)
 	}
 
 	if !knownCommand(commandFlags, subcmd) {
-		return a.unknownCommand(subcmd)
+		return a.exitCode(unknownCommandError(subcmd))
 	}
 
 	// Plain-text commands bypass format/formatter machinery: they print the
 	// same text whatever format flag is given.
 	if run, ok := a.plainTextCommand(subcmd, a.verboseLogger(flags.verbose)); ok {
-		if err := ValidateFlags(subcmd, flagArgs, commandFlags); err != nil {
-			fmt.Fprintf(a.Stderr, "Error: %s\n", err)
-			return 1
+		if err := validateCommandLine(subcmd, flagArgs, literals); err != nil {
+			return a.exitCode(err)
 		}
-		return run()
+		return a.exitCode(run())
 	}
 
 	// Resolve format once in dispatcher.
 	fc, err := NewFormatConfig(flags, a.IsTTY)
 	if err != nil {
-		fmt.Fprintf(a.Stderr, "Error: %s\n", err)
-		return 1
+		return a.exitCode(err)
 	}
 
 	fc.Logger = a.verboseLogger(fc.Verbose)
@@ -109,9 +110,8 @@ func (a *App) Run(args []string) int {
 
 	// Determine fully-qualified command name and validate flags before dispatch.
 	qualifiedCmd, cmdFlagArgs := qualifyCommand(subcmd, flagArgs)
-	if err := ValidateFlags(qualifiedCmd, cmdFlagArgs, commandFlags); err != nil {
-		fmt.Fprintf(a.Stderr, "Error: %s\n", err)
-		return 1
+	if err := validateCommandLine(qualifiedCmd, cmdFlagArgs, literals); err != nil {
+		return a.exitCode(err)
 	}
 
 	switch subcmd {
@@ -145,40 +145,20 @@ func (a *App) Run(args []string) int {
 	case "rebuild":
 		err = a.handleRebuild(fc, fmtr)
 	default:
-		return a.unknownCommand(subcmd)
+		err = unknownCommandError(subcmd)
 	}
 
 	return a.exitCode(err)
 }
 
-// unknownCommand reports that Tick has no command named name and returns the
-// exit code for it.
-func (a *App) unknownCommand(name string) int {
-	fmt.Fprintf(a.Stderr, "Error: Unknown command '%s'. Run 'tick help' for usage.\n", name)
-	return 1
-}
-
-// exitCode reports err on stderr and returns the exit code it maps to: 0 for
-// nil, 1 otherwise. An aborted confirmation has already said so and prints
-// nothing more.
-func (a *App) exitCode(err error) int {
-	if err == nil {
-		return 0
-	}
-	if !errors.Is(err, errAborted) {
-		fmt.Fprintf(a.Stderr, "Error: %s\n", err)
-	}
-	return 1
-}
-
 // plainTextCommand returns the runner for a command that prints plain text
 // rather than a formatted document, with ok false for every other command.
-func (a *App) plainTextCommand(subcmd string, logger *VerboseLogger) (run func() int, ok bool) {
+func (a *App) plainTextCommand(subcmd string, logger *VerboseLogger) (run func() error, ok bool) {
 	switch subcmd {
 	case "doctor":
-		return func() int { return a.handleDoctor(logger) }, true
+		return func() error { return a.handleDoctor(logger) }, true
 	case "setup":
-		return func() int { return a.exitCode(RunSetup(a.Stdout)) }, true
+		return func() error { return RunSetup(a.Stdout) }, true
 	case "agent":
 		return a.handleAgent, true
 	default:
@@ -187,12 +167,12 @@ func (a *App) plainTextCommand(subcmd string, logger *VerboseLogger) (run func()
 }
 
 // handleAgent implements the agent subcommand.
-func (a *App) handleAgent() int {
+func (a *App) handleAgent() error {
 	dir, err := a.Getwd()
 	if err != nil {
-		return a.exitCode(fmt.Errorf("could not determine working directory: %w", err))
+		return fmt.Errorf("could not determine working directory: %w", err)
 	}
-	return a.exitCode(RunAgent(dir, a.Stdout))
+	return RunAgent(dir, a.Stdout)
 }
 
 // handleInit implements the init subcommand.
@@ -221,7 +201,7 @@ func (a *App) handleList(fc FormatConfig, fmtr Formatter, flagArgs, literals []s
 	}
 	filter, err := parseListFlags(flagArgs, literals)
 	if err != nil {
-		return err
+		return usage(err)
 	}
 	return RunList(dir, fc, fmtr, filter, a.Stdout)
 }
@@ -252,7 +232,7 @@ func (a *App) handleReady(fc FormatConfig, fmtr Formatter, flagArgs, literals []
 	}
 	filter, err := parseListFlags(append([]string{"--ready"}, flagArgs...), literals)
 	if err != nil {
-		return err
+		return usage(err)
 	}
 	return RunList(dir, fc, fmtr, filter, a.Stdout)
 }
@@ -265,7 +245,7 @@ func (a *App) handleBlocked(fc FormatConfig, fmtr Formatter, flagArgs, literals 
 	}
 	filter, err := parseListFlags(append([]string{"--blocked"}, flagArgs...), literals)
 	if err != nil {
-		return err
+		return usage(err)
 	}
 	return RunList(dir, fc, fmtr, filter, a.Stdout)
 }
@@ -302,7 +282,7 @@ func (a *App) handleRemove(fc FormatConfig, fmtr Formatter, flagArgs, literals [
 	rawIDs, force := parseRemoveArgs(flagArgs, literals)
 
 	if len(rawIDs) == 0 {
-		return fmt.Errorf("task ID is required. Usage: tick remove <id> [<id>...]")
+		return missingArgument("task ID is required", "tick remove <id> [<id>...]")
 	}
 
 	// Resolve partial IDs to full canonical IDs.
@@ -352,17 +332,22 @@ func (a *App) handleTransition(action task.Action, fc FormatConfig, fmtr Formatt
 	return RunTransition(dir, action, fc, fmtr, flagArgs, literals, a.Stdout)
 }
 
-// handleHelp implements the help command and --help/-h flag.
-func (a *App) handleHelp(args []string) int {
+// handleHelp implements the help command and --help/-h flag. Only an argument
+// before the end-of-flags marker can be a flag; a literal names a command.
+func (a *App) handleHelp(flagArgs, literals []string) int {
+	args := slices.Concat(flagArgs, literals)
 	if len(args) == 0 {
 		return a.exitCode(printText(a.Stdout, topLevelHelp()))
 	}
-	if args[0] == "--all" {
+	if len(flagArgs) > 0 && flagArgs[0] == "--all" {
 		return a.exitCode(printText(a.Stdout, allHelp()))
+	}
+	if len(flagArgs) > 0 && strings.HasPrefix(flagArgs[0], "-") {
+		return a.exitCode(unknownFlagError(flagArgs[0], "help"))
 	}
 	cmd := findCommand(args[0])
 	if cmd == nil {
-		return a.unknownCommand(args[0])
+		return a.exitCode(unknownCommandError(args[0]))
 	}
 	return a.exitCode(printText(a.Stdout, commandHelp(cmd)))
 }
@@ -411,7 +396,7 @@ func parseArgs(args []string) (globalFlags, string, []string, error) {
 		}
 		if !foundCmd {
 			if strings.HasPrefix(arg, "-") {
-				return flags, "", nil, fmt.Errorf("unknown flag %q. Run 'tick help' for usage.", arg)
+				return flags, "", nil, usageWithFix(fmt.Errorf("unknown flag %q", arg), helpFix(""))
 			}
 			subcmd = arg
 			foundCmd = true

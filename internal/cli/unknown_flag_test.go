@@ -41,10 +41,10 @@ func TestUnknownFlagRejection(t *testing.T) {
 				Getwd:  func() (string, error) { return dir, nil },
 			}
 			exitCode := app.Run(tc.args)
-			if exitCode != 1 {
-				t.Errorf("exit code = %d, want 1", exitCode)
+			if exitCode != 2 {
+				t.Errorf("exit code = %d, want 2", exitCode)
 			}
-			want := `unknown flag "--unknown" for "` + tc.wantCmd + `". Run 'tick help ` + tc.helpCmd + `' for usage.`
+			want := `unknown flag "--unknown" for "` + tc.wantCmd + `"` + "\n" + `Run 'tick help ` + tc.helpCmd + `' for usage.`
 			if !strings.Contains(stderr.String(), want) {
 				t.Errorf("stderr = %q, want to contain %q", stderr.String(), want)
 			}
@@ -83,10 +83,10 @@ func TestUnknownFlagRejection(t *testing.T) {
 				Getwd:  func() (string, error) { return dir, nil },
 			}
 			exitCode := app.Run(tc.args)
-			if exitCode != 1 {
-				t.Errorf("exit code = %d, want 1", exitCode)
+			if exitCode != 2 {
+				t.Errorf("exit code = %d, want 2", exitCode)
 			}
-			want := `unknown flag "` + tc.badFlag + `" for "` + tc.wantCmd + `". Run 'tick help ` + tc.helpCmd + `' for usage.`
+			want := `unknown flag "` + tc.badFlag + `" for "` + tc.wantCmd + `"` + "\n" + `Run 'tick help ` + tc.helpCmd + `' for usage.`
 			if !strings.Contains(stderr.String(), want) {
 				t.Errorf("stderr = %q, want to contain %q", stderr.String(), want)
 			}
@@ -116,8 +116,8 @@ func TestUnknownFlagRejection(t *testing.T) {
 				Getwd:  func() (string, error) { return dir, nil },
 			}
 			exitCode := app.Run(tc.args)
-			if exitCode != 1 {
-				t.Errorf("exit code = %d, want 1", exitCode)
+			if exitCode != 2 {
+				t.Errorf("exit code = %d, want 2", exitCode)
 			}
 			wantCmdRef := `for "` + tc.wantCmd + `"`
 			if !strings.Contains(stderr.String(), wantCmdRef) {
@@ -155,10 +155,10 @@ func TestUnknownShortFlagRejection(t *testing.T) {
 				Getwd:  func() (string, error) { return dir, nil },
 			}
 			exitCode := app.Run(tc.args)
-			if exitCode != 1 {
-				t.Errorf("exit code = %d, want 1", exitCode)
+			if exitCode != 2 {
+				t.Errorf("exit code = %d, want 2", exitCode)
 			}
-			want := `unknown flag "-x" for "` + tc.wantCmd + `". Run 'tick help ` + tc.helpCmd + `' for usage.`
+			want := `unknown flag "-x" for "` + tc.wantCmd + `"` + "\n" + `Run 'tick help ` + tc.helpCmd + `' for usage.`
 			if !strings.Contains(stderr.String(), want) {
 				t.Errorf("stderr = %q, want to contain %q", stderr.String(), want)
 			}
@@ -184,10 +184,10 @@ func TestBugReportScenario(t *testing.T) {
 			Getwd:  func() (string, error) { return dir, nil },
 		}
 		exitCode := app.Run([]string{"tick", "dep", "add", "tick-aaa111", "--blocks", "tick-bbb222"})
-		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		want := `unknown flag "--blocks" for "dep add". Run 'tick help dep' for usage.`
+		want := `unknown flag "--blocks" for "dep add"` + "\n" + `Run 'tick help dep' for usage.`
 		if !strings.Contains(stderr.String(), want) {
 			t.Errorf("stderr = %q, want to contain %q", stderr.String(), want)
 		}

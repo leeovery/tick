@@ -37,13 +37,13 @@ type showData struct {
 func RunShow(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals []string, stdout io.Writer) error {
 	rawID, selection, err := parseShowArgs(flagArgs, literals)
 	if err != nil {
-		return err
+		return usage(err)
 	}
 	if rawID == "" {
-		return fmt.Errorf("task ID is required. Usage: tick show <id>")
+		return missingArgument("task ID is required", "tick show <id>")
 	}
 	if fc.Quiet && selection != nil {
-		return fmt.Errorf("--quiet cannot be combined with --field")
+		return usage(errors.New("--quiet cannot be combined with --field"))
 	}
 
 	store, err := openStore(dir, fc)

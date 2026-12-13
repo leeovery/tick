@@ -42,10 +42,9 @@ func NormalizeType(typ string) string {
 }
 
 // ValidateTypeNotEmpty checks that typ is non-empty, for use when --type flag is provided.
-// If empty, the error message directs the user to --clear-type.
 func ValidateTypeNotEmpty(typ string) error {
 	if typ == "" {
-		return errors.New("--type cannot be empty; use --clear-type to remove the type")
+		return errors.New("--type cannot be empty")
 	}
 	return nil
 }

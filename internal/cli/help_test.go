@@ -202,18 +202,18 @@ Flags:
 		}
 
 		_, stderr, code := runHelp(t, "help", "migrate")
-		if code != 1 || !strings.Contains(stderr, "Unknown command") {
-			t.Errorf("tick help migrate = %d, stderr %q; want 1 and 'Unknown command'", code, stderr)
+		if want := "Error: unknown command \"migrate\"\nRun 'tick help' for usage.\n"; code != 2 || stderr != want {
+			t.Errorf("tick help migrate = %d, stderr %q; want 2 and %q", code, stderr, want)
 		}
 	})
 
 	t.Run("tick help unknown errors", func(t *testing.T) {
 		_, stderr, code := runHelp(t, "help", "bogus")
-		if code != 1 {
-			t.Fatalf("exit code = %d, want 1", code)
+		if code != 2 {
+			t.Fatalf("exit code = %d, want 2", code)
 		}
-		if !strings.Contains(stderr, "Unknown command") {
-			t.Errorf("stderr = %q, want 'Unknown command'", stderr)
+		if want := "Error: unknown command \"bogus\"\nRun 'tick help' for usage.\n"; stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 	})
 

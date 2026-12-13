@@ -736,8 +736,8 @@ func TestFormatIntegration(t *testing.T) {
 		}
 		// --json with a command that errors (show with no args)
 		exitCode := app.Run([]string{"tick", "--json", "show"})
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 		// Error should be plain text, not JSON
 		if strings.HasPrefix(stderrBuf.String(), "{") {

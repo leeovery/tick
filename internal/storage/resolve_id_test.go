@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -117,9 +118,11 @@ func TestResolveID(t *testing.T) {
 		if err == nil {
 			t.Fatal("expected error for 2-char prefix, got nil")
 		}
-		expected := "partial ID must be at least 3 hex characters"
-		if err.Error() != expected {
-			t.Errorf("error = %q, want %q", err.Error(), expected)
+		if !errors.Is(err, ErrIDTooShort) {
+			t.Errorf("error = %v, want %v", err, ErrIDTooShort)
+		}
+		if want := "partial ID must be at least 3 hex characters"; err.Error() != want {
+			t.Errorf("error = %q, want %q", err.Error(), want)
 		}
 	})
 
@@ -135,9 +138,11 @@ func TestResolveID(t *testing.T) {
 		if err == nil {
 			t.Fatal("expected error for 1-char prefix, got nil")
 		}
-		expected := "partial ID must be at least 3 hex characters"
-		if err.Error() != expected {
-			t.Errorf("error = %q, want %q", err.Error(), expected)
+		if !errors.Is(err, ErrIDTooShort) {
+			t.Errorf("error = %v, want %v", err, ErrIDTooShort)
+		}
+		if want := "partial ID must be at least 3 hex characters"; err.Error() != want {
+			t.Errorf("error = %q, want %q", err.Error(), want)
 		}
 	})
 
@@ -255,9 +260,11 @@ func TestResolveID(t *testing.T) {
 		if err == nil {
 			t.Fatal("expected error for empty input, got nil")
 		}
-		expected := "partial ID must be at least 3 hex characters"
-		if err.Error() != expected {
-			t.Errorf("error = %q, want %q", err.Error(), expected)
+		if !errors.Is(err, ErrIDTooShort) {
+			t.Errorf("error = %v, want %v", err, ErrIDTooShort)
+		}
+		if want := "partial ID must be at least 3 hex characters"; err.Error() != want {
+			t.Errorf("error = %q, want %q", err.Error(), want)
 		}
 	})
 
@@ -273,9 +280,11 @@ func TestResolveID(t *testing.T) {
 		if err == nil {
 			t.Fatal("expected error for tick-ab (2 hex chars), got nil")
 		}
-		expected := "partial ID must be at least 3 hex characters"
-		if err.Error() != expected {
-			t.Errorf("error = %q, want %q", err.Error(), expected)
+		if !errors.Is(err, ErrIDTooShort) {
+			t.Errorf("error = %v, want %v", err, ErrIDTooShort)
+		}
+		if want := "partial ID must be at least 3 hex characters"; err.Error() != want {
+			t.Errorf("error = %q, want %q", err.Error(), want)
 		}
 	})
 

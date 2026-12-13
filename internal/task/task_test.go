@@ -162,8 +162,8 @@ func TestValidateDescriptionUpdate(t *testing.T) {
 		if err == nil {
 			t.Fatal("expected error for empty description, got nil")
 		}
-		if !strings.Contains(err.Error(), "--clear-description") {
-			t.Errorf("error should mention --clear-description, got %q", err.Error())
+		if want := "--description cannot be empty"; err.Error() != want {
+			t.Errorf("error = %q, want %q", err.Error(), want)
 		}
 	})
 
@@ -172,8 +172,8 @@ func TestValidateDescriptionUpdate(t *testing.T) {
 		if err == nil {
 			t.Fatal("expected error for whitespace-only description, got nil")
 		}
-		if !strings.Contains(err.Error(), "--clear-description") {
-			t.Errorf("error should mention --clear-description, got %q", err.Error())
+		if want := "--description cannot be empty"; err.Error() != want {
+			t.Errorf("error = %q, want %q", err.Error(), want)
 		}
 	})
 
@@ -839,8 +839,8 @@ func TestValidateTypeNotEmpty(t *testing.T) {
 		if err == nil {
 			t.Fatal("expected error for empty type on --type flag, got nil")
 		}
-		if !strings.Contains(err.Error(), "--clear-type") {
-			t.Errorf("error should mention --clear-type, got: %q", err.Error())
+		if want := "--type cannot be empty"; err.Error() != want {
+			t.Errorf("error = %q, want %q", err.Error(), want)
 		}
 	})
 
@@ -850,8 +850,8 @@ func TestValidateTypeNotEmpty(t *testing.T) {
 		if err == nil {
 			t.Fatal("expected error for whitespace-only type on --type flag, got nil")
 		}
-		if !strings.Contains(err.Error(), "--clear-type") {
-			t.Errorf("error should mention --clear-type, got: %q", err.Error())
+		if want := "--type cannot be empty"; err.Error() != want {
+			t.Errorf("error = %q, want %q", err.Error(), want)
 		}
 	})
 }

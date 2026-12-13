@@ -139,13 +139,16 @@ func TestDoctor(t *testing.T) {
 		}
 	})
 
-	t.Run("it prints Not a tick project error to stderr when .tick directory is missing", func(t *testing.T) {
+	t.Run("it reports a missing .tick directory through the one error renderer", func(t *testing.T) {
 		dir := t.TempDir() // No .tick directory
 
-		stdout, stderr, _ := runDoctor(t, dir)
+		stdout, stderr, code := runDoctor(t, dir)
 
-		if !strings.Contains(stderr, "Not a tick project") {
-			t.Errorf("stderr should contain 'Not a tick project', got %q", stderr)
+		if want := "Error: not a tick project (no .tick directory found)\n"; stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
+		}
+		if code != 1 {
+			t.Errorf("exit code = %d, want 1", code)
 		}
 		// Stdout should be empty — no diagnostic output.
 		if stdout != "" {

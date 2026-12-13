@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 )
 
@@ -116,12 +117,9 @@ func copyFlagsExcept(source map[string]FlagDef, exclude ...string) map[string]Fl
 
 // ValidateFlags checks that all flag-like arguments in args are valid for the given command.
 // A value-taking flag may carry its value attached as "--flag=value" or separated as the
-// following argument. Global flags are always accepted, exact-match only. Unknown flags
-// produce an error naming the whole argument, with the format:
-//
-//	unknown flag "{flag}" for "{command}". Run 'tick help {helpCmd}' for usage.
-//
-// For two-level commands (e.g. "dep add"), the help reference uses the parent command.
+// following argument. Global flags are always accepted, exact-match only. An unknown
+// flag is a usage error naming the whole argument and the command, with the command's
+// help as its fix; a two-level command ("dep add") points at its parent's help.
 // Commands listed in flagScanLimit have only their leading arguments inspected.
 func ValidateFlags(command string, args []string, flags CommandFlags) error {
 	cmdFlags := flags[command]
@@ -150,7 +148,7 @@ func ValidateFlags(command string, args []string, flags CommandFlags) error {
 		name, _, attached := cutFlagValue(arg)
 		def, ok := cmdFlags[name]
 		if !ok || (attached && !def.TakesValue) {
-			return fmt.Errorf("unknown flag %q for %q. Run 'tick help %s' for usage.", arg, command, helpCommand(command))
+			return unknownFlagError(arg, command)
 		}
 
 		if def.TakesValue && !attached {
@@ -161,11 +159,39 @@ func ValidateFlags(command string, args []string, flags CommandFlags) error {
 	return nil
 }
 
+// argumentFreeCommands are the commands that take no positional argument.
+var argumentFreeCommands = map[string]bool{
+	"setup":   true,
+	"init":    true,
+	"agent":   true,
+	"stats":   true,
+	"doctor":  true,
+	"rebuild": true,
+	"version": true,
+}
+
+// validateCommandLine checks command's flags through ValidateFlags, then refuses
+// any argument left, before or after the end-of-flags marker, for a command that
+// takes none.
+func validateCommandLine(command string, flagArgs, literals []string) error {
+	if err := ValidateFlags(command, flagArgs, commandFlags); err != nil {
+		return err
+	}
+	if !argumentFreeCommands[command] {
+		return nil
+	}
+	if extra := slices.Concat(flagArgs, literals); len(extra) > 0 {
+		return usageWithFix(fmt.Errorf("unexpected argument %q for %q", extra[0], command), helpFix(command))
+	}
+	return nil
+}
+
 // knownCommand reports whether flags registers name as a command, alone or as
-// the parent of its sub-commands ("dep" for "dep add").
+// the parent of its sub-commands ("dep" for "dep add"). A two-level key given
+// as one argument ("dep add") names no command.
 func knownCommand(flags CommandFlags, name string) bool {
 	for command := range flags {
-		if command == name || strings.HasPrefix(command, name+" ") {
+		if helpCommand(command) == name {
 			return true
 		}
 	}

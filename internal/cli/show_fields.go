@@ -233,13 +233,16 @@ func (s *FieldSelection) addValue(value string) error {
 		if err != nil {
 			return unknownFieldError(name)
 		}
+		if pos < 1 {
+			return withFix(fmt.Errorf("%s out of range: positions start at 1", name), helpFix("show"))
+		}
 		s.addPosition(base, pos)
 	}
 	return nil
 }
 
 func unknownFieldError(name string) error {
-	return fmt.Errorf("unknown field %q for \"show\". Run 'tick help show' for usage.", name)
+	return withFix(fmt.Errorf("unknown field %q for \"show\"", name), helpFix("show"))
 }
 
 // parseShowArgs separates the task ID from the field selection in show's
@@ -278,8 +281,8 @@ func parseShowArgs(flagArgs, literals []string) (string, *FieldSelection, error)
 	return id, selection, nil
 }
 
-// ValidatePositions returns an error for the first selected position falling
-// outside its section in detail, sections in document order and positions
+// ValidatePositions returns an error for the first selected position past the
+// end of its section in detail (parsing refuses one below 1), sections in document order and positions
 // ascending. A section named whole carries no position and cannot fail.
 func (s *FieldSelection) ValidatePositions(detail TaskDetail) error {
 	if s == nil {
@@ -289,7 +292,7 @@ func (s *FieldSelection) ValidatePositions(detail TaskDetail) error {
 		field := showFields[name]
 		length := field.length(detail)
 		for _, pos := range slices.Sorted(slices.Values(s.Positions(name))) {
-			if pos < 1 || pos > length {
+			if pos > length {
 				return fmt.Errorf("%s.%d out of range: task has %d %s", name, pos, length, field.noun)
 			}
 		}

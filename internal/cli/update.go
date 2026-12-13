@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"strconv"
@@ -160,80 +161,74 @@ func autoCompleteParentIfTerminal(tasks []task.Task, origParentID string, sm *ta
 func RunUpdate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals []string, stdout io.Writer) error {
 	opts, err := parseUpdateArgs(flagArgs, literals)
 	if err != nil {
-		return err
+		return usage(err)
 	}
 
 	if opts.id == "" {
-		return fmt.Errorf("task ID is required. Usage: tick update <id> [options]")
+		return missingArgument("task ID is required", "tick update <id> [options]")
 	}
 
 	if !opts.hasChanges() {
-		return fmt.Errorf("at least one flag is required: --title, --description, --clear-description, --priority, --type, --clear-type, --tags, --clear-tags, --refs, --clear-refs, --parent, --blocks")
+		return usage(errors.New("at least one flag is required: --title, --description, --clear-description, --priority, --type, --clear-type, --tags, --clear-tags, --refs, --clear-refs, --parent, --blocks"))
 	}
 
-	// Validate title if provided.
 	if opts.title != nil {
 		trimmed := task.TrimTitle(*opts.title)
 		if err := task.ValidateTitle(trimmed); err != nil {
-			return err
+			return usage(err)
 		}
 	}
 
-	// Validate description flags.
 	if opts.description != nil && opts.clearDescription {
-		return fmt.Errorf("--description and --clear-description are mutually exclusive")
+		return usage(errors.New("--description and --clear-description are mutually exclusive"))
 	}
 	if opts.description != nil {
 		trimmed := task.TrimDescription(*opts.description)
 		if err := task.ValidateDescriptionUpdate(trimmed); err != nil {
-			return err
+			return usageWithFix(err, "Use --clear-description to remove the description.")
 		}
 		if err := task.ValidateDescription(trimmed); err != nil {
-			return err
+			return usage(err)
 		}
 	}
 
-	// Validate type flags.
 	if opts.taskType != nil && opts.clearType {
-		return fmt.Errorf("--type and --clear-type are mutually exclusive")
+		return usage(errors.New("--type and --clear-type are mutually exclusive"))
 	}
 	var newType *task.Type
 	if opts.taskType != nil {
-		typ, typeErr := validateTypeFlag(*opts.taskType)
+		typ, typeErr := validateTypeFlag(*opts.taskType, "Use --clear-type to remove the type.")
 		if typeErr != nil {
-			return typeErr
+			return usage(typeErr)
 		}
 		newType = &typ
 	}
 
-	// Validate tags flags.
 	if opts.tags != nil && opts.clearTags {
-		return fmt.Errorf("--tags and --clear-tags are mutually exclusive")
+		return usage(errors.New("--tags and --clear-tags are mutually exclusive"))
 	}
 	if opts.tags != nil {
-		deduped, tagsErr := validateTagsFlag(*opts.tags, "--tags cannot be empty; use --clear-tags to remove all tags")
+		deduped, tagsErr := validateTagsFlag(*opts.tags, "Use --clear-tags to remove all tags.")
 		if tagsErr != nil {
-			return tagsErr
+			return usage(tagsErr)
 		}
 		opts.tags = &deduped
 	}
 
-	// Validate refs flags.
 	if opts.refs != nil && opts.clearRefs {
-		return fmt.Errorf("--refs and --clear-refs are mutually exclusive")
+		return usage(errors.New("--refs and --clear-refs are mutually exclusive"))
 	}
 	if opts.refs != nil {
-		deduped, refsErr := validateRefsFlag(*opts.refs, "--refs cannot be empty; use --clear-refs to remove all refs")
+		deduped, refsErr := validateRefsFlag(*opts.refs, "Use --clear-refs to remove all refs.")
 		if refsErr != nil {
-			return refsErr
+			return usage(refsErr)
 		}
 		opts.refs = &deduped
 	}
 
-	// Validate priority if provided.
 	if opts.priority != nil {
 		if err := task.ValidatePriority(*opts.priority); err != nil {
-			return err
+			return usage(err)
 		}
 	}
 

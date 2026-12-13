@@ -79,8 +79,8 @@ func TestAttachedFlagValue(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
 		_, stderr, exitCode := runUpdate(t, dir, existingTask.ID, "--title")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1; stderr = %q", exitCode, stderr)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
 		if stderr != "Error: --title requires a value\n" {
 			t.Errorf("stderr = %q, want %q", stderr, "Error: --title requires a value\n")
@@ -111,10 +111,10 @@ func TestAttachedFlagValue(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runList(t, dir, "--stauts=open")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1; stderr = %q", exitCode, stderr)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
-		want := "Error: unknown flag \"--stauts=open\" for \"list\". Run 'tick help list' for usage.\n"
+		want := "Error: unknown flag \"--stauts=open\" for \"list\"\nRun 'tick help list' for usage.\n"
 		if stderr != want {
 			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
@@ -124,10 +124,10 @@ func TestAttachedFlagValue(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runList(t, dir, "--status=open", "--stauts=x")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1; stderr = %q", exitCode, stderr)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
-		want := "Error: unknown flag \"--stauts=x\" for \"list\". Run 'tick help list' for usage.\n"
+		want := "Error: unknown flag \"--stauts=x\" for \"list\"\nRun 'tick help list' for usage.\n"
 		if stderr != want {
 			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
@@ -137,10 +137,10 @@ func TestAttachedFlagValue(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
 		_, stderr, exitCode := runUpdate(t, dir, existingTask.ID, "--clear-tags=x")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1; stderr = %q", exitCode, stderr)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
-		want := "Error: unknown flag \"--clear-tags=x\" for \"update\". Run 'tick help update' for usage.\n"
+		want := "Error: unknown flag \"--clear-tags=x\" for \"update\"\nRun 'tick help update' for usage.\n"
 		if stderr != want {
 			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
@@ -150,10 +150,10 @@ func TestAttachedFlagValue(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
 		_, stderr, exitCode := runList(t, dir, "--json=x")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1; stderr = %q", exitCode, stderr)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
-		want := "Error: unknown flag \"--json=x\" for \"list\". Run 'tick help list' for usage.\n"
+		want := "Error: unknown flag \"--json=x\" for \"list\"\nRun 'tick help list' for usage.\n"
 		if stderr != want {
 			t.Errorf("stderr = %q, want %q", stderr, want)
 		}

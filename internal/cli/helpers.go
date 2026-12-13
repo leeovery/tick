@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"slices"
@@ -90,22 +91,22 @@ func parseCommaSeparatedIDs(s string) []string {
 }
 
 // validateTypeFlag normalizes the type value, checks it is non-empty, and parses
-// it as a task type.
-func validateTypeFlag(value string) (task.Type, error) {
+// it as a task type. An empty value's error carries emptyFix.
+func validateTypeFlag(value, emptyFix string) (task.Type, error) {
 	normalized := task.NormalizeType(value)
 	if err := task.ValidateTypeNotEmpty(normalized); err != nil {
-		return "", err
+		return "", withFix(err, emptyFix)
 	}
 	return task.ParseType(normalized)
 }
 
-// validateTagsFlag deduplicates tags, checks the result is non-empty (using emptyErr
-// as the error message), and validates all tag values. Returns the deduplicated slice
-// or an error.
-func validateTagsFlag(tags []string, emptyErr string) ([]string, error) {
+// validateTagsFlag deduplicates tags, checks the result is non-empty, with
+// emptyFix as the fix when it is, and validates all tag values. Returns the
+// deduplicated slice or an error.
+func validateTagsFlag(tags []string, emptyFix string) ([]string, error) {
 	deduped := task.DeduplicateTags(tags)
 	if len(deduped) == 0 {
-		return nil, fmt.Errorf("%s", emptyErr)
+		return nil, withFix(errors.New("--tags cannot be empty"), emptyFix)
 	}
 	if err := task.ValidateTags(deduped); err != nil {
 		return nil, err
@@ -113,13 +114,13 @@ func validateTagsFlag(tags []string, emptyErr string) ([]string, error) {
 	return deduped, nil
 }
 
-// validateRefsFlag deduplicates refs, checks the result is non-empty (using emptyErr
-// as the error message), and validates all ref values. Returns the deduplicated slice
-// or an error.
-func validateRefsFlag(refs []string, emptyErr string) ([]string, error) {
+// validateRefsFlag deduplicates refs, checks the result is non-empty, with
+// emptyFix as the fix when it is, and validates all ref values. Returns the
+// deduplicated slice or an error.
+func validateRefsFlag(refs []string, emptyFix string) ([]string, error) {
 	deduped := task.DeduplicateRefs(refs)
 	if len(deduped) == 0 {
-		return nil, fmt.Errorf("%s", emptyErr)
+		return nil, withFix(errors.New("--refs cannot be empty"), emptyFix)
 	}
 	if err := task.ValidateRefs(deduped); err != nil {
 		return nil, err

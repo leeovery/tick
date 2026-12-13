@@ -35,13 +35,3 @@ func FormatReport(w io.Writer, report DiagnosticReport) {
 		fmt.Fprintf(w, "%d issues found.\n", issueCount)
 	}
 }
-
-// ExitCode returns the process exit code for a diagnostic run.
-// It returns 0 when the report has no error-severity failures (warnings allowed),
-// and 1 when any error-severity failure exists.
-func ExitCode(report DiagnosticReport) int {
-	if report.HasErrors() {
-		return 1
-	}
-	return 0
-}

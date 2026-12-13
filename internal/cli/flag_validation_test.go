@@ -164,7 +164,7 @@ func TestKnownCommand(t *testing.T) {
 	for name, want := range map[string]bool{
 		"list":    true,
 		"dep":     true,
-		"dep add": true,
+		"dep add": false,
 		"de":      false,
 		"lis":     false,
 		"migrate": false,

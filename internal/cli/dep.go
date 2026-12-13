@@ -9,6 +9,10 @@ import (
 	"github.com/leeovery/tick/internal/task"
 )
 
+// depUsage is the dep command's usage line, the fix for a dep command line
+// with no sub-command or an unknown one.
+const depUsage = "tick dep <add|remove|tree> <task_id> <blocked_by_id>"
+
 // handleDep implements the dep subcommand, routing to add/remove sub-subcommands.
 func (a *App) handleDep(fc FormatConfig, fmtr Formatter, flagArgs, literals []string) error {
 	dir, err := a.Getwd()
@@ -17,7 +21,7 @@ func (a *App) handleDep(fc FormatConfig, fmtr Formatter, flagArgs, literals []st
 	}
 
 	if len(flagArgs) == 0 {
-		return fmt.Errorf("sub-command required. Usage: tick dep <add|remove|tree> <task_id> <blocked_by_id>")
+		return missingArgument("sub-command is required", depUsage)
 	}
 
 	subCmd := flagArgs[0]
@@ -31,7 +35,7 @@ func (a *App) handleDep(fc FormatConfig, fmtr Formatter, flagArgs, literals []st
 	case "tree":
 		return RunDepTree(dir, fc, fmtr, rest, literals, a.Stdout)
 	default:
-		return fmt.Errorf("unknown dep sub-command '%s'. Usage: tick dep <add|remove|tree> <task_id> <blocked_by_id>", subCmd)
+		return usageWithFix(fmt.Errorf("unknown dep sub-command %q", subCmd), "Usage: "+depUsage)
 	}
 }
 
@@ -41,7 +45,7 @@ func parseDepArgs(args []string, subCmd string) (string, string, error) {
 	positional := append([]string{}, args...)
 
 	if len(positional) < 2 {
-		return "", "", fmt.Errorf("two IDs required. Usage: tick dep %s <task_id> <blocked_by_id>", subCmd)
+		return "", "", missingArgument("two task IDs are required", fmt.Sprintf("tick dep %s <task_id> <blocked_by_id>", subCmd))
 	}
 
 	taskID := task.NormalizeID(positional[0])

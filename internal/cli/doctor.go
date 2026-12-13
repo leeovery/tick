@@ -28,40 +28,42 @@ func newDoctorRunner() *doctor.DiagnosticRunner {
 	return runner
 }
 
-// RunDoctor runs runner's checks against tickDir, writing the report to
-// stdout and returning the exit code the report maps to, or the error of a
-// failed write. Doctor is read-only and never modifies data.
-func RunDoctor(stdout io.Writer, runner *doctor.DiagnosticRunner, tickDir string) (int, error) {
+// errDoctorFoundErrors is returned when doctor's report, already written,
+// found an error-severity problem.
+var errDoctorFoundErrors = fmt.Errorf("doctor found errors: %w", errReported)
+
+// RunDoctor runs runner's checks against tickDir and writes the report to
+// stdout. It returns errDoctorFoundErrors when the report holds an error,
+// warnings alone passing, or the error of a failed write. Doctor is read-only
+// and never modifies data.
+func RunDoctor(stdout io.Writer, runner *doctor.DiagnosticRunner, tickDir string) error {
 	report := runner.RunAll(tickDir)
 
 	var b strings.Builder
 	doctor.FormatReport(&b, report)
 	if err := printText(stdout, b.String()); err != nil {
-		return 0, err
+		return err
 	}
 
-	return doctor.ExitCode(report), nil
+	if report.HasErrors() {
+		return errDoctorFoundErrors
+	}
+	return nil
 }
 
 // handleDoctor implements the doctor subcommand. It discovers the .tick directory, naming
 // it through logger, and delegates to RunDoctor. Unlike other commands, doctor bypasses
 // the format/formatter machinery and always outputs human-readable text.
-func (a *App) handleDoctor(logger *VerboseLogger) int {
+func (a *App) handleDoctor(logger *VerboseLogger) error {
 	dir, err := a.Getwd()
 	if err != nil {
-		fmt.Fprintf(a.Stderr, "Error: could not determine working directory: %s\n", err)
-		return 1
+		return fmt.Errorf("could not determine working directory: %w", err)
 	}
 
 	tickDir, err := locateTickDir(dir, logger)
 	if err != nil {
-		fmt.Fprintf(a.Stderr, "Error: Not a tick project (no .tick directory found)\n")
-		return 1
+		return err
 	}
 
-	code, err := RunDoctor(a.Stdout, newDoctorRunner(), tickDir)
-	if err != nil {
-		return a.exitCode(err)
-	}
-	return code
+	return RunDoctor(a.Stdout, newDoctorRunner(), tickDir)
 }

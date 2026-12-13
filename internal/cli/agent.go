@@ -110,7 +110,7 @@ Upkeep:
 - --verbose (-v) logs what Tick does to stderr.
 - A flag's value may follow it or be attached: --priority 1 or --priority=1.
 - -- ends the flags: everything after it is text, so a title or note may begin with a dash, as tick create -- "-x flag fails".
-- Errors go to stderr, with a non-zero exit.
+- Errors go to stderr as plain text: what went wrong, then what to do on a line of its own where there is something. Exit 1 is a failure; exit 2 is a wrong call (an unknown command or flag, a missing or malformed argument, or a bad flag value).
 `,
 	task.JoinValues(task.Statuses(), ", ", " or "),
 	task.StatusOpen,

@@ -36,10 +36,7 @@ func TestDepTreeWiring(t *testing.T) {
 		if err == nil {
 			t.Fatal("expected error for --unknown on dep tree, got nil")
 		}
-		want := `unknown flag "--unknown" for "dep tree". Run 'tick help dep' for usage.`
-		if err.Error() != want {
-			t.Errorf("error = %q, want %q", err.Error(), want)
-		}
+		assertUsageError(t, err, `unknown flag "--unknown" for "dep tree"`, "Run 'tick help dep' for usage.")
 	})
 
 	t.Run("it accepts global flags on dep tree", func(t *testing.T) {

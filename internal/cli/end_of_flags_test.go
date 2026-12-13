@@ -84,15 +84,27 @@ func TestEndOfFlagsMarker(t *testing.T) {
 		dir, _ := setupDoctorProject(t)
 
 		wantOut, _, wantCode := runDoctor(t, dir)
-		gotOut, stderr, exitCode := runDoctor(t, dir, "--", "--bogus")
+		gotOut, stderr, exitCode := runDoctor(t, dir, "--")
 		if exitCode != wantCode {
 			t.Fatalf("exit code = %d, want %d; stderr = %q", exitCode, wantCode, stderr)
 		}
 		if gotOut != wantOut {
 			t.Errorf("output with marker = %q, want %q", gotOut, wantOut)
 		}
-		if strings.Contains(stderr, "unknown flag") {
-			t.Errorf("stderr should not report an unknown flag, got %q", stderr)
+	})
+
+	t.Run("it refuses text after the marker on doctor as an argument, not a flag", func(t *testing.T) {
+		dir, _ := setupDoctorProject(t)
+
+		gotOut, stderr, exitCode := runDoctor(t, dir, "--", "--bogus")
+		if exitCode != 2 {
+			t.Errorf("exit code = %d, want 2", exitCode)
+		}
+		if gotOut != "" {
+			t.Errorf("stdout = %q, want empty", gotOut)
+		}
+		if want := "Error: unexpected argument \"--bogus\" for \"doctor\"\nRun 'tick help doctor' for usage.\n"; stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -223,8 +235,8 @@ func TestEndOfFlagsMarker(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
 		_, stderr, exitCode := runList(t, dir, "--stauts", "open", "--", "x")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1; stderr = %q", exitCode, stderr)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
 		if !strings.Contains(stderr, `unknown flag "--stauts" for "list"`) {
 			t.Errorf("stderr = %q, want it to report the unknown flag", stderr)
@@ -584,8 +596,8 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
 		_, stderr, exitCode := runShow(t, dir, existingTask.ID, "--field", "--", "title")
-		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1; stderr = %q", exitCode, stderr)
+		if exitCode != 2 {
+			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
 		if !strings.Contains(stderr, "--field requires a value") {
 			t.Errorf("stderr = %q, want it to report the missing value", stderr)
