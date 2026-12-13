@@ -251,6 +251,12 @@ func TestErrorKinds(t *testing.T) {
 			wantStderr: "Error: cannot start task tick-bbb222 — status is 'done'\n",
 		},
 		{
+			name:       "a done refused by the status reads as completing the task",
+			args:       []string{"done", "tick-bbb222"},
+			wantCode:   1,
+			wantStderr: "Error: cannot complete task tick-bbb222 — status is 'done'\n",
+		},
+		{
 			name:       "a position outside the task's section is a failure",
 			args:       []string{"show", "tick-aaa111", "--field", "notes.1"},
 			wantCode:   1,

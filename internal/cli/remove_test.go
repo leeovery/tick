@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"io"
 	"os"
@@ -2324,6 +2325,75 @@ func TestCollectDescendants(t *testing.T) {
 		}
 		if !got["tick-child"] {
 			t.Errorf("expected tick-child in result, got %v", got)
+		}
+	})
+}
+
+// childrenOutOfIDOrder is a parent whose three children are stored in an order
+// their IDs don't sort to, so a listing in either ID or map order shows up.
+func childrenOutOfIDOrder() []task.Task {
+	now := time.Date(2026, 3, 7, 12, 0, 0, 0, time.UTC)
+	child := func(id, title string) task.Task {
+		return task.Task{ID: id, Title: title, Status: task.StatusOpen, Priority: 2, Created: now, Updated: now, Parent: "tick-parent"}
+	}
+	return []task.Task{
+		{ID: "tick-parent", Title: "Parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+		child("tick-ccc333", "Third by ID"),
+		child("tick-aaa111", "First by ID"),
+		child("tick-bbb222", "Second by ID"),
+	}
+}
+
+func TestRemoveListsDescendantsInStoreOrder(t *testing.T) {
+	t.Run("it prompts with and reports the descendants in the store's order", func(t *testing.T) {
+		dir, _ := setupTickProjectWithTasks(t, childrenOutOfIDOrder())
+
+		stdout, stderr, exitCode := runRemoveWithStdin(t, dir, "y\n", "tick-parent")
+
+		if exitCode != 0 {
+			t.Fatalf("exit code = %d, want 0; stderr %q", exitCode, stderr)
+		}
+		wantPrompt := "Remove task tick-parent \"Parent\"?\n" +
+			"Will also remove descendants:\n" +
+			"  tick-ccc333 \"Third by ID\"\n" +
+			"  tick-aaa111 \"First by ID\"\n" +
+			"  tick-bbb222 \"Second by ID\"\n" +
+			"Proceed? [y/N] "
+		if stderr != wantPrompt {
+			t.Errorf("stderr = %q, want %q", stderr, wantPrompt)
+		}
+		wantResult := "Removed tick-parent \"Parent\"\n" +
+			"Removed tick-ccc333 \"Third by ID\"\n" +
+			"Removed tick-aaa111 \"First by ID\"\n" +
+			"Removed tick-bbb222 \"Second by ID\"\n"
+		if stdout != wantResult {
+			t.Errorf("stdout = %q, want %q", stdout, wantResult)
+		}
+	})
+
+	t.Run("it reports the descendants in the store's order in JSON", func(t *testing.T) {
+		dir, _ := setupTickProjectWithTasks(t, childrenOutOfIDOrder())
+
+		stdout, stderr, exitCode := runRemove(t, dir, "tick-parent", "--force", "--json")
+
+		if exitCode != 0 {
+			t.Fatalf("exit code = %d, want 0; stderr %q", exitCode, stderr)
+		}
+		var got struct {
+			Removed []struct {
+				ID string `json:"id"`
+			} `json:"removed"`
+		}
+		if err := json.Unmarshal([]byte(stdout), &got); err != nil {
+			t.Fatalf("decode %q: %v", stdout, err)
+		}
+		var ids []string
+		for _, r := range got.Removed {
+			ids = append(ids, r.ID)
+		}
+		want := []string{"tick-parent", "tick-ccc333", "tick-aaa111", "tick-bbb222"}
+		if !slices.Equal(ids, want) {
+			t.Errorf("removed = %v, want %v", ids, want)
 		}
 	})
 }

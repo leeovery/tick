@@ -22,9 +22,10 @@ func ApplySystemTransition(tasks []Task, target *Task, action Action, now time.T
 }
 
 // applyWithCascades applies a primary transition to target, then processes all resulting
-// cascades via a queue until no further cascades are produced. Every change is stamped with
-// now. Each cascaded task is mutated in-place and receives a TransitionRecord with Auto: true. The primary task
-// receives a TransitionRecord with Auto set to the provided auto parameter.
+// cascades via a queue until no further cascades are produced. Every change is stamped
+// with now. Each cascaded task is mutated in-place and receives a TransitionRecord with
+// Auto: true. The primary task receives a TransitionRecord with Auto set to the provided
+// auto parameter.
 //
 // target must be a pointer to an element within the tasks slice (not a separate copy),
 // so that mutations are visible both through the pointer and through the slice.

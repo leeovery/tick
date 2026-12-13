@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -379,8 +380,12 @@ func TestValidateAndReopenParent(t *testing.T) {
 		if err == nil {
 			t.Fatal("expected error for cancelled parent")
 		}
-		if !strings.Contains(err.Error(), "cancelled") {
-			t.Errorf("error = %q, want it to mention cancelled", err.Error())
+		if err.Error() != "cannot add child to cancelled task" {
+			t.Errorf("error = %q, want %q", err.Error(), "cannot add child to cancelled task")
+		}
+		f, ok := errors.AsType[fixed](err)
+		if !ok || f.Fix() != "Reopen tick-parent1 first." {
+			t.Errorf("error %q fix = %v, want %q", err, f, "Reopen tick-parent1 first.")
 		}
 	})
 

@@ -2,22 +2,25 @@ package task
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 )
 
-// transitionRule defines a valid status transition: the set of valid source statuses and the target.
+// transitionRule defines a valid status transition: the set of valid source
+// statuses, the target, and the verb a refusal of it reads with.
 type transitionRule struct {
 	from []Status
 	to   Status
+	verb string
 }
 
 // transitions maps each action to its transition rule.
 var transitions = map[Action]transitionRule{
-	ActionStart:  {from: []Status{StatusOpen}, to: StatusInProgress},
-	ActionDone:   {from: []Status{StatusOpen, StatusInProgress}, to: StatusDone},
-	ActionCancel: {from: []Status{StatusOpen, StatusInProgress}, to: StatusCancelled},
-	ActionReopen: {from: []Status{StatusDone, StatusCancelled}, to: StatusOpen},
+	ActionStart:  {from: []Status{StatusOpen}, to: StatusInProgress, verb: "start"},
+	ActionDone:   {from: []Status{StatusOpen, StatusInProgress}, to: StatusDone, verb: "complete"},
+	ActionCancel: {from: []Status{StatusOpen, StatusInProgress}, to: StatusCancelled, verb: "cancel"},
+	ActionReopen: {from: []Status{StatusDone, StatusCancelled}, to: StatusOpen, verb: "reopen"},
 }
 
 // transition applies a status transition to the given task by action, stamped
@@ -27,18 +30,15 @@ var transitions = map[Action]transitionRule{
 // On success, the task's Status, Updated, and Closed fields are mutated in place,
 // and a TransitionResult is returned with the old and new status.
 //
-// On failure (unknown action or invalid transition), the task is not modified
-// and an error is returned.
+// On failure (the task's status doesn't allow the action), the task is not
+// modified and an error is returned. action is one of the four Action
+// constants: ParseAction is the one way in from text.
 func transition(t *Task, action Action, now time.Time) (TransitionResult, error) {
-	rule, ok := transitions[action]
-	if !ok {
-		return TransitionResult{}, fmt.Errorf("unknown command %q", action)
-	}
-
-	if !statusIn(t.Status, rule.from) {
+	rule := transitions[action]
+	if !slices.Contains(rule.from, t.Status) {
 		return TransitionResult{}, fmt.Errorf(
 			"cannot %s task %s — status is '%s'",
-			action, t.ID, t.Status,
+			rule.verb, t.ID, t.Status,
 		)
 	}
 
@@ -47,13 +47,10 @@ func transition(t *Task, action Action, now time.Time) (TransitionResult, error)
 	t.Status = rule.to
 	t.Updated = now
 
-	switch rule.to {
-	case StatusDone, StatusCancelled:
+	if rule.to.IsTerminal() {
 		t.Closed = &now
-	case StatusOpen:
+	} else if rule.to == StatusOpen {
 		t.Closed = nil
-	case StatusInProgress:
-		// Starting leaves Closed as it was.
 	}
 
 	return TransitionResult{

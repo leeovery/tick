@@ -158,12 +158,6 @@ func dispatch(subcmd string, in Input) error {
 		return RunShow(in)
 	case "update":
 		return RunUpdate(in)
-	case string(task.ActionStart), string(task.ActionDone), string(task.ActionCancel), string(task.ActionReopen):
-		action, err := task.ParseAction(subcmd)
-		if err != nil {
-			return err
-		}
-		return RunTransition(TransitionInput{Input: in, Action: action})
 	case "ready":
 		return runListCommand(in, "--ready")
 	case "blocked":
@@ -179,7 +173,11 @@ func dispatch(subcmd string, in Input) error {
 	case "rebuild":
 		return RunRebuild(in)
 	default:
-		return unknownCommandError(subcmd)
+		action, err := task.ParseAction(subcmd)
+		if err != nil {
+			return unknownCommandError(subcmd)
+		}
+		return RunTransition(TransitionInput{Input: in, Action: action})
 	}
 }
 

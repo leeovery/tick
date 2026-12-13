@@ -109,6 +109,23 @@ func validateAndExpand(tasks []task.Task, ids []string) (map[string]int, map[str
 	return existingIDs, targetSet, removeSet, nil
 }
 
+// removedInOrder lists what a removal deletes in the order the confirmation shows
+// it and the result reports it: the targets in the order given, then their
+// descendants in the store's order.
+func removedInOrder(tasks []task.Task, ids []string, existingIDs map[string]int, targetSet, removeSet map[string]bool) (targets, descendants []RemovedTask) {
+	for _, id := range ids {
+		idx := existingIDs[id]
+		targets = append(targets, RemovedTask{ID: tasks[idx].ID, Title: tasks[idx].Title})
+	}
+	for i := range tasks {
+		id := task.NormalizeID(tasks[i].ID)
+		if removeSet[id] && !targetSet[id] {
+			descendants = append(descendants, RemovedTask{ID: tasks[i].ID, Title: tasks[i].Title})
+		}
+	}
+	return targets, descendants
+}
+
 // computeBlastRadius validates IDs, expands descendants, and returns the blast radius
 // (targets, cascaded descendants, affected dependencies) without modifying any data.
 func computeBlastRadius(tasks []task.Task, ids []string) (blastRadius, error) {
@@ -120,25 +137,7 @@ func computeBlastRadius(tasks []task.Task, ids []string) (blastRadius, error) {
 	}
 	br.scope = scopeOf(tasks, removeSet)
 
-	for _, id := range ids {
-		idx := existingIDs[id]
-		br.targetTasks = append(br.targetTasks, RemovedTask{
-			ID:    tasks[idx].ID,
-			Title: tasks[idx].Title,
-		})
-	}
-
-	// Identify cascaded descendants (in removeSet but not in explicit targets), in
-	// the store's order.
-	for i := range tasks {
-		id := task.NormalizeID(tasks[i].ID)
-		if removeSet[id] && !targetSet[id] {
-			br.cascadedTasks = append(br.cascadedTasks, RemovedTask{
-				ID:    tasks[i].ID,
-				Title: tasks[i].Title,
-			})
-		}
-	}
+	br.targetTasks, br.cascadedTasks = removedInOrder(tasks, ids, existingIDs, targetSet, removeSet)
 
 	for i := range tasks {
 		if br.scope.depsUpdated[task.NormalizeID(tasks[i].ID)] {
@@ -159,7 +158,7 @@ func computeBlastRadius(tasks []task.Task, ids []string) (blastRadius, error) {
 func applyRemoval(tasks []task.Task, ids []string, confirmed *removalScope) ([]task.Task, RemovalResult, error) {
 	var result RemovalResult
 
-	existingIDs, _, removeSet, err := validateAndExpand(tasks, ids)
+	existingIDs, targetSet, removeSet, err := validateAndExpand(tasks, ids)
 	if err != nil {
 		return nil, result, err
 	}
@@ -167,14 +166,8 @@ func applyRemoval(tasks []task.Task, ids []string, confirmed *removalScope) ([]t
 		return nil, result, errRemovalChanged
 	}
 
-	for id := range removeSet {
-		if idx, ok := existingIDs[id]; ok {
-			result.Removed = append(result.Removed, RemovedTask{
-				ID:    tasks[idx].ID,
-				Title: tasks[idx].Title,
-			})
-		}
-	}
+	targets, descendants := removedInOrder(tasks, ids, existingIDs, targetSet, removeSet)
+	result.Removed = slices.Concat(targets, descendants)
 
 	filtered := make([]task.Task, 0, len(tasks)-len(removeSet))
 	for i := range tasks {

@@ -119,57 +119,67 @@ func TestTransition_InvalidTransitions(t *testing.T) {
 		command    Action
 		fromStatus Status
 		closed     *time.Time
+		want       string
 	}{
 		{
 			name:       "it rejects start on in_progress task",
 			command:    "start",
 			fromStatus: StatusInProgress,
+			want:       "cannot start task tick-a1b2c3 — status is 'in_progress'",
 		},
 		{
 			name:       "it rejects start on done task",
 			command:    "start",
 			fromStatus: StatusDone,
+			want:       "cannot start task tick-a1b2c3 — status is 'done'",
 			closed:     closedTime(),
 		},
 		{
 			name:       "it rejects start on cancelled task",
 			command:    "start",
 			fromStatus: StatusCancelled,
+			want:       "cannot start task tick-a1b2c3 — status is 'cancelled'",
 			closed:     closedTime(),
 		},
 		{
 			name:       "it rejects done on done task",
 			command:    "done",
 			fromStatus: StatusDone,
+			want:       "cannot complete task tick-a1b2c3 — status is 'done'",
 			closed:     closedTime(),
 		},
 		{
 			name:       "it rejects done on cancelled task",
 			command:    "done",
 			fromStatus: StatusCancelled,
+			want:       "cannot complete task tick-a1b2c3 — status is 'cancelled'",
 			closed:     closedTime(),
 		},
 		{
 			name:       "it rejects cancel on done task",
 			command:    "cancel",
 			fromStatus: StatusDone,
+			want:       "cannot cancel task tick-a1b2c3 — status is 'done'",
 			closed:     closedTime(),
 		},
 		{
 			name:       "it rejects cancel on cancelled task",
 			command:    "cancel",
 			fromStatus: StatusCancelled,
+			want:       "cannot cancel task tick-a1b2c3 — status is 'cancelled'",
 			closed:     closedTime(),
 		},
 		{
 			name:       "it rejects reopen on open task",
 			command:    "reopen",
 			fromStatus: StatusOpen,
+			want:       "cannot reopen task tick-a1b2c3 — status is 'open'",
 		},
 		{
 			name:       "it rejects reopen on in_progress task",
 			command:    "reopen",
 			fromStatus: StatusInProgress,
+			want:       "cannot reopen task tick-a1b2c3 — status is 'in_progress'",
 		},
 	}
 
@@ -182,28 +192,11 @@ func TestTransition_InvalidTransitions(t *testing.T) {
 				t.Fatalf("expected error for %s on %s task, got nil", tt.command, tt.fromStatus)
 			}
 
-			expectedMsg := "cannot " + string(tt.command) + " task " + task.ID + " \u2014 status is '" + string(tt.fromStatus) + "'"
-			if err.Error() != expectedMsg {
-				t.Errorf("expected error %q, got %q", expectedMsg, err.Error())
+			if err.Error() != tt.want {
+				t.Errorf("transition(%s) on %s error = %q, want %q", tt.command, tt.fromStatus, err.Error(), tt.want)
 			}
 		})
 	}
-}
-
-func TestTransition_UnknownCommand(t *testing.T) {
-	t.Run("it returns error for unknown command", func(t *testing.T) {
-		task := makeTask(StatusOpen, nil)
-
-		_, err := transition(task, "foo", transitionAt())
-		if err == nil {
-			t.Fatal("expected error for unknown command, got nil")
-		}
-
-		expected := `unknown command "foo"`
-		if err.Error() != expected {
-			t.Errorf("expected error %q, got %q", expected, err.Error())
-		}
-	})
 }
 
 func TestTransition_NoModificationOnError(t *testing.T) {
@@ -228,27 +221,6 @@ func TestTransition_NoModificationOnError(t *testing.T) {
 			t.Error("closed was cleared on invalid transition")
 		} else if !original.Closed.Equal(originalClosed) {
 			t.Errorf("closed was modified: expected %v, got %v", originalClosed, *original.Closed)
-		}
-	})
-
-	t.Run("it does not modify task on unknown command", func(t *testing.T) {
-		original := makeTask(StatusOpen, nil)
-		originalStatus := original.Status
-		originalUpdated := original.Updated
-
-		_, err := transition(original, "foo", transitionAt())
-		if err == nil {
-			t.Fatal("expected error, got nil")
-		}
-
-		if original.Status != originalStatus {
-			t.Errorf("status was modified: expected %q, got %q", originalStatus, original.Status)
-		}
-		if !original.Updated.Equal(originalUpdated) {
-			t.Errorf("updated was modified: expected %v, got %v", originalUpdated, original.Updated)
-		}
-		if original.Closed != nil {
-			t.Error("closed was set on unknown command")
 		}
 	})
 }
