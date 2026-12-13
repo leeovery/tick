@@ -2,8 +2,11 @@ package cli
 
 import (
 	"bytes"
+	"errors"
+	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -15,11 +18,17 @@ import (
 // Uses IsTTY=true to default to PrettyFormatter for consistent test output.
 func runRemoveWithStdin(t *testing.T, dir string, stdin string, args ...string) (stdout string, stderr string, exitCode int) {
 	t.Helper()
+	return runRemoveWithReader(t, dir, strings.NewReader(stdin), args...)
+}
+
+// runRemoveWithReader runs a tick remove command reading stdin from the given reader.
+func runRemoveWithReader(t *testing.T, dir string, stdin io.Reader, args ...string) (stdout string, stderr string, exitCode int) {
+	t.Helper()
 	var stdoutBuf, stderrBuf bytes.Buffer
 	app := &App{
 		Stdout: &stdoutBuf,
 		Stderr: &stderrBuf,
-		Stdin:  strings.NewReader(stdin),
+		Stdin:  stdin,
 		Getwd:  func() (string, error) { return dir, nil },
 		IsTTY:  true,
 	}
@@ -1638,7 +1647,7 @@ func TestApplyRemoval(t *testing.T) {
 			{ID: "tick-def456", Title: "Keep me", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
 		}
 
-		filtered, result, err := applyRemoval(tasks, []string{"tick-abc123"})
+		filtered, result, err := applyRemoval(tasks, []string{"tick-abc123"}, nil)
 		if err != nil {
 			t.Fatalf("applyRemoval returned error: %v", err)
 		}
@@ -1663,7 +1672,7 @@ func TestApplyRemoval(t *testing.T) {
 				BlockedBy: []string{"tick-abc123"}},
 		}
 
-		filtered, result, err := applyRemoval(tasks, []string{"tick-abc123"})
+		filtered, result, err := applyRemoval(tasks, []string{"tick-abc123"}, nil)
 		if err != nil {
 			t.Fatalf("applyRemoval returned error: %v", err)
 		}
@@ -1683,7 +1692,7 @@ func TestApplyRemoval(t *testing.T) {
 			{ID: "tick-abc123", Title: "Exists", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
 		}
 
-		_, _, err := applyRemoval(tasks, []string{"tick-nonexist"})
+		_, _, err := applyRemoval(tasks, []string{"tick-nonexist"}, nil)
 		if err == nil {
 			t.Fatal("expected error for nonexistent ID")
 		}
@@ -1696,7 +1705,7 @@ func TestApplyRemoval(t *testing.T) {
 			{ID: "tick-surviv", Title: "Survivor", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
 		}
 
-		filtered, result, err := applyRemoval(tasks, []string{"tick-parent"})
+		filtered, result, err := applyRemoval(tasks, []string{"tick-parent"}, nil)
 		if err != nil {
 			t.Fatalf("applyRemoval returned error: %v", err)
 		}
@@ -1866,59 +1875,242 @@ func TestParseRemoveArgs(t *testing.T) {
 	})
 }
 
-// TestRunRemoveSignature verifies RunRemove accepts pre-parsed IDs (not raw args).
-func TestRunRemoveSignature(t *testing.T) {
+// changingStdin answers the confirmation prompt "y", after first changing the store
+// as another process would while the prompt waits. afterChange holds tasks.jsonl as
+// the change left it.
+type changingStdin struct {
+	t           *testing.T
+	tickDir     string
+	change      func(tasks []task.Task) ([]task.Task, error)
+	read        bool
+	afterChange []byte
+}
+
+func (r *changingStdin) Read(p []byte) (int, error) {
+	if r.read {
+		return 0, io.EOF
+	}
+	r.read = true
+	mutateStore(r.t, r.tickDir, r.change)
+	r.afterChange = readJSONLBytes(r.t, r.tickDir)
+	return copy(p, "y\n"), nil
+}
+
+// TestRunRemoveConfirmedSet verifies the write changes only what the prompt showed.
+func TestRunRemoveConfirmedSet(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Second)
-
-	t.Run("RunRemove callable with pre-parsed ID slice (dir, fc, fmtr, ids, stdout)", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "Direct call", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
-
-		var buf bytes.Buffer
-		fc := FormatConfig{Format: FormatPretty}
-		fmtr := NewFormatter(FormatPretty)
-
-		err := RunRemove(dir, fc, fmtr, []string{"tick-abc123"}, &buf)
-		if err != nil {
-			t.Fatalf("RunRemove returned error: %v", err)
-		}
-
+	parent := task.Task{
+		ID: "tick-abc123", Title: "Parent", Status: task.StatusOpen,
+		Priority: 2, Created: now, Updated: now,
+	}
+	child := task.Task{
+		ID: "tick-def456", Title: "Child", Status: task.StatusOpen,
+		Priority: 2, Parent: "tick-abc123", Created: now, Updated: now,
+	}
+	lateChild := task.Task{
+		ID: "tick-fed987", Title: "Added after the prompt", Status: task.StatusOpen,
+		Priority: 2, Parent: "tick-abc123", Created: now, Updated: now,
+	}
+	lateDependent := task.Task{
+		ID: "tick-aaa111", Title: "Blocked after the prompt", Status: task.StatusOpen,
+		Priority: 2, BlockedBy: []string{"tick-abc123"}, Created: now, Updated: now,
+	}
+	otherBlocker := task.Task{
+		ID: "tick-bbb222", Title: "Other blocker", Status: task.StatusOpen,
+		Priority: 2, Created: now, Updated: now,
+	}
+	dependent := task.Task{
+		ID: "tick-ccc333", Title: "Dependent", Status: task.StatusOpen,
+		Priority: 2, BlockedBy: []string{"tick-abc123", "tick-bbb222"}, Created: now, Updated: now,
+	}
+	assertDependentCleaned := func(t *testing.T, tickDir string) {
+		t.Helper()
 		tasks := readPersistedTasks(t, tickDir)
-		if len(tasks) != 0 {
-			t.Errorf("expected 0 tasks after direct RunRemove, got %d", len(tasks))
+		gotIDs := make([]string, len(tasks))
+		for i := range tasks {
+			gotIDs[i] = tasks[i].ID
 		}
-		if !strings.Contains(buf.String(), "Removed tick-abc123") {
-			t.Errorf("stdout should contain 'Removed tick-abc123', got %q", buf.String())
+		if want := []string{otherBlocker.ID, dependent.ID}; !slices.Equal(gotIDs, want) {
+			t.Fatalf("tasks after removal = %v, want %v", gotIDs, want)
+		}
+		if got, want := tasks[1].BlockedBy, []string{otherBlocker.ID}; !slices.Equal(got, want) {
+			t.Errorf("%s blocked_by after removal = %v, want %v", dependent.ID, got, want)
+		}
+	}
+	ids := []string{"tick-abc123"}
+	wantErr := "the tasks to remove or update changed after confirmation; run tick remove again"
+	addTask := func(added task.Task) func(tasks []task.Task) ([]task.Task, error) {
+		return func(tasks []task.Task) ([]task.Task, error) {
+			return append(tasks, added), nil
+		}
+	}
+
+	confirmedSet := func(t *testing.T, tickDir string) *removalScope {
+		t.Helper()
+		br, err := computeBlastRadius(readPersistedTasks(t, tickDir), ids)
+		if err != nil {
+			t.Fatalf("computeBlastRadius returned error: %v", err)
+		}
+		return &br.scope
+	}
+	runRemoveConfirmed := func(dir string, confirmed *removalScope) (string, error) {
+		var buf bytes.Buffer
+		err := RunRemove(dir, FormatConfig{Format: FormatPretty}, NewFormatter(FormatPretty), ids, confirmed, &buf)
+		return buf.String(), err
+	}
+
+	t.Run("it refuses and changes nothing when a child is added after confirmation", func(t *testing.T) {
+		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child})
+		confirmed := confirmedSet(t, tickDir)
+		mutateStore(t, tickDir, addTask(lateChild))
+		before := readJSONLBytes(t, tickDir)
+
+		_, err := runRemoveConfirmed(dir, confirmed)
+
+		if !errors.Is(err, errRemovalChanged) {
+			t.Fatalf("RunRemove error = %v, want %v", err, errRemovalChanged)
+		}
+		if err.Error() != wantErr {
+			t.Errorf("RunRemove error = %q, want %q", err.Error(), wantErr)
+		}
+		if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, before) {
+			t.Errorf("tasks.jsonl changed after refusal:\ngot  %s\nwant %s", after, before)
 		}
 	})
 
-	t.Run("RunRemove has no stdin or stderr parameters", func(t *testing.T) {
-		// This test documents the signature. If someone adds stdin/stderr back,
-		// the compiler will reject the 5-argument call above.
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "No stdin test", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
+	t.Run("it refuses and changes nothing when a descendant goes after confirmation", func(t *testing.T) {
+		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child})
+		confirmed := confirmedSet(t, tickDir)
+		mutateStore(t, tickDir, func(tasks []task.Task) ([]task.Task, error) {
+			return slices.DeleteFunc(tasks, func(tk task.Task) bool { return tk.ID == child.ID }), nil
+		})
+		before := readJSONLBytes(t, tickDir)
+
+		_, err := runRemoveConfirmed(dir, confirmed)
+
+		if !errors.Is(err, errRemovalChanged) {
+			t.Fatalf("RunRemove error = %v, want %v", err, errRemovalChanged)
 		}
-		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
+		if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, before) {
+			t.Errorf("tasks.jsonl changed after refusal:\ngot  %s\nwant %s", after, before)
+		}
+	})
 
-		var buf bytes.Buffer
-		fc := FormatConfig{Format: FormatPretty}
-		fmtr := NewFormatter(FormatPretty)
+	t.Run("it refuses and changes nothing when a dependent is added after confirmation", func(t *testing.T) {
+		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child})
+		confirmed := confirmedSet(t, tickDir)
+		mutateStore(t, tickDir, addTask(lateDependent))
+		before := readJSONLBytes(t, tickDir)
 
-		// Call with exactly 5 args — this is the standard handler signature.
-		err := RunRemove(dir, fc, fmtr, []string{"tick-abc123"}, &buf)
+		_, err := runRemoveConfirmed(dir, confirmed)
+
+		if !errors.Is(err, errRemovalChanged) {
+			t.Fatalf("RunRemove error = %v, want %v", err, errRemovalChanged)
+		}
+		if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, before) {
+			t.Errorf("tasks.jsonl changed after refusal:\ngot  %s\nwant %s", after, before)
+		}
+	})
+
+	t.Run("it refuses and changes nothing when a dependency goes after confirmation", func(t *testing.T) {
+		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child, lateDependent})
+		confirmed := confirmedSet(t, tickDir)
+		mutateStore(t, tickDir, func(tasks []task.Task) ([]task.Task, error) {
+			for i := range tasks {
+				tasks[i].BlockedBy = nil
+			}
+			return tasks, nil
+		})
+		before := readJSONLBytes(t, tickDir)
+
+		_, err := runRemoveConfirmed(dir, confirmed)
+
+		if !errors.Is(err, errRemovalChanged) {
+			t.Fatalf("RunRemove error = %v, want %v", err, errRemovalChanged)
+		}
+		if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, before) {
+			t.Errorf("tasks.jsonl changed after refusal:\ngot  %s\nwant %s", after, before)
+		}
+	})
+
+	t.Run("it removes the confirmed set when it still matches", func(t *testing.T) {
+		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child})
+
+		out, err := runRemoveConfirmed(dir, confirmedSet(t, tickDir))
+
 		if err != nil {
 			t.Fatalf("RunRemove returned error: %v", err)
 		}
-
-		tasks := readPersistedTasks(t, tickDir)
-		if len(tasks) != 0 {
-			t.Errorf("expected 0 tasks, got %d", len(tasks))
+		if tasks := readPersistedTasks(t, tickDir); len(tasks) != 0 {
+			t.Errorf("tasks after RunRemove = %v, want none", tasks)
+		}
+		if !strings.Contains(out, "Removed tick-abc123") {
+			t.Errorf("RunRemove stdout = %q, want it to contain %q", out, "Removed tick-abc123")
 		}
 	})
+
+	t.Run("it removes the confirmed set and updates the confirmed dependents when they still match", func(t *testing.T) {
+		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child, otherBlocker, dependent})
+
+		_, err := runRemoveConfirmed(dir, confirmedSet(t, tickDir))
+
+		if err != nil {
+			t.Fatalf("RunRemove returned error: %v", err)
+		}
+		assertDependentCleaned(t, tickDir)
+	})
+
+	t.Run("it removes and updates dependents when the prompt is answered y and nothing changed", func(t *testing.T) {
+		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child, otherBlocker, dependent})
+
+		_, stderr, exitCode := runRemoveWithStdin(t, dir, "y\n", "tick-abc123")
+
+		if exitCode != 0 {
+			t.Fatalf("tick remove exit code = %d, want 0; stderr = %q", exitCode, stderr)
+		}
+		if !strings.Contains(stderr, "Will update dependencies on:") {
+			t.Errorf("tick remove stderr = %q, want the dependencies section", stderr)
+		}
+		assertDependentCleaned(t, tickDir)
+	})
+
+	t.Run("it removes what it finds with no confirmed set (--force)", func(t *testing.T) {
+		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child, lateChild})
+
+		_, err := runRemoveConfirmed(dir, nil)
+
+		if err != nil {
+			t.Fatalf("RunRemove returned error: %v", err)
+		}
+		if tasks := readPersistedTasks(t, tickDir); len(tasks) != 0 {
+			t.Errorf("tasks after RunRemove = %v, want none", tasks)
+		}
+	})
+
+	for _, tt := range []struct {
+		name  string
+		added task.Task
+	}{
+		{"it refuses at the prompt and changes nothing when a child is added while it waits", lateChild},
+		{"it refuses at the prompt and changes nothing when a dependent is added while it waits", lateDependent},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child})
+			stdin := &changingStdin{t: t, tickDir: tickDir, change: addTask(tt.added)}
+
+			_, stderr, exitCode := runRemoveWithReader(t, dir, stdin, "tick-abc123")
+
+			if exitCode != 1 {
+				t.Errorf("tick remove exit code = %d, want 1", exitCode)
+			}
+			if !strings.HasSuffix(stderr, "Error: "+wantErr+"\n") {
+				t.Errorf("tick remove stderr = %q, want it to end with %q", stderr, "Error: "+wantErr+"\n")
+			}
+			if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, stdin.afterChange) {
+				t.Errorf("tasks.jsonl changed after refusal:\ngot  %s\nwant %s", after, stdin.afterChange)
+			}
+		})
+	}
 }
 
 func TestCollectDescendants(t *testing.T) {

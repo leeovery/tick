@@ -26,7 +26,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - A type is one of bug, feature, task or chore, stored in lower case (D363, D364).
 - Tags are strict kebab-case, 30 characters and 10 a task at most; refs are any text without commas or whitespace, 200 characters and 10 a task at most; repeats are dropped (D807, D366, D368, D369, D370, D372, D385, D382).
 - Notes are timestamped text, added and removed by position, never edited, beside the description (D799, D341, D343, D344), each capped at 2,000 characters (D801, D776).
-- Timestamps are ISO 8601 in UTC with Z: created at creation, updated on every change, closed on done or cancel and cleared by reopen (D21, D18, D19, D20).
+- Timestamps are ISO 8601 in UTC with Z: created at creation, updated on every change, closed on done or cancel and cleared by reopen (D21, D18, D19, D20). A stored timestamp with a fraction of a second loads truncated to the second, the precision Tick writes (D842 (Claude's call)).
 - Each task carries a creation sequence, `seq`, that orders tasks created in the same second; a task without one gets the next on read, in line order, and no command prints it (D664, D672, D678, D679).
 - Invalid values are refused before anything is written (D37, D365).
 - A task has sixteen fields, which its tasks.jsonl line writes in one fixed order (D809).
