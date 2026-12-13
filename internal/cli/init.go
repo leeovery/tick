@@ -145,7 +145,7 @@ func claudeSectionAppendix(existing string) string {
 		eol = "\r\n"
 	}
 	section := strings.ReplaceAll(claudeSection, "\n", eol)
-	if existing == "" {
+	if strings.TrimPrefix(existing, "\uFEFF") == "" {
 		return section
 	}
 	return strings.Repeat(eol, 2-trailingLineBreaks(existing, 2)) + section

@@ -198,6 +198,9 @@ func TestInit(t *testing.T) {
 			{"after a trailing blank line, adding no further newline", "# Project\n\n", "# Project\n\n" + wantClaudeSection},
 			{"in CRLF endings to a CRLF file", "# Project\r\n", "# Project\r\n\r\n" + wantClaudeSectionCRLF},
 			{"in CRLF endings after a CRLF trailing blank line", "# Project\r\n\r\n", "# Project\r\n\r\n" + wantClaudeSectionCRLF},
+			{"in CRLF endings to a CRLF file without a trailing newline", "# Project\r\nMore", "# Project\r\nMore\r\n\r\n" + wantClaudeSectionCRLF},
+			{"after more than two trailing newlines, adding nothing", "# P\n\n\n", "# P\n\n\n" + wantClaudeSection},
+			{"straight after a file holding only a byte order mark", "\xEF\xBB\xBF", "\xEF\xBB\xBF" + wantClaudeSection},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
@@ -218,7 +221,7 @@ func TestInit(t *testing.T) {
 		}
 	})
 
-	t.Run("it fails naming CLAUDE.md, writing nothing, where CLAUDE.md is a dangling link", func(t *testing.T) {
+	t.Run("it writes nothing through a dangling CLAUDE.md link and fails naming CLAUDE.md", func(t *testing.T) {
 		dir := t.TempDir()
 		claude := filepath.Join(dir, "CLAUDE.md")
 		if err := os.Symlink("missing.md", claude); err != nil {
