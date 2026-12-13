@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
 )
 
@@ -21,32 +22,35 @@ var errAborted = fmt.Errorf("aborted: %w", errReported)
 var errRemovalChanged = withFix(errors.New("the tasks to remove or update changed after confirmation"), "Run tick remove again.")
 
 // parseRemoveArgs extracts raw task ID arguments and --force flag from remove command arguments.
-// Returns raw positional args (preserving first-occurrence order, deduped by lowercase) and whether --force was set.
+// Returns the raw positional args in the order given and whether --force was set.
 // Flags are recognised in flagArgs only; every literal is a task ID.
-// ID resolution happens after the store is opened.
+// ID resolution, and dropping repeats of one task, happen after the store is opened.
 func parseRemoveArgs(flagArgs, literals []string) (ids []string, force bool) {
-	seen := map[string]bool{}
-	addID := func(arg string) {
-		lower := strings.ToLower(arg)
-		if !seen[lower] {
-			seen[lower] = true
-			ids = append(ids, arg)
-		}
-	}
-
 	for _, arg := range flagArgs {
 		switch arg {
 		case "--force", "-f":
 			force = true
 		default:
-			addID(arg)
+			ids = append(ids, arg)
 		}
 	}
-	for _, literal := range literals {
-		addID(literal)
-	}
+	return append(ids, literals...), force
+}
 
-	return ids, force
+// resolveRemoveIDs resolves each raw ID to its task's full ID, keeping the first
+// mention of each task, so a prefix and the full ID of one task name it once.
+func resolveRemoveIDs(store *storage.Store, rawIDs []string) ([]string, error) {
+	ids := make([]string, 0, len(rawIDs))
+	for _, raw := range rawIDs {
+		resolved, err := store.ResolveID(raw)
+		if err != nil {
+			return nil, err
+		}
+		if !slices.Contains(ids, resolved) {
+			ids = append(ids, resolved)
+		}
+	}
+	return ids, nil
 }
 
 // blastRadius holds pre-computed cascade and dependency information for the confirmation prompt.
@@ -205,14 +209,10 @@ func runRemoveCommand(in Input) error {
 		return err
 	}
 
-	ids := make([]string, len(rawIDs))
-	for i, raw := range rawIDs {
-		resolved, resolveErr := store.ResolveID(raw)
-		if resolveErr != nil {
-			store.Close()
-			return resolveErr
-		}
-		ids[i] = resolved
+	ids, err := resolveRemoveIDs(store, rawIDs)
+	if err != nil {
+		store.Close()
+		return err
 	}
 
 	var confirmed *removalScope
