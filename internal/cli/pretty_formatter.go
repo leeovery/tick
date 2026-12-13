@@ -152,7 +152,7 @@ func prettyDetailHeader(detail TaskDetail) []string {
 	add(fieldID, "ID", t.ID)
 	add(fieldTitle, "Title", t.Title)
 	add(fieldStatus, "Status", string(t.Status))
-	add(fieldPriority, "Priority", strconv.Itoa(t.Priority))
+	add(fieldPriority, "Priority", strconv.Itoa(int(t.Priority)))
 	add(fieldType, "Type", typeOrDash(t.Type))
 
 	if len(detail.Tags) > 0 {
@@ -261,11 +261,9 @@ func (f *PrettyFormatter) FormatStats(stats Stats) (string, error) {
 
 	// Priority group: lines total width 19.
 	b.WriteString("\n\nPriority:")
-	fmt.Fprintf(&b, "\n  P0 (critical): %2d", stats.ByPriority[0])
-	fmt.Fprintf(&b, "\n  P1 (high):     %2d", stats.ByPriority[1])
-	fmt.Fprintf(&b, "\n  P2 (medium):   %2d", stats.ByPriority[2])
-	fmt.Fprintf(&b, "\n  P3 (low):      %2d", stats.ByPriority[3])
-	fmt.Fprintf(&b, "\n  P4 (backlog):  %2d", stats.ByPriority[4])
+	for i, count := range stats.ByPriority {
+		fmt.Fprintf(&b, "\n  %-14s %2d", fmt.Sprintf("P%d (%s):", i, priorityLabels[i]), count)
+	}
 
 	return b.String(), nil
 }
@@ -463,9 +461,12 @@ func truncateDepTreeTitle(title string, depth int) string {
 }
 
 // typeOrDash returns the type string or "-" if empty, for Pretty formatter display.
-func typeOrDash(typ string) string {
-	return cmp.Or(typ, "-")
+func typeOrDash(typ task.Type) string {
+	return cmp.Or(string(typ), "-")
 }
+
+// priorityLabels names each priority in the stats, most urgent first.
+var priorityLabels = [task.PriorityMax + 1]string{"critical", "high", "medium", "low", "backlog"}
 
 // truncateTitle truncates a title to maxListTitleLen characters, appending "..." if truncated.
 func truncateTitle(title string) string {

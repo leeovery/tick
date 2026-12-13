@@ -27,7 +27,7 @@ func closedTime() *time.Time {
 func TestTransition_ValidTransitions(t *testing.T) {
 	tests := []struct {
 		name       string
-		command    string
+		command    Action
 		fromStatus Status
 		toStatus   Status
 		closed     *time.Time
@@ -114,7 +114,7 @@ func TestTransition_ValidTransitions(t *testing.T) {
 func TestTransition_InvalidTransitions(t *testing.T) {
 	tests := []struct {
 		name       string
-		command    string
+		command    Action
 		fromStatus Status
 		closed     *time.Time
 	}{
@@ -180,7 +180,7 @@ func TestTransition_InvalidTransitions(t *testing.T) {
 				t.Fatalf("expected error for %s on %s task, got nil", tt.command, tt.fromStatus)
 			}
 
-			expectedMsg := "cannot " + tt.command + " task " + task.ID + " \u2014 status is '" + string(tt.fromStatus) + "'"
+			expectedMsg := "cannot " + string(tt.command) + " task " + task.ID + " \u2014 status is '" + string(tt.fromStatus) + "'"
 			if err.Error() != expectedMsg {
 				t.Errorf("expected error %q, got %q", expectedMsg, err.Error())
 			}
@@ -244,7 +244,7 @@ func TestTransition_ClosedTimestamp(t *testing.T) {
 func TestTransition_UpdatedTimestamp(t *testing.T) {
 	t.Run("it updates the updated timestamp on every valid transition", func(t *testing.T) {
 		commands := []struct {
-			command string
+			command Action
 			status  Status
 			closed  *time.Time
 		}{
@@ -255,7 +255,7 @@ func TestTransition_UpdatedTimestamp(t *testing.T) {
 		}
 
 		for _, cmd := range commands {
-			t.Run(cmd.command, func(t *testing.T) {
+			t.Run(string(cmd.command), func(t *testing.T) {
 				task := makeTask(cmd.status, cmd.closed)
 				originalUpdated := task.Updated
 

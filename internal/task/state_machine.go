@@ -16,23 +16,22 @@ type transitionRule struct {
 	to   Status
 }
 
-// transitions maps each command to its transition rule.
-var transitions = map[string]transitionRule{
-	"start":  {from: []Status{StatusOpen}, to: StatusInProgress},
-	"done":   {from: []Status{StatusOpen, StatusInProgress}, to: StatusDone},
-	"cancel": {from: []Status{StatusOpen, StatusInProgress}, to: StatusCancelled},
-	"reopen": {from: []Status{StatusDone, StatusCancelled}, to: StatusOpen},
+// transitions maps each action to its transition rule.
+var transitions = map[Action]transitionRule{
+	ActionStart:  {from: []Status{StatusOpen}, to: StatusInProgress},
+	ActionDone:   {from: []Status{StatusOpen, StatusInProgress}, to: StatusDone},
+	ActionCancel: {from: []Status{StatusOpen, StatusInProgress}, to: StatusCancelled},
+	ActionReopen: {from: []Status{StatusDone, StatusCancelled}, to: StatusOpen},
 }
 
-// Transition applies a status transition to the given task by action name.
-// Valid actions: "start", "done", "cancel", "reopen".
+// Transition applies a status transition to the given task by action.
 //
 // On success, the task's Status, Updated, and Closed fields are mutated in place,
 // and a TransitionResult is returned with the old and new status.
 //
 // On failure (unknown action or invalid transition), the task is not modified
 // and an error is returned.
-func (sm StateMachine) Transition(t *Task, action string) (TransitionResult, error) {
+func (sm StateMachine) Transition(t *Task, action Action) (TransitionResult, error) {
 	rule, ok := transitions[action]
 	if !ok {
 		return TransitionResult{}, fmt.Errorf("unknown command %q", action)
@@ -55,8 +54,9 @@ func (sm StateMachine) Transition(t *Task, action string) (TransitionResult, err
 	case StatusDone, StatusCancelled:
 		t.Closed = &now
 	case StatusOpen:
-		// reopen clears closed
 		t.Closed = nil
+	case StatusInProgress:
+		// Starting leaves Closed as it was.
 	}
 
 	return TransitionResult{

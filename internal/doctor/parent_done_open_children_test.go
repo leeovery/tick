@@ -140,6 +140,24 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		}
 	})
 
+	t.Run("it returns passing result when parent is done with a child whose status is outside the four (not flagged)", func(t *testing.T) {
+		tickDir := setupTickDir(t)
+		content := `{"id":"tick-aaa111","status":"done"}` + "\n" +
+			`{"id":"tick-bbb222","parent":"tick-aaa111","status":"closed"}` + "\n" +
+			`{"id":"tick-ccc333","parent":"tick-aaa111"}` + "\n"
+		writeJSONL(t, tickDir, []byte(content))
+
+		check := &ParentDoneWithOpenChildrenCheck{}
+		results := check.Run(ctxWithTickDir(tickDir), tickDir)
+
+		if len(results) != 1 {
+			t.Fatalf("expected 1 result, got %d", len(results))
+		}
+		if !results[0].Passed {
+			t.Errorf("expected Passed true; details: %s", results[0].Details)
+		}
+	})
+
 	t.Run("it returns warning result when parent is done with one open child (status open)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
 		content := `{"id":"tick-aaa111","status":"done"}` + "\n" +

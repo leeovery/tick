@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"fmt"
 	"io"
+
+	"github.com/leeovery/tick/internal/task"
 )
 
 // RunStats executes the stats command: queries aggregate counts by status, priority,
@@ -40,14 +42,14 @@ func RunStats(dir string, fc FormatConfig, fmtr Formatter, stdout io.Writer) err
 			if err := rows.Scan(&status, &count); err != nil {
 				return fmt.Errorf("failed to scan status count: %w", err)
 			}
-			switch status {
-			case "open":
+			switch task.Status(status) {
+			case task.StatusOpen:
 				stats.Open = count
-			case "in_progress":
+			case task.StatusInProgress:
 				stats.InProgress = count
-			case "done":
+			case task.StatusDone:
 				stats.Done = count
-			case "cancelled":
+			case task.StatusCancelled:
 				stats.Cancelled = count
 			}
 		}
@@ -67,8 +69,8 @@ func RunStats(dir string, fc FormatConfig, fmtr Formatter, stdout io.Writer) err
 			if err := priRows.Scan(&priority, &count); err != nil {
 				return fmt.Errorf("failed to scan priority count: %w", err)
 			}
-			if priority >= 0 && priority <= 4 {
-				stats.ByPriority[priority] = count
+			if p := task.Priority(priority); p.Valid() {
+				stats.ByPriority[p] = count
 			}
 		}
 		if err := priRows.Err(); err != nil {

@@ -16,7 +16,7 @@ type updateOpts struct {
 	id               string
 	title            *string
 	description      *string
-	priority         *int
+	priority         *task.Priority
 	parent           *string
 	blocks           []string
 	clearDescription bool
@@ -70,7 +70,7 @@ func parseUpdateArgs(flagArgs, literals []string) (updateOpts, error) {
 			if err != nil {
 				return opts, fmt.Errorf("--priority must be an integer, got %q", v)
 			}
-			opts.priority = &p
+			opts.priority = new(task.Priority(p))
 		case "--parent":
 			v, ok := s.value()
 			if !ok {
@@ -197,12 +197,13 @@ func RunUpdate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 	if opts.taskType != nil && opts.clearType {
 		return fmt.Errorf("--type and --clear-type are mutually exclusive")
 	}
+	var newType *task.Type
 	if opts.taskType != nil {
-		normalized, typeErr := validateTypeFlag(*opts.taskType)
+		typ, typeErr := validateTypeFlag(*opts.taskType)
 		if typeErr != nil {
 			return typeErr
 		}
-		opts.taskType = &normalized
+		newType = &typ
 	}
 
 	// Validate tags flags.
@@ -320,8 +321,8 @@ func RunUpdate(dir string, fc FormatConfig, fmtr Formatter, flagArgs, literals [
 		}
 		if opts.clearType {
 			tasks[i].Type = ""
-		} else if opts.taskType != nil {
-			tasks[i].Type = *opts.taskType
+		} else if newType != nil {
+			tasks[i].Type = *newType
 		}
 		if opts.clearTags {
 			tasks[i].Tags = nil

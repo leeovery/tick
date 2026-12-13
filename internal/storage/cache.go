@@ -14,12 +14,14 @@ import (
 
 const schemaVersion = 3
 
-const schemaSQL = `
+// schemaSQL takes its column defaults from the task package, so the cache
+// holds no copy of them.
+var schemaSQL = fmt.Sprintf(`
 CREATE TABLE IF NOT EXISTS tasks (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'open',
-  priority INTEGER NOT NULL DEFAULT 2,
+  status TEXT NOT NULL DEFAULT '%s',
+  priority INTEGER NOT NULL DEFAULT %d,
   description TEXT,
   type TEXT,
   parent TEXT,
@@ -73,7 +75,7 @@ CREATE INDEX IF NOT EXISTS idx_tasks_parent ON tasks(parent);
 CREATE INDEX IF NOT EXISTS idx_task_tags_tag ON task_tags(tag);
 CREATE INDEX IF NOT EXISTS idx_task_notes_task_id ON task_notes(task_id);
 CREATE INDEX IF NOT EXISTS idx_task_transitions_task_id ON task_transitions(task_id);
-`
+`, task.StatusOpen, task.PriorityDefault)
 
 // Cache wraps a SQLite database used as a query cache for Tick tasks.
 type Cache struct {
@@ -186,7 +188,7 @@ func (c *Cache) Rebuild(tasks []task.Task, rawJSONL []byte) error {
 
 		var typeStr *string
 		if t.Type != "" {
-			typeStr = &t.Type
+			typeStr = new(string(t.Type))
 		}
 
 		var descStr *string
@@ -198,7 +200,7 @@ func (c *Cache) Rebuild(tasks []task.Task, rawJSONL []byte) error {
 			t.ID,
 			t.Title,
 			string(t.Status),
-			t.Priority,
+			int(t.Priority),
 			descStr,
 			typeStr,
 			parentStr,

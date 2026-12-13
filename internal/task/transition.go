@@ -11,8 +11,7 @@ type TransitionResult struct {
 	Auto      bool
 }
 
-// Transition applies a status transition to the given task by command name.
-// Valid commands: "start", "done", "cancel", "reopen".
+// Transition applies a status transition to the given task by action.
 //
 // On success, the task's Status, Updated, and Closed fields are mutated in place,
 // and a TransitionResult is returned with the old and new status.
@@ -21,9 +20,9 @@ type TransitionResult struct {
 // and an error is returned.
 //
 // This is a convenience wrapper that delegates to StateMachine.Transition.
-func Transition(t *Task, command string) (TransitionResult, error) {
+func Transition(t *Task, action Action) (TransitionResult, error) {
 	var sm StateMachine
-	return sm.Transition(t, command)
+	return sm.Transition(t, action)
 }
 
 // statusIn checks whether s is contained in the given slice of statuses.

@@ -122,6 +122,19 @@ func TestStateMachine_Cascades(t *testing.T) {
 		}
 	})
 
+	t.Run("it stops at an ancestor whose status is outside the four", func(t *testing.T) {
+		child := makeTestTask("tick-child1", StatusInProgress, "tick-parent1")
+		parent := makeTestTask("tick-parent1", "closed", "tick-grandp1")
+		grandparent := makeTestTask("tick-grandp1", StatusOpen, "")
+		tasks := []Task{child, parent, grandparent}
+
+		changes := sm.Cascades(tasks, &child, ActionStart)
+
+		if len(changes) != 0 {
+			t.Fatalf("expected 0 cascade changes, got %d", len(changes))
+		}
+	})
+
 	t.Run("it handles deeply nested chain of 5+ levels", func(t *testing.T) {
 		level5 := makeTestTask("tick-lv5", StatusInProgress, "tick-lv4")
 		level4 := makeTestTask("tick-lv4", StatusOpen, "tick-lv3")
@@ -161,9 +174,9 @@ func TestStateMachine_Cascades(t *testing.T) {
 		parent := makeTestTask("tick-parent1", StatusOpen, "")
 		tasks := []Task{child, parent}
 
-		actions := []string{"reopen"}
+		actions := []Action{ActionReopen}
 		for _, action := range actions {
-			t.Run(action, func(t *testing.T) {
+			t.Run(string(action), func(t *testing.T) {
 				changes := sm.Cascades(tasks, &child, action)
 				if len(changes) != 0 {
 					t.Errorf("expected 0 cascade changes for action %q, got %d", action, len(changes))
@@ -382,8 +395,8 @@ func TestStateMachine_Cascades(t *testing.T) {
 		leaf := makeTestTask("tick-leaf1", StatusDone, "")
 		tasks := []Task{leaf}
 
-		for _, action := range []string{"done", "cancel"} {
-			t.Run(action, func(t *testing.T) {
+		for _, action := range []Action{ActionDone, ActionCancel} {
+			t.Run(string(action), func(t *testing.T) {
 				changes := sm.Cascades(tasks, &leaf, action)
 				if len(changes) != 0 {
 					t.Errorf("expected 0 cascade changes for action %q, got %d", action, len(changes))
