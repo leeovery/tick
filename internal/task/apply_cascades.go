@@ -108,7 +108,7 @@ func applyWithCascades(tasks []Task, target *Task, action Action, auto bool, now
 func ensureReopenable(tasks []Task, t *Task) error {
 	for ancestor := range ancestors(tasks, t) {
 		if ancestor.Status == StatusCancelled {
-			return cancelledTask("cannot reopen task under cancelled parent", ancestor.ID)
+			return cancelledTask("cannot reopen task under cancelled ancestor", ancestor.ID)
 		}
 	}
 	return nil
