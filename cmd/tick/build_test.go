@@ -46,7 +46,7 @@ func TestBuild(t *testing.T) {
 		out, _ := cmd.Output()
 		stdout := string(out)
 		if !strings.Contains(strings.ToLower(stdout), "tick") {
-			t.Errorf("expected stdout to contain 'tick', got: %q", stdout)
+			t.Errorf("tick's stdout = %q, want it to name tick", stdout)
 		}
 	})
 
@@ -54,7 +54,7 @@ func TestBuild(t *testing.T) {
 		cmd := exec.CommandContext(t.Context(), binary)
 		err := cmd.Run()
 		if err != nil {
-			t.Errorf("expected exit code 0, got error: %v", err)
+			t.Errorf("tick error = %v, want exit code 0", err)
 		}
 	})
 }
