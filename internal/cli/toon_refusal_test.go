@@ -52,10 +52,10 @@ func refusal(subject, fixCommand string) string {
 }
 
 // savedRefusal is the whole diagnostic a command that saved task saved prints
-// when subject carries a refused character, its fix showing the saved task.
-func savedRefusal(saved, subject string) string {
+// when subject carries a refused character, its fix showing task shown.
+func savedRefusal(saved, subject, shown string) string {
 	return "Error: task " + saved + " was saved, but " + subject + refusalCause +
-		"Run tick show " + saved + " --json to see it.\n"
+		"Run tick show " + shown + " --json to see it.\n"
 }
 
 // titleOf is the subject naming task id's title.
@@ -238,7 +238,7 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 
 				stdout, stderr, exitCode := runTick(t, env.dir, command.args(env)...)
 
-				want := savedRefusal(env.id, "its title")
+				want := savedRefusal(env.id, "its title", env.id)
 				if command.jsonFix != nil {
 					want = refusal(titleOf(env.id), command.jsonFix(env))
 				}
@@ -247,14 +247,44 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 		}
 	})
 
-	t.Run("it names the cascaded task carrying the refused value", func(t *testing.T) {
+	t.Run("it names the cascaded task carrying the refused value, and shows that task", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		parent := createCarryingValue(t, dir, "title", "an ordinary parent")
 		child := createChildCarryingRefusedTitle(t, dir, parent)
 
 		stdout, stderr, exitCode := runTick(t, dir, "done", parent)
 
-		assertRefused(t, stdout, stderr, exitCode, savedRefusal(parent, titleOf(child)))
+		assertRefused(t, stdout, stderr, exitCode, savedRefusal(parent, titleOf(child), child))
+	})
+
+	t.Run("it shows a grandchild a transition's cascade reached, which the target's detail doesn't hold", func(t *testing.T) {
+		dir, _ := setupTickProject(t)
+		parent := createCarryingValue(t, dir, "title", "an ordinary parent")
+		child := strings.TrimSuffix(runTickOK(t, dir, "create", "--quiet", "--parent", parent, "an ordinary child"), "\n")
+		grandchild := createChildCarryingRefusedTitle(t, dir, child)
+
+		stdout, stderr, exitCode := runTick(t, dir, "done", parent)
+
+		assertRefused(t, stdout, stderr, exitCode, savedRefusal(parent, titleOf(grandchild), grandchild))
+	})
+
+	t.Run("it shows the saved task after a note on a task whose child carries the refused value", func(t *testing.T) {
+		dir, _ := setupTickProject(t)
+		parent := createCarryingValue(t, dir, "title", "an ordinary parent")
+		child := createChildCarryingRefusedTitle(t, dir, parent)
+
+		stdout, stderr, exitCode := runTick(t, dir, "note", "add", parent, "an ordinary note")
+
+		assertRefused(t, stdout, stderr, exitCode, savedRefusal(parent, titleOf(child), parent))
+	})
+
+	t.Run("it keeps show's field selection in the fix", func(t *testing.T) {
+		dir, _ := setupTickProject(t)
+		id := createRefusedTitleTask(t, dir)
+
+		stdout, stderr, exitCode := runTick(t, dir, "show", id, "--fields", "title,status")
+
+		assertRefused(t, stdout, stderr, exitCode, refusal(titleOf(id), "tick show "+id+" --fields title,status --json"))
 	})
 
 	t.Run("it names the child when a child's title cannot be encoded", func(t *testing.T) {
@@ -287,7 +317,8 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 		if len(persisted) != 1 {
 			t.Fatalf("persisted task count = %d, want 1", len(persisted))
 		}
-		assertRefused(t, stdout, stderr, exitCode, savedRefusal(string(persisted[0].ID), "its title"))
+		id := string(persisted[0].ID)
+		assertRefused(t, stdout, stderr, exitCode, savedRefusal(id, "its title", id))
 	})
 
 	t.Run("it stores the note when the document confirming it is refused", func(t *testing.T) {
@@ -296,7 +327,7 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "note", "add", id, "--", refusedNoteText)
 
-		assertRefused(t, stdout, stderr, exitCode, savedRefusal(id, "one of its notes"))
+		assertRefused(t, stdout, stderr, exitCode, savedRefusal(id, "one of its notes", id))
 		notes := storedFixture(t, tickDir).Notes
 		if len(notes) != 1 {
 			t.Fatalf("stored note count = %d, want 1", len(notes))

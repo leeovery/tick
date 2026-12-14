@@ -31,7 +31,8 @@ func outputMutationResult(ctx context.Context, in Input, store *storage.Store, i
 
 	detail := TaskDetail{Detail: d, Changes: changes}
 	document, err := in.Formatter.FormatTaskDetail(detail)
-	return printDocument(in.Stdout, document, refusalAfterSave(err, string(id)))
+	err = refusalFix(refusalAfterSave(err, string(id)), "tick show "+string(id)+" --json")
+	return printDocument(in.Stdout, document, err)
 }
 
 // parseOrdinal reads a count, index or position named what from s, refusing
@@ -150,5 +151,5 @@ func validateRefsFlag(refs []string, emptyFix string) ([]string, error) {
 // fmtr.
 func outputStatusChanges(stdout io.Writer, fmtr Formatter, cr CascadeResult) error {
 	document, err := fmtr.FormatCascadeTransition(cr)
-	return printDocument(stdout, document, refusalAfterSave(err, cr.TaskID))
+	return printDocument(stdout, document, refusedTaskFix(refusalAfterSave(err, cr.TaskID)))
 }

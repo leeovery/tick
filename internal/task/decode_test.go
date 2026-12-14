@@ -2,6 +2,7 @@ package task
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -24,6 +25,8 @@ func TestStoredTaskLoadErrors(t *testing.T) {
 		{"a number inside a list of strings", `{` + valid + `,"blocked_by":[5]}`, "blocked_by must be a list of strings"},
 		{"a number where the notes go", `{` + valid + `,"notes":5}`, "notes must be a list of notes"},
 		{"a timestamp that doesn't parse", `{` + valid + `,"closed":"yesterday"}`, `closed "yesterday" must be a timestamp such as 2026-01-15T10:30:00Z`},
+		{"a long timestamp, quoted only so far", `{` + valid + `,"closed":"` + strings.Repeat("x", 41) + `"}`, `closed "` + strings.Repeat("x", 40) + `"… must be a timestamp such as 2026-01-15T10:30:00Z`},
+		{"a timestamp just short enough to quote whole", `{` + valid + `,"closed":"` + strings.Repeat("x", 40) + `"}`, `closed "` + strings.Repeat("x", 40) + `" must be a timestamp such as 2026-01-15T10:30:00Z`},
 		{"an absent timestamp", `{"id":"tick-a1b2c3","updated":"2026-01-19T10:00:00Z"}`, "created must be a timestamp such as 2026-01-15T10:30:00Z"},
 		{"a note that is not an object", `{` + valid + `,"notes":[5]}`, "a note must be a JSON object"},
 		{"a null note", `{` + valid + `,"notes":[null]}`, "a note must be a JSON object"},

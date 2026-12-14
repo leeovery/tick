@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"strconv"
 	"strings"
 )
 
@@ -45,12 +46,25 @@ func notAnObject(part string) error {
 }
 
 // timestampError is the error for a stored timestamp, named label, holding
-// value, which doesn't parse. An absent or empty timestamp is named alone.
+// value, which doesn't parse. An absent or empty timestamp is named alone; a
+// long one is quoted only as far as quotedLength characters.
 func timestampError(label, value string) error {
 	if value != "" {
-		label += fmt.Sprintf(" %q", value)
+		label += " " + quoteCapped(value)
 	}
 	return fmt.Errorf("%s must be a timestamp such as 2026-01-15T10:30:00Z", label)
+}
+
+// quotedLength is how many characters of a stored value a load error quotes.
+const quotedLength = 40
+
+// quoteCapped quotes value, cut to its first quotedLength characters and
+// marked "…" when it holds more.
+func quoteCapped(value string) string {
+	if runes := []rune(value); len(runes) > quotedLength {
+		return strconv.Quote(string(runes[:quotedLength])) + "…"
+	}
+	return strconv.Quote(value)
 }
 
 // storedField names key, a key of part, as a load error says it: bare for the

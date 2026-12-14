@@ -478,9 +478,8 @@ func refusalForTask(err error, taskID string) error {
 }
 
 // refusalAfterSave returns err saying task saved was saved before the document
-// confirming it was refused, with the fix showing the saved task as JSON, when
-// err is a TOON refusal: a caller that took the refusal for a failed write
-// would make the write again.
+// confirming it was refused, when err is a TOON refusal: a caller that took
+// the refusal for a failed write would make the write again.
 func refusalAfterSave(err error, saved string) error {
 	refusal, ok := errors.AsType[*toonEncodeError](err)
 	if !ok {
@@ -488,7 +487,19 @@ func refusalAfterSave(err error, saved string) error {
 	}
 	written := *refusal
 	written.saved = saved
-	return refusalFix(&written, "tick show "+saved+" --json")
+	return &written
+}
+
+// refusedTaskFix gives a TOON refusal the fix showing, as JSON, the task
+// carrying the refused value: the one fix for a command that can't be run
+// again, such as a transition, whose cascade may reach a task the target's own
+// detail doesn't hold.
+func refusedTaskFix(err error) error {
+	refusal, ok := errors.AsType[*toonEncodeError](err)
+	if !ok || refusal.taskID == "" {
+		return err
+	}
+	return refusalFix(err, "tick show "+refusal.taskID+" --json")
 }
 
 // refusalFix gives a TOON refusal the fix that shows what the command produced
