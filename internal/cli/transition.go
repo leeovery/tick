@@ -40,7 +40,7 @@ func RunTransition(in TransitionInput) error {
 		if mutErr != nil {
 			return nil, mutErr
 		}
-		cr := buildCascadeResult(id, tasks[i].Title, r, c, tasks)
+		cr := buildCascadeResult(task.NewCascade(&tasks[i], r, c))
 		cascadeResult = &cr
 		return tasks, nil
 	})
@@ -55,44 +55,43 @@ func RunTransition(in TransitionInput) error {
 	return outputStatusChanges(in.Stdout, in.Formatter, *cascadeResult)
 }
 
-// buildCascadeResult constructs a CascadeResult from the primary transition, cascade
-// changes, and the full task list. It populates ParentID on each cascade entry from the
-// task's Parent field.
-func buildCascadeResult(id task.ID, title string, result task.TransitionResult, cascades []task.CascadeChange, tasks []task.Task) CascadeResult {
+// buildCascadeResult renders c as a CascadeResult. A cascade that went up from
+// the primary task, reaching its parent, renders flat: every entry a root under
+// the primary task.
+func buildCascadeResult(c task.Cascade) CascadeResult {
 	cr := CascadeResult{
-		TaskID:      string(id),
-		TaskTitle:   title,
-		OldStatus:   string(result.OldStatus),
-		NewStatus:   string(result.NewStatus),
-		PrimaryAuto: result.Auto,
+		TaskID:      string(c.ID),
+		TaskTitle:   c.Title,
+		OldStatus:   string(c.From),
+		NewStatus:   string(c.To),
+		PrimaryAuto: c.Auto,
 	}
-
-	// Detect upward cascade: if any cascaded task is the primary task's parent,
-	// the cascade went upward (child start triggers parent/grandparent start).
-	var primaryParent task.ID
-	if i, found := task.Find(tasks, id); found {
-		primaryParent = tasks[i].Parent
-	}
-	isUpward := slices.ContainsFunc(cascades, func(c task.CascadeChange) bool {
-		return c.Task.ID == primaryParent
+	isUpward := slices.ContainsFunc(c.Cascaded, func(cc task.Change) bool {
+		return cc.ID == c.Parent
 	})
-
-	for _, c := range cascades {
-		parentID := c.Task.Parent
+	for _, cc := range c.Cascaded {
+		parentID := cc.Parent
 		if isUpward {
-			// Upward cascades render flat: all entries are roots relative to the primary task.
-			parentID = id
+			parentID = c.ID
 		}
 		cr.Cascaded = append(cr.Cascaded, CascadeEntry{
-			ID:        string(c.Task.ID),
-			Title:     c.Task.Title,
+			ID:        string(cc.ID),
+			Title:     cc.Title,
 			ParentID:  string(parentID),
-			OldStatus: string(c.OldStatus),
-			NewStatus: string(c.NewStatus),
+			OldStatus: string(cc.From),
+			NewStatus: string(cc.To),
 		})
 	}
-
 	return cr
+}
+
+// statusChangesOf is the status changes outcome renders, one block per cascade.
+func statusChangesOf(outcome task.Outcome) *StatusChanges {
+	changes := &StatusChanges{}
+	for _, c := range outcome.Cascades {
+		changes.Blocks = append(changes.Blocks, buildCascadeResult(c))
+	}
+	return changes
 }
 
 // statusChangeSet accumulates status changes keyed by task ID, collapsing repeat

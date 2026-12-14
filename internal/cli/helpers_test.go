@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -79,107 +78,6 @@ func TestParseCommaSeparatedIDs(t *testing.T) {
 			}
 		})
 	}
-}
-
-func TestApplyBlocks(t *testing.T) {
-	t.Run("it appends sourceID to matching tasks BlockedBy", func(t *testing.T) {
-		now := time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
-		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		}
-
-		applyNow := time.Date(2026, 2, 10, 13, 0, 0, 0, time.UTC)
-		applyBlocks(tasks, "tick-src001", []task.ID{"tick-aaa111"}, applyNow)
-
-		if len(tasks[0].BlockedBy) != 1 || tasks[0].BlockedBy[0] != "tick-src001" {
-			t.Errorf("tasks[0].BlockedBy = %v, want [tick-src001]", tasks[0].BlockedBy)
-		}
-		// Unmatched task should not be modified
-		if len(tasks[1].BlockedBy) != 0 {
-			t.Errorf("tasks[1].BlockedBy = %v, want empty", tasks[1].BlockedBy)
-		}
-	})
-
-	t.Run("it sets Updated timestamp on modified tasks", func(t *testing.T) {
-		now := time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
-		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		}
-
-		applyNow := time.Date(2026, 2, 10, 13, 0, 0, 0, time.UTC)
-		applyBlocks(tasks, "tick-src001", []task.ID{"tick-aaa111"}, applyNow)
-
-		if !tasks[0].Updated.Equal(applyNow) {
-			t.Errorf("tasks[0].Updated = %v, want %v", tasks[0].Updated, applyNow)
-		}
-		// Unmatched task should retain original Updated
-		if !tasks[1].Updated.Equal(now) {
-			t.Errorf("tasks[1].Updated = %v, want %v (unchanged)", tasks[1].Updated, now)
-		}
-	})
-
-	t.Run("it is a no-op with non-existent blockIDs", func(t *testing.T) {
-		now := time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
-		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		}
-
-		applyNow := time.Date(2026, 2, 10, 13, 0, 0, 0, time.UTC)
-		applyBlocks(tasks, "tick-src001", []task.ID{"tick-nonexist"}, applyNow)
-
-		if len(tasks[0].BlockedBy) != 0 {
-			t.Errorf("tasks[0].BlockedBy = %v, want empty", tasks[0].BlockedBy)
-		}
-		if !tasks[0].Updated.Equal(now) {
-			t.Errorf("tasks[0].Updated = %v, want %v (unchanged)", tasks[0].Updated, now)
-		}
-	})
-
-	t.Run("it skips duplicate when sourceID already in BlockedBy", func(t *testing.T) {
-		now := time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
-		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2,
-				BlockedBy: []task.ID{"tick-src001"}, Created: now, Updated: now},
-		}
-
-		applyNow := time.Date(2026, 2, 10, 13, 0, 0, 0, time.UTC)
-		applyBlocks(tasks, "tick-src001", []task.ID{"tick-aaa111"}, applyNow)
-
-		if len(tasks[0].BlockedBy) != 1 {
-			t.Errorf("tasks[0].BlockedBy = %v, want [tick-src001] (no duplicate)", tasks[0].BlockedBy)
-		}
-		if tasks[0].BlockedBy[0] != "tick-src001" {
-			t.Errorf("tasks[0].BlockedBy[0] = %q, want %q", tasks[0].BlockedBy[0], "tick-src001")
-		}
-		// Updated should NOT be changed since no new dependency was added
-		if !tasks[0].Updated.Equal(now) {
-			t.Errorf("tasks[0].Updated = %v, want %v (unchanged)", tasks[0].Updated, now)
-		}
-	})
-
-	t.Run("it handles multiple blockIDs", func(t *testing.T) {
-		now := time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
-		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-ccc333", Title: "Task C", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		}
-
-		applyNow := time.Date(2026, 2, 10, 13, 0, 0, 0, time.UTC)
-		applyBlocks(tasks, "tick-src001", []task.ID{"tick-aaa111", "tick-ccc333"}, applyNow)
-
-		if len(tasks[0].BlockedBy) != 1 || tasks[0].BlockedBy[0] != "tick-src001" {
-			t.Errorf("tasks[0].BlockedBy = %v, want [tick-src001]", tasks[0].BlockedBy)
-		}
-		if len(tasks[1].BlockedBy) != 0 {
-			t.Errorf("tasks[1].BlockedBy = %v, want empty", tasks[1].BlockedBy)
-		}
-		if len(tasks[2].BlockedBy) != 1 || tasks[2].BlockedBy[0] != "tick-src001" {
-			t.Errorf("tasks[2].BlockedBy = %v, want [tick-src001]", tasks[2].BlockedBy)
-		}
-	})
 }
 
 func TestOutputMutationResult(t *testing.T) {
@@ -304,100 +202,11 @@ func TestOutputStatusChanges(t *testing.T) {
 			{Task: &tasks[1], Action: "cancel", OldStatus: task.StatusOpen, NewStatus: task.StatusCancelled},
 		}
 
-		outputStatusChanges(&buf, &PrettyFormatter{}, buildCascadeResult("tick-parent1", "Parent", result, cascades, tasks))
+		outputStatusChanges(&buf, &PrettyFormatter{}, buildCascadeResult(task.NewCascade(&tasks[0], result, cascades)))
 
 		expected := "tick-parent1: in_progress \u2192 cancelled\n\nCascaded:\n\u2514\u2500 tick-child1 \"Child\": open \u2192 cancelled\n"
 		if buf.String() != expected {
 			t.Errorf("output = %q, want %q", buf.String(), expected)
-		}
-	})
-}
-
-func TestValidateAndReopenParent(t *testing.T) {
-	now := time.Date(2026, 3, 7, 12, 0, 0, 0, time.UTC)
-	later := now.Add(time.Hour)
-
-	t.Run("it returns no-op when parent is open", func(t *testing.T) {
-		tasks := []task.Task{
-			{ID: "tick-parent1", Title: "Parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		}
-		reopen, err := validateAndReopenParent(tasks, "tick-parent1", later)
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if reopen != nil {
-			t.Errorf("reopen = %+v, want nil for open parent", reopen)
-		}
-	})
-
-	t.Run("it returns no-op when parent is in_progress", func(t *testing.T) {
-		tasks := []task.Task{
-			{ID: "tick-parent1", Title: "Parent", Status: task.StatusInProgress, Priority: 2, Created: now, Updated: now},
-		}
-		reopen, err := validateAndReopenParent(tasks, "tick-parent1", later)
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if reopen != nil {
-			t.Errorf("reopen = %+v, want nil for in_progress parent", reopen)
-		}
-	})
-
-	t.Run("it returns error when parent is cancelled (Rule 7)", func(t *testing.T) {
-		tasks := []task.Task{
-			{ID: "tick-parent1", Title: "Parent", Status: task.StatusCancelled, Priority: 2, Created: now, Updated: now},
-		}
-		_, err := validateAndReopenParent(tasks, "tick-parent1", later)
-		if err == nil {
-			t.Fatal("expected error for cancelled parent")
-		}
-		if err.Error() != "cannot add child to cancelled task" {
-			t.Errorf("error = %q, want %q", err.Error(), "cannot add child to cancelled task")
-		}
-		f, ok := errors.AsType[fixed](err)
-		if !ok || f.Fix() != "Reopen tick-parent1 first." {
-			t.Errorf("error %q fix = %v, want %q", err, f, "Reopen tick-parent1 first.")
-		}
-	})
-
-	t.Run("it reopens done parent (Rule 6)", func(t *testing.T) {
-		tasks := []task.Task{
-			{ID: "tick-parent1", Title: "Parent", Status: task.StatusDone, Priority: 2, Created: now, Updated: now},
-		}
-		reopen, err := validateAndReopenParent(tasks, "tick-parent1", later)
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if reopen == nil {
-			t.Fatal("reopen = nil, want the parent's reopen for a done parent")
-		}
-		if reopen.TaskID != "tick-parent1" || reopen.TaskTitle != "Parent" {
-			t.Errorf("reopen task = (%q, %q), want (tick-parent1, Parent)", reopen.TaskID, reopen.TaskTitle)
-		}
-		if reopen.OldStatus != string(task.StatusDone) {
-			t.Errorf("reopen.OldStatus = %v, want done", reopen.OldStatus)
-		}
-		if reopen.NewStatus != string(task.StatusOpen) {
-			t.Errorf("reopen.NewStatus = %v, want open", reopen.NewStatus)
-		}
-		if tasks[0].Status != task.StatusOpen {
-			t.Errorf("tasks[0].Status = %v, want open after reopen", tasks[0].Status)
-		}
-		if !tasks[0].Updated.Equal(later) {
-			t.Errorf("tasks[0].Updated = %v, want %v", tasks[0].Updated, later)
-		}
-	})
-
-	t.Run("it returns no-op when parent ID not found in tasks", func(t *testing.T) {
-		tasks := []task.Task{
-			{ID: "tick-parent1", Title: "Parent", Status: task.StatusDone, Priority: 2, Created: now, Updated: now},
-		}
-		reopen, err := validateAndReopenParent(tasks, "tick-nonexist", later)
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if reopen != nil {
-			t.Errorf("reopen = %+v, want nil when parent not found", reopen)
 		}
 	})
 }

@@ -8,7 +8,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/gofrs/flock"
@@ -18,10 +17,6 @@ import (
 const defaultLockTimeout = 5 * time.Second
 
 const lockErrMsg = "could not acquire lock on .tick/lock - another process may be using tick"
-
-// ErrIDTooShort is returned by ResolveID for an ID too short to name a task
-// whatever the store holds: fewer than 3 hex characters after any tick- prefix.
-var ErrIDTooShort = errors.New("partial ID must be at least 3 hex characters")
 
 // Store orchestrates JSONL persistence and SQLite cache with file locking.
 type Store struct {
@@ -324,67 +319,20 @@ func (s *Store) Query(fn func(db *sql.DB) error) error {
 	return fn(s.cache.DB())
 }
 
-// ResolveID resolves a user-supplied ID input (with or without tick- prefix, any case)
-// to a canonical full task ID. The input is read through task.ParseID, and an error
-// quotes it so read. Exact full-ID match bypasses prefix search. Minimum 3 hex
-// chars required for prefix matching, ErrIDTooShort otherwise. Returns an error for
-// ambiguous or not-found inputs.
+// ResolveID resolves an ID as typed to the ID of the one task it names: read
+// through task.ParsePartialID, which refuses a too-short ID before the store is
+// locked or read, then resolved through task.ResolveID over the tasks the store
+// holds.
 func (s *Store) ResolveID(input string) (task.ID, error) {
-	parsed := task.ParseID(input)
-	hex, _ := strings.CutPrefix(string(parsed), "tick-")
-
-	if len(hex) < 3 {
-		return "", ErrIDTooShort
-	}
-
-	// Single query call: exact match first (6 hex chars), then prefix search fallback.
-	var resolved string
-	err := s.Query(func(db *sql.DB) error {
-		fullID := "tick-" + hex
-
-		if len(hex) == 6 {
-			var found string
-			scanErr := db.QueryRow("SELECT id FROM tasks WHERE id = ?", fullID).Scan(&found)
-			if scanErr == nil {
-				resolved = found
-				return nil
-			}
-			// If not found, fall through to prefix search.
-		}
-
-		rows, err := db.Query("SELECT id FROM tasks WHERE id LIKE ? ORDER BY id", fullID+"%")
-		if err != nil {
-			return err
-		}
-		defer rows.Close()
-
-		var matches []string
-		for rows.Next() {
-			var id string
-			if err := rows.Scan(&id); err != nil {
-				return err
-			}
-			matches = append(matches, id)
-		}
-		if err := rows.Err(); err != nil {
-			return err
-		}
-
-		switch len(matches) {
-		case 0:
-			return task.NotFound(parsed)
-		case 1:
-			resolved = matches[0]
-			return nil
-		default:
-			return fmt.Errorf("ambiguous ID %q matches: %s", parsed, strings.Join(matches, ", "))
-		}
-	})
+	p, err := task.ParsePartialID(input)
 	if err != nil {
 		return "", err
 	}
-
-	return task.ID(resolved), nil
+	tasks, err := s.ReadTasks()
+	if err != nil {
+		return "", err
+	}
+	return task.ResolveID(tasks, p)
 }
 
 // readAndEnsureFresh reads JSONL once, parses tasks, and ensures the SQLite cache is up-to-date.

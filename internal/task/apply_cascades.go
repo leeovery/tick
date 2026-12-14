@@ -36,10 +36,9 @@ func ApplySystemTransition(tasks []Task, target *Task, action Action, now time.T
 // Returns the primary TransitionResult, the full list of applied CascadeChanges, and any error.
 // On error (invalid primary transition), no tasks are mutated.
 func applyWithCascades(tasks []Task, target *Task, action Action, auto bool, now time.Time) (TransitionResult, []CascadeChange, error) {
-	// Rule 9: block reopen if direct parent is cancelled.
-	if action == ActionReopen && target.Parent != "" {
-		if i, found := Find(tasks, target.Parent); found && tasks[i].Status == StatusCancelled {
-			return TransitionResult{}, nil, reopenFirst("cannot reopen task under cancelled parent", tasks[i].ID)
+	if action == ActionReopen {
+		if err := ensureReopenable(tasks, target); err != nil {
+			return TransitionResult{}, nil, err
 		}
 	}
 
@@ -101,4 +100,15 @@ func applyWithCascades(tasks []Task, target *Task, action Action, auto bool, now
 	}
 
 	return result, results, nil
+}
+
+// ensureReopenable refuses to reopen t under a cancelled parent (Rule 9).
+func ensureReopenable(tasks []Task, t *Task) error {
+	if t.Parent == "" {
+		return nil
+	}
+	if i, found := Find(tasks, t.Parent); found && tasks[i].Status == StatusCancelled {
+		return reopenFirst("cannot reopen task under cancelled parent", tasks[i].ID)
+	}
+	return nil
 }

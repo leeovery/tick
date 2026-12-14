@@ -570,9 +570,8 @@ func TestTransitionCommands(t *testing.T) {
 			{Task: &parent, OldStatus: task.StatusOpen, NewStatus: task.StatusInProgress},
 			{Task: &grandparent, OldStatus: task.StatusOpen, NewStatus: task.StatusInProgress},
 		}
-		allTasks := []task.Task{grandparent, parent, child}
 
-		cr := buildCascadeResult("tick-ccc111", "Child", primaryResult, cascades, allTasks)
+		cr := buildCascadeResult(task.NewCascade(&child, primaryResult, cascades))
 
 		if len(cr.Cascaded) != 2 {
 			t.Fatalf("expected 2 cascaded entries, got %d", len(cr.Cascaded))

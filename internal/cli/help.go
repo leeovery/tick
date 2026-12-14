@@ -255,7 +255,7 @@ var commands = []commandInfo{
 			"no room left, a value repeated in one task's tags, refs or blocked_by,\n" +
 			"unknown status values, priorities outside 0–4, types outside the four,\n" +
 			"orphaned references, self-referential dependencies, dependency cycles,\n" +
-			"parent/child constraint violations, and cache staleness.",
+			"parent cycles, parent/child constraint violations, and cache staleness.",
 	},
 	{
 		Name:        "version",

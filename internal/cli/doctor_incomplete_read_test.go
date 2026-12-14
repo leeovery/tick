@@ -17,6 +17,7 @@ var lineConsumingChecks = []string{
 	"ID format",
 	"ID uniqueness",
 	"Orphaned parents",
+	"Parent cycles",
 	"Orphaned dependencies",
 	"Self-referential dependencies",
 	"Dependency cycles",

@@ -4,9 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
-	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
 )
 
@@ -90,59 +88,6 @@ func parseUpdateArgs(flagArgs, literals []string) (updateOpts, error) {
 	return opts, nil
 }
 
-// rule3Result holds the output of a Rule 3 evaluation for cascade display.
-type rule3Result struct {
-	parentID    task.ID
-	parentTitle string
-	result      task.TransitionResult
-	cascades    []task.CascadeChange
-}
-
-// autoCompleteParentIfTerminal checks if the original parent's remaining children are all
-// terminal after a child was reparented away. If so, it triggers auto-completion via
-// ApplySystemTransition: done if at least one child is done, cancelled if all children
-// are cancelled. Returns nil if auto-completion does not apply.
-func autoCompleteParentIfTerminal(tasks []task.Task, origParentID task.ID, now time.Time) *rule3Result {
-	action, shouldComplete := task.EvaluateParentCompletion(tasks, origParentID)
-	if !shouldComplete {
-		return nil
-	}
-
-	parentIdx, found := task.Find(tasks, origParentID)
-	if !found {
-		return nil
-	}
-
-	result, cascades, err := task.ApplySystemTransition(tasks, &tasks[parentIdx], action, now)
-	if err != nil {
-		return nil
-	}
-
-	return &rule3Result{
-		parentID:    tasks[parentIdx].ID,
-		parentTitle: tasks[parentIdx].Title,
-		result:      result,
-		cascades:    cascades,
-	}
-}
-
-// resolveParentFlag resolves --parent's value, as typed, to the ID of the task
-// it names. It returns nil when the flag was not given, and the empty ID when it
-// was given empty, which clears the parent.
-func resolveParentFlag(store *storage.Store, input *string) (*task.ID, error) {
-	if input == nil {
-		return nil, nil
-	}
-	if *input == "" {
-		return new(task.ID), nil
-	}
-	id, err := store.ResolveID(*input)
-	if err != nil {
-		return nil, err
-	}
-	return &id, nil
-}
-
 // RunUpdate executes the update command: validates inputs, applies changes via the storage engine,
 // and outputs the updated task details via the Formatter.
 func RunUpdate(in Input) error {
@@ -159,61 +104,9 @@ func RunUpdate(in Input) error {
 		return usage(errors.New("at least one flag is required: --title, --description, --clear-description, --priority, --type, --clear-type, --tags, --clear-tags, --refs, --clear-refs, --parent, --blocks"))
 	}
 
-	if opts.title != nil {
-		trimmed := task.TrimTitle(*opts.title)
-		if err := task.ValidateTitle(trimmed); err != nil {
-			if errors.Is(err, task.ErrTitleRequired) {
-				return usageWithFix(err, "Omit the flag to keep the title.")
-			}
-			return usage(err)
-		}
-	}
-
-	if opts.description != nil && opts.clearDescription {
-		return usage(errors.New("--description and --clear-description are mutually exclusive"))
-	}
-	if opts.description != nil {
-		trimmed := task.TrimDescription(*opts.description)
-		if err := task.ValidateDescriptionUpdate(trimmed); err != nil {
-			return usageWithFix(err, "Use --clear-description to remove the description.")
-		}
-		if err := task.ValidateDescription(trimmed); err != nil {
-			return usage(err)
-		}
-	}
-
-	if opts.taskType != nil && opts.clearType {
-		return usage(errors.New("--type and --clear-type are mutually exclusive"))
-	}
-	var newType *task.Type
-	if opts.taskType != nil {
-		typ, typeErr := validateTypeFlag(*opts.taskType, "Use --clear-type to remove the type.")
-		if typeErr != nil {
-			return usage(typeErr)
-		}
-		newType = &typ
-	}
-
-	if opts.tags != nil && opts.clearTags {
-		return usage(errors.New("--tags and --clear-tags are mutually exclusive"))
-	}
-	if opts.tags != nil {
-		deduped, tagsErr := validateTagsFlag(*opts.tags, "Use --clear-tags to remove all tags.")
-		if tagsErr != nil {
-			return usage(tagsErr)
-		}
-		opts.tags = &deduped
-	}
-
-	if opts.refs != nil && opts.clearRefs {
-		return usage(errors.New("--refs and --clear-refs are mutually exclusive"))
-	}
-	if opts.refs != nil {
-		deduped, refsErr := validateRefsFlag(*opts.refs, "Use --clear-refs to remove all refs.")
-		if refsErr != nil {
-			return usage(refsErr)
-		}
-		opts.refs = &deduped
+	input, err := opts.input()
+	if err != nil {
+		return err
 	}
 
 	store, err := openStore(in.Dir, in.Format)
@@ -222,118 +115,135 @@ func RunUpdate(in Input) error {
 	}
 	defer store.Close()
 
-	id, err := store.ResolveID(opts.id)
-	if err != nil {
-		return err
-	}
-	parent, err := resolveParentFlag(store, opts.parent)
-	if err != nil {
-		return err
-	}
-	blockIDs, err := resolveIDs(store, opts.blocks)
-	if err != nil {
+	if err := opts.parseIDs(&input); err != nil {
 		return err
 	}
 
-	var updatedID task.ID
-
-	// Order matters: the reopen of a done new parent is rendered before the
-	// auto-completion of the original parent.
-	var blocks []CascadeResult
-
+	var outcome task.Outcome
 	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
-		idSet := idsOf(tasks)
-
-		now := in.Now()
-
-		// Validate referenced IDs exist and handle Rule 6 (reopen done parent).
-		if parent != nil && *parent != "" {
-			if *parent == id {
-				return nil, fmt.Errorf("task %s cannot be its own parent", id)
-			}
-			if !idSet[*parent] {
-				return nil, referencedNotFound(*parent, "--parent")
-			}
-			// Validate parent allows adding children (Rule 7: blocks cancelled parent).
-			// If parent is done, trigger reopen cascade (Rule 6).
-			reopen, valErr := validateAndReopenParent(tasks, *parent, now)
-			if valErr != nil {
-				return nil, valErr
-			}
-			if reopen != nil {
-				blocks = append(blocks, *reopen)
-			}
-		}
-		for _, blockID := range blockIDs {
-			if !idSet[blockID] {
-				return nil, referencedNotFound(blockID, "--blocks")
-			}
-		}
-
-		i, found := task.Find(tasks, id)
-		if !found {
-			return nil, task.NotFound(id)
-		}
-
-		if opts.title != nil {
-			tasks[i].Title = task.TrimTitle(*opts.title)
-		}
-		if opts.clearDescription {
-			tasks[i].Description = ""
-		} else if opts.description != nil {
-			tasks[i].Description = task.TrimDescription(*opts.description)
-		}
-		if opts.priority != nil {
-			tasks[i].Priority = *opts.priority
-		}
-		if opts.clearType {
-			tasks[i].Type = ""
-		} else if newType != nil {
-			tasks[i].Type = *newType
-		}
-		if opts.clearTags {
-			tasks[i].Tags = nil
-		} else if opts.tags != nil {
-			tasks[i].Tags = *opts.tags
-		}
-		if opts.clearRefs {
-			tasks[i].Refs = nil
-		} else if opts.refs != nil {
-			tasks[i].Refs = *opts.refs
-		}
-
-		originalParent := tasks[i].Parent
-
-		if parent != nil {
-			tasks[i].Parent = *parent
-		}
-		tasks[i].Updated = now
-		updatedID = tasks[i].ID
-
-		// Evaluate Rule 3 on original parent if parent changed and original was non-empty.
-		if parent != nil && originalParent != *parent && originalParent != "" {
-			r3 := autoCompleteParentIfTerminal(tasks, originalParent, now)
-			if r3 != nil {
-				blocks = append(blocks, buildCascadeResult(r3.parentID, r3.parentTitle, r3.result, r3.cascades, tasks))
-			}
-		}
-
-		if len(blockIDs) > 0 {
-			applyBlocks(tasks, id, blockIDs, now)
-
-			for _, blockID := range blockIDs {
-				if err := task.ValidateAddDep(tasks, blockID, id); err != nil {
-					return nil, err
-				}
-			}
-		}
-
-		return tasks, nil
+		input.Now = in.Now()
+		tasks, out, err := task.Update(tasks, input)
+		outcome = out
+		return tasks, err
 	})
 	if err != nil {
 		return err
 	}
 
-	changes := &StatusChanges{Blocks: blocks}
-	return outputMutationResult(store, updatedID, in.Format, in.Formatter, in.Stdout, changes)
+	return outputMutationResult(store, outcome.Task.ID, in.Format, in.Formatter, in.Stdout, statusChangesOf(outcome))
+}
+
+// input checks the fields o's flags give, and returns them as Update takes
+// them, its IDs still to read.
+func (o updateOpts) input() (task.UpdateInput, error) {
+	input := task.UpdateInput{Priority: o.priority}
+	var err error
+	if input.Title, err = o.titleInput(); err != nil {
+		return input, err
+	}
+	if input.Description, err = o.descriptionInput(); err != nil {
+		return input, err
+	}
+	if input.Type, err = o.typeInput(); err != nil {
+		return input, err
+	}
+	if input.Tags, err = listInput(o.tags, o.clearTags, "--tags", "Use --clear-tags to remove all tags.", validateTagsFlag); err != nil {
+		return input, err
+	}
+	input.Refs, err = listInput(o.refs, o.clearRefs, "--refs", "Use --clear-refs to remove all refs.", validateRefsFlag)
+	return input, err
+}
+
+// titleInput is --title's value, trimmed and checked, or nil when not given.
+func (o updateOpts) titleInput() (*string, error) {
+	if o.title == nil {
+		return nil, nil
+	}
+	trimmed := task.TrimTitle(*o.title)
+	if err := task.ValidateTitle(trimmed); err != nil {
+		if errors.Is(err, task.ErrTitleRequired) {
+			return nil, usageWithFix(err, "Omit the flag to keep the title.")
+		}
+		return nil, usage(err)
+	}
+	return &trimmed, nil
+}
+
+// descriptionInput is --description's value, trimmed and checked, the empty
+// description for --clear-description, or nil when neither is given.
+func (o updateOpts) descriptionInput() (*string, error) {
+	if o.description != nil && o.clearDescription {
+		return nil, usage(errors.New("--description and --clear-description are mutually exclusive"))
+	}
+	if o.clearDescription {
+		return new(""), nil
+	}
+	if o.description == nil {
+		return nil, nil
+	}
+	trimmed := task.TrimDescription(*o.description)
+	if err := task.ValidateDescriptionUpdate(trimmed); err != nil {
+		return nil, usageWithFix(err, "Use --clear-description to remove the description.")
+	}
+	if err := task.ValidateDescription(trimmed); err != nil {
+		return nil, usage(err)
+	}
+	return &trimmed, nil
+}
+
+// typeInput is --type's value, parsed, the empty type for --clear-type, or nil
+// when neither is given.
+func (o updateOpts) typeInput() (*task.Type, error) {
+	if o.taskType != nil && o.clearType {
+		return nil, usage(errors.New("--type and --clear-type are mutually exclusive"))
+	}
+	if o.clearType {
+		return new(task.Type("")), nil
+	}
+	if o.taskType == nil {
+		return nil, nil
+	}
+	typ, err := validateTypeFlag(*o.taskType, "Use --clear-type to remove the type.")
+	if err != nil {
+		return nil, usage(err)
+	}
+	return &typ, nil
+}
+
+// listInput is a list flag's values, checked by validate with emptyFix as the
+// fix for an empty list, nil values for its clear flag, or nil when neither is
+// given.
+func listInput(values *[]string, clear bool, flag, emptyFix string, validate func([]string, string) ([]string, error)) (*[]string, error) {
+	if values != nil && clear {
+		return nil, usage(fmt.Errorf("%s and --clear-%s are mutually exclusive", flag, strings.TrimPrefix(flag, "--")))
+	}
+	if clear {
+		return new([]string(nil)), nil
+	}
+	if values == nil {
+		return nil, nil
+	}
+	checked, err := validate(*values, emptyFix)
+	if err != nil {
+		return nil, usage(err)
+	}
+	return &checked, nil
+}
+
+// parseIDs reads the IDs o's arguments give, as typed, into input: the task,
+// then the new parent, then the tasks to block.
+func (o updateOpts) parseIDs(input *task.UpdateInput) error {
+	var err error
+	if input.ID, err = task.ParsePartialID(o.id); err != nil {
+		return err
+	}
+	if o.parent != nil {
+		parent, err := task.ParseParentID(*o.parent)
+		if err != nil {
+			return err
+		}
+		input.Parent = &parent
+	}
+	input.Blocks, err = task.ParsePartialIDs(o.blocks)
+	return err
 }

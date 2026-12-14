@@ -1,0 +1,259 @@
+package task
+
+import (
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// mustCreate runs Create, failing the test on an error.
+func mustCreate(t *testing.T, tasks []Task, in CreateInput) ([]Task, Outcome) {
+	t.Helper()
+	got, out, err := Create(tasks, in)
+	if err != nil {
+		t.Fatalf("Create(%+v) error = %v", in, err)
+	}
+	return got, out
+}
+
+func TestCreateMakesAnOpenTaskFromItsInput(t *testing.T) {
+	tasks := []Task{
+		seeded("tick-par001", StatusOpen, withSeq(1)),
+		seeded("tick-dep001", StatusOpen, withSeq(2)),
+	}
+	in := CreateInput{
+		Title:       "Write the docs",
+		Description: "All of them",
+		Priority:    1,
+		Type:        TypeFeature,
+		Tags:        []string{"docs"},
+		Refs:        []string{"gh-1"},
+		Parent:      "tick-par001",
+		BlockedBy:   []PartialID{"tick-dep001"},
+		Now:         writeAt,
+	}
+
+	got, out := mustCreate(t, tasks, in)
+
+	want := Task{
+		ID:          out.Task.ID,
+		Title:       "Write the docs",
+		Status:      StatusOpen,
+		Priority:    1,
+		Type:        TypeFeature,
+		Tags:        []string{"docs"},
+		Refs:        []string{"gh-1"},
+		Description: "All of them",
+		BlockedBy:   []ID{"tick-dep001"},
+		Parent:      "tick-par001",
+		Seq:         3,
+		Created:     writeAt,
+		Updated:     writeAt,
+	}
+	if !reflect.DeepEqual(out.Task, want) {
+		t.Errorf("Create task = %+v, want %+v", out.Task, want)
+	}
+	if !strings.HasPrefix(string(out.Task.ID), "tick-") || len(out.Task.ID) != len("tick-")+6 {
+		t.Errorf("Create task ID = %q, want tick- and 6 hex characters", out.Task.ID)
+	}
+	if wantTasks := append(slices.Clone(tasks), want); !reflect.DeepEqual(got, wantTasks) {
+		t.Errorf("Create tasks = %+v, want %+v", got, wantTasks)
+	}
+	if out.Cascades != nil {
+		t.Errorf("Create cascades = %+v, want none", out.Cascades)
+	}
+}
+
+func TestCreateLeavesItsInputUnshared(t *testing.T) {
+	in := CreateInput{Title: "T", Tags: []string{"a"}, Refs: []string{"r"}, Now: writeAt}
+
+	_, out := mustCreate(t, nil, in)
+	in.Tags[0], in.Refs[0] = "changed", "changed"
+
+	if out.Task.Tags[0] != "a" || out.Task.Refs[0] != "r" {
+		t.Errorf("Create task tags, refs = %v, %v after the input changed, want [a], [r]", out.Task.Tags, out.Task.Refs)
+	}
+}
+
+func TestCreateNumbersTheTaskAboveTheHighestSeq(t *testing.T) {
+	tests := []struct {
+		name string
+		seqs []int
+		want int
+	}{
+		{"it numbers the first task 1", nil, 1},
+		{"it numbers above the highest, wherever it sits", []int{1, 5, 3}, 6},
+		{"it numbers above the highest when some carry none", []int{0, 2, 0}, 3},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, out := mustCreate(t, tasksWithSeqs(tt.seqs...), CreateInput{Title: "T", Now: writeAt})
+
+			if out.Task.Seq != tt.want {
+				t.Errorf("Create over seqs %v: seq = %d, want %d", tt.seqs, out.Task.Seq, tt.want)
+			}
+		})
+	}
+}
+
+func TestCreateReopensADoneParentAndItsDoneAncestors(t *testing.T) {
+	grandparent := seeded("tick-gpa001", StatusDone)
+	parent := seeded("tick-par001", StatusDone, childOf("tick-gpa001"))
+	tasks := []Task{grandparent, parent}
+
+	got, out := mustCreate(t, tasks, CreateInput{Title: "T", Parent: "tick-par001", Now: writeAt})
+
+	wantCascades := []Cascade{{
+		Change: Change{ID: "tick-par001", Title: "Task tick-par001", Parent: "tick-gpa001", From: StatusDone, To: StatusOpen},
+		Auto:   true,
+		Cascaded: []Change{
+			{ID: "tick-gpa001", Title: "Task tick-gpa001", From: StatusDone, To: StatusOpen},
+		},
+	}}
+	if !reflect.DeepEqual(out.Cascades, wantCascades) {
+		t.Errorf("Create cascades = %+v, want %+v", out.Cascades, wantCascades)
+	}
+	assertTask(t, got, reopenedAt(parent))
+	assertTask(t, got, reopenedAt(grandparent))
+}
+
+func TestCreateLeavesALiveParentAsItIs(t *testing.T) {
+	for _, status := range []Status{StatusOpen, StatusInProgress} {
+		t.Run("it leaves an "+string(status)+" parent as it is", func(t *testing.T) {
+			parent := seeded("tick-par001", status)
+
+			got, out := mustCreate(t, []Task{parent}, CreateInput{Title: "T", Parent: "tick-par001", Now: writeAt})
+
+			if out.Cascades != nil {
+				t.Errorf("Create under an %s parent: cascades = %+v, want none", status, out.Cascades)
+			}
+			assertTask(t, got, parent)
+		})
+	}
+}
+
+func TestCreateMakesTheTaskABlockerOfEachItBlocks(t *testing.T) {
+	first := seeded("tick-aaa111", StatusOpen, blockedBy("tick-zzz999"))
+	untouched := seeded("tick-bbb222", StatusOpen)
+	second := seeded("tick-ccc333", StatusOpen)
+	tasks := []Task{first, untouched, second, seeded("tick-zzz999", StatusOpen)}
+
+	got, out := mustCreate(t, tasks, CreateInput{Title: "T", Blocks: []PartialID{"tick-aaa111", "tick-ccc333"}, Now: writeAt})
+
+	first.BlockedBy = []ID{"tick-zzz999", out.Task.ID}
+	first.Updated = writeAt
+	second.BlockedBy = []ID{out.Task.ID}
+	second.Updated = writeAt
+	assertTask(t, got, first)
+	assertTask(t, got, second)
+	assertTask(t, got, untouched)
+}
+
+func TestCreateRefuses(t *testing.T) {
+	tasks := []Task{
+		seeded("tick-aaa111", StatusOpen),
+		seeded("tick-can001", StatusCancelled),
+	}
+	tests := []struct {
+		name string
+		in   CreateInput
+		want string
+	}{
+		{"it refuses a blocker that names no task", CreateInput{BlockedBy: []PartialID{"tick-aaa111", "tick-fff999"}}, `task "tick-fff999" not found`},
+		{"it refuses a task to block that names no task", CreateInput{Blocks: []PartialID{"tick-fff999"}}, `task "tick-fff999" not found`},
+		{"it refuses a parent that names no task", CreateInput{Parent: "tick-fff999"}, `task "tick-fff999" not found`},
+		{"it refuses a cancelled parent", CreateInput{Parent: "tick-can001"}, "cannot add child to cancelled task"},
+		{"it refuses a cancelled blocker", CreateInput{BlockedBy: []PartialID{"tick-can001"}}, "cannot add dependency on cancelled task"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tt.in.Title, tt.in.Now = "T", writeAt
+
+			_, _, err := Create(slices.Clone(tasks), tt.in)
+
+			if err == nil || err.Error() != tt.want {
+				t.Errorf("Create(%+v) error = %v, want %q", tt.in, err, tt.want)
+			}
+		})
+	}
+}
+
+func TestCreateRefusesADependencyCycle(t *testing.T) {
+	tasks := []Task{seeded("tick-aaa111", StatusOpen)}
+	in := CreateInput{Title: "T", BlockedBy: []PartialID{"tick-aaa111"}, Blocks: []PartialID{"tick-aaa111"}, Now: writeAt}
+
+	_, _, err := Create(tasks, in)
+
+	if err == nil || !strings.HasPrefix(err.Error(), "cannot add dependency - creates cycle: ") {
+		t.Errorf("Create(%+v) error = %v, want a cycle", in, err)
+	}
+}
+
+func TestCreateRefusesATaskBlockedByItsParent(t *testing.T) {
+	tasks := []Task{seeded("tick-par001", StatusOpen)}
+	in := CreateInput{Title: "T", Parent: "tick-par001", BlockedBy: []PartialID{"tick-par001"}, Now: writeAt}
+
+	_, _, err := Create(tasks, in)
+
+	if err == nil || !strings.Contains(err.Error(), "cannot be blocked by its parent tick-par001") {
+		t.Errorf("Create(%+v) error = %v, want a refusal of a task blocked by its parent", in, err)
+	}
+}
+
+func TestCreateResolvesTheTasksItNamesAsTyped(t *testing.T) {
+	tasks := []Task{
+		seeded("tick-par001", StatusOpen),
+		seeded("tick-dep001", StatusOpen),
+		seeded("tick-blk001", StatusOpen),
+	}
+	in := CreateInput{
+		Title:     "T",
+		Parent:    "par",
+		BlockedBy: []PartialID{"dep", "tick-dep001"},
+		Blocks:    []PartialID{"tick-blk", "blk001"},
+		Now:       writeAt,
+	}
+
+	got, out := mustCreate(t, tasks, in)
+
+	if out.Task.Parent != "tick-par001" {
+		t.Errorf("Create parent = %q, want tick-par001", out.Task.Parent)
+	}
+	if want := []ID{"tick-dep001"}; !slices.Equal(out.Task.BlockedBy, want) {
+		t.Errorf("Create blocked_by = %v, want %v, each blocker once", out.Task.BlockedBy, want)
+	}
+	if blocked := findTask(t, got, "tick-blk001").BlockedBy; !slices.Equal(blocked, []ID{out.Task.ID}) {
+		t.Errorf("Create blocked task's blocked_by = %v, want [%s]", blocked, out.Task.ID)
+	}
+}
+
+func TestCreateRefusesADoneParentUnderACancelledOne(t *testing.T) {
+	tasks := []Task{
+		seeded("tick-gpa001", StatusCancelled),
+		seeded("tick-par001", StatusDone, childOf("tick-gpa001")),
+		seeded("tick-can001", StatusCancelled),
+	}
+	in := CreateInput{Title: "T", Parent: "tick-par001", BlockedBy: []PartialID{"tick-can001"}, Now: writeAt}
+
+	_, _, err := Create(tasks, in)
+
+	assertRefusal(t, err, "cannot reopen task under cancelled parent", "Reopen tick-gpa001 first.")
+}
+
+func TestCreateLeavesTheTasksItWasGivenAsTheyWereWhenItRefuses(t *testing.T) {
+	tasks := []Task{
+		seeded("tick-par001", StatusDone),
+		seeded("tick-aaa111", StatusOpen),
+	}
+	before := deepCopyTasks(tasks)
+	in := CreateInput{Title: "T", Parent: "tick-par001", BlockedBy: []PartialID{"tick-aaa111"}, Blocks: []PartialID{"tick-aaa111"}, Now: writeAt}
+
+	if _, _, err := Create(tasks, in); err == nil {
+		t.Fatalf("Create(%+v) error = nil, want a cycle", in)
+	}
+
+	if !reflect.DeepEqual(tasks, before) {
+		t.Errorf("Create left tasks %+v after refusing, want %+v", tasks, before)
+	}
+}
