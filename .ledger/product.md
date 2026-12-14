@@ -62,7 +62,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - A child can't be blocked by its parent; a parent may be blocked by its child; siblings and tasks across the hierarchy may depend on each other; every cycle is refused at write time (D112, D113, D114, D115, D116, D117).
 - The hierarchy has no depth limit, and a task whose parent is missing is a root (D121, D122). No task may become a child of its own descendant, and a parent cycle hand-edited into the store hangs no command (D849).
 - A plan is scoped by `--parent <id>` on its root task, covering every descendant, on list, ready and blocked (D287, D289, D288).
-- `tick dep tree [id]` shows dependencies, not hierarchy: with no ID the whole graph from its roots, with an ID what blocks the task and what it blocks, to full depth (D500, D517, D502, D505, D509).
+- `tick dep tree [<id>]` shows dependencies, not hierarchy: with no ID the whole graph from its roots, with an ID what blocks the task and what it blocks, to full depth (D500, D517, D502, D505, D509, D857).
 - Under `--json` the dep tree nests, each task with its children (D821).
 
 ## Status
@@ -103,7 +103,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - Free text survives a read-edit-write round trip byte for byte: the description is one TOON-quoted value, and every free-text field is trimmed before it's stored (D579, D612, D584).
 - `tick show --field`, or `--fields`, prints one field bare and several as the document narrowed to them; a list item is reached by its position from 1 (D625, D629, D633).
 - A status change prints one `changed` table of id, title, from, to and auto, each task at most once (D617, D618).
-- A confirmation may stay prose, an answer to a query may not; a value TOON can't carry fails the command, naming it (D590, D589).
+- A confirmation may stay prose, an answer to a query may not; a value TOON can't carry fails the command, naming it, and says the task was saved where one was (D590, D589, D857).
 - Pretty output is plain aligned columns, with no TUI library, borders, colours or icons; tick remove's confirmation is the only interaction (D156, D161, D163, D169).
 - JSON is standard JSON, for compatibility and debugging, and moves with TOON (D59, D596).
 - Tests decode TOON and JSON with real readers and check values; pretty keeps golden strings (D651, D653, D655).
