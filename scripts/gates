@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 #
 # Runs every gate, in order, stopping at the first that fails and saying
-# which: the go-quality skill's five, then go.mod's tidiness and govulncheck.
-# There is no CI, so these are the gates; mint runs them before it tags a
-# release. govulncheck fetches its database, so it needs the network, and it
-# reports the standard library of the go running it: a finding there is fixed
-# by upgrading Go.
+# which: the go-quality skill's five, then go.mod's tidiness, the modernizers
+# go fix would still apply, and govulncheck. There is no CI, so these are the
+# gates; mint runs them before it tags a release. govulncheck fetches its
+# database, so it needs the network; it reports the standard library of the
+# toolchain go.mod names, so a finding there is fixed by raising that line.
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd -P)
@@ -40,7 +40,12 @@ go build ./...
 gate "go mod tidy"
 go mod tidy -diff
 
+gate "go fix"
+go fix -diff ./...
+
 gate govulncheck
-go tool govulncheck ./...
+# Pinned here, not as a go.mod tool, so its dependencies never raise the
+# versions the binary links.
+go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
 echo "gates: every gate passed"
