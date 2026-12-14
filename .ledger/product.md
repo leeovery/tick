@@ -60,7 +60,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - `tick ready` floats in-progress tasks above open ones, so `--count 1` resumes work first; only new work is `tick ready --status open` (D543, D535).
 - Lists sort by priority, then created, then creation sequence, then ID (D667, D685).
 - A child can't be blocked by its parent; a parent may be blocked by its child; siblings and tasks across the hierarchy may depend on each other; every cycle is refused at write time (D112, D113, D114, D115, D116, D117).
-- The hierarchy has no depth limit, and a task whose parent is missing is a root (D121, D122).
+- The hierarchy has no depth limit, and a task whose parent is missing is a root (D121, D122). No task may become a child of its own descendant, and a parent cycle hand-edited into the store hangs no command (D849 (Claude's call)).
 - A plan is scoped by `--parent <id>` on its root task, covering every descendant, on list, ready and blocked (D287, D289, D288).
 - `tick dep tree [id]` shows dependencies, not hierarchy: with no ID the whole graph from its roots, with an ID what blocks the task and what it blocks, to full depth (D500, D517, D502, D505, D509).
 - Under `--json` the dep tree nests, each task with its children (D821).
@@ -111,7 +111,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 ## Doctor
 
 - `tick doctor` reports and never changes data; it runs every check, lists each problem, and exits 1 only for errors (D185, D188, D196, D197).
-- Errors: a stale cache, a line tick can't load, duplicate IDs, a malformed ID, an orphaned parent or dependency, a task depending on itself, a cycle, a child blocked by its parent, a status, priority or type outside its values, and creation sequences with no room left, for the tasks stored without one or for a new task (D171, D172, D173, D174, D175, D176, D177, D178, D179, D835, D846 (Claude's call), D844 (Claude's call), D847 (Claude's call)).
+- Errors: a stale cache, a line tick can't load, duplicate IDs, a malformed ID, an orphaned parent or dependency, a task depending on itself, a cycle, a child blocked by its parent, a parent cycle, a status, priority or type outside its values, and creation sequences with no room left, for the tasks stored without one or for a new task (D171, D172, D173, D174, D175, D176, D177, D178, D179, D835, D849 (Claude's call), D846 (Claude's call), D844 (Claude's call), D847 (Claude's call)).
 - Warnings: a done parent with open children, and duplicate creation sequences (D180, D688).
 - A clean run means every command can open the store, as doctor reads each line the way tick loads it (D752, D748).
 - A stale cache suggests `tick rebuild`, but never while lines fail to load or sequences have no room left; any other error needs a fix by hand (D186, D761, D187, D844 (Claude's call)).
