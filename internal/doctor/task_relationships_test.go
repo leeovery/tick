@@ -434,7 +434,7 @@ func TestRelationshipChecksReadKeysInAnyCase(t *testing.T) {
 			tickDir := setupTickDir(t)
 			writeJSONL(t, tickDir, []byte(strings.Join(tt.lines, "\n")+"\n"))
 
-			results := tt.check.Run(tickDir, scanOf(tickDir))
+			results := tt.check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 			var details []string
 			for _, r := range results {
@@ -468,7 +468,7 @@ func TestRelationshipChecksCountTheIDOfALineThatDoesNotLoad(t *testing.T) {
 			tickDir := setupTickDir(t)
 			writeJSONL(t, tickDir, []byte(strings.Join(lines, "\n")+"\n"))
 
-			results := tt.check.Run(tickDir, scanOf(tickDir))
+			results := tt.check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 			if len(results) != 1 || !results[0].Passed {
 				t.Errorf("Run on %q = %+v, want a single pass", lines, results)
@@ -492,7 +492,7 @@ func TestRelationshipChecksJudgeATaskWithAnEmptyID(t *testing.T) {
 			tickDir := setupTickDir(t)
 			writeJSONL(t, tickDir, []byte(line+"\n"))
 
-			results := tt.check.Run(tickDir, scanOf(tickDir))
+			results := tt.check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 			if len(results) != 1 || results[0].Passed || results[0].Details != tt.wantDetails {
 				t.Errorf("Run on %s = %+v, want one failure with details %q", line, results, tt.wantDetails)

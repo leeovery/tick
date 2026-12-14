@@ -10,17 +10,22 @@ import (
 	"github.com/leeovery/tick/internal/testutil"
 )
 
-func TestBuild(t *testing.T) {
-	// Build once for all subtests.
-	repoRoot := testutil.FindRepoRoot(t)
+// buildTick builds the tick binary into a temporary directory and returns its
+// path.
+func buildTick(t *testing.T) string {
+	t.Helper()
 	binary := filepath.Join(t.TempDir(), "tick")
-
-	cmd := exec.Command("go", "build", "-o", binary, "./cmd/tick/")
-	cmd.Dir = repoRoot
-	out, err := cmd.CombinedOutput()
-	if err != nil {
+	cmd := exec.CommandContext(t.Context(), "go", "build", "-o", binary, "./cmd/tick/")
+	cmd.Dir = testutil.FindRepoRoot(t)
+	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("go build failed: %v\n%s", err, out)
 	}
+	return binary
+}
+
+func TestBuild(t *testing.T) {
+	// Build once for all subtests.
+	binary := buildTick(t)
 
 	t.Run("go build produces a tick binary without errors", func(t *testing.T) {
 		info, err := os.Stat(binary)
@@ -37,7 +42,7 @@ func TestBuild(t *testing.T) {
 	})
 
 	t.Run("tick binary outputs version string to stdout", func(t *testing.T) {
-		cmd := exec.Command(binary)
+		cmd := exec.CommandContext(t.Context(), binary)
 		out, _ := cmd.Output()
 		stdout := string(out)
 		if !strings.Contains(strings.ToLower(stdout), "tick") {
@@ -46,7 +51,7 @@ func TestBuild(t *testing.T) {
 	})
 
 	t.Run("tick binary exits with code 0", func(t *testing.T) {
-		cmd := exec.Command(binary)
+		cmd := exec.CommandContext(t.Context(), binary)
 		err := cmd.Run()
 		if err != nil {
 			t.Errorf("expected exit code 0, got error: %v", err)

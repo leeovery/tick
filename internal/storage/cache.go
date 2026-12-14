@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"context"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
@@ -98,13 +99,13 @@ func sqliteURI(path, query string) string {
 }
 
 // newCache opens or creates a SQLite cache at the given path and ensures the schema exists.
-func newCache(path string) (*cache, error) {
+func newCache(ctx context.Context, path string) (*cache, error) {
 	db, err := sql.Open("sqlite", sqliteURI(path, ""))
 	if err != nil {
 		return nil, err
 	}
 
-	if _, err := db.Exec(schemaSQL); err != nil {
+	if _, err := db.ExecContext(ctx, schemaSQL); err != nil {
 		_ = db.Close() // nothing was written; the schema's error is the one to report
 		return nil, fmt.Errorf("create schema: %w", err)
 	}
@@ -122,63 +123,63 @@ func (c *cache) close() error {
 
 // rebuild clears all existing data and repopulates the cache from the given tasks and raw JSONL content.
 // The entire operation runs in a single transaction for atomicity.
-func (c *cache) rebuild(tasks []task.Task, rawJSONL []byte) error {
-	tx, err := c.db.Begin()
+func (c *cache) rebuild(ctx context.Context, tasks []task.Task, rawJSONL []byte) error {
+	tx, err := c.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin transaction: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	if _, err := tx.Exec("DELETE FROM task_transitions"); err != nil {
+	if _, err := tx.ExecContext(ctx, "DELETE FROM task_transitions"); err != nil {
 		return fmt.Errorf("clear task_transitions: %w", err)
 	}
-	if _, err := tx.Exec("DELETE FROM task_notes"); err != nil {
+	if _, err := tx.ExecContext(ctx, "DELETE FROM task_notes"); err != nil {
 		return fmt.Errorf("clear task_notes: %w", err)
 	}
-	if _, err := tx.Exec("DELETE FROM task_refs"); err != nil {
+	if _, err := tx.ExecContext(ctx, "DELETE FROM task_refs"); err != nil {
 		return fmt.Errorf("clear task_refs: %w", err)
 	}
-	if _, err := tx.Exec("DELETE FROM task_tags"); err != nil {
+	if _, err := tx.ExecContext(ctx, "DELETE FROM task_tags"); err != nil {
 		return fmt.Errorf("clear task_tags: %w", err)
 	}
-	if _, err := tx.Exec("DELETE FROM dependencies"); err != nil {
+	if _, err := tx.ExecContext(ctx, "DELETE FROM dependencies"); err != nil {
 		return fmt.Errorf("clear dependencies: %w", err)
 	}
-	if _, err := tx.Exec("DELETE FROM tasks"); err != nil {
+	if _, err := tx.ExecContext(ctx, "DELETE FROM tasks"); err != nil {
 		return fmt.Errorf("clear tasks: %w", err)
 	}
 
-	insertTask, err := tx.Prepare(`INSERT INTO tasks (id, title, status, priority, description, type, parent, created, updated, closed, seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+	insertTask, err := tx.PrepareContext(ctx, `INSERT INTO tasks (id, title, status, priority, description, type, parent, created, updated, closed, seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
 	if err != nil {
 		return fmt.Errorf("prepare task insert: %w", err)
 	}
 	defer func() { _ = insertTask.Close() }()
 
-	insertDep, err := tx.Prepare(`INSERT INTO dependencies (task_id, blocked_by, ordinal) VALUES (?, ?, ?)`)
+	insertDep, err := tx.PrepareContext(ctx, `INSERT INTO dependencies (task_id, blocked_by, ordinal) VALUES (?, ?, ?)`)
 	if err != nil {
 		return fmt.Errorf("prepare dependency insert: %w", err)
 	}
 	defer func() { _ = insertDep.Close() }()
 
-	insertTag, err := tx.Prepare(`INSERT INTO task_tags (task_id, tag) VALUES (?, ?)`)
+	insertTag, err := tx.PrepareContext(ctx, `INSERT INTO task_tags (task_id, tag) VALUES (?, ?)`)
 	if err != nil {
 		return fmt.Errorf("prepare tag insert: %w", err)
 	}
 	defer func() { _ = insertTag.Close() }()
 
-	insertRef, err := tx.Prepare(`INSERT INTO task_refs (task_id, ref) VALUES (?, ?)`)
+	insertRef, err := tx.PrepareContext(ctx, `INSERT INTO task_refs (task_id, ref) VALUES (?, ?)`)
 	if err != nil {
 		return fmt.Errorf("prepare ref insert: %w", err)
 	}
 	defer func() { _ = insertRef.Close() }()
 
-	insertNote, err := tx.Prepare(`INSERT INTO task_notes (task_id, text, created) VALUES (?, ?, ?)`)
+	insertNote, err := tx.PrepareContext(ctx, `INSERT INTO task_notes (task_id, text, created) VALUES (?, ?, ?)`)
 	if err != nil {
 		return fmt.Errorf("prepare note insert: %w", err)
 	}
 	defer func() { _ = insertNote.Close() }()
 
-	insertTransition, err := tx.Prepare(`INSERT INTO task_transitions (task_id, from_status, to_status, at, auto) VALUES (?, ?, ?, ?, ?)`)
+	insertTransition, err := tx.PrepareContext(ctx, `INSERT INTO task_transitions (task_id, from_status, to_status, at, auto) VALUES (?, ?, ?, ?, ?)`)
 	if err != nil {
 		return fmt.Errorf("prepare transition insert: %w", err)
 	}
@@ -208,7 +209,8 @@ func (c *cache) rebuild(tasks []task.Task, rawJSONL []byte) error {
 			descStr = &t.Description
 		}
 
-		if _, err := insertTask.Exec(
+		if _, err := insertTask.ExecContext(
+			ctx,
 			id,
 			t.Title,
 			string(t.Status),
@@ -225,25 +227,25 @@ func (c *cache) rebuild(tasks []task.Task, rawJSONL []byte) error {
 		}
 
 		for i, dep := range t.BlockedBy {
-			if _, err := insertDep.Exec(id, string(dep), i); err != nil {
+			if _, err := insertDep.ExecContext(ctx, id, string(dep), i); err != nil {
 				return fmt.Errorf("insert dependency %s -> %s: %w", t.ID, dep, err)
 			}
 		}
 
 		for _, tag := range t.Tags {
-			if _, err := insertTag.Exec(id, tag); err != nil {
+			if _, err := insertTag.ExecContext(ctx, id, tag); err != nil {
 				return fmt.Errorf("insert tag %s -> %s: %w", t.ID, tag, err)
 			}
 		}
 
 		for _, ref := range t.Refs {
-			if _, err := insertRef.Exec(id, ref); err != nil {
+			if _, err := insertRef.ExecContext(ctx, id, ref); err != nil {
 				return fmt.Errorf("insert ref %s -> %s: %w", t.ID, ref, err)
 			}
 		}
 
 		for _, note := range t.Notes {
-			if _, err := insertNote.Exec(id, note.Text, task.FormatTimestamp(note.Created)); err != nil {
+			if _, err := insertNote.ExecContext(ctx, id, note.Text, task.FormatTimestamp(note.Created)); err != nil {
 				return fmt.Errorf("insert note for %s: %w", t.ID, err)
 			}
 		}
@@ -253,21 +255,23 @@ func (c *cache) rebuild(tasks []task.Task, rawJSONL []byte) error {
 			if tr.Auto {
 				autoInt = 1
 			}
-			if _, err := insertTransition.Exec(id, string(tr.From), string(tr.To), task.FormatTimestamp(tr.At), autoInt); err != nil {
+			if _, err := insertTransition.ExecContext(ctx, id, string(tr.From), string(tr.To), task.FormatTimestamp(tr.At), autoInt); err != nil {
 				return fmt.Errorf("insert transition for %s: %w", t.ID, err)
 			}
 		}
 	}
 
 	hash := computeHash(rawJSONL)
-	if _, err := tx.Exec(
+	if _, err := tx.ExecContext(
+		ctx,
 		`INSERT OR REPLACE INTO metadata (key, value) VALUES ('jsonl_hash', ?)`,
 		hash,
 	); err != nil {
 		return fmt.Errorf("store JSONL hash: %w", err)
 	}
 
-	if _, err := tx.Exec(
+	if _, err := tx.ExecContext(
+		ctx,
 		`INSERT OR REPLACE INTO metadata (key, value) VALUES ('schema_version', ?)`,
 		fmt.Sprintf("%d", schemaVersion),
 	); err != nil {
@@ -283,8 +287,8 @@ func (c *cache) rebuild(tasks []task.Task, rawJSONL []byte) error {
 
 // isFresh checks whether the cache is up-to-date with the given raw JSONL content.
 // Returns true if the stored hash matches the computed hash of rawJSONL.
-func (c *cache) isFresh(rawJSONL []byte) (bool, error) {
-	storedHash, err := readStoredHash(c.db)
+func (c *cache) isFresh(ctx context.Context, rawJSONL []byte) (bool, error) {
+	storedHash, err := readStoredHash(ctx, c.db)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}
@@ -296,9 +300,9 @@ func (c *cache) isFresh(rawJSONL []byte) (bool, error) {
 
 // readStoredHash reads the hash of the tasks.jsonl a cache database was built
 // from. A cache recording none is sql.ErrNoRows.
-func readStoredHash(db *sql.DB) (string, error) {
+func readStoredHash(ctx context.Context, db *sql.DB) (string, error) {
 	var hash string
-	if err := db.QueryRow("SELECT value FROM metadata WHERE key = 'jsonl_hash'").Scan(&hash); err != nil {
+	if err := db.QueryRowContext(ctx, "SELECT value FROM metadata WHERE key = 'jsonl_hash'").Scan(&hash); err != nil {
 		return "", fmt.Errorf("read JSONL hash: %w", err)
 	}
 	return hash, nil
@@ -306,15 +310,15 @@ func readStoredHash(db *sql.DB) (string, error) {
 
 // schemaVersion reads the schema version from the metadata table.
 // Returns 0, nil when the row is missing (pre-versioning cache).
-func (c *cache) schemaVersion() (int, error) {
-	return readSchemaVersion(c.db)
+func (c *cache) schemaVersion(ctx context.Context) (int, error) {
+	return readSchemaVersion(ctx, c.db)
 }
 
 // readSchemaVersion reads the schema version a cache database records in its
 // metadata table. Returns 0, nil when the row is missing (pre-versioning cache).
-func readSchemaVersion(db *sql.DB) (int, error) {
+func readSchemaVersion(ctx context.Context, db *sql.DB) (int, error) {
 	var value string
-	err := db.QueryRow("SELECT value FROM metadata WHERE key = 'schema_version'").Scan(&value)
+	err := db.QueryRowContext(ctx, "SELECT value FROM metadata WHERE key = 'schema_version'").Scan(&value)
 	if errors.Is(err, sql.ErrNoRows) {
 		return 0, nil
 	}
@@ -340,19 +344,19 @@ type CacheStamp struct {
 // changing nothing. It reads the hash first: a cache it cannot open or whose
 // hash it cannot read returns a zero stamp and the error; one whose schema
 // version it cannot read returns the stamp with its Hash set, and the error.
-func ReadCacheStamp(path string) (CacheStamp, error) {
+func ReadCacheStamp(ctx context.Context, path string) (CacheStamp, error) {
 	db, err := sql.Open("sqlite", sqliteURI(path, "mode=ro"))
 	if err != nil {
 		return CacheStamp{}, fmt.Errorf("open cache: %w", err)
 	}
 	defer func() { _ = db.Close() }()
 
-	hash, err := readStoredHash(db)
+	hash, err := readStoredHash(ctx, db)
 	if err != nil {
 		return CacheStamp{}, err
 	}
 	stamp := CacheStamp{Hash: hash}
-	if stamp.SchemaVersion, err = readSchemaVersion(db); err != nil {
+	if stamp.SchemaVersion, err = readSchemaVersion(ctx, db); err != nil {
 		return stamp, err
 	}
 	return stamp, nil

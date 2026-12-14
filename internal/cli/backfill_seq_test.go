@@ -245,7 +245,7 @@ func TestBackfillSequence(t *testing.T) {
 			t.Fatalf("NewStore returned error: %v", err)
 		}
 		defer store.Close()
-		tasks, err := store.ReadTasks()
+		tasks, err := store.ReadTasks(t.Context())
 		if err != nil {
 			t.Fatalf("ReadTasks returned error: %v", err)
 		}

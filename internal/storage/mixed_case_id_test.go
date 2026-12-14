@@ -35,7 +35,7 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 	t.Run("it loads every ID and reference lower-cased, dropping a reference repeated in another case", func(t *testing.T) {
 		_, store := setupMixedCaseStore(t)
 
-		tasks, err := store.ReadTasks()
+		tasks, err := store.ReadTasks(t.Context())
 		if err != nil {
 			t.Fatalf("ReadTasks returned error: %v", err)
 		}
@@ -56,8 +56,8 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 		_, store := setupMixedCaseStore(t)
 
 		var got []string
-		err := store.query(func(db *sql.DB) error {
-			rows, err := db.Query(`SELECT t.id || ' ' || IFNULL(t.parent, '-') || ' ' || IFNULL(d.blocked_by, '-')
+		err := store.query(t.Context(), func(db *sql.DB) error {
+			rows, err := db.QueryContext(t.Context(), `SELECT t.id || ' ' || IFNULL(t.parent, '-') || ' ' || IFNULL(d.blocked_by, '-')
 				FROM tasks t LEFT JOIN dependencies d ON d.task_id = t.id ORDER BY t.id`)
 			if err != nil {
 				return err
@@ -99,7 +99,7 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 	t.Run("it stores every ID lower-cased at the next write", func(t *testing.T) {
 		tickDir, store := setupMixedCaseStore(t)
 
-		err := store.Mutate(func(tasks []task.Task) ([]task.Task, error) { return tasks, nil })
+		err := store.Mutate(t.Context(), func(tasks []task.Task) ([]task.Task, error) { return tasks, nil })
 		if err != nil {
 			t.Fatalf("Mutate returned error: %v", err)
 		}
@@ -119,7 +119,7 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 
 	t.Run("it rebuilds a cache of the version that held IDs as written", func(t *testing.T) {
 		tickDir, store := setupMixedCaseStore(t)
-		if err := store.query(func(*sql.DB) error { return nil }); err != nil {
+		if err := store.query(t.Context(), func(*sql.DB) error { return nil }); err != nil {
 			t.Fatalf("priming Query returned error: %v", err)
 		}
 		store.Close()
@@ -128,7 +128,7 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 		if err != nil {
 			t.Fatalf("open cache: %v", err)
 		}
-		_, err = db.Exec(`UPDATE tasks SET id = upper(id); UPDATE metadata SET value = '3' WHERE key = 'schema_version'`)
+		_, err = db.ExecContext(t.Context(), `UPDATE tasks SET id = upper(id); UPDATE metadata SET value = '3' WHERE key = 'schema_version'`)
 		_ = db.Close()
 		if err != nil {
 			t.Fatalf("stage a v3 cache holding IDs as written: %v", err)

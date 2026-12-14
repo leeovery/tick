@@ -1,11 +1,15 @@
 package cli
 
-import "github.com/leeovery/tick/internal/task"
+import (
+	"context"
+
+	"github.com/leeovery/tick/internal/task"
+)
 
 // RunDepTree executes the dep tree command: displays the dependency tree
 // for all tasks (full graph mode) or a specific task (focused mode). Every
 // argument is positional, so the post-marker literals follow the flag half in order.
-func RunDepTree(in Input) error {
+func RunDepTree(ctx context.Context, in Input) error {
 	args := in.positional()
 	if in.Format.Quiet {
 		return nil
@@ -24,7 +28,7 @@ func RunDepTree(in Input) error {
 		}
 	}
 
-	tasks, err := store.ReadTasks()
+	tasks, err := store.ReadTasks(ctx)
 	if err != nil {
 		return err
 	}

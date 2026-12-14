@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
@@ -80,12 +81,22 @@ func unknownCommandError(name string) error {
 // exitCode prints nothing more for it.
 var errReported = errors.New("already reported")
 
+// exitInterrupted is the exit code of a run an interrupt cut short: 128 plus
+// SIGINT's number, as a shell reports a process the interrupt ended.
+const exitInterrupted = 130
+
 // exitCode is the one renderer of errors: it reports err on stderr, then its
 // fix on a line of its own when it carries one, and returns the exit code err
-// maps to: 0 for nil, 2 for a usage error, 1 for any other.
-func (a *App) exitCode(err error) int {
+// maps to: 0 for nil, 2 for a usage error, 1 for any other. An err once ctx
+// has ended is the interrupt's doing, whatever it wraps (SQLite reports its
+// own "interrupted"), so it exits 130 and prints nothing, as a shell's
+// interrupt would.
+func (a *App) exitCode(ctx context.Context, err error) int {
 	if err == nil {
 		return 0
+	}
+	if ctx.Err() != nil {
+		return exitInterrupted
 	}
 	if errors.Is(err, errReported) {
 		return 1

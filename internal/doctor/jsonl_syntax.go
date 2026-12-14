@@ -1,6 +1,9 @@
 package doctor
 
-import "fmt"
+import (
+	"context"
+	"fmt"
+)
 
 // JsonlSyntaxCheck validates that every line tasks.jsonl holds loads as a task
 // exactly as the store loads it. It reports each line that does not load
@@ -11,7 +14,7 @@ type JsonlSyntaxCheck struct{}
 // Run executes the JSONL syntax check. It takes the scan of tasks.jsonl,
 // which loads each line as the store does. Returns a single passing result if
 // every line loads, or one failing result per line that does not.
-func (c *JsonlSyntaxCheck) Run(_ string, scan Scan) []CheckResult {
+func (c *JsonlSyntaxCheck) Run(_ context.Context, _ string, scan Scan) []CheckResult {
 	if scan.Err != nil {
 		return unreadableTasksResult("JSONL syntax", scan.Err)
 	}

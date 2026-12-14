@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -90,7 +91,7 @@ func parseUpdateArgs(flagArgs, literals []string) (updateOpts, error) {
 
 // RunUpdate executes the update command: validates inputs, applies changes via the storage engine,
 // and outputs the updated task details via the Formatter.
-func RunUpdate(in Input) error {
+func RunUpdate(ctx context.Context, in Input) error {
 	opts, err := parseUpdateArgs(in.FlagArgs, in.Literals)
 	if err != nil {
 		return usage(err)
@@ -120,7 +121,7 @@ func RunUpdate(in Input) error {
 	}
 
 	var outcome task.Outcome
-	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
+	err = store.Mutate(ctx, func(tasks []task.Task) ([]task.Task, error) {
 		input.Now = in.Now()
 		tasks, out, err := task.Update(tasks, input)
 		outcome = out
@@ -130,7 +131,7 @@ func RunUpdate(in Input) error {
 		return err
 	}
 
-	return outputMutationResult(in, store, outcome.Task.ID, statusChangesOf(outcome))
+	return outputMutationResult(ctx, in, store, outcome.Task.ID, statusChangesOf(outcome))
 }
 
 // input checks the fields o's flags give, and returns them as Update takes

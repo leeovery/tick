@@ -87,7 +87,7 @@ func cachedBlockersByOrdinal(t *testing.T, tickDir string) map[string][]string {
 	}
 	defer func() { _ = db.Close() }()
 
-	rows, err := db.Query(`SELECT task_id, blocked_by FROM dependencies ORDER BY task_id, ordinal`)
+	rows, err := db.QueryContext(t.Context(), `SELECT task_id, blocked_by FROM dependencies ORDER BY task_id, ordinal`)
 	if err != nil {
 		t.Fatalf("failed to query dependency ordinals: %v", err)
 	}
@@ -180,7 +180,7 @@ func assertCacheSchemaVersion(t *testing.T, tickDir, want string) {
 	defer func() { _ = db.Close() }()
 
 	var version string
-	if err := db.QueryRow(`SELECT value FROM metadata WHERE key = 'schema_version'`).Scan(&version); err != nil {
+	if err := db.QueryRowContext(t.Context(), `SELECT value FROM metadata WHERE key = 'schema_version'`).Scan(&version); err != nil {
 		t.Fatalf("failed to read schema_version: %v", err)
 	}
 	if version != want {

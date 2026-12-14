@@ -1,6 +1,7 @@
 package doctor
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -21,7 +22,7 @@ type DuplicateSeqCheck struct{}
 // It returns one SeverityWarning result per shared sequence, in order of first
 // appearance, or a single passing result when no sequence is shared. Lines
 // that do not load are skipped.
-func (c *DuplicateSeqCheck) Run(_ string, scan Scan) []CheckResult {
+func (c *DuplicateSeqCheck) Run(_ context.Context, _ string, scan Scan) []CheckResult {
 	const checkName = "Sequence uniqueness"
 
 	if scan.Err != nil {

@@ -56,7 +56,7 @@ func TestStoreMutate(t *testing.T) {
 
 		lockPath := filepath.Join(tickDir, "lock")
 
-		err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
+		err = store.Mutate(t.Context(), func(tasks []task.Task) ([]task.Task, error) {
 			// While inside the mutation, the lock file should exist
 			// (created by flock).
 			if _, statErr := os.Stat(lockPath); errors.Is(statErr, fs.ErrNotExist) {
@@ -84,7 +84,7 @@ func TestStoreMutate(t *testing.T) {
 		}
 		defer store.Close()
 
-		err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
+		err = store.Mutate(t.Context(), func(tasks []task.Task) ([]task.Task, error) {
 			return append(tasks, task.Task{ID: "tick-bbb222", Title: "Unnumbered", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now}), nil
 		})
 
@@ -114,7 +114,7 @@ func TestStoreQuery(t *testing.T) {
 
 		lockPath := filepath.Join(tickDir, "lock")
 
-		err = store.query(func(db *sql.DB) error {
+		err = store.query(t.Context(), func(db *sql.DB) error {
 			// While inside the query, the lock file should exist
 			// (created by flock).
 			if _, statErr := os.Stat(lockPath); errors.Is(statErr, fs.ErrNotExist) {
@@ -146,7 +146,7 @@ func TestStoreLockTimeout(t *testing.T) {
 		}
 		defer store.Close()
 
-		err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
+		err = store.Mutate(t.Context(), func(tasks []task.Task) ([]task.Task, error) {
 			t.Error("mutation function should not have been called")
 			return tasks, nil
 		})
@@ -178,7 +178,7 @@ func TestStoreLockTimeout(t *testing.T) {
 		defer store.Close()
 
 		// Test timeout on Query too.
-		err = store.query(func(db *sql.DB) error {
+		err = store.query(t.Context(), func(db *sql.DB) error {
 			t.Error("query function should not have been called")
 			return nil
 		})
@@ -202,10 +202,10 @@ func TestStoreLockFailureNamesItsCause(t *testing.T) {
 		act  func(s *Store) error
 	}{
 		{"exclusive", func(s *Store) error {
-			return s.Mutate(func(tasks []task.Task) ([]task.Task, error) { return tasks, nil })
+			return s.Mutate(t.Context(), func(tasks []task.Task) ([]task.Task, error) { return tasks, nil })
 		}},
 		{"shared", func(s *Store) error {
-			return s.query(func(*sql.DB) error { return nil })
+			return s.query(t.Context(), func(*sql.DB) error { return nil })
 		}},
 	}
 	for _, tt := range tests {
@@ -376,7 +376,7 @@ func TestStoreWriteFlow(t *testing.T) {
 			Updated:  created,
 		}
 
-		err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
+		err = store.Mutate(t.Context(), func(tasks []task.Task) ([]task.Task, error) {
 			if len(tasks) != 1 {
 				t.Errorf("expected 1 task passed to mutation, got %d", len(tasks))
 			}
@@ -403,9 +403,9 @@ func TestStoreWriteFlow(t *testing.T) {
 		}
 
 		// Verify SQLite cache was updated.
-		err = store.query(func(db *sql.DB) error {
+		err = store.query(t.Context(), func(db *sql.DB) error {
 			var count int
-			if err := db.QueryRow("SELECT COUNT(*) FROM tasks").Scan(&count); err != nil {
+			if err := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM tasks").Scan(&count); err != nil {
 				return err
 			}
 			if count != 2 {
@@ -413,7 +413,7 @@ func TestStoreWriteFlow(t *testing.T) {
 			}
 
 			var title string
-			if err := db.QueryRow("SELECT title FROM tasks WHERE id = ?", "tick-bbbbbb").Scan(&title); err != nil {
+			if err := db.QueryRowContext(t.Context(), "SELECT title FROM tasks WHERE id = ?", "tick-bbbbbb").Scan(&title); err != nil {
 				return err
 			}
 			if title != "New task" {
@@ -456,9 +456,9 @@ func TestStoreReadFlow(t *testing.T) {
 		}
 		defer store.Close()
 
-		err = store.query(func(db *sql.DB) error {
+		err = store.query(t.Context(), func(db *sql.DB) error {
 			var count int
-			if err := db.QueryRow("SELECT COUNT(*) FROM tasks").Scan(&count); err != nil {
+			if err := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM tasks").Scan(&count); err != nil {
 				return err
 			}
 			if count != 2 {
@@ -466,7 +466,7 @@ func TestStoreReadFlow(t *testing.T) {
 			}
 
 			var title string
-			if err := db.QueryRow("SELECT title FROM tasks WHERE id = ?", "tick-bbbbbb").Scan(&title); err != nil {
+			if err := db.QueryRowContext(t.Context(), "SELECT title FROM tasks WHERE id = ?", "tick-bbbbbb").Scan(&title); err != nil {
 				return err
 			}
 			if title != "Task B" {
@@ -491,7 +491,7 @@ func TestStoreLockRelease(t *testing.T) {
 		defer store.Close()
 
 		// Mutate with an error.
-		mutErr := store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
+		mutErr := store.Mutate(t.Context(), func(tasks []task.Task) ([]task.Task, error) {
 			return nil, fmt.Errorf("intentional mutation error")
 		})
 		if mutErr == nil {
@@ -499,7 +499,7 @@ func TestStoreLockRelease(t *testing.T) {
 		}
 
 		// Lock should be released — subsequent mutation should succeed.
-		err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
+		err = store.Mutate(t.Context(), func(tasks []task.Task) ([]task.Task, error) {
 			return tasks, nil
 		})
 		if err != nil {
@@ -517,7 +517,7 @@ func TestStoreLockRelease(t *testing.T) {
 		defer store.Close()
 
 		// Query with an error.
-		queryErr := store.query(func(db *sql.DB) error {
+		queryErr := store.query(t.Context(), func(db *sql.DB) error {
 			return fmt.Errorf("intentional query error")
 		})
 		if queryErr == nil {
@@ -525,7 +525,7 @@ func TestStoreLockRelease(t *testing.T) {
 		}
 
 		// Lock should be released — subsequent query should succeed.
-		err = store.query(func(db *sql.DB) error {
+		err = store.query(t.Context(), func(db *sql.DB) error {
 			return nil
 		})
 		if err != nil {
@@ -567,7 +567,7 @@ func TestStoreSQLiteFailure(t *testing.T) {
 		// Make cache.db path a directory to force SQLite rebuild failure.
 		cachePath := filepath.Join(tickDir, "cache.db")
 
-		err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
+		err = store.Mutate(t.Context(), func(tasks []task.Task) ([]task.Task, error) {
 			// After JSONL is read and cache is initially built, corrupt the cache
 			// so the post-write rebuild fails. Remove the cache file and replace
 			// with a directory.
@@ -599,9 +599,9 @@ func TestStoreSQLiteFailure(t *testing.T) {
 		}
 
 		// Next query should self-heal by rebuilding cache from JSONL.
-		err = store.query(func(db *sql.DB) error {
+		err = store.query(t.Context(), func(db *sql.DB) error {
 			var count int
-			if err := db.QueryRow("SELECT COUNT(*) FROM tasks").Scan(&count); err != nil {
+			if err := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM tasks").Scan(&count); err != nil {
 				return err
 			}
 			if count != 2 {
@@ -630,7 +630,7 @@ func TestStoreRebuild(t *testing.T) {
 		}
 		defer store.Close()
 
-		count, err := store.Rebuild()
+		count, err := store.Rebuild(t.Context())
 		if err != nil {
 			t.Fatalf("Rebuild returned error: %v", err)
 		}
@@ -639,9 +639,9 @@ func TestStoreRebuild(t *testing.T) {
 		}
 
 		// Verify cache has the tasks by querying through the store.
-		err = store.query(func(db *sql.DB) error {
+		err = store.query(t.Context(), func(db *sql.DB) error {
 			var dbCount int
-			if qErr := db.QueryRow("SELECT COUNT(*) FROM tasks").Scan(&dbCount); qErr != nil {
+			if qErr := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM tasks").Scan(&dbCount); qErr != nil {
 				return qErr
 			}
 			if dbCount != 2 {
@@ -671,7 +671,7 @@ func TestStoreRebuild(t *testing.T) {
 		}
 		defer store.Close()
 
-		count, err := store.Rebuild()
+		count, err := store.Rebuild(t.Context())
 		if err != nil {
 			t.Fatalf("Rebuild returned error: %v", err)
 		}
@@ -704,7 +704,7 @@ func TestStoreRebuild(t *testing.T) {
 		}
 		defer store.Close()
 
-		count, err := store.Rebuild()
+		count, err := store.Rebuild(t.Context())
 		if err != nil {
 			t.Fatalf("Rebuild returned error: %v", err)
 		}
@@ -713,9 +713,9 @@ func TestStoreRebuild(t *testing.T) {
 		}
 
 		// Verify cache is now valid by querying.
-		err = store.query(func(db *sql.DB) error {
+		err = store.query(t.Context(), func(db *sql.DB) error {
 			var dbCount int
-			if qErr := db.QueryRow("SELECT COUNT(*) FROM tasks").Scan(&dbCount); qErr != nil {
+			if qErr := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM tasks").Scan(&dbCount); qErr != nil {
 				return qErr
 			}
 			if dbCount != 1 {
@@ -740,7 +740,7 @@ func TestStoreRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("NewStore returned error: %v", err)
 		}
-		if _, err := first.Rebuild(); err != nil {
+		if _, err := first.Rebuild(t.Context()); err != nil {
 			t.Fatalf("initial Rebuild returned error: %v", err)
 		}
 		first.Close()
@@ -765,7 +765,7 @@ func TestStoreRebuild(t *testing.T) {
 		}
 		defer store.Close()
 
-		_, err = store.Rebuild()
+		_, err = store.Rebuild(t.Context())
 		if err == nil {
 			t.Fatal("expected parse error, got nil")
 		}
@@ -795,15 +795,15 @@ func TestStoreRebuild(t *testing.T) {
 		}
 		defer store.Close()
 
-		_, err = store.Rebuild()
+		_, err = store.Rebuild(t.Context())
 		if err != nil {
 			t.Fatalf("Rebuild returned error: %v", err)
 		}
 
 		// Verify hash is stored by querying via store.
-		err = store.query(func(db *sql.DB) error {
+		err = store.query(t.Context(), func(db *sql.DB) error {
 			var hash string
-			if qErr := db.QueryRow("SELECT value FROM metadata WHERE key = 'jsonl_hash'").Scan(&hash); qErr != nil {
+			if qErr := db.QueryRowContext(t.Context(), "SELECT value FROM metadata WHERE key = 'jsonl_hash'").Scan(&hash); qErr != nil {
 				return qErr
 			}
 			if hash == "" {
@@ -836,7 +836,7 @@ func TestStoreRebuild(t *testing.T) {
 		}
 		defer store.Close()
 
-		_, err = store.Rebuild()
+		_, err = store.Rebuild(t.Context())
 		if err == nil {
 			t.Fatal("expected lock timeout error, got nil")
 		}
@@ -863,7 +863,7 @@ func TestStoreRebuild(t *testing.T) {
 		}
 		defer store.Close()
 
-		_, err = store.Rebuild()
+		_, err = store.Rebuild(t.Context())
 		if err != nil {
 			t.Fatalf("Rebuild returned error: %v", err)
 		}
@@ -900,7 +900,7 @@ func TestStoreRebuild(t *testing.T) {
 		}
 		defer store.Close()
 
-		count, err := store.Rebuild()
+		count, err := store.Rebuild(t.Context())
 		if err != nil {
 			t.Fatalf("Rebuild returned error: %v", err)
 		}
@@ -936,9 +936,9 @@ func TestStoreCacheFreshnessRecovery(t *testing.T) {
 		defer store.Close()
 
 		// Query should trigger ensureFresh which creates the cache from scratch.
-		err = store.query(func(db *sql.DB) error {
+		err = store.query(t.Context(), func(db *sql.DB) error {
 			var count int
-			if qErr := db.QueryRow("SELECT COUNT(*) FROM tasks").Scan(&count); qErr != nil {
+			if qErr := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM tasks").Scan(&count); qErr != nil {
 				return qErr
 			}
 			if count != 1 {
@@ -978,9 +978,9 @@ func TestStoreCacheFreshnessRecovery(t *testing.T) {
 		defer store.Close()
 
 		// Query should recover from corruption by deleting and recreating cache.
-		err = store.query(func(db *sql.DB) error {
+		err = store.query(t.Context(), func(db *sql.DB) error {
 			var count int
-			if qErr := db.QueryRow("SELECT COUNT(*) FROM tasks").Scan(&count); qErr != nil {
+			if qErr := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM tasks").Scan(&count); qErr != nil {
 				return qErr
 			}
 			if count != 1 {
@@ -1014,7 +1014,7 @@ func TestStoreCacheFreshnessRecovery(t *testing.T) {
 		defer store.Close()
 
 		// Prime the cache with initial data.
-		err = store.query(func(db *sql.DB) error { return nil })
+		err = store.query(t.Context(), func(db *sql.DB) error { return nil })
 		if err != nil {
 			t.Fatalf("initial Query returned error: %v", err)
 		}
@@ -1044,9 +1044,9 @@ func TestStoreCacheFreshnessRecovery(t *testing.T) {
 		}
 
 		// Query should detect hash mismatch and rebuild.
-		err = store.query(func(db *sql.DB) error {
+		err = store.query(t.Context(), func(db *sql.DB) error {
 			var count int
-			if qErr := db.QueryRow("SELECT COUNT(*) FROM tasks").Scan(&count); qErr != nil {
+			if qErr := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM tasks").Scan(&count); qErr != nil {
 				return qErr
 			}
 			if count != 2 {
@@ -1054,7 +1054,7 @@ func TestStoreCacheFreshnessRecovery(t *testing.T) {
 			}
 
 			var title string
-			if qErr := db.QueryRow("SELECT title FROM tasks WHERE id = ?", "tick-aaaaaa").Scan(&title); qErr != nil {
+			if qErr := db.QueryRowContext(t.Context(), "SELECT title FROM tasks WHERE id = ?", "tick-aaaaaa").Scan(&title); qErr != nil {
 				return qErr
 			}
 			if title != "Updated task" {
@@ -1088,7 +1088,7 @@ func TestStoreCacheFreshnessRecovery(t *testing.T) {
 		defer store.Close()
 
 		// Prime the cache so the store has an open cache connection.
-		err = store.query(func(db *sql.DB) error { return nil })
+		err = store.query(t.Context(), func(db *sql.DB) error { return nil })
 		if err != nil {
 			t.Fatalf("initial Query returned error: %v", err)
 		}
@@ -1103,7 +1103,7 @@ func TestStoreCacheFreshnessRecovery(t *testing.T) {
 		if cErr != nil {
 			t.Fatalf("failed to open cache for corruption: %v", cErr)
 		}
-		_, cErr = corruptDB.Exec("DROP TABLE metadata; CREATE TABLE metadata (broken INTEGER)")
+		_, cErr = corruptDB.ExecContext(t.Context(), "DROP TABLE metadata; CREATE TABLE metadata (broken INTEGER)")
 		if cErr != nil {
 			t.Fatalf("failed to corrupt metadata table: %v", cErr)
 		}
@@ -1123,9 +1123,9 @@ func TestStoreCacheFreshnessRecovery(t *testing.T) {
 
 		// Query should recover: isFresh fails on corrupted metadata,
 		// store deletes cache and recreates it, then rebuilds.
-		err = store.query(func(db *sql.DB) error {
+		err = store.query(t.Context(), func(db *sql.DB) error {
 			var count int
-			if qErr := db.QueryRow("SELECT COUNT(*) FROM tasks").Scan(&count); qErr != nil {
+			if qErr := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM tasks").Scan(&count); qErr != nil {
 				return qErr
 			}
 			if count != 1 {
@@ -1154,7 +1154,7 @@ func TestReadTasks(t *testing.T) {
 		}
 		defer store.Close()
 
-		got, err := store.ReadTasks()
+		got, err := store.ReadTasks(t.Context())
 		if err != nil {
 			t.Fatalf("ReadTasks returned error: %v", err)
 		}
@@ -1178,7 +1178,7 @@ func TestReadTasks(t *testing.T) {
 		}
 		defer store.Close()
 
-		got, err := store.ReadTasks()
+		got, err := store.ReadTasks(t.Context())
 		if err != nil {
 			t.Fatalf("ReadTasks returned error: %v", err)
 		}
@@ -1209,7 +1209,7 @@ func TestReadTasks(t *testing.T) {
 		}
 		defer store.Close()
 
-		got, err := store.ReadTasks()
+		got, err := store.ReadTasks(t.Context())
 		if err != nil {
 			t.Fatalf("ReadTasks should succeed with concurrent shared lock, got error: %v", err)
 		}
@@ -1235,7 +1235,7 @@ func TestReadTasks(t *testing.T) {
 		}
 		defer store.Close()
 
-		_, err = store.ReadTasks()
+		_, err = store.ReadTasks(t.Context())
 		if err == nil {
 			t.Fatal("expected lock timeout error, got nil")
 		}
@@ -1269,7 +1269,7 @@ func TestReadTasks(t *testing.T) {
 		}
 		defer store.Close()
 
-		_, err = store.ReadTasks()
+		_, err = store.ReadTasks(t.Context())
 		if err != nil {
 			t.Fatalf("ReadTasks returned error: %v", err)
 		}
@@ -1314,7 +1314,7 @@ func TestStoreStaleCacheRebuild(t *testing.T) {
 		defer store.Close()
 
 		// First, build the cache.
-		err = store.query(func(db *sql.DB) error { return nil })
+		err = store.query(t.Context(), func(db *sql.DB) error { return nil })
 		if err != nil {
 			t.Fatalf("initial Query returned error: %v", err)
 		}
@@ -1344,7 +1344,7 @@ func TestStoreStaleCacheRebuild(t *testing.T) {
 		}
 
 		// Mutate should see the externally modified tasks (cache rebuilt).
-		err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
+		err = store.Mutate(t.Context(), func(tasks []task.Task) ([]task.Task, error) {
 			if len(tasks) != 2 {
 				t.Errorf("expected 2 tasks (after external modification), got %d", len(tasks))
 			}
@@ -1380,7 +1380,7 @@ func TestStoreStaleCacheRebuild(t *testing.T) {
 		defer store.Close()
 
 		// First, build the cache.
-		err = store.query(func(db *sql.DB) error { return nil })
+		err = store.query(t.Context(), func(db *sql.DB) error { return nil })
 		if err != nil {
 			t.Fatalf("initial Query returned error: %v", err)
 		}
@@ -1410,9 +1410,9 @@ func TestStoreStaleCacheRebuild(t *testing.T) {
 		}
 
 		// Query should see updated data.
-		err = store.query(func(db *sql.DB) error {
+		err = store.query(t.Context(), func(db *sql.DB) error {
 			var count int
-			if err := db.QueryRow("SELECT COUNT(*) FROM tasks").Scan(&count); err != nil {
+			if err := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM tasks").Scan(&count); err != nil {
 				return err
 			}
 			if count != 2 {
@@ -1420,7 +1420,7 @@ func TestStoreStaleCacheRebuild(t *testing.T) {
 			}
 
 			var title string
-			if err := db.QueryRow("SELECT title FROM tasks WHERE id = ?", "tick-aaaaaa").Scan(&title); err != nil {
+			if err := db.QueryRowContext(t.Context(), "SELECT title FROM tasks WHERE id = ?", "tick-aaaaaa").Scan(&title); err != nil {
 				return err
 			}
 			if title != "Task A Updated" {
@@ -1448,7 +1448,7 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 		}
 
 		// Prime the cache.
-		err = store.query(func(db *sql.DB) error { return nil })
+		err = store.query(t.Context(), func(db *sql.DB) error { return nil })
 		if err != nil {
 			t.Fatalf("initial Query returned error: %v", err)
 		}
@@ -1460,7 +1460,7 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to open cache for tampering: %v", err)
 		}
-		_, err = db.Exec("UPDATE metadata SET value = '999' WHERE key = 'schema_version'")
+		_, err = db.ExecContext(t.Context(), "UPDATE metadata SET value = '999' WHERE key = 'schema_version'")
 		if err != nil {
 			t.Fatalf("failed to update schema_version: %v", err)
 		}
@@ -1476,10 +1476,10 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 		}
 		defer store2.Close()
 
-		err = store2.query(func(db *sql.DB) error {
+		err = store2.query(t.Context(), func(db *sql.DB) error {
 			// Task data should be correct after rebuild.
 			var count int
-			if qErr := db.QueryRow("SELECT COUNT(*) FROM tasks").Scan(&count); qErr != nil {
+			if qErr := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM tasks").Scan(&count); qErr != nil {
 				return qErr
 			}
 			if count != 1 {
@@ -1487,7 +1487,7 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 			}
 
 			var title string
-			if qErr := db.QueryRow("SELECT title FROM tasks WHERE id = ?", "tick-aaaaaa").Scan(&title); qErr != nil {
+			if qErr := db.QueryRowContext(t.Context(), "SELECT title FROM tasks WHERE id = ?", "tick-aaaaaa").Scan(&title); qErr != nil {
 				return qErr
 			}
 			if title != "Task A" {
@@ -1496,7 +1496,7 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 
 			// schema_version should now equal CurrentSchemaVersion.
 			var verStr string
-			if qErr := db.QueryRow("SELECT value FROM metadata WHERE key = 'schema_version'").Scan(&verStr); qErr != nil {
+			if qErr := db.QueryRowContext(t.Context(), "SELECT value FROM metadata WHERE key = 'schema_version'").Scan(&verStr); qErr != nil {
 				return fmt.Errorf("schema_version not found after rebuild: %w", qErr)
 			}
 			if verStr != fmt.Sprintf("%d", CurrentSchemaVersion()) {
@@ -1522,7 +1522,7 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 		}
 
 		// Prime the cache.
-		err = store.query(func(db *sql.DB) error { return nil })
+		err = store.query(t.Context(), func(db *sql.DB) error { return nil })
 		if err != nil {
 			t.Fatalf("initial Query returned error: %v", err)
 		}
@@ -1534,7 +1534,7 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to open cache for tampering: %v", err)
 		}
-		_, err = db.Exec("DELETE FROM metadata WHERE key = 'schema_version'")
+		_, err = db.ExecContext(t.Context(), "DELETE FROM metadata WHERE key = 'schema_version'")
 		if err != nil {
 			t.Fatalf("failed to delete schema_version: %v", err)
 		}
@@ -1550,9 +1550,9 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 		}
 		defer store2.Close()
 
-		err = store2.query(func(db *sql.DB) error {
+		err = store2.query(t.Context(), func(db *sql.DB) error {
 			var count int
-			if qErr := db.QueryRow("SELECT COUNT(*) FROM tasks").Scan(&count); qErr != nil {
+			if qErr := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM tasks").Scan(&count); qErr != nil {
 				return qErr
 			}
 			if count != 1 {
@@ -1561,7 +1561,7 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 
 			// schema_version should now exist and equal CurrentSchemaVersion.
 			var verStr string
-			if qErr := db.QueryRow("SELECT value FROM metadata WHERE key = 'schema_version'").Scan(&verStr); qErr != nil {
+			if qErr := db.QueryRowContext(t.Context(), "SELECT value FROM metadata WHERE key = 'schema_version'").Scan(&verStr); qErr != nil {
 				return fmt.Errorf("schema_version not found after rebuild: %w", qErr)
 			}
 			if verStr != fmt.Sprintf("%d", CurrentSchemaVersion()) {
@@ -1591,7 +1591,7 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 		defer store.Close()
 
 		// Prime the cache (first query triggers build).
-		err = store.query(func(db *sql.DB) error { return nil })
+		err = store.query(t.Context(), func(db *sql.DB) error { return nil })
 		if err != nil {
 			t.Fatalf("initial Query returned error: %v", err)
 		}
@@ -1600,9 +1600,9 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 		logged = nil
 
 		// Second query on the same store — cache is fresh, version matches.
-		err = store.query(func(db *sql.DB) error {
+		err = store.query(t.Context(), func(db *sql.DB) error {
 			var count int
-			if qErr := db.QueryRow("SELECT COUNT(*) FROM tasks").Scan(&count); qErr != nil {
+			if qErr := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM tasks").Scan(&count); qErr != nil {
 				return qErr
 			}
 			if count != 1 {
@@ -1635,7 +1635,7 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 		}
 
 		// Prime the cache.
-		err = store.query(func(db *sql.DB) error { return nil })
+		err = store.query(t.Context(), func(db *sql.DB) error { return nil })
 		if err != nil {
 			t.Fatalf("initial Query returned error: %v", err)
 		}
@@ -1647,7 +1647,7 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to open cache for corruption: %v", err)
 		}
-		_, err = db.Exec("DROP TABLE metadata; CREATE TABLE metadata (broken INTEGER)")
+		_, err = db.ExecContext(t.Context(), "DROP TABLE metadata; CREATE TABLE metadata (broken INTEGER)")
 		if err != nil {
 			t.Fatalf("failed to corrupt metadata: %v", err)
 		}
@@ -1663,9 +1663,9 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 		}
 		defer store2.Close()
 
-		err = store2.query(func(db *sql.DB) error {
+		err = store2.query(t.Context(), func(db *sql.DB) error {
 			var count int
-			if qErr := db.QueryRow("SELECT COUNT(*) FROM tasks").Scan(&count); qErr != nil {
+			if qErr := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM tasks").Scan(&count); qErr != nil {
 				return qErr
 			}
 			if count != 1 {
@@ -1674,7 +1674,7 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 
 			// schema_version should be correct after recovery.
 			var verStr string
-			if qErr := db.QueryRow("SELECT value FROM metadata WHERE key = 'schema_version'").Scan(&verStr); qErr != nil {
+			if qErr := db.QueryRowContext(t.Context(), "SELECT value FROM metadata WHERE key = 'schema_version'").Scan(&verStr); qErr != nil {
 				return fmt.Errorf("schema_version not found after recovery: %w", qErr)
 			}
 			if verStr != fmt.Sprintf("%d", CurrentSchemaVersion()) {
@@ -1710,7 +1710,7 @@ func TestStoreSchemaVersionUpgrade(t *testing.T) {
 		}
 
 		// Prime the cache via Query so cache.db is populated.
-		err = store.query(func(db *sql.DB) error { return nil })
+		err = store.query(t.Context(), func(db *sql.DB) error { return nil })
 		if err != nil {
 			t.Fatalf("initial Query returned error: %v", err)
 		}
@@ -1727,15 +1727,15 @@ func TestStoreSchemaVersionUpgrade(t *testing.T) {
 		}
 
 		// Remove schema_version.
-		if _, err := db.Exec("DELETE FROM metadata WHERE key = 'schema_version'"); err != nil {
+		if _, err := db.ExecContext(t.Context(), "DELETE FROM metadata WHERE key = 'schema_version'"); err != nil {
 			t.Fatalf("failed to delete schema_version: %v", err)
 		}
 
 		// Recreate tasks table without the type column.
-		if _, err := db.Exec("DROP TABLE tasks"); err != nil {
+		if _, err := db.ExecContext(t.Context(), "DROP TABLE tasks"); err != nil {
 			t.Fatalf("failed to drop tasks table: %v", err)
 		}
-		_, err = db.Exec(`CREATE TABLE tasks (
+		_, err = db.ExecContext(t.Context(), `CREATE TABLE tasks (
 			id TEXT PRIMARY KEY,
 			title TEXT NOT NULL,
 			status TEXT NOT NULL DEFAULT 'open',
@@ -1750,7 +1750,8 @@ func TestStoreSchemaVersionUpgrade(t *testing.T) {
 			t.Fatalf("failed to recreate tasks table without type column: %v", err)
 		}
 		// Re-insert task data without type.
-		_, err = db.Exec(
+		_, err = db.ExecContext(
+			t.Context(),
 			"INSERT INTO tasks (id, title, status, priority, created, updated) VALUES (?, ?, ?, ?, ?, ?)",
 			"tick-aaaaaa", "Task A", "open", 2,
 			"2026-01-19T10:00:00Z", "2026-01-19T10:00:00Z",
@@ -1770,11 +1771,12 @@ func TestStoreSchemaVersionUpgrade(t *testing.T) {
 		}
 		defer store2.Close()
 
-		err = store2.query(func(db *sql.DB) error {
+		err = store2.query(t.Context(), func(db *sql.DB) error {
 			var id, status, title string
 			var typeVal sql.NullString
 			var priority int
-			qErr := db.QueryRow(
+			qErr := db.QueryRowContext(
+				t.Context(),
 				"SELECT t.id, t.status, t.priority, t.title, t.type FROM tasks t WHERE t.id = ?",
 				"tick-aaaaaa",
 			).Scan(&id, &status, &priority, &title, &typeVal)
@@ -1823,7 +1825,7 @@ func TestStoreSchemaVersionUpgrade(t *testing.T) {
 		}
 
 		// Prime the cache.
-		err = store.query(func(db *sql.DB) error { return nil })
+		err = store.query(t.Context(), func(db *sql.DB) error { return nil })
 		if err != nil {
 			t.Fatalf("initial Query returned error: %v", err)
 		}
@@ -1835,7 +1837,7 @@ func TestStoreSchemaVersionUpgrade(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to open cache for tampering: %v", err)
 		}
-		_, err = db.Exec("UPDATE metadata SET value = '0' WHERE key = 'schema_version'")
+		_, err = db.ExecContext(t.Context(), "UPDATE metadata SET value = '0' WHERE key = 'schema_version'")
 		if err != nil {
 			t.Fatalf("failed to update schema_version: %v", err)
 		}
@@ -1854,9 +1856,9 @@ func TestStoreSchemaVersionUpgrade(t *testing.T) {
 		defer store2.Close()
 
 		// First query: should trigger version-mismatch rebuild.
-		err = store2.query(func(db *sql.DB) error {
+		err = store2.query(t.Context(), func(db *sql.DB) error {
 			var count int
-			if qErr := db.QueryRow("SELECT COUNT(*) FROM tasks").Scan(&count); qErr != nil {
+			if qErr := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM tasks").Scan(&count); qErr != nil {
 				return qErr
 			}
 			if count != 1 {
@@ -1890,9 +1892,9 @@ func TestStoreSchemaVersionUpgrade(t *testing.T) {
 		logged = nil
 
 		// Second query: should NOT trigger rebuild — cache is now fresh.
-		err = store2.query(func(db *sql.DB) error {
+		err = store2.query(t.Context(), func(db *sql.DB) error {
 			var count int
-			if qErr := db.QueryRow("SELECT COUNT(*) FROM tasks").Scan(&count); qErr != nil {
+			if qErr := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM tasks").Scan(&count); qErr != nil {
 				return qErr
 			}
 			if count != 1 {

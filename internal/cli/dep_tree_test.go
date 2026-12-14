@@ -55,7 +55,7 @@ func TestDepTreeWiring(t *testing.T) {
 			Getwd:  func() (string, error) { return dir, nil },
 			Clock:  testClock,
 		}
-		exitCode := app.Run([]string{"tick", "--pretty", "dep", "tree"})
+		exitCode := app.Run(t.Context(), []string{"tick", "--pretty", "dep", "tree"})
 		if exitCode != 0 {
 			t.Errorf("exit code = %d, want 0; stderr = %q", exitCode, stderr.String())
 		}
@@ -142,7 +142,7 @@ func runDepTree(t *testing.T, dir string, args ...string) (stdout string, stderr
 		Clock:  testClock,
 	}
 	fullArgs := append([]string{"tick", "--pretty", "dep", "tree"}, args...)
-	code := app.Run(fullArgs)
+	code := app.Run(t.Context(), fullArgs)
 	return stdoutBuf.String(), stderrBuf.String(), code
 }
 
@@ -157,7 +157,7 @@ func runDepTreeJSON(t *testing.T, dir string, args ...string) map[string]any {
 		Clock:  testClock,
 	}
 	fullArgs := append([]string{"tick", "--json", "dep", "tree"}, args...)
-	if code := app.Run(fullArgs); code != 0 {
+	if code := app.Run(t.Context(), fullArgs); code != 0 {
 		t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderrBuf.String())
 	}
 
@@ -927,7 +927,7 @@ func TestRunDepTree(t *testing.T) {
 			Getwd:  func() (string, error) { return dir, nil },
 			Clock:  testClock,
 		}
-		exitCode := app.Run([]string{"tick", "--pretty", "dep", "tree", "tick-aaa111"})
+		exitCode := app.Run(t.Context(), []string{"tick", "--pretty", "dep", "tree", "tick-aaa111"})
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 		}

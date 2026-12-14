@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/leeovery/tick/internal/task"
@@ -11,7 +12,7 @@ import (
 const depUsage = "tick dep <add|remove|tree> <task_id> <blocked_by_id>"
 
 // runDepCommand implements the dep subcommand, routing to add/remove sub-subcommands.
-func runDepCommand(in Input) error {
+func runDepCommand(ctx context.Context, in Input) error {
 	if len(in.FlagArgs) == 0 {
 		return missingArgument("sub-command is required", depUsage)
 	}
@@ -21,11 +22,11 @@ func runDepCommand(in Input) error {
 
 	switch subCmd {
 	case "add":
-		return RunDepAdd(rest)
+		return RunDepAdd(ctx, rest)
 	case "remove":
-		return RunDepRemove(rest)
+		return RunDepRemove(ctx, rest)
 	case "tree":
-		return RunDepTree(rest)
+		return RunDepTree(ctx, rest)
 	default:
 		return usageWithFix(fmt.Errorf("unknown dep sub-command %q", subCmd), "Usage: "+depUsage)
 	}
@@ -43,16 +44,16 @@ func parseDepArgs(args []string, subCmd string) (taskInput, blockedByInput strin
 // RunDepAdd executes the dep add command: it adds the dependency through
 // task.AddDep inside one write and confirms it through the Formatter. Every
 // argument is positional, so the post-marker literals follow the flag half in order.
-func RunDepAdd(in Input) error {
-	return runDepChange(in, "add", "added", task.AddDep)
+func RunDepAdd(ctx context.Context, in Input) error {
+	return runDepChange(ctx, in, "add", "added", task.AddDep)
 }
 
 // RunDepRemove executes the dep remove command: it removes the dependency
 // through task.RemoveDep inside one write and confirms it through the
 // Formatter. Every argument is positional, so the post-marker literals follow
 // the flag half in order.
-func RunDepRemove(in Input) error {
-	return runDepChange(in, "remove", "removed", task.RemoveDep)
+func RunDepRemove(ctx context.Context, in Input) error {
+	return runDepChange(ctx, in, "remove", "removed", task.RemoveDep)
 }
 
 // depChange is an operation that changes one dependency.
@@ -61,7 +62,7 @@ type depChange func([]task.Task, task.DepInput) ([]task.Task, task.Dep, error)
 // runDepChange runs the dep sub-command subCmd: it reads the two task IDs,
 // applies change to them inside one write, and confirms the dependency as
 // action.
-func runDepChange(in Input, subCmd, action string, change depChange) error {
+func runDepChange(ctx context.Context, in Input, subCmd, action string, change depChange) error {
 	taskInput, blockedByInput, err := parseDepArgs(in.positional(), subCmd)
 	if err != nil {
 		return err
@@ -79,7 +80,7 @@ func runDepChange(in Input, subCmd, action string, change depChange) error {
 	}
 
 	var dep task.Dep
-	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
+	err = store.Mutate(ctx, func(tasks []task.Task) ([]task.Task, error) {
 		input.Now = in.Now()
 		tasks, d, err := change(tasks, input)
 		dep = d

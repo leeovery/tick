@@ -18,7 +18,7 @@ func TestReadCacheStamp(t *testing.T) {
 			t.Fatalf("read tasks.jsonl: %v", err)
 		}
 
-		got, err := ReadCacheStamp(cachePath(tickDir))
+		got, err := ReadCacheStamp(t.Context(), cachePath(tickDir))
 		if err != nil {
 			t.Fatalf("ReadCacheStamp returned error: %v", err)
 		}
@@ -31,7 +31,7 @@ func TestReadCacheStamp(t *testing.T) {
 	t.Run("it reads schema version 0 from a cache that records none", func(t *testing.T) {
 		tickDir := builtCacheStore(t, `DELETE FROM metadata WHERE key = 'schema_version'`)
 
-		got, err := ReadCacheStamp(cachePath(tickDir))
+		got, err := ReadCacheStamp(t.Context(), cachePath(tickDir))
 		if err != nil {
 			t.Fatalf("ReadCacheStamp returned error: %v", err)
 		}
@@ -43,7 +43,7 @@ func TestReadCacheStamp(t *testing.T) {
 	t.Run("it returns a zero stamp and an error for a cache that records no hash", func(t *testing.T) {
 		tickDir := builtCacheStore(t, `DELETE FROM metadata WHERE key = 'jsonl_hash'`)
 
-		got, err := ReadCacheStamp(cachePath(tickDir))
+		got, err := ReadCacheStamp(t.Context(), cachePath(tickDir))
 		if err == nil || got != (CacheStamp{}) {
 			t.Errorf("ReadCacheStamp = %+v, %v; want a zero stamp and an error", got, err)
 		}
@@ -53,7 +53,7 @@ func TestReadCacheStamp(t *testing.T) {
 		tickDir := builtCacheStore(t)
 		corruptCache(t, tickDir)
 
-		got, err := ReadCacheStamp(cachePath(tickDir))
+		got, err := ReadCacheStamp(t.Context(), cachePath(tickDir))
 		if err == nil || got != (CacheStamp{}) {
 			t.Errorf("ReadCacheStamp = %+v, %v; want a zero stamp and an error", got, err)
 		}
@@ -62,7 +62,7 @@ func TestReadCacheStamp(t *testing.T) {
 	t.Run("it returns the hash and an error for a schema version it cannot read", func(t *testing.T) {
 		tickDir := builtCacheStore(t, `UPDATE metadata SET value = 'four' WHERE key = 'schema_version'`)
 
-		got, err := ReadCacheStamp(cachePath(tickDir))
+		got, err := ReadCacheStamp(t.Context(), cachePath(tickDir))
 		if err == nil || got.Hash == "" || got.SchemaVersion != 0 {
 			t.Errorf("ReadCacheStamp = %+v, %v; want the hash, no version and an error", got, err)
 		}
@@ -74,7 +74,7 @@ func TestReadCacheStamp(t *testing.T) {
 		if err != nil {
 			t.Fatalf("read cache.db: %v", err)
 		}
-		if _, err := ReadCacheStamp(cachePath(tickDir)); err != nil {
+		if _, err := ReadCacheStamp(t.Context(), cachePath(tickDir)); err != nil {
 			t.Fatalf("ReadCacheStamp returned error: %v", err)
 		}
 		after, err := os.ReadFile(cachePath(tickDir))
@@ -89,7 +89,7 @@ func TestReadCacheStamp(t *testing.T) {
 	t.Run("it opens read-only, refusing a missing cache.db rather than creating it", func(t *testing.T) {
 		dir := t.TempDir()
 
-		if _, err := ReadCacheStamp(cachePath(dir)); err == nil {
+		if _, err := ReadCacheStamp(t.Context(), cachePath(dir)); err == nil {
 			t.Error("ReadCacheStamp on a missing cache.db returned no error")
 		}
 		testutil.AssertDirHolds(t, dir)
@@ -98,7 +98,7 @@ func TestReadCacheStamp(t *testing.T) {
 	t.Run("it reads a cache under a path holding a hash, a question mark, a percent and a space", func(t *testing.T) {
 		tickDir := builtCacheStoreAt(t, awkwardDir(t))
 
-		got, err := ReadCacheStamp(cachePath(tickDir))
+		got, err := ReadCacheStamp(t.Context(), cachePath(tickDir))
 		if err != nil || got.SchemaVersion != CurrentSchemaVersion() {
 			t.Errorf("ReadCacheStamp = %+v, %v; want the stamp the store wrote", got, err)
 		}

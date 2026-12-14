@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"fmt"
 	"slices"
 
@@ -11,7 +12,7 @@ import (
 // reopen): it moves the task, and any it cascades to, through task.Transition
 // inside one write, and outputs the status changes. Every argument is
 // positional, so the post-marker literals follow the flag half in order.
-func RunTransition(in TransitionInput) error {
+func RunTransition(ctx context.Context, in TransitionInput) error {
 	args := in.positional()
 	if len(args) == 0 {
 		return missingArgument("task ID is required", fmt.Sprintf("tick %s <id>", in.Action))
@@ -29,7 +30,7 @@ func RunTransition(in TransitionInput) error {
 	}
 
 	var moved task.Cascade
-	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
+	err = store.Mutate(ctx, func(tasks []task.Task) ([]task.Task, error) {
 		input.Now = in.Now()
 		tasks, c, err := task.Transition(tasks, input)
 		moved = c

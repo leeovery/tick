@@ -1,6 +1,7 @@
 package doctor
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"slices"
@@ -19,7 +20,7 @@ type ParentDoneWithOpenChildrenCheck struct{}
 // has open or in_progress children. Returns a single passing result if no
 // issues are found, or one failing result per done-parent + open-child pair
 // with SeverityWarning.
-func (c *ParentDoneWithOpenChildrenCheck) Run(_ string, scan Scan) []CheckResult {
+func (c *ParentDoneWithOpenChildrenCheck) Run(_ context.Context, _ string, scan Scan) []CheckResult {
 	tasks, err := scan.relationships()
 	if err != nil {
 		return unreadableTasksResult("Parent done with open children", err)

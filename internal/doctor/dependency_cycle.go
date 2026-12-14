@@ -2,6 +2,7 @@ package doctor
 
 import (
 	"cmp"
+	"context"
 	"fmt"
 	"maps"
 	"slices"
@@ -20,7 +21,7 @@ type DependencyCycleCheck struct{}
 // the scan of tasks.jsonl, builds a dependency graph, and runs DFS with
 // three-color marking to detect cycles. Returns a single passing result if no
 // cycles are found, or one failing result per unique cycle.
-func (c *DependencyCycleCheck) Run(_ string, scan Scan) []CheckResult {
+func (c *DependencyCycleCheck) Run(_ context.Context, _ string, scan Scan) []CheckResult {
 	tasks, err := scan.relationships()
 	if err != nil {
 		return unreadableTasksResult("Dependency cycles", err)

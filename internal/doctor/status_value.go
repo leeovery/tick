@@ -1,6 +1,7 @@
 package doctor
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/leeovery/tick/internal/task"
@@ -18,7 +19,7 @@ type StatusValueCheck struct{}
 // Each line is decoded as the store decodes it, so the check judges the status
 // the store holds, whatever spelling of the key carried it; a line that does
 // not load is the JSONL syntax check's to report.
-func (c *StatusValueCheck) Run(_ string, scan Scan) []CheckResult {
+func (c *StatusValueCheck) Run(_ context.Context, _ string, scan Scan) []CheckResult {
 	return fieldValueResults(scan, fieldValueRule{
 		checkName:  "Status values",
 		suggestion: "Correct the status to " + task.JoinValues(task.Statuses(), ", ", " or "),

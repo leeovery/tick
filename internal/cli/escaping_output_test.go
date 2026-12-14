@@ -125,7 +125,7 @@ func TestAppExitsOneWhenStdoutFails(t *testing.T) {
 			var stderr bytes.Buffer
 			app := &App{Stdout: failingWriter{}, Stderr: &stderr, Getwd: func() (string, error) { return dir, nil }, Clock: testClock}
 
-			code := app.Run(append([]string{"tick"}, tt.args...))
+			code := app.Run(t.Context(), append([]string{"tick"}, tt.args...))
 
 			if code != 1 {
 				t.Errorf("tick %s into a failing stdout exited %d, want 1", tt.name, code)
@@ -145,7 +145,7 @@ func TestStoreWarningsReachAppStderr(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	app := &App{Stdout: &stdout, Stderr: &stderr, Getwd: func() (string, error) { return dir, nil }, Clock: testClock}
 
-	code := app.Run([]string{"tick", "list"})
+	code := app.Run(t.Context(), []string{"tick", "list"})
 
 	if code != 0 {
 		t.Fatalf("tick list with a corrupt cache exited %d, want 0; stderr %q", code, stderr.String())

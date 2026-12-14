@@ -10,7 +10,7 @@ import (
 )
 
 // TestUnknownFlagRejection is a comprehensive regression suite proving every command
-// rejects unknown flags through App.Run(). Flag validation fires before store access,
+// rejects unknown flags through App.Run(t.Context(), ). Flag validation fires before store access,
 // so most tests work without .tick project setup.
 func TestUnknownFlagRejection(t *testing.T) {
 	// No-flag commands: every unknown long flag must be rejected.
@@ -41,7 +41,7 @@ func TestUnknownFlagRejection(t *testing.T) {
 				Getwd:  func() (string, error) { return dir, nil },
 				Clock:  testClock,
 			}
-			exitCode := app.Run(tc.args)
+			exitCode := app.Run(t.Context(), tc.args)
 			if exitCode != 2 {
 				t.Errorf("exit code = %d, want 2", exitCode)
 			}
@@ -84,7 +84,7 @@ func TestUnknownFlagRejection(t *testing.T) {
 				Getwd:  func() (string, error) { return dir, nil },
 				Clock:  testClock,
 			}
-			exitCode := app.Run(tc.args)
+			exitCode := app.Run(t.Context(), tc.args)
 			if exitCode != 2 {
 				t.Errorf("exit code = %d, want 2", exitCode)
 			}
@@ -118,7 +118,7 @@ func TestUnknownFlagRejection(t *testing.T) {
 				Getwd:  func() (string, error) { return dir, nil },
 				Clock:  testClock,
 			}
-			exitCode := app.Run(tc.args)
+			exitCode := app.Run(t.Context(), tc.args)
 			if exitCode != 2 {
 				t.Errorf("exit code = %d, want 2", exitCode)
 			}
@@ -135,7 +135,7 @@ func TestUnknownFlagRejection(t *testing.T) {
 }
 
 // TestUnknownShortFlagRejection verifies short unknown flags like -x are rejected
-// through App.Run() on various command types.
+// through App.Run(t.Context(), ) on various command types.
 func TestUnknownShortFlagRejection(t *testing.T) {
 	shortFlagTests := []struct {
 		name    string
@@ -158,7 +158,7 @@ func TestUnknownShortFlagRejection(t *testing.T) {
 				Getwd:  func() (string, error) { return dir, nil },
 				Clock:  testClock,
 			}
-			exitCode := app.Run(tc.args)
+			exitCode := app.Run(t.Context(), tc.args)
 			if exitCode != 2 {
 				t.Errorf("exit code = %d, want 2", exitCode)
 			}
@@ -171,7 +171,7 @@ func TestUnknownShortFlagRejection(t *testing.T) {
 }
 
 // TestBugReportScenario verifies the original bug report: dep add --blocks is rejected.
-// This test exercises the full dispatch path through App.Run() with actual tasks.
+// This test exercises the full dispatch path through App.Run(t.Context(), ) with actual tasks.
 func TestBugReportScenario(t *testing.T) {
 	t.Run("it rejects dep add --blocks (bug report scenario)", func(t *testing.T) {
 		now := time.Now().UTC().Truncate(time.Second)
@@ -188,7 +188,7 @@ func TestBugReportScenario(t *testing.T) {
 			Getwd:  func() (string, error) { return dir, nil },
 			Clock:  testClock,
 		}
-		exitCode := app.Run([]string{"tick", "dep", "add", "tick-aaa111", "--blocks", "tick-bbb222"})
+		exitCode := app.Run(t.Context(), []string{"tick", "dep", "add", "tick-aaa111", "--blocks", "tick-bbb222"})
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
@@ -200,7 +200,7 @@ func TestBugReportScenario(t *testing.T) {
 }
 
 // TestCommandsWithFlagsAcceptKnownFlags verifies commands with accepted flags
-// work correctly when those flags are used through App.Run().
+// work correctly when those flags are used through App.Run(t.Context(), ).
 func TestCommandsWithFlagsAcceptKnownFlags(t *testing.T) {
 	t.Run("it accepts --status open on list", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
@@ -211,7 +211,7 @@ func TestCommandsWithFlagsAcceptKnownFlags(t *testing.T) {
 			Getwd:  func() (string, error) { return dir, nil },
 			Clock:  testClock,
 		}
-		exitCode := app.Run([]string{"tick", "--pretty", "list", "--status", "open"})
+		exitCode := app.Run(t.Context(), []string{"tick", "--pretty", "list", "--status", "open"})
 		if exitCode != 0 {
 			t.Errorf("exit code = %d, want 0; stderr = %q", exitCode, stderr.String())
 		}
@@ -226,7 +226,7 @@ func TestCommandsWithFlagsAcceptKnownFlags(t *testing.T) {
 			Getwd:  func() (string, error) { return dir, nil },
 			Clock:  testClock,
 		}
-		exitCode := app.Run([]string{"tick", "--pretty", "create", "Test task", "--priority", "1"})
+		exitCode := app.Run(t.Context(), []string{"tick", "--pretty", "create", "Test task", "--priority", "1"})
 		if exitCode != 0 {
 			t.Errorf("exit code = %d, want 0; stderr = %q", exitCode, stderr.String())
 		}
@@ -245,7 +245,7 @@ func TestFlagValidationExcludedCommands(t *testing.T) {
 			Getwd:  func() (string, error) { return dir, nil },
 			Clock:  testClock,
 		}
-		exitCode := app.Run([]string{"tick", "version"})
+		exitCode := app.Run(t.Context(), []string{"tick", "version"})
 		if exitCode != 0 {
 			t.Errorf("exit code = %d, want 0", exitCode)
 		}
@@ -263,7 +263,7 @@ func TestFlagValidationExcludedCommands(t *testing.T) {
 			Getwd:  func() (string, error) { return dir, nil },
 			Clock:  testClock,
 		}
-		exitCode := app.Run([]string{"tick", "help"})
+		exitCode := app.Run(t.Context(), []string{"tick", "help"})
 		if exitCode != 0 {
 			t.Errorf("exit code = %d, want 0", exitCode)
 		}
@@ -314,7 +314,7 @@ func TestGlobalFlagsNotRejected(t *testing.T) {
 					Clock:  testClock,
 				}
 				fullArgs := append([]string{"tick", gf.flag}, cmd.args...)
-				exitCode := app.Run(fullArgs)
+				exitCode := app.Run(t.Context(), fullArgs)
 
 				// The command may fail for other reasons (e.g., task not found),
 				// but it must NOT fail with an "unknown flag" error.

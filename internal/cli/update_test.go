@@ -25,7 +25,7 @@ func runUpdate(t *testing.T, dir string, args ...string) (stdout string, stderr 
 		IsTTY:  true,
 	}
 	fullArgs := append([]string{"tick", "update"}, args...)
-	code := app.Run(fullArgs)
+	code := app.Run(t.Context(), fullArgs)
 	return stdoutBuf.String(), stderrBuf.String(), code
 }
 

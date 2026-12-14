@@ -35,7 +35,7 @@ func builtCacheStoreAt(t *testing.T, dir string) string {
 		t.Fatalf("NewStore: %v", err)
 	}
 	defer store.Close()
-	if _, err := store.List(ListFilter{}); err != nil {
+	if _, err := store.List(t.Context(), ListFilter{}); err != nil {
 		t.Fatalf("List to build the cache: %v", err)
 	}
 	return tickDir

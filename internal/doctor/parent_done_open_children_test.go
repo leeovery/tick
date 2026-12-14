@@ -10,7 +10,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -25,7 +25,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte{})
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -43,7 +43,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -61,7 +61,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -79,7 +79,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -96,7 +96,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -113,7 +113,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -130,7 +130,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -148,7 +148,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -165,7 +165,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -185,7 +185,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -206,7 +206,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
 			t.Fatalf("expected 2 results, got %d", len(results))
@@ -231,7 +231,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
 			t.Fatalf("expected 2 results (open + in_progress), got %d", len(results))
@@ -252,7 +252,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
 			t.Fatalf("expected 2 results, got %d", len(results))
@@ -271,7 +271,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -285,7 +285,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		tickDir := setupTickDir(t)
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -305,7 +305,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -323,7 +323,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -341,7 +341,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -387,7 +387,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				tickDir := tc.seed(t)
 				check := &ParentDoneWithOpenChildrenCheck{}
-				results := check.Run(tickDir, scanOf(tickDir))
+				results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 				for i, r := range results {
 					if r.Name != "Parent done with open children" {
@@ -406,7 +406,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -424,7 +424,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -438,7 +438,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		tickDir := setupTickDir(t)
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -461,7 +461,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -477,7 +477,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111","status":"open"}` + "\n")
 		assertReadOnly(t, tickDir, content, func() {
 			check := &ParentDoneWithOpenChildrenCheck{}
-			check.Run(tickDir, scanOf(tickDir))
+			check.Run(t.Context(), tickDir, scanOf(tickDir))
 		})
 	})
 
@@ -490,7 +490,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		runner := NewDiagnosticRunner()
 		runner.Register(&ParentDoneWithOpenChildrenCheck{})
 
-		report := runner.RunAll(tickDir)
+		report := runner.RunAll(t.Context(), tickDir)
 
 		if report.HasErrors() {
 			t.Error("expected HasErrors false for warnings-only report")

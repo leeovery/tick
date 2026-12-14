@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/leeovery/tick/internal/doctor"
@@ -36,10 +37,14 @@ var errDoctorFoundErrors = fmt.Errorf("doctor found errors: %w", errReported)
 
 // RunDoctor runs the input's checks against its tick directory and writes the
 // report to the input's stdout. It returns errDoctorFoundErrors when the report holds an error,
-// warnings alone passing, or the error of a failed write. Doctor is read-only
-// and never modifies data.
-func RunDoctor(in DoctorInput) error {
-	report := in.Runner.RunAll(in.TickDir)
+// warnings alone passing, or the error of a failed write. A report ctx ended
+// during is not written, as its checks may have been cut short: ctx's error is
+// returned instead. Doctor is read-only and never modifies data.
+func RunDoctor(ctx context.Context, in DoctorInput) error {
+	report := in.Runner.RunAll(ctx, in.TickDir)
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 
 	if err := printText(in.Stdout, doctor.FormatReport(report)); err != nil {
 		return err
@@ -54,11 +59,11 @@ func RunDoctor(in DoctorInput) error {
 // runDoctorCommand implements the doctor subcommand. It discovers the .tick directory,
 // naming it through the input's logger, and delegates to RunDoctor. Unlike other commands,
 // doctor bypasses the format/formatter machinery and always outputs human-readable text.
-func runDoctorCommand(in Input) error {
+func runDoctorCommand(ctx context.Context, in Input) error {
 	tickDir, err := locateTickDir(in.Dir, in.Format.Logger)
 	if err != nil {
 		return err
 	}
 
-	return RunDoctor(DoctorInput{Input: in, Runner: newDoctorRunner(), TickDir: tickDir})
+	return RunDoctor(ctx, DoctorInput{Input: in, Runner: newDoctorRunner(), TickDir: tickDir})
 }

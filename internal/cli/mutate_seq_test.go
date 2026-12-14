@@ -42,7 +42,7 @@ func mutateStore(t *testing.T, tickDir string, fn func(tasks []task.Task) ([]tas
 		t.Fatalf("NewStore returned error: %v", err)
 	}
 	defer store.Close()
-	if err := store.Mutate(fn); err != nil {
+	if err := store.Mutate(t.Context(), fn); err != nil {
 		t.Fatalf("Mutate returned error: %v", err)
 	}
 }
@@ -61,7 +61,7 @@ func readStoreSeqs(t *testing.T, tickDir string) map[string]int {
 		t.Fatalf("NewStore returned error: %v", err)
 	}
 	defer store.Close()
-	tasks, err := store.ReadTasks()
+	tasks, err := store.ReadTasks(t.Context())
 	if err != nil {
 		t.Fatalf("ReadTasks returned error: %v", err)
 	}

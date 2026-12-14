@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bufio"
+	"context"
 	"fmt"
 	"io"
 	"strings"
@@ -50,7 +51,7 @@ func removalResult(r task.Removal) RemovalResult {
 // runRemoveCommand implements the remove subcommand. Unless --force is given,
 // it plans the removal and has it confirmed through confirmRemoval, so the
 // write changes only what the prompt showed.
-func runRemoveCommand(in Input) error {
+func runRemoveCommand(ctx context.Context, in Input) error {
 	rawIDs, force := parseRemoveArgs(in.FlagArgs, in.Literals)
 
 	if len(rawIDs) == 0 {
@@ -72,19 +73,19 @@ func runRemoveCommand(in Input) error {
 
 	var confirmed *task.RemovalScope
 	if !force {
-		if confirmed, err = confirmRemoval(store, ids, in.Stdin, in.Stderr); err != nil {
+		if confirmed, err = confirmRemoval(ctx, store, ids, in.Stdin, in.Stderr); err != nil {
 			return err
 		}
 	}
 
-	return removeTasks(store, RemoveInput{Input: in, IDs: ids, Confirmed: confirmed})
+	return removeTasks(ctx, store, RemoveInput{Input: in, IDs: ids, Confirmed: confirmed})
 }
 
 // confirmRemoval plans the removal of the tasks ids name through
 // task.PlanRemoval over one read of store (shared lock, read-only), runs the
 // confirmation prompt on stdin and stderr, and returns the scope it showed.
-func confirmRemoval(store *storage.Store, ids []task.PartialID, stdin io.Reader, stderr io.Writer) (*task.RemovalScope, error) {
-	tasks, err := store.ReadTasks()
+func confirmRemoval(ctx context.Context, store *storage.Store, ids []task.PartialID, stdin io.Reader, stderr io.Writer) (*task.RemovalScope, error) {
+	tasks, err := store.ReadTasks(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -92,7 +93,7 @@ func confirmRemoval(store *storage.Store, ids []task.PartialID, stdin io.Reader,
 	if err != nil {
 		return nil, err
 	}
-	if err := confirmRemovalWithCascade(plan, stdin, stderr); err != nil {
+	if err := confirmRemovalWithCascade(ctx, plan, stdin, stderr); err != nil {
 		return nil, err
 	}
 	return new(plan.Scope()), nil
@@ -104,9 +105,9 @@ func confirmRemoval(store *storage.Store, ids []task.PartialID, stdin io.Reader,
 // confirmation prompt showed; if the removal worked out inside the write
 // differs, nothing is removed. A nil confirmed scope (--force, nothing shown)
 // removes what the write finds.
-func removeTasks(store *storage.Store, in RemoveInput) error {
+func removeTasks(ctx context.Context, store *storage.Store, in RemoveInput) error {
 	var removal task.Removal
-	err := store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
+	err := store.Mutate(ctx, func(tasks []task.Task) ([]task.Task, error) {
 		left, r, err := task.Remove(tasks, task.RemoveInput{IDs: in.IDs, Confirmed: in.Confirmed, Now: in.Now()})
 		removal = r
 		return left, err
@@ -123,14 +124,21 @@ func removeTasks(store *storage.Store, in RemoveInput) error {
 
 // confirmRemovalWithCascade shows the confirmation prompt for plan on stderr
 // and reads the answer from stdin. Returns nil if the user confirms, errAborted
-// if they decline, or the error of a prompt that could not be shown, since an
-// answer to a prompt nobody saw confirms nothing.
-func confirmRemovalWithCascade(plan task.Removal, stdin io.Reader, stderr io.Writer) error {
+// if they decline, ctx's error if ctx ends before an answer comes (a prompt it
+// ended before is not shown), or the error of a prompt that could not be
+// shown, since an answer to a prompt nobody saw confirms nothing.
+func confirmRemovalWithCascade(ctx context.Context, plan task.Removal, stdin io.Reader, stderr io.Writer) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if _, err := stderr.Write(removalPrompt(plan)); err != nil {
 		return fmt.Errorf("could not show the confirmation prompt: %w", err)
 	}
 
-	line, _ := bufio.NewReader(stdin).ReadString('\n')
+	line, err := readAnswer(ctx, stdin)
+	if err != nil {
+		return err
+	}
 	response := strings.ToLower(strings.TrimSpace(line))
 
 	if response == "y" || response == "yes" {
@@ -139,6 +147,27 @@ func confirmRemovalWithCascade(plan task.Removal, stdin io.Reader, stderr io.Wri
 
 	_, _ = io.WriteString(stderr, "Aborted.\n") // the exit code reports the decline
 	return errAborted
+}
+
+// readAnswer reads a line from stdin, or returns ctx's error if ctx ends
+// first. A line cut short by stdin's end, or by a failed read, is the answer
+// as far as it goes.
+func readAnswer(ctx context.Context, stdin io.Reader) (string, error) {
+	lines := make(chan string, 1)
+	// A read of stdin can't be cancelled, so nothing stops this goroutine: it
+	// ends with the read, at a line, stdin's end or the process's exit. It is
+	// the one read of stdin a run makes, and the channel's room for one means
+	// its send never blocks.
+	go func() {
+		line, _ := bufio.NewReader(stdin).ReadString('\n')
+		lines <- line
+	}()
+	select {
+	case line := <-lines:
+		return line, nil
+	case <-ctx.Done():
+		return "", ctx.Err()
+	}
 }
 
 // removalPrompt is the confirmation prompt for plan: its targets, their

@@ -79,10 +79,10 @@ func openListStore(t *testing.T, tasks []task.Task) *Store {
 	return store
 }
 
-// listIDs returns the IDs store.List(f) lists, in order.
+// listIDs returns the IDs store.List(t.Context(), f) lists, in order.
 func listIDs(t *testing.T, store *Store, f ListFilter) []task.ID {
 	t.Helper()
-	summaries, err := store.List(f)
+	summaries, err := store.List(t.Context(), f)
 	if err != nil {
 		t.Fatalf("List(%+v) returned error: %v", f, err)
 	}
@@ -160,7 +160,7 @@ func TestStoreListRefusesACountBelowOne(t *testing.T) {
 
 	for _, count := range []int{0, -1} {
 		t.Run(fmt.Sprintf("it refuses a count of %d", count), func(t *testing.T) {
-			got, err := store.List(ListFilter{Count: new(count)})
+			got, err := store.List(t.Context(), ListFilter{Count: new(count)})
 			want := fmt.Sprintf("invalid list count %d: must be 1 or more", count)
 			if err == nil || err.Error() != want {
 				t.Fatalf("List(Count: %d) = %v, %v; want error %q", count, got, err, want)
@@ -173,7 +173,7 @@ func TestStoreListRefusesAnUnknownView(t *testing.T) {
 	t.Run("it refuses a view it doesn't know rather than list every task", func(t *testing.T) {
 		store := openListStore(t, listWorld())
 
-		got, err := store.List(ListFilter{View: ListViewBlocked + 1})
+		got, err := store.List(t.Context(), ListFilter{View: ListViewBlocked + 1})
 
 		if want := "invalid list view ListView(3)"; err == nil || err.Error() != want {
 			t.Errorf("List(View: 3) = %v, %v; want error %q", got, err, want)
@@ -185,7 +185,7 @@ func TestStoreListSummaries(t *testing.T) {
 	t.Run("it fills each summary from its task, an untyped one with no type", func(t *testing.T) {
 		store := openListStore(t, listWorld())
 
-		got, err := store.List(ListFilter{Priority: new(task.Priority(2)), Count: new(4)})
+		got, err := store.List(t.Context(), ListFilter{Priority: new(task.Priority(2)), Count: new(4)})
 		if err != nil {
 			t.Fatalf("List returned error: %v", err)
 		}

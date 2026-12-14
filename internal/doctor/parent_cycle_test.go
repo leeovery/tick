@@ -19,7 +19,7 @@ func runParentCycleCheck(t *testing.T, lines ...string) []CheckResult {
 	t.Helper()
 	tickDir := setupTickDir(t)
 	writeJSONL(t, tickDir, []byte(strings.Join(lines, "")))
-	return (&ParentCycleCheck{}).Run(tickDir, scanOf(tickDir))
+	return (&ParentCycleCheck{}).Run(t.Context(), tickDir, scanOf(tickDir))
 }
 
 func TestParentCycleCheckPassesAStoreWithNoCycle(t *testing.T) {

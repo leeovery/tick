@@ -12,7 +12,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &DependencyCycleCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -27,7 +27,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte{})
 
 		check := &DependencyCycleCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -45,7 +45,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &DependencyCycleCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -62,7 +62,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &DependencyCycleCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -79,7 +79,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &DependencyCycleCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -101,7 +101,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &DependencyCycleCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -124,7 +124,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &DependencyCycleCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -147,7 +147,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &DependencyCycleCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
 			t.Fatalf("expected 2 results, got %d", len(results))
@@ -167,7 +167,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &DependencyCycleCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -183,7 +183,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &DependencyCycleCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -201,7 +201,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &DependencyCycleCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result (self-ref excluded from graph), got %d", len(results))
@@ -223,7 +223,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &DependencyCycleCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -249,7 +249,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &DependencyCycleCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
 			t.Fatalf("expected 2 results (two cycles), got %d", len(results))
@@ -270,7 +270,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &DependencyCycleCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
 			t.Fatalf("expected 2 results, got %d", len(results))
@@ -293,7 +293,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &DependencyCycleCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result (deduplicated), got %d", len(results))
@@ -311,7 +311,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &DependencyCycleCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -331,7 +331,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &DependencyCycleCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -348,7 +348,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["Tick-Aaa111"]}` + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
-		results := (&DependencyCycleCheck{}).Run(tickDir, scanOf(tickDir))
+		results := (&DependencyCycleCheck{}).Run(t.Context(), tickDir, scanOf(tickDir))
 
 		want := "Dependency cycle: tick-aaa111 \u2192 tick-bbb222 \u2192 tick-aaa111"
 		if len(results) != 1 || results[0].Passed || results[0].Details != want {
@@ -364,7 +364,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &DependencyCycleCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -378,7 +378,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		tickDir := setupTickDir(t)
 
 		check := &DependencyCycleCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -401,7 +401,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &DependencyCycleCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -446,7 +446,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				tickDir := tc.seed(t)
 				check := &DependencyCycleCheck{}
-				results := check.Run(tickDir, scanOf(tickDir))
+				results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 				for i, r := range results {
 					if r.Name != "Dependency cycles" {
@@ -484,7 +484,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				tickDir := tc.seed(t)
 				check := &DependencyCycleCheck{}
-				results := check.Run(tickDir, scanOf(tickDir))
+				results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 				for i, r := range results {
 					if r.Passed {
@@ -504,7 +504,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-aaa111"]}` + "\n")
 		assertReadOnly(t, tickDir, content, func() {
 			check := &DependencyCycleCheck{}
-			check.Run(tickDir, scanOf(tickDir))
+			check.Run(t.Context(), tickDir, scanOf(tickDir))
 		})
 	})
 }

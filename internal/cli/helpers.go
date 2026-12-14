@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -14,13 +15,16 @@ import (
 // outputMutationResult handles post-mutation output for the commands that render a task
 // detail, to in's stdout in in's format. In quiet mode it prints only the task ID; otherwise
 // it asks the store for the task's detail and formats it via in's Formatter. A nil changes
-// leaves the document without a changed section.
-func outputMutationResult(in Input, store *storage.Store, id task.ID, changes *StatusChanges) error {
+// leaves the document without a changed section. It reports a write that stands, so an
+// interrupt doesn't cut it short: a caller told nothing of a write that landed would make
+// it again. Its read is bounded by the store's lock timeout, and a second interrupt still
+// ends the process.
+func outputMutationResult(ctx context.Context, in Input, store *storage.Store, id task.ID, changes *StatusChanges) error {
 	if in.Format.Quiet {
 		return printLine(in.Stdout, string(id))
 	}
 
-	d, err := store.Detail(id.Partial())
+	d, err := store.Detail(context.WithoutCancel(ctx), id.Partial())
 	if err != nil {
 		return err
 	}

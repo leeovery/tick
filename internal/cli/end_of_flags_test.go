@@ -23,7 +23,7 @@ func runTick(t *testing.T, dir string, args ...string) (stdout string, stderr st
 		Clock:  testClock,
 		IsTTY:  true,
 	}
-	code := app.Run(append([]string{"tick"}, args...))
+	code := app.Run(t.Context(), append([]string{"tick"}, args...))
 	return stdoutBuf.String(), stderrBuf.String(), code
 }
 

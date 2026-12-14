@@ -314,7 +314,7 @@ func TestErrorKinds(t *testing.T) {
 				Clock:  testClock,
 				IsTTY:  true,
 			}
-			code := app.Run(append([]string{"tick"}, tt.args...))
+			code := app.Run(t.Context(), append([]string{"tick"}, tt.args...))
 			if code != tt.wantCode {
 				t.Errorf("tick %s exit code = %d, want %d", strings.Join(tt.args, " "), code, tt.wantCode)
 			}
@@ -444,7 +444,7 @@ func TestExitCode(t *testing.T) {
 	render := func(err error) (int, string) {
 		var stderr bytes.Buffer
 		app := &App{Stderr: &stderr}
-		return app.exitCode(err), stderr.String()
+		return app.exitCode(t.Context(), err), stderr.String()
 	}
 
 	tests := []struct {
@@ -508,7 +508,7 @@ func TestExitCode(t *testing.T) {
 			Getwd:  func() (string, error) { return "", errors.New("gone") },
 			Clock:  testClock,
 		}
-		code := app.Run([]string{"tick", "doctor"})
+		code := app.Run(t.Context(), []string{"tick", "doctor"})
 		if code != 1 {
 			t.Errorf("exit code = %d, want 1", code)
 		}

@@ -90,13 +90,13 @@ func TestParseJSONLDropsRepeatedListValues(t *testing.T) {
 			t.Fatalf("ParseJSONL returned error: %v", err)
 		}
 
-		cache, err := newCache(t.TempDir() + "/cache.db")
+		cache, err := newCache(t.Context(), t.TempDir()+"/cache.db")
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer func() { _ = cache.close() }()
 
-		if err := cache.rebuild(tasks, content); err != nil {
+		if err := cache.rebuild(t.Context(), tasks, content); err != nil {
 			t.Fatalf("rebuild returned error: %v", err)
 		}
 	})

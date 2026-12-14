@@ -19,7 +19,7 @@ func runHelp(t *testing.T, args ...string) (string, string, int) {
 		Clock:  testClock,
 	}
 	full := append([]string{"tick"}, args...)
-	code := app.Run(full)
+	code := app.Run(t.Context(), full)
 	return stdout.String(), stderr.String(), code
 }
 

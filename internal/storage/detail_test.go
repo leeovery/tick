@@ -64,10 +64,10 @@ func wholeTask(sec func(int) time.Time) task.Task {
 	}
 }
 
-// detailOf returns store.Detail(id), failing the test on an error.
+// detailOf returns store.Detail(t.Context(), id), failing the test on an error.
 func detailOf(t *testing.T, store *Store, id task.PartialID) task.Detail {
 	t.Helper()
-	d, err := store.Detail(id)
+	d, err := store.Detail(t.Context(), id)
 	if err != nil {
 		t.Fatalf("Detail(%s) returned error: %v", id, err)
 	}
@@ -121,7 +121,7 @@ func TestStoreDetail(t *testing.T) {
 	})
 
 	t.Run("it refuses a task the store doesn't hold as not found", func(t *testing.T) {
-		_, err := store.Detail("tick-ffffff")
+		_, err := store.Detail(t.Context(), "tick-ffffff")
 		want := task.NotFound("tick-ffffff").Error()
 		if err == nil || err.Error() != want {
 			t.Errorf("Detail error = %v, want %q", err, want)
@@ -187,7 +187,7 @@ func TestStoreDetailRefusesAnUnreadableTimestamp(t *testing.T) {
 			}
 			defer store.Close()
 
-			_, err = store.Detail("tick-aaaaaa")
+			_, err = store.Detail(t.Context(), "tick-aaaaaa")
 			if err == nil || !strings.HasPrefix(err.Error(), tt.want) {
 				t.Errorf("Detail error = %v, want one starting %q", err, tt.want)
 			}

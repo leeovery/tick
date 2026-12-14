@@ -1,6 +1,8 @@
 package doctor
 
 import (
+	"context"
+
 	"github.com/leeovery/tick/internal/task"
 )
 
@@ -16,7 +18,7 @@ type SeqRoomCheck struct{}
 // judging the tasks that load through the store's own rules. It returns one
 // SeverityError result naming the task carrying the highest sequence, or a
 // single passing result.
-func (c *SeqRoomCheck) Run(_ string, scan Scan) []CheckResult {
+func (c *SeqRoomCheck) Run(_ context.Context, _ string, scan Scan) []CheckResult {
 	const checkName = "Sequence room"
 
 	if scan.Err != nil {

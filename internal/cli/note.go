@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -12,7 +13,7 @@ import (
 const noteUsage = "tick note <add|remove> <task_id> <text>"
 
 // runNoteCommand implements the note subcommand, routing to add and remove sub-subcommands.
-func runNoteCommand(in Input) error {
+func runNoteCommand(ctx context.Context, in Input) error {
 	if len(in.FlagArgs) == 0 {
 		return missingArgument("sub-command is required", noteUsage)
 	}
@@ -22,9 +23,9 @@ func runNoteCommand(in Input) error {
 
 	switch subCmd {
 	case "add":
-		return RunNoteAdd(rest)
+		return RunNoteAdd(ctx, rest)
 	case "remove":
-		return RunNoteRemove(rest)
+		return RunNoteRemove(ctx, rest)
 	default:
 		return usageWithFix(fmt.Errorf("unknown note sub-command %q", subCmd), "Usage: "+noteUsage)
 	}
@@ -33,7 +34,7 @@ func runNoteCommand(in Input) error {
 // RunNoteAdd executes the note add command: it checks the text, adds the note
 // through task.AddNote inside one write, and outputs the task. Every argument
 // is positional, so the post-marker literals follow the flag half in order.
-func RunNoteAdd(in Input) error {
+func RunNoteAdd(ctx context.Context, in Input) error {
 	positional := in.positional()
 	if len(positional) == 0 {
 		return missingArgument("task ID is required", "tick note add <task_id> <text>")
@@ -56,7 +57,7 @@ func RunNoteAdd(in Input) error {
 	}
 
 	var noted task.Task
-	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
+	err = store.Mutate(ctx, func(tasks []task.Task) ([]task.Task, error) {
 		input.Now = in.Now()
 		tasks, t, err := task.AddNote(tasks, input)
 		noted = t
@@ -66,14 +67,14 @@ func RunNoteAdd(in Input) error {
 		return err
 	}
 
-	return outputMutationResult(in, store, noted.ID, nil)
+	return outputMutationResult(ctx, in, store, noted.ID, nil)
 }
 
 // RunNoteRemove executes the note remove command: it reads the task ID and the
 // note's 1-based index, removes the note through task.RemoveNote inside one
 // write, and outputs the task. Every argument is positional, so the post-marker
 // literals follow the flag half in order.
-func RunNoteRemove(in Input) error {
+func RunNoteRemove(ctx context.Context, in Input) error {
 	args := in.positional()
 	if len(args) < 1 {
 		return missingArgument("task ID is required", "tick note remove <task_id> <index>")
@@ -99,7 +100,7 @@ func RunNoteRemove(in Input) error {
 	}
 
 	var noted task.Task
-	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
+	err = store.Mutate(ctx, func(tasks []task.Task) ([]task.Task, error) {
 		input.Now = in.Now()
 		tasks, t, err := task.RemoveNote(tasks, input)
 		noted = t
@@ -109,5 +110,5 @@ func RunNoteRemove(in Input) error {
 		return err
 	}
 
-	return outputMutationResult(in, store, noted.ID, nil)
+	return outputMutationResult(ctx, in, store, noted.ID, nil)
 }

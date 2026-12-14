@@ -15,7 +15,7 @@ func TestTypeValueCheck(t *testing.T) {
 		t.Helper()
 		tickDir := setupTickDir(t)
 		writeJSONL(t, tickDir, []byte(strings.Join(lines, "\n")+"\n"))
-		return (&TypeValueCheck{}).Run(tickDir, scanOf(tickDir))
+		return (&TypeValueCheck{}).Run(t.Context(), tickDir, scanOf(tickDir))
 	}
 
 	failure := func(details string) CheckResult {
@@ -64,7 +64,7 @@ func TestTypeValueCheck(t *testing.T) {
 	t.Run("it reports a missing tasks.jsonl as the other checks do", func(t *testing.T) {
 		tickDir := setupTickDir(t)
 
-		results := (&TypeValueCheck{}).Run(tickDir, scanOf(tickDir))
+		results := (&TypeValueCheck{}).Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 || results[0].Passed || results[0].Details != "tasks.jsonl not found" {
 			t.Errorf("results = %+v, want one failure reporting tasks.jsonl not found", results)
@@ -75,7 +75,7 @@ func TestTypeValueCheck(t *testing.T) {
 		tickDir := setupTickDir(t)
 		content := []byte(withType("tick-aaa111", `"epic"`) + "\n")
 		assertReadOnly(t, tickDir, content, func() {
-			(&TypeValueCheck{}).Run(tickDir, scanOf(tickDir))
+			(&TypeValueCheck{}).Run(t.Context(), tickDir, scanOf(tickDir))
 		})
 	})
 }

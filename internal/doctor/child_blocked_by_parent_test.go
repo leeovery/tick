@@ -13,7 +13,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -28,7 +28,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte{})
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -47,7 +47,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -64,7 +64,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -81,7 +81,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -98,7 +98,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -117,7 +117,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -135,7 +135,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
 			t.Fatalf("expected 2 results, got %d", len(results))
@@ -157,7 +157,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -174,7 +174,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -192,7 +192,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -210,7 +210,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result (deduplicated), got %d", len(results))
@@ -229,7 +229,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -243,7 +243,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 		tickDir := setupTickDir(t)
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -266,7 +266,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -312,7 +312,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				tickDir := tc.seed(t)
 				check := &ChildBlockedByParentCheck{}
-				results := check.Run(tickDir, scanOf(tickDir))
+				results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 				for i, r := range results {
 					if r.Name != "Child blocked by parent" {
@@ -350,7 +350,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				tickDir := tc.seed(t)
 				check := &ChildBlockedByParentCheck{}
-				results := check.Run(tickDir, scanOf(tickDir))
+				results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 				for i, r := range results {
 					if r.Passed {
@@ -371,7 +371,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ChildBlockedByParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -387,7 +387,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n")
 		assertReadOnly(t, tickDir, content, func() {
 			check := &ChildBlockedByParentCheck{}
-			check.Run(tickDir, scanOf(tickDir))
+			check.Run(t.Context(), tickDir, scanOf(tickDir))
 		})
 	})
 }

@@ -15,7 +15,7 @@ func TestStatusValueCheck(t *testing.T) {
 		t.Helper()
 		tickDir := setupTickDir(t)
 		writeJSONL(t, tickDir, []byte(strings.Join(lines, "\n")+"\n"))
-		return (&StatusValueCheck{}).Run(tickDir, scanOf(tickDir))
+		return (&StatusValueCheck{}).Run(t.Context(), tickDir, scanOf(tickDir))
 	}
 
 	failure := func(details string) CheckResult {
@@ -111,7 +111,7 @@ func TestStatusValueCheck(t *testing.T) {
 		tickDir := setupTickDir(t)
 		content := []byte(withStatus("tick-aaa111", `"closed"`) + "\n")
 		assertReadOnly(t, tickDir, content, func() {
-			(&StatusValueCheck{}).Run(tickDir, scanOf(tickDir))
+			(&StatusValueCheck{}).Run(t.Context(), tickDir, scanOf(tickDir))
 		})
 	})
 }

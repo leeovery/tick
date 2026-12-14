@@ -22,7 +22,7 @@ func runReady(t *testing.T, dir string, args ...string) (stdout string, stderr s
 		IsTTY:  true,
 	}
 	fullArgs := append([]string{"tick", "ready"}, args...)
-	code := app.Run(fullArgs)
+	code := app.Run(t.Context(), fullArgs)
 	return stdoutBuf.String(), stderrBuf.String(), code
 }
 

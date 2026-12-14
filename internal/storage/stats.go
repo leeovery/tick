@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"strings"
@@ -23,20 +24,20 @@ type Stats struct {
 
 // Stats counts the store's tasks. A live task is either ready or blocked, so
 // Blocked is the live tasks less the ready ones.
-func (s *Store) Stats() (Stats, error) {
+func (s *Store) Stats(ctx context.Context) (Stats, error) {
 	var stats Stats
-	err := s.query(func(db *sql.DB) error {
+	err := s.query(ctx, func(db *sql.DB) error {
 		var err error
-		stats, err = queryStats(db)
+		stats, err = queryStats(ctx, db)
 		return err
 	})
 	return stats, err
 }
 
 // queryStats counts the tasks by status and by priority, then the ready ones.
-func queryStats(db *sql.DB) (Stats, error) {
+func queryStats(ctx context.Context, db *sql.DB) (Stats, error) {
 	var stats Stats
-	byStatus, err := queryRows(db, scanStatusCount, `SELECT status, COUNT(*) FROM tasks GROUP BY status`)
+	byStatus, err := queryRows(ctx, db, scanStatusCount, `SELECT status, COUNT(*) FROM tasks GROUP BY status`)
 	if err != nil {
 		return Stats{}, fmt.Errorf("could not query status counts: %w", err)
 	}
@@ -45,7 +46,7 @@ func queryStats(db *sql.DB) (Stats, error) {
 		stats.addStatus(c.status, c.count)
 	}
 
-	byPriority, err := queryRows(db, scanPriorityCount, `SELECT priority, COUNT(*) FROM tasks GROUP BY priority`)
+	byPriority, err := queryRows(ctx, db, scanPriorityCount, `SELECT priority, COUNT(*) FROM tasks GROUP BY priority`)
 	if err != nil {
 		return Stats{}, fmt.Errorf("could not query priority counts: %w", err)
 	}
@@ -56,7 +57,7 @@ func queryStats(db *sql.DB) (Stats, error) {
 	}
 
 	query := `SELECT COUNT(*) FROM tasks t WHERE ` + strings.Join(readyConditions(), " AND ")
-	if err := db.QueryRow(query).Scan(&stats.Ready); err != nil {
+	if err := db.QueryRowContext(ctx, query).Scan(&stats.Ready); err != nil {
 		return Stats{}, fmt.Errorf("could not query ready count: %w", err)
 	}
 	stats.Blocked = stats.Open + stats.InProgress - stats.Ready

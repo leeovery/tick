@@ -67,7 +67,7 @@ func TestStoreWarnings(t *testing.T) {
 		}
 		defer store.Close()
 
-		if err := store.query(noopQuery); err != nil {
+		if err := store.query(t.Context(), noopQuery); err != nil {
 			t.Fatalf("Query with a corrupt cache = %v, want nil", err)
 		}
 
@@ -87,7 +87,7 @@ func TestStoreWarnings(t *testing.T) {
 		defer store.Close()
 		cachePath := filepath.Join(tickDir, "cache.db")
 
-		err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
+		err = store.Mutate(t.Context(), func(tasks []task.Task) ([]task.Task, error) {
 			_ = os.Remove(cachePath)
 			if err := os.MkdirAll(cachePath, 0755); err != nil {
 				t.Fatalf("make a directory at the cache path: %v", err)
@@ -113,7 +113,7 @@ func TestStoreWarnings(t *testing.T) {
 		}
 		added := task.Task{ID: "tick-bbbbbb", Title: "Added", Status: task.StatusOpen, Priority: 2,
 			Created: time.Date(2026, 12, 14, 10, 0, 0, 0, time.UTC), Updated: time.Date(2026, 12, 14, 10, 0, 0, 0, time.UTC)}
-		err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
+		err = store.Mutate(t.Context(), func(tasks []task.Task) ([]task.Task, error) {
 			return append(tasks, added), nil
 		})
 		if err != nil {
@@ -149,7 +149,7 @@ func TestStoreWarnings(t *testing.T) {
 		}
 		defer store.Close()
 
-		if err := store.query(noopQuery); err != nil {
+		if err := store.query(t.Context(), noopQuery); err != nil {
 			t.Fatalf("Query with a corrupt cache = %v, want nil", err)
 		}
 

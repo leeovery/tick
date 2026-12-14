@@ -1,6 +1,7 @@
 package doctor
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -26,7 +27,7 @@ type DuplicateIDCheck struct{}
 // does not load included, since it is still in the file. Any group with more
 // than one entry produces a failing result, naming each ID as its line writes
 // it. Lines with no ID are silently skipped.
-func (c *DuplicateIDCheck) Run(_ string, scan Scan) []CheckResult {
+func (c *DuplicateIDCheck) Run(_ context.Context, _ string, scan Scan) []CheckResult {
 	if scan.Err != nil {
 		return unreadableTasksResult("ID uniqueness", scan.Err)
 	}

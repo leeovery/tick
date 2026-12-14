@@ -35,7 +35,7 @@ func loadScript(t *testing.T) string {
 func runScript(t *testing.T, env map[string]string) (string, error) {
 	t.Helper()
 	script := scriptPath(t)
-	cmd := exec.Command("bash", script)
+	cmd := exec.CommandContext(t.Context(), "bash", script)
 	cmd.Env = cmd.Environ()
 	for k, v := range env {
 		cmd.Env = append(cmd.Env, k+"="+v)
@@ -501,7 +501,7 @@ func createFakeTarball(t *testing.T, dir string, content string) string {
 		t.Fatalf("cannot write fake binary: %v", err)
 	}
 	tarball := filepath.Join(dir, "tick.tar.gz")
-	tarCmd := exec.Command("tar", "czf", tarball, "-C", fakeDir, "tick")
+	tarCmd := exec.CommandContext(t.Context(), "tar", "czf", tarball, "-C", fakeDir, "tick")
 	if out, err := tarCmd.CombinedOutput(); err != nil {
 		t.Fatalf("cannot create fake tarball: %v\n%s", err, out)
 	}
@@ -720,7 +720,7 @@ func TestMacOSInstall(t *testing.T) {
 func runScriptSeparateOutputs(t *testing.T, env map[string]string) (stdout, stderr string, err error) {
 	t.Helper()
 	script := scriptPath(t)
-	cmd := exec.Command("bash", script)
+	cmd := exec.CommandContext(t.Context(), "bash", script)
 	cmd.Env = cmd.Environ()
 	for k, v := range env {
 		cmd.Env = append(cmd.Env, k+"="+v)
@@ -942,7 +942,7 @@ func TestErrorHandlingHardening(t *testing.T) {
 			t.Fatalf("cannot write fake file: %v", err)
 		}
 		tarball := filepath.Join(tmpDir, "notick.tar.gz")
-		tarCmd := exec.Command("tar", "czf", tarball, "-C", fakeDir, "notick")
+		tarCmd := exec.CommandContext(t.Context(), "tar", "czf", tarball, "-C", fakeDir, "notick")
 		if out, err := tarCmd.CombinedOutput(); err != nil {
 			t.Fatalf("cannot create tarball: %v\n%s", err, out)
 		}
