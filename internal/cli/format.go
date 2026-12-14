@@ -15,13 +15,27 @@ import (
 type Format int
 
 const (
-	// FormatToon is the token-oriented format for agent consumption.
+	// FormatToon is the token-oriented format for agent consumption, and the
+	// default: the zero value.
 	FormatToon Format = iota
 	// FormatPretty is the human-readable table output for terminals.
 	FormatPretty
 	// FormatJSON is the standard JSON output format.
 	FormatJSON
 )
+
+// String names f as its flag does, or Format(n) for a value outside the set.
+func (f Format) String() string {
+	switch f {
+	case FormatToon:
+		return "toon"
+	case FormatPretty:
+		return "pretty"
+	case FormatJSON:
+		return "json"
+	}
+	return fmt.Sprintf("Format(%d)", int(f))
+}
 
 // DetectTTY checks if the given *os.File is connected to a terminal (TTY).
 // Returns false on stat failure (defaulting to non-TTY).
@@ -312,5 +326,6 @@ func NewFormatter(f Format) Formatter {
 	case FormatToon:
 		return &ToonFormatter{}
 	}
+	// Toon is the default, as the zero value is: a value outside the set takes it.
 	return &ToonFormatter{}
 }

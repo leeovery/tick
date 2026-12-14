@@ -799,13 +799,13 @@ func TestTTYDetection(t *testing.T) {
 
 	t.Run("it defaults to Toon when not TTY", func(t *testing.T) {
 		if got := (&App{}).autoFormat(); got != FormatToon {
-			t.Errorf("autoFormat() off a TTY = %d, want FormatToon (%d)", got, FormatToon)
+			t.Errorf("autoFormat() off a TTY = %v, want %v", got, FormatToon)
 		}
 	})
 
 	t.Run("it defaults to Pretty when TTY", func(t *testing.T) {
 		if got := (&App{IsTTY: true}).autoFormat(); got != FormatPretty {
-			t.Errorf("autoFormat() on a TTY = %d, want FormatPretty (%d)", got, FormatPretty)
+			t.Errorf("autoFormat() on a TTY = %v, want %v", got, FormatPretty)
 		}
 	})
 
@@ -815,7 +815,7 @@ func TestTTYDetection(t *testing.T) {
 			t.Fatalf("unexpected error: %v", err)
 		}
 		if format != FormatToon {
-			t.Errorf("format = %d, want FormatToon (%d)", format, FormatToon)
+			t.Errorf("format = %v, want %v", format, FormatToon)
 		}
 	})
 
@@ -825,7 +825,7 @@ func TestTTYDetection(t *testing.T) {
 			t.Fatalf("unexpected error: %v", err)
 		}
 		if format != FormatPretty {
-			t.Errorf("format = %d, want FormatPretty (%d)", format, FormatPretty)
+			t.Errorf("format = %v, want %v", format, FormatPretty)
 		}
 	})
 
@@ -835,7 +835,7 @@ func TestTTYDetection(t *testing.T) {
 			t.Fatalf("unexpected error: %v", err)
 		}
 		if format != FormatJSON {
-			t.Errorf("format = %d, want FormatJSON (%d)", format, FormatJSON)
+			t.Errorf("format = %v, want %v", format, FormatJSON)
 		}
 	})
 }

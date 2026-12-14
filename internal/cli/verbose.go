@@ -27,15 +27,6 @@ func (vl *VerboseLogger) Log(msg string) {
 	fmt.Fprintf(vl.w, "verbose: %s\n", msg)
 }
 
-// verboseLogger returns a VerboseLogger writing to the App's stderr when flags
-// ask for verbose output, and nil otherwise.
-func (a *App) verboseLogger(flags globalFlags) *VerboseLogger {
-	if !flags.verbose {
-		return nil
-	}
-	return NewVerboseLogger(a.Stderr)
-}
-
 // storeOpts returns the storage.StoreOption(s) the FormatConfig asks for: verbose
 // logging when it has a Logger, and warnings when it has a Warnings writer.
 func storeOpts(fc FormatConfig) []storage.StoreOption {

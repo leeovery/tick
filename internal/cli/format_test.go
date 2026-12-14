@@ -2,6 +2,7 @@ package cli
 
 import (
 	"os"
+	"reflect"
 	"testing"
 
 	"github.com/leeovery/tick/internal/storage"
@@ -14,7 +15,7 @@ func TestFormatEnum(t *testing.T) {
 		seen := make(map[Format]bool)
 		for _, f := range formats {
 			if seen[f] {
-				t.Errorf("duplicate format constant value: %d", f)
+				t.Errorf("duplicate format constant value: %d (%v)", int(f), f)
 			}
 			seen[f] = true
 		}
@@ -22,6 +23,42 @@ func TestFormatEnum(t *testing.T) {
 			t.Errorf("expected 3 distinct format constants, got %d", len(seen))
 		}
 	})
+
+	t.Run("it names each format as its flag does", func(t *testing.T) {
+		tests := []struct {
+			format Format
+			want   string
+		}{
+			{FormatToon, "toon"},
+			{FormatPretty, "pretty"},
+			{FormatJSON, "json"},
+			{Format(7), "Format(7)"},
+		}
+		for _, tt := range tests {
+			if got := tt.format.String(); got != tt.want {
+				t.Errorf("Format(%d).String() = %q, want %q", int(tt.format), got, tt.want)
+			}
+		}
+	})
+}
+
+func TestNewFormatter(t *testing.T) {
+	tests := []struct {
+		format Format
+		want   Formatter
+	}{
+		{FormatToon, &ToonFormatter{}},
+		{FormatPretty, &PrettyFormatter{}},
+		{FormatJSON, &JSONFormatter{}},
+		{Format(7), &ToonFormatter{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.format.String(), func(t *testing.T) {
+			if got := NewFormatter(tt.format); reflect.TypeOf(got) != reflect.TypeOf(tt.want) {
+				t.Errorf("NewFormatter(%v) = %T, want %T", tt.format, got, tt.want)
+			}
+		})
+	}
 }
 
 func TestDetectTTY(t *testing.T) {
@@ -59,10 +96,10 @@ func TestResolveFormat(t *testing.T) {
 		for _, auto := range []Format{FormatToon, FormatPretty, FormatJSON} {
 			format, err := ResolveFormat(globalFlags{}, auto)
 			if err != nil {
-				t.Fatalf("ResolveFormat(no flags, %d): unexpected error: %v", auto, err)
+				t.Fatalf("ResolveFormat(no flags, %v): unexpected error: %v", auto, err)
 			}
 			if format != auto {
-				t.Errorf("ResolveFormat(no flags, %d) = %d, want %d", auto, format, auto)
+				t.Errorf("ResolveFormat(no flags, %v) = %v, want %v", auto, format, auto)
 			}
 		}
 	})
@@ -88,7 +125,7 @@ func TestResolveFormat(t *testing.T) {
 					t.Fatalf("unexpected error: %v", err)
 				}
 				if format != tt.expect {
-					t.Errorf("format = %d, want %d", format, tt.expect)
+					t.Errorf("format = %v, want %v", format, tt.expect)
 				}
 			})
 		}
@@ -127,7 +164,7 @@ func TestFormatConfig(t *testing.T) {
 			Verbose: true,
 		}
 		if cfg.Format != FormatPretty {
-			t.Errorf("Format = %d, want FormatPretty (%d)", cfg.Format, FormatPretty)
+			t.Errorf("Format = %v, want %v", cfg.Format, FormatPretty)
 		}
 		if !cfg.Quiet {
 			t.Error("Quiet should be true")
@@ -156,7 +193,7 @@ func TestNewFormatConfig(t *testing.T) {
 			t.Fatalf("unexpected error: %v", err)
 		}
 		if cfg.Format != FormatPretty {
-			t.Errorf("Format = %d, want FormatPretty (%d)", cfg.Format, FormatPretty)
+			t.Errorf("Format = %v, want %v", cfg.Format, FormatPretty)
 		}
 		if !cfg.Quiet {
 			t.Error("Quiet should be true")
