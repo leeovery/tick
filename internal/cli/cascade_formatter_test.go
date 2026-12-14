@@ -232,7 +232,7 @@ func TestJSONFormatterCascadeTransition(t *testing.T) {
 }
 
 func TestBuildCascadeResult(t *testing.T) {
-	now := time.Now()
+	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
 	t.Run("it populates ParentID on cascade entries", func(t *testing.T) {
 		parent := task.Task{ID: "tick-parent1", Title: "Parent", Status: task.StatusCancelled, Created: now, Updated: now}

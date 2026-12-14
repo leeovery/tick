@@ -17,8 +17,20 @@ gate() {
 
 gate gofmt
 # Only the repo's own files: gofmt -l . would read the agents' worktrees
-# under .claude, and it exits 0 while listing files.
-unformatted=$(git ls-files -z --cached --others --exclude-standard -- '*.go' | xargs -0 gofmt -l)
+# under .claude, and it exits 0 while listing files. A tracked file deleted
+# but not staged is still listed, and gofmt stops at it, so only files on disk
+# are given.
+on_disk() {
+	while IFS= read -r -d '' file; do
+		if [ -e "$file" ]; then
+			printf '%s\0' "$file"
+		fi
+	done
+}
+if ! unformatted=$(git ls-files -z --cached --others --exclude-standard -- '*.go' | on_disk | xargs -0 gofmt -l); then
+	echo "gates: gofmt could not check the files above" >&2
+	exit 1
+fi
 if [ -n "$unformatted" ]; then
 	printf '%s\n' "$unformatted" >&2
 	echo "gates: gofmt would change the files above" >&2

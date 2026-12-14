@@ -3,15 +3,25 @@
 package main_test
 
 import (
+	"bufio"
 	"bytes"
+	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
+	"time"
 )
+
+// interruptBound is how long a test here waits on a process before killing
+// it, so an interrupt not heeded fails the test in seconds rather than at the
+// suite's timeout.
+const interruptBound = 10 * time.Second
 
 // tick runs the binary in dir with args and returns its stdout, failing the
 // test if it fails.
@@ -24,6 +34,32 @@ func tick(t *testing.T, binary, dir string, args ...string) string {
 		t.Fatalf("tick %s: %v", strings.Join(args, " "), err)
 	}
 	return string(out)
+}
+
+// boundedCommand is name run in dir with args, in a process group of its own
+// as a terminal's foreground job is, and killed with its group once
+// interruptBound has passed.
+func boundedCommand(t *testing.T, name, dir string, args ...string) *exec.Cmd {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), interruptBound)
+	t.Cleanup(cancel)
+	cmd := exec.CommandContext(ctx, name, args...)
+	cmd.Dir = dir
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
+	cmd.WaitDelay = time.Second
+	return cmd
+}
+
+// diedByInterrupt reports whether err is the exit of a process SIGINT ended,
+// rather than one that exited.
+func diedByInterrupt(err error) bool {
+	exit, ok := errors.AsType[*exec.ExitError](err)
+	if !ok {
+		return false
+	}
+	status, ok := exit.Sys().(syscall.WaitStatus)
+	return ok && status.Signaled() && status.Signal() == syscall.SIGINT
 }
 
 // readUntil reads r until what it has read ends with suffix, and returns it.
@@ -41,21 +77,48 @@ func readUntil(t *testing.T, r io.Reader, suffix string) string {
 	return string(got)
 }
 
+// readLine reads r a line at a time until it reads line.
+func readLine(t *testing.T, r *bufio.Reader, line string) {
+	t.Helper()
+	for {
+		got, err := r.ReadString('\n')
+		if got == line+"\n" {
+			return
+		}
+		if err != nil {
+			t.Fatalf("read to %v waiting for the line %q", err, line)
+		}
+	}
+}
+
+// projectWithTask is a project in a new directory holding one task, and the
+// task's ID and the path of its tasks.jsonl.
+func projectWithTask(t *testing.T, binary string) (dir, id, jsonlPath string) {
+	t.Helper()
+	dir = t.TempDir()
+	tick(t, binary, dir, "init")
+	id = strings.TrimSpace(tick(t, binary, dir, "create", "Kept", "--quiet"))
+	return dir, id, filepath.Join(dir, ".tick", "tasks.jsonl")
+}
+
+// readFile is the contents of path.
+func readFile(t *testing.T, path string) []byte {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read %s: %v", path, err)
+	}
+	return b
+}
+
 func TestInterrupt(t *testing.T) {
 	binary := buildTick(t)
 
-	t.Run("an interrupt at the remove prompt exits 130, prints nothing more and removes nothing", func(t *testing.T) {
-		dir := t.TempDir()
-		tick(t, binary, dir, "init")
-		id := strings.TrimSpace(tick(t, binary, dir, "create", "Kept", "--quiet"))
-		jsonlPath := filepath.Join(dir, ".tick", "tasks.jsonl")
-		before, err := os.ReadFile(jsonlPath)
-		if err != nil {
-			t.Fatalf("read tasks.jsonl: %v", err)
-		}
+	t.Run("an interrupt at the remove prompt ends tick by SIGINT, printing nothing more and removing nothing", func(t *testing.T) {
+		dir, id, jsonlPath := projectWithTask(t, binary)
+		before := readFile(t, jsonlPath)
 
-		cmd := exec.CommandContext(t.Context(), binary, "remove", id)
-		cmd.Dir = dir
+		cmd := boundedCommand(t, binary, dir, "remove", id)
 		stdin, err := cmd.StdinPipe()
 		if err != nil {
 			t.Fatalf("stdin pipe: %v", err)
@@ -78,17 +141,147 @@ func TestInterrupt(t *testing.T) {
 		rest, _ := io.ReadAll(stderr)
 		err = cmd.Wait()
 
-		if exit, ok := errors.AsType[*exec.ExitError](err); !ok || exit.ExitCode() != 130 {
-			t.Errorf("tick remove, interrupted at the prompt: exit %v, want exit status 130", err)
+		if !diedByInterrupt(err) {
+			t.Errorf("tick remove, interrupted at the prompt: exit %v, want death by SIGINT", err)
 		}
 		if len(rest) != 0 || stdout.Len() != 0 {
 			t.Errorf("tick remove, interrupted at the prompt: printed stdout %q, then stderr %q after the prompt %q; want nothing", stdout.String(), rest, prompt)
 		}
-		if after, _ := os.ReadFile(jsonlPath); !bytes.Equal(after, before) {
+		if after := readFile(t, jsonlPath); !bytes.Equal(after, before) {
 			t.Errorf("tasks.jsonl after an interrupted remove = %q, want it unchanged, %q", after, before)
 		}
 		if got := tick(t, binary, dir, "list", "--quiet"); strings.TrimSpace(got) != id {
 			t.Errorf("tick list --quiet after an interrupted remove = %q, want %q", got, id)
 		}
 	})
+
+	t.Run("an interrupt stops a bash loop that runs tick", func(t *testing.T) {
+		bash, err := exec.LookPath("bash")
+		if err != nil {
+			t.Skip("no bash on PATH")
+		}
+		dir, id, _ := projectWithTask(t, binary)
+
+		script := `for i in 1 2; do "$0" remove "$1"; echo "ran on past tick, which exited $?"; done`
+		cmd := boundedCommand(t, bash, dir, "-c", script, binary, id)
+		stdin, err := cmd.StdinPipe()
+		if err != nil {
+			t.Fatalf("stdin pipe: %v", err)
+		}
+		defer func() { _ = stdin.Close() }()
+		stderr, err := cmd.StderrPipe()
+		if err != nil {
+			t.Fatalf("stderr pipe: %v", err)
+		}
+		var stdout bytes.Buffer
+		cmd.Stdout = &stdout
+		if err := cmd.Start(); err != nil {
+			t.Fatalf("start bash: %v", err)
+		}
+
+		readUntil(t, stderr, "[y/N] ")
+		// A terminal's Ctrl-C interrupts its whole foreground job: bash and tick.
+		if err := syscall.Kill(-cmd.Process.Pid, syscall.SIGINT); err != nil {
+			t.Fatalf("interrupt the loop: %v", err)
+		}
+		_, _ = io.ReadAll(stderr)
+		err = cmd.Wait()
+
+		if stdout.Len() != 0 || !diedByInterrupt(err) {
+			t.Errorf("bash loop around tick, interrupted: exit %v, stdout %q; want death by SIGINT and nothing printed", err, stdout.String())
+		}
+	})
+
+	t.Run("an interrupt tick started ignoring stays ignored", func(t *testing.T) {
+		dir, id, _ := projectWithTask(t, binary)
+
+		// As a non-interactive shell starts a command it runs in the background.
+		cmd := boundedCommand(t, "/bin/sh", dir, "-c", `trap '' INT; exec "$0" remove "$1"`, binary, id)
+		stdin, err := cmd.StdinPipe()
+		if err != nil {
+			t.Fatalf("stdin pipe: %v", err)
+		}
+		defer func() { _ = stdin.Close() }()
+		stderr, err := cmd.StderrPipe()
+		if err != nil {
+			t.Fatalf("stderr pipe: %v", err)
+		}
+		var stdout bytes.Buffer
+		cmd.Stdout = &stdout
+		if err := cmd.Start(); err != nil {
+			t.Fatalf("start tick remove: %v", err)
+		}
+
+		readUntil(t, stderr, "[y/N] ")
+		if err := cmd.Process.Signal(os.Interrupt); err != nil {
+			t.Fatalf("interrupt tick remove: %v", err)
+		}
+		done := make(chan error, 1)
+		go func() { done <- cmd.Wait() }()
+		// An interrupt it heeded ends it within this; one ignored leaves it
+		// waiting on the answer.
+		select {
+		case err := <-done:
+			t.Fatalf("tick remove, started ignoring interrupts: ended by an interrupt (%v), want it still waiting on its answer", err)
+		case <-time.After(500 * time.Millisecond):
+		}
+		if _, err := io.WriteString(stdin, "y\n"); err != nil {
+			t.Fatalf("answer the prompt: %v", err)
+		}
+
+		if err := <-done; err != nil {
+			t.Errorf("tick remove, answered after an ignored interrupt: exit %v, want success", err)
+		}
+		if got := tick(t, binary, dir, "list", "--quiet"); got != "" {
+			t.Errorf("tick list --quiet after the remove = %q, want nothing", got)
+		}
+	})
+
+	t.Run("a second interrupt ends tick during the read that reports its write", func(t *testing.T) {
+		dir := t.TempDir()
+		tick(t, binary, dir, "init")
+		writeTasks(t, filepath.Join(dir, ".tick", "tasks.jsonl"), 50000)
+		tick(t, binary, dir, "rebuild")
+
+		cmd := boundedCommand(t, binary, dir, "--verbose", "create", "Landed")
+		pipe, err := cmd.StderrPipe()
+		if err != nil {
+			t.Fatalf("stderr pipe: %v", err)
+		}
+		stderr := bufio.NewReader(pipe)
+		var stdout bytes.Buffer
+		cmd.Stdout = &stdout
+		if err := cmd.Start(); err != nil {
+			t.Fatalf("start tick create: %v", err)
+		}
+
+		readLine(t, stderr, "verbose: writing JSONL atomically")
+		if err := cmd.Process.Signal(os.Interrupt); err != nil {
+			t.Fatalf("interrupt tick create: %v", err)
+		}
+		readLine(t, stderr, "verbose: cache update interrupted; cache.db is rebuilt on next use")
+		readLine(t, stderr, "verbose: rebuilding cache from JSONL")
+		if err := cmd.Process.Signal(os.Interrupt); err != nil {
+			t.Fatalf("interrupt tick create again: %v", err)
+		}
+		_, _ = io.ReadAll(stderr)
+		err = cmd.Wait()
+
+		if !diedByInterrupt(err) || stdout.Len() != 0 {
+			t.Errorf("tick create, interrupted twice: exit %v, stdout %q; want death by SIGINT before its document", err, stdout.String())
+		}
+	})
+}
+
+// writeTasks writes n open tasks to path, enough that rebuilding the cache
+// from them takes a while.
+func writeTasks(t *testing.T, path string, n int) {
+	t.Helper()
+	var b strings.Builder
+	for i := range n {
+		fmt.Fprintf(&b, `{"id":"tick-%06x","title":"Task %d","status":"open","priority":2,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`+"\n", i, i)
+	}
+	if err := os.WriteFile(path, []byte(b.String()), 0o644); err != nil {
+		t.Fatalf("write %s: %v", path, err)
+	}
 }

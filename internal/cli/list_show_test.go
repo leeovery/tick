@@ -12,7 +12,7 @@ import (
 
 func TestList(t *testing.T) {
 	t.Run("it lists all tasks with aligned columns", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
 			{ID: "tick-aaa111", Title: "Setup Sanctum", Status: task.StatusDone, Priority: 1, Created: now, Updated: now},
 			{ID: "tick-bbb222", Title: "Login endpoint", Status: task.StatusInProgress, Priority: 1, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
@@ -47,7 +47,7 @@ func TestList(t *testing.T) {
 	})
 
 	t.Run("it lists tasks ordered by priority then created date", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
 			{ID: "tick-low111", Title: "Low priority old", Status: task.StatusOpen, Priority: 3, Created: now, Updated: now},
 			{ID: "tick-hi2222", Title: "High priority", Status: task.StatusOpen, Priority: 1, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
@@ -97,7 +97,7 @@ func TestList(t *testing.T) {
 	})
 
 	t.Run("it prints only task IDs with --quiet flag on list", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
 			{ID: "tick-aaa111", Title: "First", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
 			{ID: "tick-bbb222", Title: "Second", Status: task.StatusOpen, Priority: 2, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
@@ -117,7 +117,7 @@ func TestList(t *testing.T) {
 	})
 
 	t.Run("it executes through storage engine read flow (shared lock, freshness check)", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
 			{ID: "tick-aaa111", Title: "Task one", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
 		}
@@ -138,7 +138,7 @@ func TestList(t *testing.T) {
 	})
 
 	t.Run("it does not show refs in list output", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
 			{ID: "tick-aaa111", Title: "Task with refs", Status: task.StatusOpen, Priority: 2,
 				Refs: []string{"gh-123", "JIRA-456"}, Created: now, Updated: now},

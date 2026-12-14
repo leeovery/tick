@@ -9,7 +9,7 @@ import (
 )
 
 func TestDepAdd(t *testing.T) {
-	now := time.Now().UTC().Truncate(time.Second)
+	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
 	t.Run("it adds a dependency between two existing tasks", func(t *testing.T) {
 		taskA := task.Task{
@@ -341,7 +341,7 @@ func TestDepAdd(t *testing.T) {
 }
 
 func TestDepRemove(t *testing.T) {
-	now := time.Now().UTC().Truncate(time.Second)
+	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
 	t.Run("it removes an existing dependency", func(t *testing.T) {
 		taskA := task.Task{
@@ -600,7 +600,7 @@ func TestDepRemove(t *testing.T) {
 }
 
 func TestDepAddPartialID(t *testing.T) {
-	now := time.Now().UTC().Truncate(time.Second)
+	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
 	t.Run("it adds a dependency using partial IDs for both args", func(t *testing.T) {
 		taskA := task.Task{
@@ -771,7 +771,7 @@ func TestDepAddPartialID(t *testing.T) {
 }
 
 func TestDepRemovePartialID(t *testing.T) {
-	now := time.Now().UTC().Truncate(time.Second)
+	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
 	t.Run("it removes a dependency using partial IDs for both args", func(t *testing.T) {
 		taskA := task.Task{
@@ -857,7 +857,7 @@ func TestDepRemovePartialID(t *testing.T) {
 
 func TestDepRmReturnsError(t *testing.T) {
 	t.Run("it returns unknown sub-command error for dep rm", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		taskA := task.Task{
 			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
 			Priority: 2, BlockedBy: []task.ID{"tick-bbb222"},

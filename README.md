@@ -701,6 +701,7 @@ Errors go to stderr as plain text, whatever the output format: one line saying w
 | 0 | It worked. |
 | 1 | The command failed: a task that isn't there, a change the rules refuse, a store that can't be read, or `tick doctor` finding errors. |
 | 2 | It was called wrongly: an unknown command or flag, a missing or malformed argument, or a flag value that doesn't parse. |
+| 130 | An interrupt (Ctrl-C) ended it before it changed anything, and it printed nothing more. An interrupt that comes once a write has begun lets the write finish, and the command reports it as normal. |
 
 ## License
 

@@ -65,8 +65,8 @@ func TestInterruptExits130AndPrintsNothing(t *testing.T) {
 
 			stdout, stderr, code := newTestApp(t, inDir(dir)).runIn(interruptedContext(t), tt.args...)
 
-			if code != exitInterrupted {
-				t.Errorf("tick %s, interrupted: exit code = %d, want %d", strings.Join(tt.args, " "), code, exitInterrupted)
+			if code != ExitInterrupted {
+				t.Errorf("tick %s, interrupted: exit code = %d, want %d", strings.Join(tt.args, " "), code, ExitInterrupted)
 			}
 			if stdout != "" || stderr != "" {
 				t.Errorf("tick %s, interrupted: printed stdout %q, stderr %q, want nothing", strings.Join(tt.args, " "), stdout, stderr)
@@ -91,10 +91,26 @@ func TestInterruptExits130AndPrintsNothing(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
 
-		stdout, stderr, code := newTestApp(t, inDir(dir), withStdin(newInterruptingReader(t, cancel))).runIn(ctx, "remove", "tick-aaa111")
+		app := newTestApp(t, inDir(dir), withStdin(newInterruptingReader(t, cancel)))
+		type outcome struct {
+			stdout, stderr string
+			code           int
+		}
+		ran := make(chan outcome, 1)
+		go func() {
+			stdout, stderr, code := app.runIn(ctx, "remove", "tick-aaa111")
+			ran <- outcome{stdout, stderr, code}
+		}()
+		var got outcome
+		select {
+		case got = <-ran:
+		case <-time.After(5 * time.Second):
+			t.Fatal("tick remove, interrupted at the prompt: still reading its answer after 5s, want it to give up the read")
+		}
+		stdout, stderr, code := got.stdout, got.stderr, got.code
 
-		if code != exitInterrupted {
-			t.Errorf("tick remove, interrupted at the prompt: exit code = %d, want %d", code, exitInterrupted)
+		if code != ExitInterrupted {
+			t.Errorf("tick remove, interrupted at the prompt: exit code = %d, want %d", code, ExitInterrupted)
 		}
 		if want := `Remove task tick-aaa111 "Kept"? [y/N] `; stderr != want || stdout != "" {
 			t.Errorf("tick remove, interrupted at the prompt: stdout %q, stderr %q; want nothing, then the prompt alone, %q", stdout, stderr, want)
@@ -155,6 +171,17 @@ func runInterruptedAt(t *testing.T, dir, at string, args ...string) (stdout, std
 	return app.runIn(ctx, append([]string{"--verbose"}, args...)...)
 }
 
+// unlogged is the lines stderr carries beside the verbose log.
+func unlogged(stderr string) []string {
+	var lines []string
+	for line := range strings.Lines(stderr) {
+		if !strings.HasPrefix(line, "verbose: ") {
+			lines = append(lines, line)
+		}
+	}
+	return lines
+}
+
 func TestInterruptDuringTheWriteReportsTheWrite(t *testing.T) {
 	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 	seeded := []task.Task{{ID: "tick-aaa111", Title: "Kept", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now}}
@@ -179,6 +206,9 @@ func TestInterruptDuringTheWriteReportsTheWrite(t *testing.T) {
 				t.Fatalf("tick %s, interrupted during the write: exit code = %d, want 0; stderr:\n%s", strings.Join(tt.args, " "), code, stderr)
 			}
 			assertToonFields(t, decodeToonDoc(t, stdout), map[string]any{"title": tt.wantTitle})
+			if extra := unlogged(stderr); len(extra) != 0 {
+				t.Errorf("tick %s, interrupted during the write: stderr carries %q beside its verbose log, want nothing", strings.Join(tt.args, " "), extra)
+			}
 			if got := readPersistedTasks(t, tickDir); len(got) != tt.wantTasks {
 				t.Errorf("tick %s, interrupted during the write: %d tasks stored, want %d", strings.Join(tt.args, " "), len(got), tt.wantTasks)
 			}
@@ -191,8 +221,8 @@ func TestInterruptDuringTheWriteReportsTheWrite(t *testing.T) {
 
 		_, stderr, code := runInterruptedAt(t, dir, "reading JSONL (read-only)", "remove", "tick-aaa111")
 
-		if code != exitInterrupted {
-			t.Errorf("tick remove, interrupted before the prompt: exit code = %d, want %d", code, exitInterrupted)
+		if code != ExitInterrupted {
+			t.Errorf("tick remove, interrupted before the prompt: exit code = %d, want %d", code, ExitInterrupted)
 		}
 		if strings.Contains(stderr, "[y/N]") {
 			t.Errorf("tick remove, interrupted before the prompt: stderr %q shows the prompt, want none", stderr)

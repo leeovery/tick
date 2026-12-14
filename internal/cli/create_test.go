@@ -116,7 +116,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it creates a task with all optional fields specified", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		existingTask := task.Task{
 			ID:       "tick-aaa111",
 			Title:    "Blocker task",
@@ -305,7 +305,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it sets blocked_by from --blocked-by flag (single ID)", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		existingTask := task.Task{
 			ID: "tick-aaa111", Title: "Blocker", Status: task.StatusOpen,
 			Priority: 2, Created: now, Updated: now,
@@ -324,7 +324,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it sets blocked_by from --blocked-by flag (multiple comma-separated IDs)", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
 			{ID: "tick-aaa111", Title: "Blocker 1", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
 			{ID: "tick-bbb222", Title: "Blocker 2", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
@@ -346,7 +346,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it updates target tasks' blocked_by when --blocks is used", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		existingTask := task.Task{
 			ID: "tick-aaa111", Title: "Target task", Status: task.StatusOpen,
 			Priority: 2, Created: now, Updated: now,
@@ -379,7 +379,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it sets parent from --parent flag", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		parentTask := task.Task{
 			ID: "tick-ppp111", Title: "Parent", Status: task.StatusOpen,
 			Priority: 2, Created: now, Updated: now,
@@ -464,7 +464,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it blocks creating a task with cancelled parent", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		closedAt := now
 		parentTask := task.Task{
 			ID: "tick-ppp111", Title: "Cancelled parent", Status: task.StatusCancelled,
@@ -549,7 +549,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it normalizes input IDs to lowercase", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		existingTask := task.Task{
 			ID: "tick-aaa111", Title: "Blocker", Status: task.StatusOpen,
 			Priority: 2, Created: now, Updated: now,
@@ -583,7 +583,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it rejects --blocked-by that would create child-blocked-by-parent dependency", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		parentTask := task.Task{
 			ID: "tick-ppp111", Title: "Parent", Status: task.StatusOpen,
 			Priority: 2, Created: now, Updated: now,
@@ -605,7 +605,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it rejects --blocked-by that would create a cycle", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		// taskA is blocked by taskB. If we create taskC blocked-by taskA,
 		// then taskC -> taskA is not itself a cycle.
 		// We need: taskA blocked by taskB. Create new task with --blocked-by taskB,
@@ -654,7 +654,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it rejects --blocks that would create a cycle", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		// taskA blocked by taskB. Create taskC --blocks taskB.
 		// => taskB.blocked_by += [taskC_id]
 		// => chain: taskA -> taskB -> taskC (no cycle, fine)
@@ -688,7 +688,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it shows blocker title and status in output when created with --blocked-by", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		blocker := task.Task{
 			ID: "tick-aaa111", Title: "Blocker task", Status: task.StatusOpen,
 			Priority: 2, Created: now, Updated: now,
@@ -716,7 +716,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it shows parent title in output when created with --parent", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		parent := task.Task{
 			ID: "tick-ppp111", Title: "Parent task", Status: task.StatusOpen,
 			Priority: 2, Created: now, Updated: now,
@@ -741,7 +741,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it shows relationship context when created with --blocks", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		target := task.Task{
 			ID: "tick-aaa111", Title: "Target task", Status: task.StatusOpen,
 			Priority: 2, Created: now, Updated: now,
@@ -770,7 +770,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it outputs only task ID with --quiet flag after create with relationships", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		blocker := task.Task{
 			ID: "tick-aaa111", Title: "Blocker", Status: task.StatusOpen,
 			Priority: 2, Created: now, Updated: now,
@@ -1074,7 +1074,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it reopens done parent when adding child", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		closedAt := now
 		parentTask := task.Task{
 			ID: "tick-ppp111", Title: "Done parent", Status: task.StatusDone,
@@ -1124,7 +1124,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it cascades reopen to done grandparent", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		closedAt := now
 		grandparent := task.Task{
 			ID: "tick-ggg111", Title: "Done grandparent", Status: task.StatusDone,
@@ -1162,7 +1162,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it does not cascade when parent is open", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		parentTask := task.Task{
 			ID: "tick-ppp111", Title: "Open parent", Status: task.StatusOpen,
 			Priority: 2, Created: now, Updated: now,
@@ -1190,7 +1190,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it does not cascade when parent is in_progress", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		parentTask := task.Task{
 			ID: "tick-ppp111", Title: "In progress parent", Status: task.StatusInProgress,
 			Priority: 2, Created: now, Updated: now,
@@ -1218,7 +1218,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it persists new task and reopened parent atomically", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		closedAt := now
 		parentTask := task.Task{
 			ID: "tick-ppp111", Title: "Done parent", Status: task.StatusDone,
@@ -1259,7 +1259,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it displays cascade output after created task detail", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		closedAt := now
 		parentTask := task.Task{
 			ID: "tick-ppp111", Title: "Done parent", Status: task.StatusDone,
@@ -1287,7 +1287,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it allows valid dependencies through create --blocked-by and --blocks", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		taskA := task.Task{
 			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
 			Priority: 2, Created: now, Updated: now,
@@ -1336,7 +1336,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it records auto=true on parent reopen when creating child under done parent", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		closedAt := now
 		parentTask := task.Task{
 			ID: "tick-ppp111", Title: "Done parent", Status: task.StatusDone,
@@ -1617,7 +1617,7 @@ func TestCreateDescriptionCap(t *testing.T) {
 	})
 
 	t.Run("it keeps the note refusal message", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{
 			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
 		})

@@ -9,7 +9,7 @@ import (
 )
 
 func TestTransitionCommands(t *testing.T) {
-	now := time.Now().UTC().Truncate(time.Second)
+	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
 	t.Run("it transitions task to in_progress via tick start", func(t *testing.T) {
 		openTask := task.Task{
@@ -632,7 +632,7 @@ func TestTransitionCommands(t *testing.T) {
 }
 
 func TestTransitionJSONOutput(t *testing.T) {
-	now := time.Now().UTC().Truncate(time.Second)
+	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
 	parentAndOpenChild := func(t *testing.T, parentStatus task.Status) string {
 		t.Helper()

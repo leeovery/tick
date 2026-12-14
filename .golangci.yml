@@ -173,6 +173,10 @@ linters:
           msg: "write to an io.Writer you were given"
         - pattern: ^os\.(Stdin|Stdout|Stderr)$
           msg: "take the stream as a parameter: an io.Reader or io.Writer, or an *os.File where a terminal is asked about"
+        - pattern: ^time\.Now$
+          msg: "take the time as now, from in.Now(); main alone reads the clock (a test uses a fixed time, or testClock)"
+        - pattern: ^context\.(Background|TODO)$
+          msg: "take ctx from the caller; main alone makes one (a test uses t.Context())"
 
     revive:
       rules:

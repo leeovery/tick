@@ -17,8 +17,8 @@ import (
 // it asks the store for the task's detail and formats it via in's Formatter. A nil changes
 // leaves the document without a changed section. It reports a write that stands, so an
 // interrupt doesn't cut it short: a caller told nothing of a write that landed would make
-// it again. Its read is bounded by the store's lock timeout, and a second interrupt still
-// ends the process.
+// it again. Only its wait for the lock is bounded, by the store's lock timeout; a second
+// interrupt still ends the process.
 func outputMutationResult(ctx context.Context, in Input, store *storage.Store, id task.ID, changes *StatusChanges) error {
 	if in.Format.Quiet {
 		return printLine(in.Stdout, string(id))

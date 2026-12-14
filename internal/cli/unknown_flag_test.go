@@ -145,7 +145,7 @@ func TestUnknownShortFlagRejection(t *testing.T) {
 // This test exercises the full dispatch path through App.Run(t.Context(), ) with actual tasks.
 func TestBugReportScenario(t *testing.T) {
 	t.Run("it rejects dep add --blocks (bug report scenario)", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
 			{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
 			{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
