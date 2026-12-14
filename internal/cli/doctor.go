@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/leeovery/tick/internal/doctor"
+	"github.com/leeovery/tick/internal/storage"
 )
 
 // newDoctorRunner returns a runner holding every diagnostic check, in the
@@ -40,9 +41,15 @@ var errDoctorFoundErrors = fmt.Errorf("doctor found errors: %w", errReported)
 // report to the input's stdout. It returns errDoctorFoundErrors when the report holds an error,
 // warnings alone passing, or the error of a failed write. A report ctx ended
 // during is not written, as its checks may have been cut short: ctx's error is
-// returned instead. Doctor is read-only and never modifies data.
+// returned instead. Doctor is read-only and never modifies data. The checks run
+// under the shared lock, as a read does, so no write lands between their
+// reads of tasks.jsonl and cache.db; a lock it cannot take fails it as it
+// fails a read.
 func RunDoctor(ctx context.Context, in DoctorInput) error {
-	report := in.Runner.RunAll(ctx, in.TickDir)
+	var report doctor.DiagnosticReport
+	if err := storage.WithSharedLock(ctx, in.TickDir, func() { report = in.Runner.RunAll(ctx, in.TickDir) }); err != nil {
+		return err
+	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}

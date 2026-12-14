@@ -12,7 +12,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"testing/synctest"
 
+	"github.com/gofrs/flock"
 	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/storage/storagetest"
 )
@@ -424,6 +426,71 @@ func TestDoctorDuplicateSequence(t *testing.T) {
 
 		if stdout := runTickOK(t, dir, "doctor"); stdout != healthyReport {
 			t.Errorf("doctor stdout = %q, want %q", stdout, healthyReport)
+		}
+	})
+}
+
+// doctorRun is what one run of tick doctor printed and its exit code.
+type doctorRun struct {
+	stdout, stderr string
+	code           int
+}
+
+func TestDoctorWaitsForAWriteUnderWayAndJudgesWhatItLeaves(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		const written = `{"id":"tick-aaa111","title":"Written","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`
+		dir, tickDir := setupDoctorProjectWithContent(t, `{"id":"tick-aaa111","title":"Before","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`)
+		// A write holds the lock, tasks.jsonl written and cache.db not yet.
+		writer := flock.New(filepath.Join(tickDir, "lock"))
+		if err := writer.Lock(); err != nil {
+			t.Fatalf("hold the exclusive lock: %v", err)
+		}
+		t.Cleanup(func() { _ = writer.Unlock() })
+		if err := os.WriteFile(filepath.Join(tickDir, "tasks.jsonl"), []byte(written), 0o644); err != nil {
+			t.Fatalf("write tasks.jsonl: %v", err)
+		}
+		app := newTestApp(t, inDir(dir))
+		done := make(chan doctorRun, 1)
+		go func() {
+			stdout, stderr, code := app.runIn(t.Context(), "doctor")
+			done <- doctorRun{stdout: stdout, stderr: stderr, code: code}
+		}()
+
+		synctest.Wait()
+		select {
+		case r := <-done:
+			t.Fatalf("tick doctor reported while a write held the lock: exit %d, stdout %q; want it to wait", r.code, r.stdout)
+		default:
+		}
+		h := sha256.Sum256([]byte(written))
+		storagetest.WriteStampedEmptyCache(t, filepath.Join(tickDir, "cache.db"), storage.CacheStamp{
+			Hash:          hex.EncodeToString(h[:]),
+			SchemaVersion: storage.CurrentSchemaVersion(),
+		})
+		if err := writer.Unlock(); err != nil {
+			t.Fatalf("end the write: %v", err)
+		}
+		r := <-done
+
+		if r.code != 0 || r.stdout != healthyReport || r.stderr != "" {
+			t.Errorf("tick doctor after the write = exit %d, stdout %q, stderr %q; want exit 0 and %q", r.code, r.stdout, r.stderr, healthyReport)
+		}
+	})
+}
+
+func TestDoctorFailsAsAReadDoesOnALockHeldPastTheLimit(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		dir, tickDir := setupDoctorProject(t)
+		writer := flock.New(filepath.Join(tickDir, "lock"))
+		if err := writer.Lock(); err != nil {
+			t.Fatalf("hold the exclusive lock: %v", err)
+		}
+		t.Cleanup(func() { _ = writer.Unlock() })
+
+		stdout, stderr, code := runTick(t, dir, "doctor")
+
+		if want := "Error: could not acquire lock on .tick/lock: another process may be using tick\n"; code != 1 || stdout != "" || stderr != want {
+			t.Errorf("tick doctor beside a held lock = exit %d, stdout %q, stderr %q; want exit 1, no report and %q", code, stdout, stderr, want)
 		}
 	})
 }

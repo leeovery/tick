@@ -98,9 +98,17 @@ func sqliteURI(path, query string) string {
 	return u.String()
 }
 
+// waitForLocks is the URI parameter that has a connection to the cache wait
+// up to a second for another's SQLite lock on it to go, rather than fail with
+// SQLITE_BUSY at once. Every writer of cache.db holds the exclusive flock, but
+// a reader holding none, as an older tick's doctor or a person's sqlite3 does,
+// still takes SQLite's read lock, which a commit cannot pass; and an older
+// tick rebuilds the cache under the shared flock, which a read meets.
+const waitForLocks = "_pragma=busy_timeout(1000)"
+
 // newCache opens or creates a SQLite cache at the given path and ensures the schema exists.
 func newCache(ctx context.Context, path string) (*cache, error) {
-	db, err := sql.Open("sqlite", sqliteURI(path, ""))
+	db, err := sql.Open("sqlite", sqliteURI(path, waitForLocks))
 	if err != nil {
 		return nil, err
 	}
@@ -110,6 +118,16 @@ func newCache(ctx context.Context, path string) (*cache, error) {
 		return nil, fmt.Errorf("create schema: %w", err)
 	}
 
+	return &cache{db: db, path: path}, nil
+}
+
+// openExistingCache opens the cache at path as it stands, creating neither
+// the file nor its tables: a missing file fails the first query, never made.
+func openExistingCache(path string) (*cache, error) {
+	db, err := sql.Open("sqlite", sqliteURI(path, "mode=rw&"+waitForLocks))
+	if err != nil {
+		return nil, err
+	}
 	return &cache{db: db, path: path}, nil
 }
 
@@ -298,9 +316,24 @@ func (c *cache) isFresh(ctx context.Context, rawJSONL []byte) (bool, error) {
 	return storedHash == computeHash(rawJSONL), nil
 }
 
+// builtFrom reports whether the cache is of the current schema version and
+// was built from rawJSONL. A cache it cannot read was not.
+func (c *cache) builtFrom(ctx context.Context, rawJSONL []byte) bool {
+	if ver, err := c.schemaVersion(ctx); err != nil || ver != schemaVersion {
+		return false
+	}
+	fresh, err := c.isFresh(ctx, rawJSONL)
+	return err == nil && fresh
+}
+
+// rowQuerier reads one row: a cache database, or a transaction on one.
+type rowQuerier interface {
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
 // readStoredHash reads the hash of the tasks.jsonl a cache database was built
 // from. A cache recording none is sql.ErrNoRows.
-func readStoredHash(ctx context.Context, db *sql.DB) (string, error) {
+func readStoredHash(ctx context.Context, db rowQuerier) (string, error) {
 	var hash string
 	if err := db.QueryRowContext(ctx, "SELECT value FROM metadata WHERE key = 'jsonl_hash'").Scan(&hash); err != nil {
 		return "", fmt.Errorf("read JSONL hash: %w", err)
@@ -316,7 +349,7 @@ func (c *cache) schemaVersion(ctx context.Context) (int, error) {
 
 // readSchemaVersion reads the schema version a cache database records in its
 // metadata table. Returns 0, nil when the row is missing (pre-versioning cache).
-func readSchemaVersion(ctx context.Context, db *sql.DB) (int, error) {
+func readSchemaVersion(ctx context.Context, db rowQuerier) (int, error) {
 	var value string
 	err := db.QueryRowContext(ctx, "SELECT value FROM metadata WHERE key = 'schema_version'").Scan(&value)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -340,23 +373,30 @@ type CacheStamp struct {
 	SchemaVersion int
 }
 
-// ReadCacheStamp opens the cache.db at path read-only and reads its stamp,
-// changing nothing. It reads the hash first: a cache it cannot open or whose
-// hash it cannot read returns a zero stamp and the error; one whose schema
-// version it cannot read returns the stamp with its Hash set, and the error.
+// ReadCacheStamp opens the cache.db at path read-only and reads its stamp in
+// one read transaction, so the hash and the version come from one state of the
+// file, changing nothing, and waiting out a commit as waitForLocks says. It
+// reads the hash first: a cache it cannot open or whose hash it cannot read
+// returns a zero stamp and the error; one whose schema version it cannot read
+// returns the stamp with its Hash set, and the error.
 func ReadCacheStamp(ctx context.Context, path string) (CacheStamp, error) {
-	db, err := sql.Open("sqlite", sqliteURI(path, "mode=ro"))
+	db, err := sql.Open("sqlite", sqliteURI(path, "mode=ro&"+waitForLocks))
 	if err != nil {
 		return CacheStamp{}, fmt.Errorf("open cache: %w", err)
 	}
 	defer func() { _ = db.Close() }()
+	tx, err := db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return CacheStamp{}, fmt.Errorf("open cache: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }() // it read; there is nothing to commit
 
-	hash, err := readStoredHash(ctx, db)
+	hash, err := readStoredHash(ctx, tx)
 	if err != nil {
 		return CacheStamp{}, err
 	}
 	stamp := CacheStamp{Hash: hash}
-	if stamp.SchemaVersion, err = readSchemaVersion(ctx, db); err != nil {
+	if stamp.SchemaVersion, err = readSchemaVersion(ctx, tx); err != nil {
 		return stamp, err
 	}
 	return stamp, nil

@@ -48,9 +48,9 @@ scripts/gates             → runs every gate; mint's pre_tag hook
 release                   → runs mint release (see Releasing with mint)
 ```
 
-**Data flow:** `main` → `run`, which makes the one context (`signal.NotifyContext` on an interrupt) → `App.Run(ctx, args)` → parse flags → resolve format → build one `Input` → dispatch to `Run<Command>(ctx, in)` → one operation inside `Store.Mutate`, or one named query (`Store.List`, `Store.Detail`, `Store.Stats`) → JSONL + SQLite. Only `internal/storage` holds SQL: nothing outside it imports `database/sql` or the SQLite driver, tests included (depguard's `sql` rule), and doctor reads the cache's hash and schema version through `storage.ReadCacheStamp`
+**Data flow:** `main` → `run`, which makes the one context (`signal.NotifyContext` on an interrupt) → `App.Run(ctx, args)` → parse flags → resolve format → build one `Input` → dispatch to `Run<Command>(ctx, in)` → one operation inside `Store.Mutate`, or one named query (`Store.List`, `Store.Detail`, `Store.Stats`) → JSONL + SQLite. Only `internal/storage` holds SQL: nothing outside it imports `database/sql` or the SQLite driver, tests included (depguard's `sql` rule), and doctor runs its checks under the shared lock (`storage.WithSharedLock`) and reads the cache's hash and schema version through `storage.ReadCacheStamp`
 
-**Storage model:** `.tick/` directory in project root contains `tasks.jsonl` (source of truth), `cache.db` (SQLite, rebuilt from JSONL via SHA256 hash comparison + schema version check), and `lock` (flock). Schema version stored in metadata table; mismatch triggers delete+rebuild.
+**Storage model:** `.tick/` directory in project root contains `tasks.jsonl` (source of truth), `cache.db` (SQLite, rebuilt from JSONL via SHA256 hash comparison + schema version check), a read rebuilding it only under the exclusive lock, and `lock` (flock). Schema version stored in metadata table; mismatch triggers delete+rebuild.
 
 ## Key Patterns
 

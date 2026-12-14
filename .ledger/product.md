@@ -39,10 +39,10 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - Every worktree of a repository reads and writes the main checkout's `.tick/`, found through git's common directory without running git; with none there, or in a bare repository, Tick looks upward from where it runs (D827, D830).
 - A repository nested in a checkout keeps its own `.tick/`, used only from inside it; one with no list is passed over on both sides of a worktree, and a submodule counts as part of the repository holding it (D834).
 - One JSON object a line, empty optional fields left out (D33, D34). A line may be any length; the store and doctor read through one shared line reader (D731, D733).
-- Every operation reads the file once and hashes it with SHA256; a hash differing from the cache's own, a missing cache or a failing one rebuilds the cache from what was read (D40, D41, D46, D47, D48).
+- Every operation reads the file and hashes it with SHA256; a hash differing from the cache's own, a missing cache or a failing one rebuilds the cache from what was read, a read reading the file again under the exclusive lock to rebuild (D40, D41, D46, D47, D48, D858).
 - The cache carries a schema version, bumped with every schema change; a mismatch deletes and rebuilds it, with no ALTER TABLE migrations (D386, D389, D391, D393).
 - Every mutation rewrites the whole file through a temp file, fsync and rename, done by hand, then updates the cache and its hash in one transaction (D42, D43, D44, D45, D817).
-- Writes take an exclusive lock and reads a shared one, giving up after 5 seconds (D51, D52, D53, D54).
+- Writes take an exclusive lock and reads a shared one, a read taking the exclusive lock only to rebuild a stale cache; doctor reads under the shared lock; a command gives up after 5 seconds of waiting (D51, D52, D53, D54, D858).
 - `tick rebuild` forces a rebuild, parsing tasks.jsonl before it touches the cache (D49, D745).
 - A read error names its line, and the task ID where the line has one (D742, D743).
 - No archiving: done tasks stay in the one file (D126, D127).
