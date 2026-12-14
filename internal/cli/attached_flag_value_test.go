@@ -17,7 +17,7 @@ func TestAttachedFlagValue(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", string(existingTask.ID), "--title=--")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update %s --title=-- exit code = %d, want 0; stderr = %q", string(existingTask.ID), exitCode, stderr)
 		}
 
 		if got := readPersistedTasks(t, tickDir)[0].Title; got != "--" {
@@ -30,7 +30,7 @@ func TestAttachedFlagValue(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "create", "--description=--", "--", "title")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick create --description=-- -- title exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		stored := readPersistedTasks(t, tickDir)[0]
@@ -47,7 +47,7 @@ func TestAttachedFlagValue(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create", "--description=--json", "--", "title")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty create --description=--json -- title exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		created := readPersistedTasks(t, tickDir)[0]
@@ -76,7 +76,7 @@ func TestAttachedFlagValue(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", string(existingTask.ID), "--title")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update %s --title exit code = %d, want 2; stderr = %q", string(existingTask.ID), exitCode, stderr)
 		}
 		if stderr != "Error: --title requires a value\n" {
 			t.Errorf("stderr = %q, want %q", stderr, "Error: --title requires a value\n")
@@ -88,7 +88,7 @@ func TestAttachedFlagValue(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "create", "--", "a=b")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick create -- a=b exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 		if got := readPersistedTasks(t, tickDir)[0].Title; got != "a=b" {
 			t.Errorf("stored title = %q, want %q", got, "a=b")
@@ -108,7 +108,7 @@ func TestAttachedFlagValue(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "list", "--stauts=open")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick list --stauts=open exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
 		want := "Error: unknown flag \"--stauts=open\" for \"list\"\nRun tick help list for usage.\n"
 		if stderr != want {
@@ -121,7 +121,7 @@ func TestAttachedFlagValue(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "list", "--status=open", "--stauts=x")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick list --status=open --stauts=x exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
 		want := "Error: unknown flag \"--stauts=x\" for \"list\"\nRun tick help list for usage.\n"
 		if stderr != want {
@@ -134,7 +134,7 @@ func TestAttachedFlagValue(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", string(existingTask.ID), "--clear-tags=x")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update %s --clear-tags=x exit code = %d, want 2; stderr = %q", string(existingTask.ID), exitCode, stderr)
 		}
 		want := "Error: unknown flag \"--clear-tags=x\" for \"update\"\nRun tick help update for usage.\n"
 		if stderr != want {
@@ -147,7 +147,7 @@ func TestAttachedFlagValue(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "list", "--json=x")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick list --json=x exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
 		want := "Error: unknown flag \"--json=x\" for \"list\"\nRun tick help list for usage.\n"
 		if stderr != want {
@@ -203,5 +203,42 @@ func assertNotJSON(t *testing.T, command, stdout string) {
 	var doc map[string]any
 	if err := json.Unmarshal([]byte(stdout), &doc); err == nil {
 		t.Errorf("%s output parsed as JSON: %q", command, stdout)
+	}
+}
+
+func TestCutFlagValue(t *testing.T) {
+	tests := []struct {
+		name, arg           string
+		wantName, wantValue string
+		wantAttached        bool
+	}{
+		{"it cuts a long flag at its =", "--priority=1", "--priority", "1", true},
+		{"it cuts a long flag at its first =", "--title=a=b", "--title", "a=b", true},
+		{"it cuts an empty attached value as attached", "--description=", "--description", "", true},
+		{"it cuts a short flag at its =", "-f=yes", "-f", "yes", true},
+		{"it leaves a flag with no = uncut", "--force", "--force", "", false},
+		{"it leaves an argument not starting with a dash whole", "a=b", "a=b", "", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			name, value, attached := cutFlagValue(tt.arg)
+
+			if name != tt.wantName || value != tt.wantValue || attached != tt.wantAttached {
+				t.Errorf("cutFlagValue(%q) = %q, %q, %t; want %q, %q, %t", tt.arg, name, value, attached, tt.wantName, tt.wantValue, tt.wantAttached)
+			}
+		})
+	}
+}
+
+func TestAttachedFlagValueTakesAnEmptyValueAsGiven(t *testing.T) {
+	dir, tickDir := setupTickProject(t)
+
+	_, stderr, exitCode := runTick(t, dir, "create", "Title", "--description=")
+
+	if exitCode != 0 {
+		t.Fatalf("tick create Title --description= exit code = %d, want 0; stderr = %q", exitCode, stderr)
+	}
+	if got := readPersistedTasks(t, tickDir)[0].Description; got != "" {
+		t.Errorf("tick create Title --description= stored description %q, want none", got)
 	}
 }

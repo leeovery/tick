@@ -293,7 +293,7 @@ func TestCreateReopensADoneParentWithATaskOffItsChainCancelled(t *testing.T) {
 		t.Run("it reopens the chain with "+tt.name+" cancelled", func(t *testing.T) {
 			got, _ := mustCreate(t, doneChainBeside(tt.kin), CreateInput{Title: "T", Parent: "tick-kid001", Now: writeAt})
 
-			assertChainReopened(t, got)
+			assertChainReopened(t, "Create(T under tick-kid001)", got)
 		})
 	}
 }

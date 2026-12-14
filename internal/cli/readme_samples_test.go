@@ -507,11 +507,6 @@ func findREADMEBlock(fences []readmeFence, sample readmeSample) (string, error) 
 	return "", fmt.Errorf("no README block with info %q, first line %q, occurrence %d", sample.info, sample.firstLine, sample.occurrence)
 }
 
-func runREADMECommand(t *testing.T, dir string, format string, args []string) string {
-	t.Helper()
-	return runTickOK(t, dir, append([]string{format}, args...)...)
-}
-
 func TestREADMESamplesMatchRenderedOutput(t *testing.T) {
 	fences := readmeFences(t)
 
@@ -524,7 +519,7 @@ func TestREADMESamplesMatchRenderedOutput(t *testing.T) {
 						t.Fatalf("%s: %v", sample.name, err)
 					}
 					dir, _ := setupTickProjectWithTasks(t, sample.tasks)
-					got := strings.TrimRight(runREADMECommand(t, dir, sample.format, sample.args), "\n")
+					got := strings.TrimRight(runTickOK(t, dir, append([]string{sample.format}, sample.args...)...), "\n")
 					if got != block {
 						t.Errorf("%s output does not match its README block\ngot:\n%s\nwant:\n%s", sample.name, got, block)
 					}
@@ -614,8 +609,8 @@ func TestREADMEPromptedSamplesAreClaimed(t *testing.T) {
 		if len(errs) != 1 {
 			t.Fatalf("got %d errors, want 1: %v", len(errs), errs)
 		}
-		if !strings.Contains(errs[0].Error(), "$ tick list") {
-			t.Errorf("error %q does not name the unclaimed prompt line", errs[0])
+		if want := `README sample "$ tick list" is rendered by no readmeSample`; errs[0].Error() != want {
+			t.Errorf("readmeCoverageErrors(an unclaimed fence) = %q, want %q", errs[0], want)
 		}
 	})
 
@@ -625,8 +620,8 @@ func TestREADMEPromptedSamplesAreClaimed(t *testing.T) {
 		if len(errs) != 1 {
 			t.Fatalf("got %d errors, want 1: %v", len(errs), errs)
 		}
-		if !strings.Contains(errs[0].Error(), "$ tick list --stauts open") {
-			t.Errorf("error %q does not name the unused exemption", errs[0])
+		if want := `README sample exemption "$ tick list --stauts open" (documents a flag error) matches no prompted fence`; errs[0].Error() != want {
+			t.Errorf("readmeCoverageErrors(an unused exemption) = %q, want %q", errs[0], want)
 		}
 	})
 }

@@ -2,20 +2,24 @@ package doctor
 
 import (
 	"testing"
+
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func TestOrphanedParentCheck(t *testing.T) {
 	t.Run("it returns passing result when all parents are valid", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n" +
-			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111"}` + "\n"
+		content := storedJSONL(t,
+			tasktest.New("tick-aaa111"),
+			tasktest.New("tick-bbb222", tasktest.ChildOf("tick-aaa111")),
+		)
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedParentCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("OrphanedParentCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
@@ -30,7 +34,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("OrphanedParentCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", "", len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true for empty file", results[0].Details)
@@ -39,15 +43,17 @@ func TestOrphanedParentCheck(t *testing.T) {
 
 	t.Run("it returns passing result when no tasks have parents", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n" +
-			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
+		content := storedJSONL(t,
+			tasktest.New("tick-aaa111"),
+			tasktest.New("tick-bbb222"),
+		)
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedParentCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("OrphanedParentCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
@@ -56,14 +62,14 @@ func TestOrphanedParentCheck(t *testing.T) {
 
 	t.Run("it returns failing result when task references non-existent parent", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-missing"}` + "\n"
+		content := storedJSONL(t, tasktest.New("tick-aaa111", tasktest.ChildOf("tick-missing")))
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedParentCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("OrphanedParentCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for orphaned parent", results[0].Details)
@@ -75,16 +81,18 @@ func TestOrphanedParentCheck(t *testing.T) {
 
 	t.Run("it returns one failing result per orphaned parent reference", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-missing1"}` + "\n" +
-			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-missing2"}` + "\n" +
-			`{"id":"tick-ccc333","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
+		content := storedJSONL(t,
+			tasktest.New("tick-aaa111", tasktest.ChildOf("tick-missing1")),
+			tasktest.New("tick-bbb222", tasktest.ChildOf("tick-missing2")),
+			tasktest.New("tick-ccc333"),
+		)
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedParentCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
-			t.Fatalf("len(results) = %d, want 2 results", len(results))
+			t.Fatalf("OrphanedParentCheck.Run over tasks.jsonl %q: len(results) = %d, want 2 results", content, len(results))
 		}
 		for i, r := range results {
 			if r.Passed {
@@ -95,14 +103,14 @@ func TestOrphanedParentCheck(t *testing.T) {
 
 	t.Run("it includes child ID and missing parent ID in details", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-child1","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-parent1"}` + "\n"
+		content := storedJSONL(t, tasktest.New("tick-child1", tasktest.ChildOf("tick-parent1")))
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedParentCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("OrphanedParentCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if want := "tick-child1 references non-existent parent tick-parent1"; results[0].Details != want {
 			t.Errorf("Details = %q, want %q", results[0].Details, want)
@@ -111,14 +119,14 @@ func TestOrphanedParentCheck(t *testing.T) {
 
 	t.Run("it follows spec wording for details", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-child1","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-parent1"}` + "\n"
+		content := storedJSONL(t, tasktest.New("tick-child1", tasktest.ChildOf("tick-parent1")))
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedParentCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("OrphanedParentCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		expected := "tick-child1 references non-existent parent tick-parent1"
 		if results[0].Details != expected {
@@ -135,7 +143,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("OrphanedParentCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true for null parent", results[0].Details)
@@ -144,14 +152,14 @@ func TestOrphanedParentCheck(t *testing.T) {
 
 	t.Run("it treats absent parent as valid root task (not flagged)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
+		content := storedJSONL(t, tasktest.New("tick-aaa111"))
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedParentCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("OrphanedParentCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true for absent parent", results[0].Details)
@@ -160,16 +168,16 @@ func TestOrphanedParentCheck(t *testing.T) {
 
 	t.Run("it skips unparseable lines", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n" +
+		content := storedJSONL(t, tasktest.New("tick-aaa111")) +
 			"not json\n" +
-			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-aaa111"}` + "\n"
+			storedJSONL(t, tasktest.New("tick-bbb222", tasktest.ChildOf("tick-aaa111")))
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedParentCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("OrphanedParentCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
@@ -183,7 +191,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("OrphanedParentCheck.Run with no tasks.jsonl: len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for missing file", results[0].Details)
@@ -198,14 +206,14 @@ func TestOrphanedParentCheck(t *testing.T) {
 
 	t.Run("it suggests Manual fix required for orphaned parent errors", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-missing"}` + "\n"
+		content := storedJSONL(t, tasktest.New("tick-aaa111", tasktest.ChildOf("tick-missing")))
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedParentCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("OrphanedParentCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if results[0].Suggestion != "Manual fix required" {
 			t.Errorf("Suggestion = %q, want %q", results[0].Suggestion, "Manual fix required")
@@ -221,7 +229,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 				name: "passing",
 				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					writeJSONL(t, tickDir, []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`+"\n"))
+					writeJSONL(t, tickDir, []byte(storedJSONL(t, tasktest.New("tick-aaa111"))))
 					return tickDir
 				},
 			},
@@ -229,7 +237,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 				name: "orphaned parent",
 				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					writeJSONL(t, tickDir, []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-missing"}`+"\n"))
+					writeJSONL(t, tickDir, []byte(storedJSONL(t, tasktest.New("tick-aaa111", tasktest.ChildOf("tick-missing")))))
 					return tickDir
 				},
 			},
@@ -265,7 +273,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 				name: "orphaned parent",
 				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					writeJSONL(t, tickDir, []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-missing"}`+"\n"))
+					writeJSONL(t, tickDir, []byte(storedJSONL(t, tasktest.New("tick-aaa111", tasktest.ChildOf("tick-missing")))))
 					return tickDir
 				},
 			},
@@ -297,15 +305,17 @@ func TestOrphanedParentCheck(t *testing.T) {
 
 	t.Run("it compares IDs as loading reads them, lower-cased", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n" +
-			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-AAA111"}` + "\n"
+		content := storedJSONL(t,
+			tasktest.New("tick-aaa111"),
+			tasktest.New("tick-bbb222", tasktest.ChildOf("tick-AAA111")),
+		)
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedParentCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("OrphanedParentCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true (tick-AAA111 loads as tick-aaa111)", results[0].Details)
@@ -314,7 +324,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 
 	t.Run("it does not modify tasks.jsonl (read-only verification)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-missing"}` + "\n")
+		content := []byte(storedJSONL(t, tasktest.New("tick-aaa111", tasktest.ChildOf("tick-missing"))))
 		assertReadOnly(t, tickDir, content, func() {
 			check := &OrphanedParentCheck{}
 			check.Run(t.Context(), tickDir, scanOf(tickDir))

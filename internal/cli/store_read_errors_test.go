@@ -21,19 +21,19 @@ func TestStoreReadErrors(t *testing.T) {
 	wrongTyped := "line 2 (tick-a1b2c3): json: cannot unmarshal string into Go struct field taskJSON.priority of type int"
 
 	t.Run("it names the line, task and reason of a wrong-typed field on list", func(t *testing.T) {
-		dir, _ := setupRawProject(t, plainTaskLine("tick-aaa111"), wrongTypedTaskLine)
+		dir, _ := setupRawProject(t, jsonlOf(plainTaskLine("tick-aaa111"), wrongTypedTaskLine))
 		assertStoreReadError(t, dir, wrongTyped, "list")
 	})
 
 	t.Run("it names the same line, task and reason on create and rebuild", func(t *testing.T) {
-		dir, _ := setupRawProject(t, plainTaskLine("tick-aaa111"), wrongTypedTaskLine)
+		dir, _ := setupRawProject(t, jsonlOf(plainTaskLine("tick-aaa111"), wrongTypedTaskLine))
 		assertStoreReadError(t, dir, wrongTyped, "create", "New task")
 		assertStoreReadError(t, dir, wrongTyped, "rebuild")
 	})
 
 	t.Run("it names the line, task and timestamp reason of an unparseable created", func(t *testing.T) {
-		dir, _ := setupRawProject(t, plainTaskLine("tick-aaa111"),
-			`{"id":"tick-a1b2c3","title":"T","status":"open","priority":2,"created":"yesterday","updated":"2026-01-19T10:00:00Z"}`)
+		dir, _ := setupRawProject(t, jsonlOf(plainTaskLine("tick-aaa111"),
+			`{"id":"tick-a1b2c3","title":"T","status":"open","priority":2,"created":"yesterday","updated":"2026-01-19T10:00:00Z"}`))
 		assertStoreReadError(t, dir,
 			`line 2 (tick-a1b2c3): invalid created timestamp "yesterday": parsing time "yesterday" as "2006-01-02T15:04:05Z": cannot parse "yesterday" as "2006"`,
 			"list")
@@ -46,7 +46,7 @@ func TestStoreReadErrors(t *testing.T) {
 			"not valid json":               "invalid character 'o' in literal null (expecting 'u')",
 		} {
 			t.Run(bad, func(t *testing.T) {
-				dir, _ := setupRawProject(t, plainTaskLine("tick-aaa111"), bad)
+				dir, _ := setupRawProject(t, jsonlOf(plainTaskLine("tick-aaa111"), bad))
 				assertStoreReadError(t, dir, "line 2: "+reason, "list")
 			})
 		}
@@ -61,14 +61,14 @@ func TestStoreReadErrors(t *testing.T) {
 			`[]`:   "json: cannot unmarshal array into Go value of type task.taskJSON",
 		} {
 			t.Run(bad, func(t *testing.T) {
-				dir, _ := setupRawProject(t, plainTaskLine("tick-aaa111"), bad)
+				dir, _ := setupRawProject(t, jsonlOf(plainTaskLine("tick-aaa111"), bad))
 				assertStoreReadError(t, dir, "line 2: "+reason, "list")
 			})
 		}
 	})
 
 	t.Run("it counts a skipped empty line 2 when naming a wrong-typed task on line 3", func(t *testing.T) {
-		dir, _ := setupRawProject(t, plainTaskLine("tick-aaa111"), "", wrongTypedTaskLine)
+		dir, _ := setupRawProject(t, jsonlOf(plainTaskLine("tick-aaa111"), "", wrongTypedTaskLine))
 		assertStoreReadError(t, dir,
 			"line 3 (tick-a1b2c3): json: cannot unmarshal string into Go struct field taskJSON.priority of type int",
 			"list")

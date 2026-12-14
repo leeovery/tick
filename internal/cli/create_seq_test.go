@@ -68,11 +68,11 @@ func TestCreateAssignsSequence(t *testing.T) {
 	})
 
 	t.Run("it numbers one above the highest sequence, not the last line or the count", func(t *testing.T) {
-		dir, tickDir := setupRawProject(t,
-			seqLine("tick-aaa111", "three", "", 3),
-			seqLine("tick-bbb222", "seven", "", 7),
-			seqLine("tick-ccc333", "five", "", 5),
-		)
+		dir, tickDir := setupRawProject(t, jsonlOf(
+			fixtureTask{id: "tick-aaa111", title: "three", seq: 3}.line(t),
+			fixtureTask{id: "tick-bbb222", title: "seven", seq: 7}.line(t),
+			fixtureTask{id: "tick-ccc333", title: "five", seq: 5}.line(t),
+		))
 
 		id := createTaskID(t, dir, tickDir, "new")
 
@@ -82,7 +82,7 @@ func TestCreateAssignsSequence(t *testing.T) {
 	})
 
 	t.Run("it creates a task at one below the largest int", func(t *testing.T) {
-		dir, tickDir := setupRawProject(t, seqLine("tick-aaa111", "top", "", math.MaxInt-2))
+		dir, tickDir := setupRawProject(t, jsonlOf(fixtureTask{id: "tick-aaa111", title: "top", seq: math.MaxInt - 2}.line(t)))
 
 		id := createTaskID(t, dir, tickDir, "new")
 
@@ -92,7 +92,7 @@ func TestCreateAssignsSequence(t *testing.T) {
 	})
 
 	t.Run("it refuses a create whose sequence would be the largest int, writing nothing", func(t *testing.T) {
-		dir, tickDir := setupRawProject(t, seqLine("tick-aaa111", "top", "", math.MaxInt-1))
+		dir, tickDir := setupRawProject(t, jsonlOf(fixtureTask{id: "tick-aaa111", title: "top", seq: math.MaxInt - 1}.line(t)))
 		before, err := os.ReadFile(filepath.Join(tickDir, "tasks.jsonl"))
 		if err != nil {
 			t.Fatalf("failed to read tasks.jsonl: %v", err)
@@ -176,7 +176,7 @@ func TestCreateAssignsSequence(t *testing.T) {
 				continue
 			}
 
-			assertIDOrder(t, listedIDs(t, dir, "list"), created)
+			assertIDOrder(t, "tick list IDs", listedIDs(t, dir, "list"), created)
 			return
 		}
 		t.Fatalf("no batch of %d creates tied on one second with non-ascending IDs in %d attempts", batchSize, maxAttempts)

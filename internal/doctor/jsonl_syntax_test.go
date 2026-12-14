@@ -13,13 +13,14 @@ func loadableLine(id string) string {
 func TestJsonlSyntaxCheck(t *testing.T) {
 	t.Run("it returns passing result when every line loads as a task", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte(loadableLine("tick-aaa111")+"\n"+loadableLine("tick-bbb222")+"\n"))
+		content := loadableLine("tick-aaa111") + "\n" + loadableLine("tick-bbb222") + "\n"
+		writeJSONL(t, tickDir, []byte(content))
 
 		check := &JsonlSyntaxCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("JsonlSyntaxCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
@@ -34,7 +35,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("JsonlSyntaxCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", "", len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true for empty file", results[0].Details)
@@ -43,13 +44,14 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 
 	t.Run("it returns passing result when file contains only blank lines", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("\n\n\n"))
+		content := "\n\n\n"
+		writeJSONL(t, tickDir, []byte(content))
 
 		check := &JsonlSyntaxCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("JsonlSyntaxCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true for blank-lines-only file", results[0].Details)
@@ -58,13 +60,14 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 
 	t.Run("it fails each whitespace-only line, naming it by number", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("   \n\n  \t  \n"))
+		content := "   \n\n  \t  \n"
+		writeJSONL(t, tickDir, []byte(content))
 
 		check := &JsonlSyntaxCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
-			t.Fatalf("len(results) = %d, want 2 results", len(results))
+			t.Fatalf("JsonlSyntaxCheck.Run over tasks.jsonl %q: len(results) = %d, want 2 results", content, len(results))
 		}
 		for i, want := range []string{"Line 1: unexpected end of JSON input —    ", "Line 3: unexpected end of JSON input —   \t  "} {
 			if results[i].Passed || results[i].Details != want {
@@ -75,13 +78,14 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 
 	t.Run("it returns failing result for a single malformed line with line number in details", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte(loadableLine("tick-aaa111")+"\nnot json\n"+loadableLine("tick-bbb222")+"\n"))
+		content := loadableLine("tick-aaa111") + "\nnot json\n" + loadableLine("tick-bbb222") + "\n"
+		writeJSONL(t, tickDir, []byte(content))
 
 		check := &JsonlSyntaxCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("JsonlSyntaxCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for malformed line", results[0].Details)
@@ -93,13 +97,14 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 
 	t.Run("it returns one failing result per malformed line when all lines are malformed", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("bad1\nbad2\nbad3\n"))
+		content := "bad1\nbad2\nbad3\n"
+		writeJSONL(t, tickDir, []byte(content))
 
 		check := &JsonlSyntaxCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 3 {
-			t.Fatalf("len(results) = %d, want 3 results", len(results))
+			t.Fatalf("JsonlSyntaxCheck.Run over tasks.jsonl %q: len(results) = %d, want 3 results", content, len(results))
 		}
 		for i, r := range results {
 			if r.Passed {
@@ -110,13 +115,14 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 
 	t.Run("it returns failing results only for malformed lines when mixed with valid lines", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte(loadableLine("tick-aaa111")+"\nnot json\n"+loadableLine("tick-bbb222")+"\nalso bad\n"))
+		content := loadableLine("tick-aaa111") + "\nnot json\n" + loadableLine("tick-bbb222") + "\nalso bad\n"
+		writeJSONL(t, tickDir, []byte(content))
 
 		check := &JsonlSyntaxCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
-			t.Fatalf("len(results) = %d, want 2 failing results", len(results))
+			t.Fatalf("JsonlSyntaxCheck.Run over tasks.jsonl %q: len(results) = %d, want 2 failing results", content, len(results))
 		}
 		for _, r := range results {
 			if r.Passed {
@@ -128,14 +134,15 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 	t.Run("it skips blank lines without counting them as valid or invalid", func(t *testing.T) {
 		tickDir := setupTickDir(t)
 		// Line 1: valid, Line 2: blank, Line 3: invalid
-		writeJSONL(t, tickDir, []byte(loadableLine("tick-aaa111")+"\n\nnot json\n"))
+		content := loadableLine("tick-aaa111") + "\n\nnot json\n"
+		writeJSONL(t, tickDir, []byte(content))
 
 		check := &JsonlSyntaxCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		// Only the invalid line should produce a result
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("JsonlSyntaxCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false", results[0].Details)
@@ -148,13 +155,14 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 
 	t.Run("it skips trailing newline that produces empty last line", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte(loadableLine("tick-aaa111")+"\n"))
+		content := loadableLine("tick-aaa111") + "\n"
+		writeJSONL(t, tickDir, []byte(content))
 
 		check := &JsonlSyntaxCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("JsonlSyntaxCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true (trailing newline should not be an error)", results[0].Details)
@@ -169,7 +177,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("JsonlSyntaxCheck.Run with no tasks.jsonl: len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false when tasks.jsonl is missing", results[0].Details)
@@ -181,13 +189,14 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 
 	t.Run("it suggests Manual fix required for syntax errors", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("not json\n"))
+		content := "not json\n"
+		writeJSONL(t, tickDir, []byte(content))
 
 		check := &JsonlSyntaxCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("JsonlSyntaxCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if results[0].Suggestion != "Manual fix required" {
 			t.Errorf("Suggestion = %q, want %q", results[0].Suggestion, "Manual fix required")
@@ -201,7 +210,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("JsonlSyntaxCheck.Run with no tasks.jsonl: len(results) = %d, want 1 result", len(results))
 		}
 		expected := "Run tick init or verify .tick directory"
 		if results[0].Suggestion != expected {
@@ -295,13 +304,14 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 	t.Run("it reports correct 1-based line numbers (skipped blank lines still count in numbering)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
 		// Line 1: valid, Line 2: blank, Line 3: blank, Line 4: invalid, Line 5: valid
-		writeJSONL(t, tickDir, []byte(loadableLine("tick-aaa111")+"\n\n\nnot json\n"+loadableLine("tick-bbb222")+"\n"))
+		content := loadableLine("tick-aaa111") + "\n\n\nnot json\n" + loadableLine("tick-bbb222") + "\n"
+		writeJSONL(t, tickDir, []byte(content))
 
 		check := &JsonlSyntaxCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("JsonlSyntaxCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if want := "Line 4: invalid character 'o' in literal null (expecting 'u') — not json"; results[0].Details != want {
 			t.Errorf("Details = %q, want %q", results[0].Details, want)
@@ -311,13 +321,14 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 	t.Run("it truncates long malformed line content in details", func(t *testing.T) {
 		tickDir := setupTickDir(t)
 		longLine := strings.Repeat("x", 200)
-		writeJSONL(t, tickDir, []byte(longLine+"\n"))
+		content := longLine + "\n"
+		writeJSONL(t, tickDir, []byte(content))
 
 		check := &JsonlSyntaxCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("JsonlSyntaxCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		// Should contain truncated content (80 chars) with "..."
 		if want := "Line 1: invalid character 'x' looking for beginning of value — " + strings.Repeat("x", 80) + "..."; results[0].Details != want {
@@ -351,12 +362,13 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
 				tickDir := setupTickDir(t)
-				writeJSONL(t, tickDir, []byte(loadableLine("tick-aaa111")+"\n"+loadableLine("tick-bbb222")+"\n"+tc.line+"\n"))
+				content := loadableLine("tick-aaa111") + "\n" + loadableLine("tick-bbb222") + "\n" + tc.line + "\n"
+				writeJSONL(t, tickDir, []byte(content))
 
 				results := (&JsonlSyntaxCheck{}).Run(t.Context(), tickDir, scanOf(tickDir))
 
 				if len(results) != 1 {
-					t.Fatalf("len(results) = %d, want 1 result: %+v", len(results), results)
+					t.Fatalf("JsonlSyntaxCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result: %+v", content, len(results), results)
 				}
 				want := CheckResult{
 					Name:       "JSONL syntax",

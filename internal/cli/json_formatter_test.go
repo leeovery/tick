@@ -465,7 +465,7 @@ func TestJSONFormatter(t *testing.T) {
 	t.Run("it produces valid parseable JSON", func(t *testing.T) {
 		f := &JSONFormatter{}
 
-		outputs := []struct {
+		tests := []struct {
 			name   string
 			output string
 		}{
@@ -496,7 +496,7 @@ func TestJSONFormatter(t *testing.T) {
 			}))},
 		}
 
-		for _, tc := range outputs {
+		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
 				if !json.Valid([]byte(tc.output)) {
 					t.Errorf("output is not valid JSON:\n%s", tc.output)

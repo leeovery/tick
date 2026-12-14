@@ -21,7 +21,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--title", "New title")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick update tick-aaa111 --title "New title" exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -41,7 +41,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--description", "New description")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick update tick-aaa111 --description "New description" exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -58,7 +58,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--description", "")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf(`tick update tick-aaa111 --description "" exit code = %d, want 2`, exitCode)
 		}
 		if want := "Error: --description cannot be empty\nUse --clear-description to remove the description.\n"; stderr != want {
 			t.Errorf(`tick update tick-aaa111 --description "" stderr = %q, want %q`, stderr, want)
@@ -79,7 +79,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--description", "   ")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf(`tick update tick-aaa111 --description "   " exit code = %d, want 2`, exitCode)
 		}
 		if want := "Error: --description cannot be empty\nUse --clear-description to remove the description.\n"; stderr != want {
 			t.Errorf(`tick update tick-aaa111 --description "   " stderr = %q, want %q`, stderr, want)
@@ -99,7 +99,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--clear-description")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update tick-aaa111 --clear-description exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -116,7 +116,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--description", "New desc", "--clear-description")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf(`tick update tick-aaa111 --description "New desc" --clear-description exit code = %d, want 2`, exitCode)
 		}
 		if want := "Error: --description and --clear-description are mutually exclusive\n"; stderr != want {
 			t.Errorf(`tick update tick-aaa111 --description "New desc" --clear-description stderr = %q, want %q`, stderr, want)
@@ -131,7 +131,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--description", "  Trimmed desc  ")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick update tick-aaa111 --description "  Trimmed desc  " exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -148,7 +148,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--priority", "0")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update tick-aaa111 --priority 0 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -166,7 +166,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-bbb222", "--parent", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update tick-bbb222 --parent tick-aaa111 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -185,7 +185,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-bbb222", "--parent", "")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick update tick-bbb222 --parent "" exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -204,7 +204,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-bbb222", "--parent", "tick-aaa111")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick update tick-bbb222 --parent tick-aaa111 exit code = %d, want 1", exitCode)
 		}
 		want := "Error: cannot add child to cancelled task\nReopen tick-aaa111 first.\n"
 		if stderr != want {
@@ -221,7 +221,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--blocks", "tick-bbb222", "--title", "Blocker updated")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick update tick-aaa111 --blocks tick-bbb222 --title "Blocker updated" exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -249,7 +249,7 @@ func TestUpdate(t *testing.T) {
 			"--parent", "tick-ppp111",
 		)
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick update tick-aaa111 --title "New title" --description "New desc" --priority 1 --parent tick-ppp111 exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -277,7 +277,7 @@ func TestUpdate(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "update", "tick-aaa111", "--title", "Updated task")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf(`tick update tick-aaa111 --title "Updated task" exit code = %d, want 0`, exitCode)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -298,7 +298,7 @@ func TestUpdate(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "update", "tick-aaa111", "--title", "Updated task")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf(`tick --pretty update tick-aaa111 --title "Updated task" exit code = %d, want 0`, exitCode)
 		}
 
 		// Output should contain key fields like show format
@@ -327,7 +327,7 @@ func TestUpdate(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "update", "--quiet", "tick-aaa111", "--title", "Quiet update")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf(`tick update --quiet tick-aaa111 --title "Quiet update" exit code = %d, want 0`, exitCode)
 		}
 
 		expected := "tick-aaa111\n"
@@ -344,7 +344,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick update tick-aaa111 exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: at least one flag is required: --title, --description, --clear-description, --priority, --type, --clear-type, --tags, --clear-tags, --refs, --clear-refs, --parent, --blocks\n"; stderr != want {
 			t.Errorf("tick update tick-aaa111 stderr = %q, want %q", stderr, want)
@@ -356,7 +356,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick update exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: task ID is required\nUsage: tick update <id> [options]\n"; stderr != want {
 			t.Errorf("tick update stderr = %q, want %q", stderr, want)
@@ -368,7 +368,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-nonexist", "--title", "New title")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf(`tick update tick-nonexist --title "New title" exit code = %d, want 1`, exitCode)
 		}
 		if want := "Error: task \"tick-nonexist\" not found\n"; stderr != want {
 			t.Errorf(`tick update tick-nonexist --title "New title" stderr = %q, want %q`, stderr, want)
@@ -396,7 +396,7 @@ func TestUpdate(t *testing.T) {
 				dir, _ := setupTickProjectWithTasks(t, tasks)
 				_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--title", tt.title)
 				if exitCode != 2 {
-					t.Errorf("exit code = %d, want 2", exitCode)
+					t.Errorf("tick update tick-aaa111 --title %s exit code = %d, want 2", tt.title, exitCode)
 				}
 				if stderr != tt.stderr {
 					t.Errorf("tick update tick-aaa111 --title %q stderr = %q, want %q", tt.title, stderr, tt.stderr)
@@ -425,7 +425,7 @@ func TestUpdate(t *testing.T) {
 				dir, _ := setupTickProjectWithTasks(t, tasks)
 				_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--priority", tt.priority)
 				if exitCode != 2 {
-					t.Errorf("exit code = %d, want 2", exitCode)
+					t.Errorf("tick update tick-aaa111 --priority %s exit code = %d, want 2", tt.priority, exitCode)
 				}
 				want := "Error: invalid priority \"" + tt.priority + "\": must be an integer from 0 to 4\n"
 				if stderr != want {
@@ -453,7 +453,7 @@ func TestUpdate(t *testing.T) {
 				dir, _ := setupTickProjectWithTasks(t, tasks)
 				_, stderr, exitCode := runTick(t, dir, append([]string{"update"}, tt.args...)...)
 				if exitCode != 1 {
-					t.Errorf("exit code = %d, want 1", exitCode)
+					t.Errorf("tick %s exit code = %d, want 1", strings.Join(append([]string{"update"}, tt.args...), " "), exitCode)
 				}
 				if want := "Error: task \"tick-nonexist\" not found\n"; stderr != want {
 					t.Errorf("tick update %s stderr = %q, want %q", strings.Join(tt.args, " "), stderr, want)
@@ -470,7 +470,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--parent", "tick-aaa111")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick update tick-aaa111 --parent tick-aaa111 exit code = %d, want 1", exitCode)
 		}
 		if want := "Error: task tick-aaa111 cannot be its own parent\n"; stderr != want {
 			t.Errorf("tick update tick-aaa111 --parent tick-aaa111 stderr = %q, want %q", stderr, want)
@@ -486,7 +486,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "TICK-BBB222", "--parent", "TICK-AAA111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update TICK-BBB222 --parent TICK-AAA111 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -504,7 +504,7 @@ func TestUpdate(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "update", "tick-aaa111", "--title", "New title")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf(`tick update tick-aaa111 --title "New title" exit code = %d, want 0`, exitCode)
 		}
 
 		// Read back from disk to verify persistence
@@ -525,7 +525,7 @@ func TestUpdate(t *testing.T) {
 		// Parent --blocks child => child.blocked_by += [parent_id] => child blocked by parent => rejected
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-ppp111", "--blocks", "tick-ccc111", "--title", "Updated parent")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf(`tick update tick-ppp111 --blocks tick-ccc111 --title "Updated parent" exit code = %d, want 1`, exitCode)
 		}
 		if want := "Error: cannot add dependency - tick-ccc111 cannot be blocked by its parent tick-ppp111 (would create unworkable task due to leaf-only ready rule)\n"; stderr != want {
 			t.Errorf(`tick update tick-ppp111 --blocks tick-ccc111 --title "Updated parent" stderr = %q, want %q`, stderr, want)
@@ -546,7 +546,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--blocks", "tick-bbb222", "--title", "Blocker updated")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick update tick-aaa111 --blocks tick-bbb222 --title "Blocker updated" exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -567,7 +567,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--type", "chore")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update tick-aaa111 --type chore exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -584,7 +584,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--clear-type")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update tick-aaa111 --clear-type exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -601,7 +601,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--type", "bug", "--clear-type")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf("tick update tick-aaa111 --type bug --clear-type exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: --type and --clear-type are mutually exclusive\n"; stderr != want {
 			t.Errorf("tick update tick-aaa111 --type bug --clear-type stderr = %q, want %q", stderr, want)
@@ -616,7 +616,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--type", "")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf(`tick update tick-aaa111 --type "" exit code = %d, want 2`, exitCode)
 		}
 		if want := "Error: --type cannot be empty\nUse --clear-type to remove the type.\n"; stderr != want {
 			t.Errorf(`tick update tick-aaa111 --type "" stderr = %q, want %q`, stderr, want)
@@ -637,7 +637,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--type", "epic")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf("tick update tick-aaa111 --type epic exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: invalid type \"epic\": must be one of bug, feature, task, chore\n"; stderr != want {
 			t.Errorf("tick update tick-aaa111 --type epic stderr = %q, want %q", stderr, want)
@@ -658,7 +658,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--tags", "api,frontend")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update tick-aaa111 --tags api,frontend exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -681,7 +681,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--clear-tags")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update tick-aaa111 --clear-tags exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -698,7 +698,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--tags", "api", "--clear-tags")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf("tick update tick-aaa111 --tags api --clear-tags exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: --tags and --clear-tags are mutually exclusive\n"; stderr != want {
 			t.Errorf("tick update tick-aaa111 --tags api --clear-tags stderr = %q, want %q", stderr, want)
@@ -713,7 +713,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--tags", "")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf(`tick update tick-aaa111 --tags "" exit code = %d, want 2`, exitCode)
 		}
 		if want := "Error: --tags cannot be empty\nUse --clear-tags to remove all tags.\n"; stderr != want {
 			t.Errorf(`tick update tick-aaa111 --tags "" stderr = %q, want %q`, stderr, want)
@@ -734,7 +734,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--clear-tags")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update tick-aaa111 --clear-tags exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -747,7 +747,7 @@ func TestUpdate(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create", "Tagged task", "--tags", "api,frontend")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick --pretty create "Tagged task" --tags api,frontend exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		// Verify persisted
@@ -775,7 +775,7 @@ func TestUpdate(t *testing.T) {
 		// --tags alone should be a valid update (no "at least one flag" error)
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--tags", "api")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update tick-aaa111 --tags api exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 		persisted := readPersistedTasks(t, tickDir)
 		if len(persisted[0].Tags) != 1 || persisted[0].Tags[0] != "api" {
@@ -785,7 +785,7 @@ func TestUpdate(t *testing.T) {
 		// --clear-tags alone should also be a valid update
 		_, stderr, exitCode = runTick(t, dir, "update", "tick-aaa111", "--clear-tags")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update tick-aaa111 --clear-tags exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 		persisted = readPersistedTasks(t, tickDir)
 		if len(persisted[0].Tags) != 0 {
@@ -801,7 +801,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--refs", "new-ref")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update tick-aaa111 --refs new-ref exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -821,7 +821,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--clear-refs")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update tick-aaa111 --clear-refs exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -838,7 +838,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--refs", "gh-123", "--clear-refs")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf("tick update tick-aaa111 --refs gh-123 --clear-refs exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: --refs and --clear-refs are mutually exclusive\n"; stderr != want {
 			t.Errorf("tick update tick-aaa111 --refs gh-123 --clear-refs stderr = %q, want %q", stderr, want)
@@ -853,7 +853,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--refs", "")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf(`tick update tick-aaa111 --refs "" exit code = %d, want 2`, exitCode)
 		}
 		if want := "Error: --refs cannot be empty\nUse --clear-refs to remove all refs.\n"; stderr != want {
 			t.Errorf(`tick update tick-aaa111 --refs "" stderr = %q, want %q`, stderr, want)
@@ -874,7 +874,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--clear-refs")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update tick-aaa111 --clear-refs exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -892,7 +892,7 @@ func TestUpdate(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "update", "tick-bbb222", "--parent", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty update tick-bbb222 --parent tick-aaa111 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -931,7 +931,7 @@ func TestUpdate(t *testing.T) {
 		// All children terminal with at least one done -> original parent auto-completes to done.
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "update", "tick-ccc333", "--parent", "tick-ddd444")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty update tick-ccc333 --parent tick-ddd444 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -965,7 +965,7 @@ func TestUpdate(t *testing.T) {
 		// Reparent ccc333 away. Remaining child bbb222 is cancelled, none done -> parent auto-cancelled.
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "update", "tick-ccc333", "--parent", "tick-ddd444")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty update tick-ccc333 --parent tick-ddd444 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -1005,7 +1005,7 @@ func TestUpdate(t *testing.T) {
 		// Reparent ddd444 away. Remaining: bbb222 (done), ccc333 (cancelled) -> done wins.
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "update", "tick-ddd444", "--parent", "tick-eee555")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty update tick-ddd444 --parent tick-eee555 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -1034,7 +1034,7 @@ func TestUpdate(t *testing.T) {
 		// Reparent ccc333 away. Remaining: bbb222 (open) -> not all terminal, no cascade.
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-ccc333", "--parent", "tick-ddd444")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update tick-ccc333 --parent tick-ddd444 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -1060,7 +1060,7 @@ func TestUpdate(t *testing.T) {
 		// Clear parent on ccc333 (--parent ""). Remaining: bbb222 (done) -> auto-done.
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-ccc333", "--parent", "")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick update tick-ccc333 --parent "" exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -1088,7 +1088,7 @@ func TestUpdate(t *testing.T) {
 		// Original parent aaa111 left with only bbb222 (done) -> auto-done (Rule 3).
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-ccc333", "--parent", "tick-ddd444")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update tick-ccc333 --parent tick-ddd444 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -1126,7 +1126,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--blocks", "tick-bbb222", "--title", "Updated A")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf(`tick update tick-aaa111 --blocks tick-bbb222 --title "Updated A" exit code = %d, want 1`, exitCode)
 		}
 		if want := "Error: cannot add dependency - creates cycle: tick-bbb222 → tick-aaa111 → tick-bbb222\n"; stderr != want {
 			t.Errorf(`tick update tick-aaa111 --blocks tick-bbb222 --title "Updated A" stderr = %q, want %q`, stderr, want)
@@ -1156,7 +1156,7 @@ func TestUpdate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-ccc333", "--parent", "tick-ddd444")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update tick-ccc333 --parent tick-ddd444 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -1202,7 +1202,7 @@ func TestUpdateChangedSection(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "update", "tick-ccc333", "--parent", "tick-ddd444", "--description", "Some description", "--toon")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick update tick-ccc333 --parent tick-ddd444 --description "Some description" --toon exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		keys := toonSectionKeys(t, stdout)
@@ -1254,7 +1254,7 @@ func TestUpdateChangedSection(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "update", "tick-ccc333", "--parent", "tick-bbb222", "--toon")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update tick-ccc333 --parent tick-bbb222 --toon exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		rows := toonRows(t, decodeToonDoc(t, stdout), "changed")
@@ -1276,7 +1276,7 @@ func TestUpdateChangedSection(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "update", "tick-ccc333", "--parent", "tick-ddd444", "--json")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update tick-ccc333 --parent tick-ddd444 --json exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		var parsed map[string]any
@@ -1300,7 +1300,7 @@ func TestUpdateChangedSection(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--title", "Renamed", "--toon")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update tick-aaa111 --title Renamed --toon exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		assertCountZeroSection(t, stdout, "changed[0]{id,title,from,to,auto}:")
@@ -1311,7 +1311,7 @@ func TestUpdateChangedSection(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "update", "tick-ccc333", "--parent", "tick-ddd444", "--quiet")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update tick-ccc333 --parent tick-ddd444 --quiet exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if stdout != "tick-ccc333\n" {
@@ -1324,7 +1324,7 @@ func TestUpdateChangedSection(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "update", "tick-ccc333", "--parent", "tick-ddd444")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty update tick-ccc333 --parent tick-ddd444 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		want := "\ntick-ddd444: done \u2192 open\ntick-aaa111: in_progress \u2192 done\n"
@@ -1357,7 +1357,7 @@ func TestUpdateDescriptionCap(t *testing.T) {
 	}
 	const refusal = "Error: description is 50001 characters, over the 50000-character limit; nothing was saved\n"
 
-	acceptedCases := []struct {
+	tests := []struct {
 		name        string
 		description string
 		want        string
@@ -1378,12 +1378,12 @@ func TestUpdateDescriptionCap(t *testing.T) {
 			want:        strings.Repeat("b", 50000),
 		},
 	}
-	for _, tc := range acceptedCases {
+	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			dir, tickDir := setupTickProjectWithTasks(t, []task.Task{seedTask("short")})
 			_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--description", tc.description)
 			if exitCode != 0 {
-				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+				t.Fatalf("tick update tick-aaa111 --description %s exit code = %d, want 0; stderr = %q", tc.description, exitCode, stderr)
 			}
 			if got := persistedTask(t, tickDir).Description; got != tc.want {
 				t.Errorf("stored description differs: %d characters, want %d", len([]rune(got)), len([]rune(tc.want)))
@@ -1406,7 +1406,7 @@ func TestUpdateDescriptionCap(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "update", "tick-aaa111", "--description", strings.Repeat("a", 50001))
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf("tick --pretty update tick-aaa111 --description %s exit code = %d, want 2", strings.Repeat("a", 50001), exitCode)
 		}
 		if stderr != refusal {
 			t.Errorf("stderr = %q, want %q", stderr, refusal)
@@ -1429,7 +1429,7 @@ func TestUpdateDescriptionCap(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{seedTask("short")})
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--title", "New", "--description", strings.Repeat("a", 50001))
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf("tick update tick-aaa111 --title New --description %s exit code = %d, want 2", strings.Repeat("a", 50001), exitCode)
 		}
 		if stderr != refusal {
 			t.Errorf("stderr = %q, want %q", stderr, refusal)
@@ -1448,7 +1448,7 @@ func TestUpdateDescriptionCap(t *testing.T) {
 		description := "  \n\t" + strings.Repeat("a", 50001) + "\t\n  "
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--description", description)
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf("tick update tick-aaa111 --description %s exit code = %d, want 2", description, exitCode)
 		}
 		if stderr != refusal {
 			t.Errorf("stderr = %q, want %q", stderr, refusal)
@@ -1467,7 +1467,7 @@ func TestUpdateDescriptionCap(t *testing.T) {
 		}
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--title", "New")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update tick-aaa111 --title New exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 		got := persistedTask(t, tickDir)
 		if got.Title != "New" {

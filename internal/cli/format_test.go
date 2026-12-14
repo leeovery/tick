@@ -327,7 +327,7 @@ func TestCascadeTypes(t *testing.T) {
 		var _ Formatter = (*JSONFormatter)(nil)
 
 		// Call FormatCascadeTransition on each to verify method exists
-		formatters := []Formatter{
+		tests := []Formatter{
 			&ToonFormatter{},
 			&PrettyFormatter{},
 			&JSONFormatter{},
@@ -341,7 +341,7 @@ func TestCascadeTypes(t *testing.T) {
 				{ID: "tick-def456", Title: "Child", OldStatus: "open", NewStatus: "in_progress"},
 			},
 		}
-		for _, f := range formatters {
+		for _, f := range tests {
 			t.Run(fmt.Sprintf("%T", f), func(t *testing.T) {
 				_ = formatted(t).of(f.FormatCascadeTransition(result))
 			})
@@ -398,7 +398,7 @@ func TestCLIDispatchRejectsConflictingFlags(t *testing.T) {
 		dir := t.TempDir()
 		stdout, stderr, exitCode := runTick(t, dir, "--toon", "--json", "init")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick --toon --json init exit code = %d, want 2", exitCode)
 		}
 		expectedErr := "Error: only one format flag (--toon, --pretty, --json) may be specified\n"
 		if stderr != expectedErr {

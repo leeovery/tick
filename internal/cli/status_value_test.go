@@ -14,7 +14,7 @@ func unknownStatusContent() string {
 
 func TestStatusValues(t *testing.T) {
 	t.Run("it opens a store whose task holds a status outside the four", func(t *testing.T) {
-		dir := setupVerbatimProject(t, unknownStatusContent())
+		dir, _ := setupRawProject(t, unknownStatusContent())
 
 		assertListedIDs(t, dir, "tick-aaa111", "tick-bbb222", "tick-ccc333")
 	})

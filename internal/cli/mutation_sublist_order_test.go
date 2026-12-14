@@ -45,15 +45,15 @@ func assertSubListsMatchShow(t *testing.T, dir, output string) {
 	doc := decodeToonDoc(t, output)
 	shown := decodeToonDoc(t, runTickOK(t, dir, "show", mutationParentID))
 
-	assertIDOrder(t, sectionIDs(t, doc, "children"), mutationAuthoredChildren)
-	assertIDOrder(t, sectionIDs(t, doc, "blocked_by"), mutationDeclaredBlockers)
-	assertIDOrder(t, sectionIDs(t, doc, "children"), sectionIDs(t, shown, "children"))
-	assertIDOrder(t, sectionIDs(t, doc, "blocked_by"), sectionIDs(t, shown, "blocked_by"))
+	assertIDOrder(t, "the mutation's children IDs", sectionIDs(t, doc, "children"), mutationAuthoredChildren)
+	assertIDOrder(t, "the mutation's blocked_by IDs", sectionIDs(t, doc, "blocked_by"), mutationDeclaredBlockers)
+	assertIDOrder(t, "the mutation's children IDs, against tick show "+mutationParentID+"'s,", sectionIDs(t, doc, "children"), sectionIDs(t, shown, "children"))
+	assertIDOrder(t, "the mutation's blocked_by IDs, against tick show "+mutationParentID+"'s,", sectionIDs(t, doc, "blocked_by"), sectionIDs(t, shown, "blocked_by"))
 }
 
 func TestMutationDetailSubListOrder(t *testing.T) {
 	t.Run("it lists children in creation order and blockers in declaration order after update", func(t *testing.T) {
-		dir, _ := setupRawProject(t, mutationSubListLines(t)...)
+		dir, _ := setupRawProject(t, jsonlOf(mutationSubListLines(t)...))
 
 		output := runTickOK(t, dir, "update", mutationParentID, "--title", "Renamed")
 
@@ -61,7 +61,7 @@ func TestMutationDetailSubListOrder(t *testing.T) {
 	})
 
 	t.Run("it lists children in creation order and blockers in declaration order after note add", func(t *testing.T) {
-		dir, _ := setupRawProject(t, mutationSubListLines(t)...)
+		dir, _ := setupRawProject(t, jsonlOf(mutationSubListLines(t)...))
 
 		output := runTickOK(t, dir, "note", "add", mutationParentID, "text")
 
@@ -69,7 +69,7 @@ func TestMutationDetailSubListOrder(t *testing.T) {
 	})
 
 	t.Run("it lists children in creation order and blockers in declaration order after note remove", func(t *testing.T) {
-		dir, _ := setupRawProject(t, mutationSubListLines(t)...)
+		dir, _ := setupRawProject(t, jsonlOf(mutationSubListLines(t)...))
 		runTickOK(t, dir, "note", "add", mutationParentID, "text")
 
 		output := runTickOK(t, dir, "note", "remove", mutationParentID, "1")
@@ -78,10 +78,10 @@ func TestMutationDetailSubListOrder(t *testing.T) {
 	})
 
 	t.Run("it lists a later-created blocker declared first at the top after create", func(t *testing.T) {
-		dir, tickDir := setupRawProject(t, fixtureLines(t,
+		dir, tickDir := setupRawProject(t, jsonlOf(fixtureLines(t,
 			fixtureTask{id: mutationEarlyBlocker, status: "open", seq: 1},
 			fixtureTask{id: mutationLateBlocker, status: "open", seq: 2},
-		)...)
+		)...))
 
 		doc := decodeToonDoc(t, runTickOK(t, dir, "create", "T", "--blocked-by", mutationLateBlocker+","+mutationEarlyBlocker))
 		createdID, ok := doc["id"].(string)
@@ -90,8 +90,8 @@ func TestMutationDetailSubListOrder(t *testing.T) {
 		}
 
 		blockers := sectionIDs(t, doc, "blocked_by")
-		assertIDOrder(t, blockers, mutationDeclaredBlockers)
-		assertIDOrder(t, storedBlockedBy(t, tickDir, createdID), blockers)
-		assertIDOrder(t, shownBlockerIDs(t, dir, createdID), blockers)
+		assertIDOrder(t, "tick create's blocked_by IDs", blockers, mutationDeclaredBlockers)
+		assertIDOrder(t, "tasks.jsonl's blocked_by IDs for "+createdID+", against tick create's,", storedBlockedBy(t, tickDir, createdID), blockers)
+		assertIDOrder(t, "tick show "+createdID+" blocked_by IDs, against tick create's,", shownBlockerIDs(t, dir, createdID), blockers)
 	})
 }

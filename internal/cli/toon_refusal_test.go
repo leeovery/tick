@@ -47,18 +47,21 @@ func refusal(part, id string) string {
 	return "Error: cannot encode " + part + " of task " + id + " as TOON: toon: unsupported control character U+001B in string\n"
 }
 
-// assertRefused checks that a command exited 1, printed nothing to stdout, and
-// printed want, the whole refusal, to stderr.
-func assertRefused(t *testing.T, stdout, stderr string, exitCode int, want string) {
+// assertRefused runs `tick args...` against the project in dir and checks it
+// exited 1, printed nothing to stdout, and printed want, the whole refusal, to
+// stderr.
+func assertRefused(t *testing.T, dir, want string, args ...string) {
 	t.Helper()
+	stdout, stderr, exitCode := runTick(t, dir, args...)
+	line := strings.Join(args, " ")
 	if exitCode != 1 {
-		t.Fatalf("exit code = %d, want 1; stdout = %q, stderr = %q", exitCode, stdout, stderr)
+		t.Fatalf("tick %s exit code = %d, want 1; stdout = %q, stderr = %q", line, exitCode, stdout, stderr)
 	}
 	if stdout != "" {
-		t.Errorf("stdout = %q, want empty", stdout)
+		t.Errorf("tick %s stdout = %q, want empty", line, stdout)
 	}
 	if stderr != want {
-		t.Errorf("stderr = %q, want %q", stderr, want)
+		t.Errorf("tick %s stderr = %q, want %q", line, stderr, want)
 	}
 }
 
@@ -142,9 +145,7 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		id := createRefusedTitleTask(t, dir)
 
-		stdout, stderr, exitCode := runTick(t, dir, "show", id)
-
-		assertRefused(t, stdout, stderr, exitCode, refusal("field title", id))
+		assertRefused(t, dir, refusal("field title", id), "show", id)
 	})
 
 	t.Run("it fails rather than printing an empty task list when one task's title cannot be encoded", func(t *testing.T) {
@@ -152,9 +153,7 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 		createCarryingValue(t, dir, "title", "an ordinary title")
 		refused := createRefusedTitleTask(t, dir)
 
-		stdout, stderr, exitCode := runTick(t, dir, "list")
-
-		assertRefused(t, stdout, stderr, exitCode, refusal("section tasks", refused))
+		assertRefused(t, dir, refusal("section tasks", refused), "list")
 	})
 
 	t.Run("it names the first offending task when two tasks in the list carry refused values", func(t *testing.T) {
@@ -162,9 +161,7 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 		first := createRefusedTitleTaskAtPriority(t, dir, "1")
 		createRefusedTitleTaskAtPriority(t, dir, "3")
 
-		stdout, stderr, exitCode := runTick(t, dir, "list")
-
-		assertRefused(t, stdout, stderr, exitCode, refusal("section tasks", first))
+		assertRefused(t, dir, refusal("section tasks", first), "list")
 	})
 
 	for _, command := range []string{"ready", "blocked"} {
@@ -175,9 +172,7 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 				blockAgainstOrdinaryTask(t, dir, refused)
 			}
 
-			stdout, stderr, exitCode := runTick(t, dir, command)
-
-			assertRefused(t, stdout, stderr, exitCode, refusal("section tasks", refused))
+			assertRefused(t, dir, refusal("section tasks", refused), command)
 		})
 	}
 
@@ -186,18 +181,14 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 		id := createCarryingValue(t, dir, "title", "an ordinary title")
 		runTick(t, dir, "note", "add", id, "--", refusedNoteText)
 
-		stdout, stderr, exitCode := runTick(t, dir, "show", id)
-
-		assertRefused(t, stdout, stderr, exitCode, refusal("section notes", id))
+		assertRefused(t, dir, refusal("section notes", id), "show", id)
 	})
 
 	t.Run("it fails when the focused dep tree target's title cannot be encoded", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		id := createRefusedTitleTask(t, dir)
 
-		stdout, stderr, exitCode := runTick(t, dir, "dep", "tree", id)
-
-		assertRefused(t, stdout, stderr, exitCode, refusal("field title", id))
+		assertRefused(t, dir, refusal("field title", id), "dep", "tree", id)
 	})
 
 	t.Run("it writes nothing to stdout when the document is refused", func(t *testing.T) {
@@ -209,9 +200,7 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 					command.setup(t, env)
 				}
 
-				stdout, stderr, exitCode := runTick(t, env.dir, command.args(env)...)
-
-				assertRefused(t, stdout, stderr, exitCode, refusal(command.part, env.id))
+				assertRefused(t, env.dir, refusal(command.part, env.id), command.args(env)...)
 			})
 		}
 	})
@@ -221,9 +210,7 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 		parent := createCarryingValue(t, dir, "title", "an ordinary parent")
 		child := createChildCarryingRefusedTitle(t, dir, parent)
 
-		stdout, stderr, exitCode := runTick(t, dir, "done", parent)
-
-		assertRefused(t, stdout, stderr, exitCode, refusal("section changed", child))
+		assertRefused(t, dir, refusal("section changed", child), "done", parent)
 	})
 
 	t.Run("it names the child when a child's title cannot be encoded", func(t *testing.T) {
@@ -231,9 +218,7 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 		parent := createCarryingValue(t, dir, "title", "an ordinary parent")
 		child := createChildCarryingRefusedTitle(t, dir, parent)
 
-		stdout, stderr, exitCode := runTick(t, dir, "show", parent)
-
-		assertRefused(t, stdout, stderr, exitCode, refusal("section children", child))
+		assertRefused(t, dir, refusal("section children", child), "show", parent)
 	})
 
 	t.Run("it names the blocker when a blocker's title cannot be encoded", func(t *testing.T) {
@@ -242,9 +227,7 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 		blocker := createRefusedTitleTask(t, dir)
 		runTickOK(t, dir, "dep", "add", blocked, blocker)
 
-		stdout, stderr, exitCode := runTick(t, dir, "show", blocked)
-
-		assertRefused(t, stdout, stderr, exitCode, refusal("section blocked_by", blocker))
+		assertRefused(t, dir, refusal("section blocked_by", blocker), "show", blocked)
 	})
 
 	t.Run("it fails on create while storing the task whose title cannot be encoded", func(t *testing.T) {
@@ -256,16 +239,19 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 		if len(persisted) != 1 {
 			t.Fatalf("persisted task count = %d, want 1", len(persisted))
 		}
-		assertRefused(t, stdout, stderr, exitCode, refusal("field title", string(persisted[0].ID)))
+		if exitCode != 1 || stdout != "" {
+			t.Errorf("tick create -- <refused title> exit code = %d, stdout = %q; want 1 and nothing", exitCode, stdout)
+		}
+		if want := refusal("field title", string(persisted[0].ID)); stderr != want {
+			t.Errorf("tick create -- <refused title> stderr = %q, want %q", stderr, want)
+		}
 	})
 
 	t.Run("it stores the note when the document confirming it is refused", func(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		id := createCarryingValue(t, dir, "title", "an ordinary title")
 
-		stdout, stderr, exitCode := runTick(t, dir, "note", "add", id, "--", refusedNoteText)
-
-		assertRefused(t, stdout, stderr, exitCode, refusal("section notes", id))
+		assertRefused(t, dir, refusal("section notes", id), "note", "add", id, "--", refusedNoteText)
 		notes := storedFixture(t, tickDir).Notes
 		if len(notes) != 1 {
 			t.Fatalf("stored note count = %d, want 1", len(notes))

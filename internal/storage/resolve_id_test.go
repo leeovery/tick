@@ -47,7 +47,7 @@ func TestStoreResolvesIDsAsTyped(t *testing.T) {
 		}
 	})
 
-	refusals := []struct {
+	tests := []struct {
 		name string
 		id   task.PartialID
 		want string
@@ -55,7 +55,7 @@ func TestStoreResolvesIDsAsTyped(t *testing.T) {
 		{"an ID naming no task", "fff", `task "fff" not found`},
 		{"an ID naming several tasks", "abc", `ambiguous ID "abc" matches: tick-abc111, tick-abc222`},
 	}
-	for _, tt := range refusals {
+	for _, tt := range tests {
 		t.Run("it returns task.ResolveID's refusal of "+tt.name+" from Detail", func(t *testing.T) {
 			store := openListStore(t, world)
 

@@ -15,11 +15,11 @@ const (
 // bytes between two ordinary tasks.
 func setupOverCeilingProject(t *testing.T) string {
 	t.Helper()
-	dir, _ := setupRawProject(t,
+	dir, _ := setupRawProject(t, jsonlOf(
 		plainTaskLine("tick-aaa111"),
 		sizedTaskLine(t, overCeilingID, overCeilingLineSz),
 		plainTaskLine("tick-ccc333"),
-	)
+	))
 	return dir
 }
 
@@ -98,7 +98,7 @@ func TestMebibyteTaskRendering(t *testing.T) {
 		}
 		line := `{"id":"` + id + `","title":"T","status":"open","priority":2,"description":` + string(encoded) +
 			`,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`
-		dir, _ := setupRawProject(t, plainTaskLine("tick-aaa111"), line)
+		dir, _ := setupRawProject(t, jsonlOf(plainTaskLine("tick-aaa111"), line))
 		return dir
 	}
 

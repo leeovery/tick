@@ -245,14 +245,13 @@ func TestInit(t *testing.T) {
 
 	t.Run("it fails with the os error alone, naming the file it could not write once", func(t *testing.T) {
 		tests := []struct {
-			name  string
-			setup func(t *testing.T, dir string)
-			want  func(dir string) string
+			name string
+			seed func(t *testing.T, dir string)
+			want func(dir string) string
 		}{
 			{
 				name: "CLAUDE.md is a directory",
-				setup: func(t *testing.T, dir string) {
-					t.Helper()
+				seed: func(t *testing.T, dir string) {
 					if err := os.Mkdir(filepath.Join(dir, "CLAUDE.md"), 0755); err != nil {
 						t.Fatalf("failed to create CLAUDE.md directory: %v", err)
 					}
@@ -261,8 +260,7 @@ func TestInit(t *testing.T) {
 			},
 			{
 				name: ".tick is a plain file",
-				setup: func(t *testing.T, dir string) {
-					t.Helper()
+				seed: func(t *testing.T, dir string) {
 					writeFile(t, filepath.Join(dir, ".tick"), "")
 				},
 				want: func(dir string) string {
@@ -271,8 +269,7 @@ func TestInit(t *testing.T) {
 			},
 			{
 				name: "CLAUDE.md lacking the heading is unwritable",
-				setup: func(t *testing.T, dir string) {
-					t.Helper()
+				seed: func(t *testing.T, dir string) {
 					if os.Geteuid() == 0 {
 						t.Skip("file permissions do not bind root")
 					}
@@ -286,8 +283,7 @@ func TestInit(t *testing.T) {
 			},
 			{
 				name: "the project directory is read-only",
-				setup: func(t *testing.T, dir string) {
-					t.Helper()
+				seed: func(t *testing.T, dir string) {
 					if os.Geteuid() == 0 {
 						t.Skip("file permissions do not bind root")
 					}
@@ -302,7 +298,7 @@ func TestInit(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				dir := t.TempDir()
-				tt.setup(t, dir)
+				tt.seed(t, dir)
 
 				var stdout bytes.Buffer
 				err := RunInit(t.Context(), Input{Dir: dir, Formatter: &PrettyFormatter{}, Stdout: &stdout})
@@ -377,7 +373,7 @@ func TestInit(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "init")
 		if exitCode != 0 {
-			t.Errorf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Errorf("tick init exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 		if stderr != "" {
 			t.Errorf("tick init stderr = %q, want it to be empty", stderr)
@@ -452,7 +448,7 @@ func TestDispatch(t *testing.T) {
 		dir := t.TempDir()
 		stdout, stderr, exitCode := runTick(t, dir, "foobar")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick foobar exit code = %d, want 2", exitCode)
 		}
 		expected := "Error: unknown command \"foobar\"\nRun tick help for usage.\n"
 		if stderr != expected {
@@ -498,7 +494,7 @@ func TestDispatch(t *testing.T) {
 		dir := t.TempDir()
 		stdout, stderr, exitCode := runTick(t, dir)
 		if exitCode != 0 {
-			t.Errorf("exit code = %d, want 0", exitCode)
+			t.Errorf("tick  exit code = %d, want 0", exitCode)
 		}
 		if stdout == "" {
 			t.Errorf("stdout = %q, want it to contain usage information", stdout)
@@ -512,7 +508,7 @@ func TestDispatch(t *testing.T) {
 		dir := t.TempDir()
 		stdout, _, exitCode := runTick(t, dir, "--quiet", "init")
 		if exitCode != 0 {
-			t.Errorf("exit code = %d, want 0", exitCode)
+			t.Errorf("tick --quiet init exit code = %d, want 0", exitCode)
 		}
 		if stdout != "" {
 			t.Errorf("tick --quiet init stdout = %q, want it to be empty with --quiet", stdout)
@@ -523,7 +519,7 @@ func TestDispatch(t *testing.T) {
 		dir := t.TempDir()
 		stdout, _, exitCode := runTick(t, dir, "-q", "init")
 		if exitCode != 0 {
-			t.Errorf("exit code = %d, want 0", exitCode)
+			t.Errorf("tick -q init exit code = %d, want 0", exitCode)
 		}
 		if stdout != "" {
 			t.Errorf("tick -q init stdout = %q, want it to be empty with -q", stdout)
@@ -534,7 +530,7 @@ func TestDispatch(t *testing.T) {
 		dir := t.TempDir()
 		stdout, stderr, exitCode := runTick(t, dir, "init", "--quiet")
 		if exitCode != 0 {
-			t.Errorf("exit code = %d, want 0", exitCode)
+			t.Errorf("tick init --quiet exit code = %d, want 0", exitCode)
 		}
 		if stdout != "" {
 			t.Errorf("tick init --quiet stdout = %q, want it to be empty with --quiet after subcommand", stdout)
@@ -765,7 +761,7 @@ func TestVersionFlag(t *testing.T) {
 		dir := t.TempDir()
 		stdout, stderr, exit := runTick(t, dir, "--version", "--json")
 		if exit != 0 {
-			t.Errorf("exit code = %d, want 0", exit)
+			t.Errorf("tick --version --json exit code = %d, want 0", exit)
 		}
 		expected := "tick version " + Version + "\n"
 		if stdout != expected {
@@ -780,7 +776,7 @@ func TestVersionFlag(t *testing.T) {
 		dir := t.TempDir()
 		stdout, _, exit := runTick(t, dir, "--version")
 		if exit != 0 {
-			t.Errorf("exit code = %d, want 0", exit)
+			t.Errorf("tick --version exit code = %d, want 0", exit)
 		}
 		expected := "tick version " + Version + "\n"
 		if stdout != expected {

@@ -364,7 +364,7 @@ func TestToonStatusChangeConformance(t *testing.T) {
 		stdout, stderr, exitCode := runTick(t, dir, "done", "tick-ppp111", "--quiet")
 
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick done tick-ppp111 --quiet exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 		if stdout != "" {
 			t.Errorf("stdout = %q, want empty", stdout)

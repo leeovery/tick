@@ -939,11 +939,9 @@ func TestConformanceDecodeFailureReporting(t *testing.T) {
 		if err == nil {
 			t.Fatal("decode of a malformed document succeeded, want an error")
 		}
-		if !strings.Contains(err.Error(), "list on a populated project") {
-			t.Errorf("error %q does not name the entry", err)
-		}
-		if !strings.Contains(err.Error(), malformed) {
-			t.Errorf("error %q does not carry the document text", err)
+		want := "list on a populated project: decode failed: line 2: tabular row width mismatch\ndocument:\n" + malformed
+		if err.Error() != want {
+			t.Errorf("decodeConformanceDoc(%q) error = %q, want %q, naming the entry and carrying the document", malformed, err, want)
 		}
 	})
 }
@@ -1186,7 +1184,7 @@ func TestFieldSelectionExemptions(t *testing.T) {
 		stdout, stderr, code := runTick(t, dir, "show", conformanceSelectedID, "--field", "description")
 
 		if code != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
+			t.Fatalf("tick show %s --field description exit code = %d, want 0; stderr = %q", conformanceSelectedID, code, stderr)
 		}
 		if stdout != bareValue {
 			t.Errorf("stdout = %q, want %q", stdout, bareValue)
@@ -1216,7 +1214,7 @@ func TestFieldSelectionExemptions(t *testing.T) {
 		stdout, stderr, code := runTick(t, dir, "show", conformanceSelectedID, "--field", "parent,closed")
 
 		if code != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
+			t.Fatalf("tick show %s --field parent,closed exit code = %d, want 0; stderr = %q", conformanceSelectedID, code, stderr)
 		}
 		if stdout != "" {
 			t.Errorf("stdout = %q, want no bytes at all", stdout)
@@ -1713,11 +1711,9 @@ func TestJSONConformanceChecks(t *testing.T) {
 		if err == nil {
 			t.Fatal("decode of a two-document stream succeeded, want an error")
 		}
-		if !strings.Contains(err.Error(), "two documents") {
-			t.Errorf("error %q does not name the entry", err)
-		}
-		if !strings.Contains(err.Error(), stream) {
-			t.Errorf("error %q does not carry the stream text", err)
+		want := "two documents: a second value follows the document: map[string]interface {}{\"id\":\"tick-b00002\"}\nstream:\n" + stream
+		if err.Error() != want {
+			t.Errorf("decodeSingleJSONValue(%q) error = %q, want %q, naming the entry and carrying the stream", stream, err, want)
 		}
 	})
 
@@ -1823,13 +1819,13 @@ func TestJSONConformanceChecks(t *testing.T) {
 
 func TestJSONTaskListConformance(t *testing.T) {
 	t.Run("it parses task list documents as arrays", func(t *testing.T) {
-		names := []string{
+		tests := []string{
 			"list on a populated project",
 			"ready with results",
 			"blocked with results",
 		}
 
-		for _, name := range names {
+		for _, name := range tests {
 			t.Run(name, func(t *testing.T) {
 				value := runJSONConformanceDoc(t, conformanceEntry(t, name))
 

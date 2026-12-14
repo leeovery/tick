@@ -89,7 +89,7 @@ func TestStatusAndDependencyGrowthCrossingOldCeiling(t *testing.T) {
 		assertListedIDs(t, dir, string(blocked.ID), string(blocker.ID))
 	})
 
-	statusChanges := []struct {
+	tests := []struct {
 		command string
 		from    task.Status
 		to      task.Status
@@ -99,7 +99,7 @@ func TestStatusAndDependencyGrowthCrossingOldCeiling(t *testing.T) {
 		{"cancel", task.StatusOpen, task.StatusCancelled},
 		{"reopen", task.StatusDone, task.StatusOpen},
 	}
-	for _, sc := range statusChanges {
+	for _, sc := range tests {
 		t.Run("it reports "+sc.command+" whose transition takes the task past the old ceiling", func(t *testing.T) {
 			grows := nearCeiling(t, plain("tick-aaa111", "Grows", sc.from))
 			neighbour := plain("tick-bbb222", "Neighbour", task.StatusOpen)

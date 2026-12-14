@@ -137,7 +137,7 @@ func staleTasks(t *testing.T, tickDir string) {
 func TestStoreCacheErrorWording(t *testing.T) {
 	const refuseClear = `CREATE TRIGGER refuse_clear BEFORE DELETE ON tasks BEGIN SELECT RAISE(ABORT, 'clear refused'); END`
 
-	rebuildFailures := []struct {
+	tests := []struct {
 		name string
 		act  func(s *Store) error
 	}{
@@ -146,7 +146,7 @@ func TestStoreCacheErrorWording(t *testing.T) {
 			return s.Mutate(t.Context(), func(tasks []task.Task) ([]task.Task, error) { return tasks, nil })
 		}},
 	}
-	for _, tt := range rebuildFailures {
+	for _, tt := range tests {
 		t.Run("it reports a failed rebuild through "+tt.name+" in one line, nothing nested", func(t *testing.T) {
 			tickDir := builtCacheStore(t, refuseClear)
 			staleTasks(t, tickDir)
@@ -196,7 +196,7 @@ func TestStoreCacheErrorWording(t *testing.T) {
 		}
 	})
 
-	warningCases := []struct {
+	cases := []struct {
 		name string
 		sql  string
 		want string
@@ -212,7 +212,7 @@ func TestStoreCacheErrorWording(t *testing.T) {
 			`could not check the cache is fresh, recreating it: read JSONL hash: sql: Scan error on column index 0, name "value": converting NULL to string is unsupported`,
 		},
 	}
-	for _, tc := range warningCases {
+	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			tickDir := builtCacheStore(t, tc.sql)
 			var warnings []string

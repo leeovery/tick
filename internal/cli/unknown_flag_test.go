@@ -12,95 +12,42 @@ import (
 // rejects unknown flags through App.Run(t.Context(), ). Flag validation fires before store access,
 // so most tests work without .tick project setup.
 func TestUnknownFlagRejection(t *testing.T) {
-	// No-flag commands: every unknown long flag must be rejected.
-	noFlagCommands := []struct {
+	tests := []struct {
 		name    string
 		args    []string
-		wantCmd string // fully-qualified command name in error
-		helpCmd string // command in help reference
+		badFlag string
+		wantCmd string // fully-qualified command name in error: "dep add"
+		helpCmd string // command in help reference: a two-level command's parent, "dep"
 	}{
-		{"init", []string{"init", "--unknown"}, "init", "init"},
-		{"show", []string{"show", "--unknown"}, "show", "show"},
-		{"start", []string{"start", "--unknown"}, "start", "start"},
-		{"done", []string{"done", "--unknown"}, "done", "done"},
-		{"cancel", []string{"cancel", "--unknown"}, "cancel", "cancel"},
-		{"reopen", []string{"reopen", "--unknown"}, "reopen", "reopen"},
-		{"stats", []string{"stats", "--unknown"}, "stats", "stats"},
-		{"doctor", []string{"doctor", "--unknown"}, "doctor", "doctor"},
-		{"rebuild", []string{"rebuild", "--unknown"}, "rebuild", "rebuild"},
+		{"it rejects --unknown on init", []string{"init", "--unknown"}, "--unknown", "init", "init"},
+		{"it rejects --unknown on show", []string{"show", "--unknown"}, "--unknown", "show", "show"},
+		{"it rejects --unknown on start", []string{"start", "--unknown"}, "--unknown", "start", "start"},
+		{"it rejects --unknown on done", []string{"done", "--unknown"}, "--unknown", "done", "done"},
+		{"it rejects --unknown on cancel", []string{"cancel", "--unknown"}, "--unknown", "cancel", "cancel"},
+		{"it rejects --unknown on reopen", []string{"reopen", "--unknown"}, "--unknown", "reopen", "reopen"},
+		{"it rejects --unknown on stats", []string{"stats", "--unknown"}, "--unknown", "stats", "stats"},
+		{"it rejects --unknown on doctor", []string{"doctor", "--unknown"}, "--unknown", "doctor", "doctor"},
+		{"it rejects --unknown on rebuild", []string{"rebuild", "--unknown"}, "--unknown", "rebuild", "rebuild"},
+		{"it rejects --force on create", []string{"create", "Title", "--force"}, "--force", "create", "create"},
+		{"it rejects --force on update", []string{"update", "tick-abc", "--force"}, "--force", "update", "update"},
+		{"it rejects --force on list", []string{"list", "--force"}, "--force", "list", "list"},
+		{"it rejects --priority on remove", []string{"remove", "--priority", "1"}, "--priority", "remove", "remove"},
+		{"it rejects --force on ready", []string{"ready", "--force"}, "--force", "ready", "ready"},
+		{"it rejects --force on blocked", []string{"blocked", "--force"}, "--force", "blocked", "blocked"},
+		{"it rejects --unknown on dep add with fully-qualified name", []string{"dep", "add", "--unknown"}, "--unknown", "dep add", "dep"},
+		{"it rejects --unknown on dep remove with fully-qualified name", []string{"dep", "remove", "--unknown"}, "--unknown", "dep remove", "dep"},
+		{"it rejects --unknown on note add with fully-qualified name", []string{"note", "add", "--unknown"}, "--unknown", "note add", "note"},
+		{"it rejects --unknown on note remove with fully-qualified name", []string{"note", "remove", "--unknown"}, "--unknown", "note remove", "note"},
 	}
 
-	for _, tc := range noFlagCommands {
-		t.Run("it rejects --unknown on "+tc.name, func(t *testing.T) {
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
 			_, stderr, exitCode := runTick(t, dir, tc.args...)
 			if exitCode != 2 {
-				t.Errorf("exit code = %d, want 2", exitCode)
-			}
-			want := "Error: " + `unknown flag "--unknown" for "` + tc.wantCmd + `"` + "\n" + `Run tick help ` + tc.helpCmd + ` for usage.` + "\n"
-			if stderr != want {
-				t.Errorf("tick %s stderr = %q, want %q", strings.Join(tc.args, " "), stderr, want)
-			}
-		})
-	}
-
-	// Commands with flags: test a flag NOT in their accepted set.
-	commandsWithFlags := []struct {
-		name      string
-		args      []string
-		wantCmd   string
-		helpCmd   string
-		badFlag   string
-		setupTick bool // whether to set up .tick dir
-	}{
-		{"create", []string{"create", "Title", "--force"}, "create", "create", "--force", false},
-		{"update", []string{"update", "tick-abc", "--force"}, "update", "update", "--force", false},
-		{"list", []string{"list", "--force"}, "list", "list", "--force", false},
-		{"remove", []string{"remove", "--priority", "1"}, "remove", "remove", "--priority", false},
-		{"ready", []string{"ready", "--force"}, "ready", "ready", "--force", false},
-		{"blocked", []string{"blocked", "--force"}, "blocked", "blocked", "--force", false},
-	}
-
-	for _, tc := range commandsWithFlags {
-		t.Run("it rejects "+tc.badFlag+" on "+tc.name, func(t *testing.T) {
-			var dir string
-			if tc.setupTick {
-				dir, _ = setupTickProject(t)
-			} else {
-				dir = t.TempDir()
-			}
-			_, stderr, exitCode := runTick(t, dir, tc.args...)
-			if exitCode != 2 {
-				t.Errorf("exit code = %d, want 2", exitCode)
+				t.Errorf("tick %s exit code = %d, want 2", strings.Join(tc.args, " "), exitCode)
 			}
 			want := "Error: " + `unknown flag "` + tc.badFlag + `" for "` + tc.wantCmd + `"` + "\n" + `Run tick help ` + tc.helpCmd + ` for usage.` + "\n"
-			if stderr != want {
-				t.Errorf("tick %s stderr = %q, want %q", strings.Join(tc.args, " "), stderr, want)
-			}
-		})
-	}
-
-	// Two-level commands: error uses fully-qualified name, help uses parent.
-	twoLevelCommands := []struct {
-		name    string
-		args    []string
-		wantCmd string // fully-qualified: "dep add"
-		helpCmd string // parent: "dep"
-	}{
-		{"dep add", []string{"dep", "add", "--unknown"}, "dep add", "dep"},
-		{"dep remove", []string{"dep", "remove", "--unknown"}, "dep remove", "dep"},
-		{"note add", []string{"note", "add", "--unknown"}, "note add", "note"},
-		{"note remove", []string{"note", "remove", "--unknown"}, "note remove", "note"},
-	}
-
-	for _, tc := range twoLevelCommands {
-		t.Run("it rejects --unknown on "+tc.name+" with fully-qualified name", func(t *testing.T) {
-			dir := t.TempDir()
-			_, stderr, exitCode := runTick(t, dir, tc.args...)
-			if exitCode != 2 {
-				t.Errorf("exit code = %d, want 2", exitCode)
-			}
-			want := "Error: unknown flag \"--unknown\" for \"" + tc.wantCmd + "\"\nRun tick help " + tc.helpCmd + " for usage.\n"
 			if stderr != want {
 				t.Errorf("tick %s stderr = %q, want %q", strings.Join(tc.args, " "), stderr, want)
 			}
@@ -111,7 +58,7 @@ func TestUnknownFlagRejection(t *testing.T) {
 // TestUnknownShortFlagRejection verifies short unknown flags like -x are rejected
 // through App.Run(t.Context(), ) on various command types.
 func TestUnknownShortFlagRejection(t *testing.T) {
-	shortFlagTests := []struct {
+	tests := []struct {
 		name    string
 		args    []string
 		wantCmd string
@@ -122,12 +69,12 @@ func TestUnknownShortFlagRejection(t *testing.T) {
 		{"dep add", []string{"dep", "add", "-x"}, "dep add", "dep"},
 	}
 
-	for _, tc := range shortFlagTests {
+	for _, tc := range tests {
 		t.Run("it rejects -x on "+tc.name, func(t *testing.T) {
 			dir := t.TempDir()
 			_, stderr, exitCode := runTick(t, dir, tc.args...)
 			if exitCode != 2 {
-				t.Errorf("exit code = %d, want 2", exitCode)
+				t.Errorf("tick %s exit code = %d, want 2", strings.Join(tc.args, " "), exitCode)
 			}
 			want := "Error: " + `unknown flag "-x" for "` + tc.wantCmd + `"` + "\n" + `Run tick help ` + tc.helpCmd + ` for usage.` + "\n"
 			if stderr != want {
@@ -149,7 +96,7 @@ func TestBugReportScenario(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111", "--blocks", "tick-bbb222")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick dep add tick-aaa111 --blocks tick-bbb222 exit code = %d, want 2", exitCode)
 		}
 		want := "Error: unknown flag \"--blocks\" for \"dep add\"\nRun tick help dep for usage.\n"
 		if stderr != want {
@@ -165,7 +112,7 @@ func TestCommandsWithFlagsAcceptKnownFlags(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--status", "open")
 		if exitCode != 0 {
-			t.Errorf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Errorf("tick --pretty list --status open exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 	})
 
@@ -173,7 +120,7 @@ func TestCommandsWithFlagsAcceptKnownFlags(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "--pretty", "create", "Test task", "--priority", "1")
 		if exitCode != 0 {
-			t.Errorf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Errorf(`tick --pretty create "Test task" --priority 1 exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 	})
 }
@@ -185,7 +132,7 @@ func TestFlagValidationExcludedCommands(t *testing.T) {
 		dir := t.TempDir()
 		_, stderr, exitCode := runTick(t, dir, "version")
 		if exitCode != 0 {
-			t.Errorf("exit code = %d, want 0", exitCode)
+			t.Errorf("tick version exit code = %d, want 0", exitCode)
 		}
 		if stderr != "" {
 			t.Errorf("tick version stderr = %q, want it to be empty", stderr)
@@ -196,7 +143,7 @@ func TestFlagValidationExcludedCommands(t *testing.T) {
 		dir := t.TempDir()
 		_, stderr, exitCode := runTick(t, dir, "help")
 		if exitCode != 0 {
-			t.Errorf("exit code = %d, want 0", exitCode)
+			t.Errorf("tick help exit code = %d, want 0", exitCode)
 		}
 		if stderr != "" {
 			t.Errorf("tick help stderr = %q, want it to be empty", stderr)
@@ -207,7 +154,7 @@ func TestFlagValidationExcludedCommands(t *testing.T) {
 // TestGlobalFlagsNotRejected verifies global flags like --verbose, --json, --quiet
 // pass through without triggering unknown flag rejection on various commands.
 func TestGlobalFlagsNotRejected(t *testing.T) {
-	globalFlags := []struct {
+	tests := []struct {
 		flag string
 	}{
 		{"--verbose"},
@@ -226,7 +173,7 @@ func TestGlobalFlagsNotRejected(t *testing.T) {
 		{"dep add", []string{"dep", "add", "tick-aaa", "tick-bbb"}},
 	}
 
-	for _, gf := range globalFlags {
+	for _, gf := range tests {
 		for _, cmd := range commands {
 			t.Run("it does not reject "+gf.flag+" on "+cmd.name, func(t *testing.T) {
 				// Use setupTickProject for commands that proceed past validation.

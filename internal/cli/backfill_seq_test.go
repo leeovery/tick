@@ -85,15 +85,16 @@ const (
 	mergeY = "tick-a00001"
 )
 
-func mergeShapeLines() []string {
+func mergeShapeLines(t *testing.T) []string {
+	t.Helper()
 	return []string{
-		seqLine(mergeA, "a", "", 1),
-		seqLine(mergeB, "b", "", 2),
-		seqLine(mergeC, "c", "", 3),
+		fixtureTask{id: mergeA, title: "a", seq: 1}.line(t),
+		fixtureTask{id: mergeB, title: "b", seq: 2}.line(t),
+		fixtureTask{id: mergeC, title: "c", seq: 3}.line(t),
 		bareLine(mergeX, "x"),
 		bareLine(mergeY, "y"),
-		seqLine(mergeD, "d", "", 4),
-		seqLine(mergeE, "e", "", 5),
+		fixtureTask{id: mergeD, title: "d", seq: 4}.line(t),
+		fixtureTask{id: mergeE, title: "e", seq: 5}.line(t),
 	}
 }
 
@@ -119,25 +120,25 @@ func legacyLines() []string {
 
 func TestBackfillSequence(t *testing.T) {
 	t.Run("it lists a file with no sequences in line order through update, remove and create", func(t *testing.T) {
-		dir, tickDir := setupRawProject(t, legacyLines()...)
+		dir, tickDir := setupRawProject(t, jsonlOf(legacyLines()...))
 
-		assertIDOrder(t, listedIDs(t, dir, "list"), []string{legacyFirstID, legacySecondID, legacyThirdID})
+		assertIDOrder(t, "tick list IDs", listedIDs(t, dir, "list"), []string{legacyFirstID, legacySecondID, legacyThirdID})
 
 		runTickOK(t, dir, "update", legacySecondID, "--title", "second renamed")
-		assertIDOrder(t, listedIDs(t, dir, "list"), []string{legacyFirstID, legacySecondID, legacyThirdID})
+		assertIDOrder(t, "tick list IDs", listedIDs(t, dir, "list"), []string{legacyFirstID, legacySecondID, legacyThirdID})
 		assertSeqsFollowRecordOrder(t, tickDir)
 
 		runTickOK(t, dir, "remove", legacySecondID, "--force")
-		assertIDOrder(t, listedIDs(t, dir, "list"), []string{legacyFirstID, legacyThirdID})
+		assertIDOrder(t, "tick list IDs", listedIDs(t, dir, "list"), []string{legacyFirstID, legacyThirdID})
 		assertSeqsFollowRecordOrder(t, tickDir)
 
 		newID := createTaskID(t, dir, tickDir, "fourth")
-		assertIDOrder(t, listedIDs(t, dir, "list"), []string{legacyFirstID, legacyThirdID, newID})
+		assertIDOrder(t, "tick list IDs", listedIDs(t, dir, "list"), []string{legacyFirstID, legacyThirdID, newID})
 		assertSeqsFollowRecordOrder(t, tickDir)
 	})
 
 	t.Run("it leaves tasks.jsonl byte-identical on list", func(t *testing.T) {
-		dir, tickDir := setupRawProject(t, legacyLines()...)
+		dir, tickDir := setupRawProject(t, jsonlOf(legacyLines()...))
 		path := filepath.Join(tickDir, "tasks.jsonl")
 		before, err := os.ReadFile(path)
 		if err != nil {
@@ -156,7 +157,7 @@ func TestBackfillSequence(t *testing.T) {
 	})
 
 	t.Run("it numbers a task created in a three-record file with no sequences 4", func(t *testing.T) {
-		dir, tickDir := setupRawProject(t, legacyLines()...)
+		dir, tickDir := setupRawProject(t, jsonlOf(legacyLines()...))
 
 		createTaskID(t, dir, tickDir, "new")
 
@@ -168,37 +169,37 @@ func TestBackfillSequence(t *testing.T) {
 
 	t.Run("it lists a newest unnumbered record after records numbered above their line positions", func(t *testing.T) {
 		const newestID = "tick-a00001"
-		dir, _ := setupRawProject(t,
-			seqLine("tick-d00004", "one", "", 5),
-			seqLine("tick-c00003", "two", "", 6),
-			seqLine("tick-b00002", "three", "", 7),
+		dir, _ := setupRawProject(t, jsonlOf(
+			fixtureTask{id: "tick-d00004", title: "one", seq: 5}.line(t),
+			fixtureTask{id: "tick-c00003", title: "two", seq: 6}.line(t),
+			fixtureTask{id: "tick-b00002", title: "three", seq: 7}.line(t),
 			bareLine(newestID, "newest"),
-		)
+		))
 
-		assertIDOrder(t, listedIDs(t, dir, "list"), []string{"tick-d00004", "tick-c00003", "tick-b00002", newestID})
+		assertIDOrder(t, "tick list IDs", listedIDs(t, dir, "list"), []string{"tick-d00004", "tick-c00003", "tick-b00002", newestID})
 	})
 
 	t.Run("it numbers a merge's unnumbered records above every carried sequence", func(t *testing.T) {
-		dir, _ := setupRawProject(t, mergeShapeLines()...)
+		dir, _ := setupRawProject(t, jsonlOf(mergeShapeLines(t)...))
 
-		assertIDOrder(t, listedIDs(t, dir, "list"), []string{mergeA, mergeB, mergeC, mergeD, mergeE, mergeX, mergeY})
+		assertIDOrder(t, "tick list IDs", listedIDs(t, dir, "list"), []string{mergeA, mergeB, mergeC, mergeD, mergeE, mergeX, mergeY})
 	})
 
 	t.Run("it restores order to a file stripped of sequences with an appended record last", func(t *testing.T) {
 		const appendedID = "tick-000001"
-		dir, _ := setupRawProject(t, append(legacyLines(), bareLine(appendedID, "appended"))...)
+		dir, _ := setupRawProject(t, jsonlOf(append(legacyLines(), bareLine(appendedID, "appended"))...))
 
-		assertIDOrder(t, listedIDs(t, dir, "list"), []string{legacyFirstID, legacySecondID, legacyThirdID, appendedID})
+		assertIDOrder(t, "tick list IDs", listedIDs(t, dir, "list"), []string{legacyFirstID, legacySecondID, legacyThirdID, appendedID})
 	})
 
 	t.Run("it numbers by record order across blank lines", func(t *testing.T) {
-		dir, tickDir := setupRawProject(t,
+		dir, tickDir := setupRawProject(t, jsonlOf(
 			bareLine(legacyFirstID, "first"), "",
 			bareLine(legacySecondID, "second"), "", "",
 			bareLine(legacyThirdID, "third"),
-		)
+		))
 
-		assertIDOrder(t, listedIDs(t, dir, "list"), []string{legacyFirstID, legacySecondID, legacyThirdID})
+		assertIDOrder(t, "tick list IDs", listedIDs(t, dir, "list"), []string{legacyFirstID, legacySecondID, legacyThirdID})
 
 		runTickOK(t, dir, "update", legacyFirstID, "--title", "first renamed")
 		if got := rawSeqs(t, tickDir); len(got) != 3 || got[0] != 1 || got[1] != 2 || got[2] != 3 {
@@ -207,24 +208,24 @@ func TestBackfillSequence(t *testing.T) {
 	})
 
 	t.Run("it treats seq 0 exactly as an absent seq", func(t *testing.T) {
-		zeroDir, _ := setupRawProject(t,
-			seqLine(mergeA, "a", "", 0),
-			seqLine(mergeB, "b", "", 2),
-			seqLine(mergeC, "c", "", 0),
-		)
-		bareDir, _ := setupRawProject(t,
+		zeroDir, _ := setupRawProject(t, jsonlOf(
+			fixtureTask{id: mergeA, title: "a", seq: 0}.line(t),
+			fixtureTask{id: mergeB, title: "b", seq: 2}.line(t),
+			fixtureTask{id: mergeC, title: "c", seq: 0}.line(t),
+		))
+		bareDir, _ := setupRawProject(t, jsonlOf(
 			bareLine(mergeA, "a"),
-			seqLine(mergeB, "b", "", 2),
+			fixtureTask{id: mergeB, title: "b", seq: 2}.line(t),
 			bareLine(mergeC, "c"),
-		)
+		))
 
 		want := []string{mergeB, mergeA, mergeC}
-		assertIDOrder(t, listedIDs(t, zeroDir, "list"), want)
-		assertIDOrder(t, listedIDs(t, bareDir, "list"), want)
+		assertIDOrder(t, "tick list IDs", listedIDs(t, zeroDir, "list"), want)
+		assertIDOrder(t, "tick list IDs", listedIDs(t, bareDir, "list"), want)
 	})
 
 	t.Run("it assigns the same sequences through ReadTasks, and the same order through rebuild and list", func(t *testing.T) {
-		_, readTickDir := setupRawProject(t, mergeShapeLines()...)
+		_, readTickDir := setupRawProject(t, jsonlOf(mergeShapeLines(t)...))
 		store, err := storage.NewStore(readTickDir)
 		if err != nil {
 			t.Fatalf("NewStore returned error: %v", err)
@@ -241,11 +242,11 @@ func TestBackfillSequence(t *testing.T) {
 		}
 
 		mergeOrder := []string{mergeA, mergeB, mergeC, mergeD, mergeE, mergeX, mergeY}
-		rebuildDir, _ := setupRawProject(t, mergeShapeLines()...)
+		rebuildDir, _ := setupRawProject(t, jsonlOf(mergeShapeLines(t)...))
 		runTickOK(t, rebuildDir, "rebuild")
-		assertIDOrder(t, listedIDs(t, rebuildDir, "list"), mergeOrder)
+		assertIDOrder(t, "tick list IDs", listedIDs(t, rebuildDir, "list"), mergeOrder)
 
-		listDir, _ := setupRawProject(t, mergeShapeLines()...)
-		assertIDOrder(t, listedIDs(t, listDir, "list"), mergeOrder)
+		listDir, _ := setupRawProject(t, jsonlOf(mergeShapeLines(t)...))
+		assertIDOrder(t, "tick list IDs", listedIDs(t, listDir, "list"), mergeOrder)
 	})
 }

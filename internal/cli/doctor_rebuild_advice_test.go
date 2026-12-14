@@ -28,13 +28,6 @@ func appendToTasks(t *testing.T, dir, text string) {
 	}
 }
 
-func writeTasks(t *testing.T, dir, content string) {
-	t.Helper()
-	if err := os.WriteFile(filepath.Join(dir, ".tick", "tasks.jsonl"), []byte(content), 0644); err != nil {
-		t.Fatalf("write tasks.jsonl: %v", err)
-	}
-}
-
 func doctorSuggestions(stdout string) []string {
 	var got []string
 	for line := range strings.SplitSeq(stdout, "\n") {
@@ -101,7 +94,7 @@ func TestDoctorRebuildAdvice(t *testing.T) {
 	})
 
 	t.Run("it reports cache.db not found but points at the named lines while a line fails to load", func(t *testing.T) {
-		dir := setupVerbatimProject(t, twoTaskContent()+"null\n")
+		dir, _ := setupRawProject(t, twoTaskContent()+"null\n")
 
 		stdout, _, _ := runTick(t, dir, "doctor")
 
@@ -220,7 +213,7 @@ func TestDoctorRebuildAdvice(t *testing.T) {
 			t.Fatalf("doctor stdout = %q, want no rebuild advice before the fix", stdout)
 		}
 
-		writeTasks(t, dir, twoTaskContent()+plainTaskLine("tick-ccc333")+"\n")
+		writeTasksFile(t, filepath.Join(dir, ".tick"), twoTaskContent()+plainTaskLine("tick-ccc333")+"\n")
 		stdout, _, code := runTick(t, dir, "doctor")
 
 		if code != 1 {

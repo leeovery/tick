@@ -28,7 +28,7 @@ func TestList(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
@@ -75,7 +75,7 @@ func TestList(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "list")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty list exit code = %d, want 0", exitCode)
 		}
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
@@ -104,7 +104,7 @@ func TestList(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "list")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty list exit code = %d, want 0", exitCode)
 		}
 
 		expected := "No tasks found.\n"
@@ -123,7 +123,7 @@ func TestList(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "list", "--quiet")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick list --quiet exit code = %d, want 0", exitCode)
 		}
 
 		// IDs should be ordered by priority ASC then created ASC
@@ -161,7 +161,7 @@ func TestList(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 		for _, absent := range []string{"gh-123", "JIRA-456", "Refs"} {
 			if strings.Contains(stdout, absent) {
@@ -189,7 +189,7 @@ func TestShow(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-c3d4c3")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty show tick-c3d4c3 exit code = %d, want 0", exitCode)
 		}
 
 		expected := "ID:       tick-c3d4c3\n" +
@@ -219,7 +219,7 @@ func TestShow(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-bbb222")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty show tick-bbb222 exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "\nBlocked by:\n") {
@@ -239,7 +239,7 @@ func TestShow(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-parent")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty show tick-parent exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "\nChildren:\n") {
@@ -263,7 +263,7 @@ func TestShow(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty show tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "\nDescription:\n") {
@@ -282,7 +282,7 @@ func TestShow(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty show tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		if strings.Contains(stdout, "Blocked by:") {
@@ -298,7 +298,7 @@ func TestShow(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty show tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		if strings.Contains(stdout, "Children:") {
@@ -314,7 +314,7 @@ func TestShow(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty show tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		if strings.Contains(stdout, "Description:") {
@@ -336,7 +336,7 @@ func TestShow(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-child1")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty show tick-child1 exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "Parent:   tick-parent (Auth System)\n") {
@@ -352,7 +352,7 @@ func TestShow(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty show tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		if strings.Contains(stdout, "Parent:") {
@@ -379,7 +379,7 @@ func TestShow(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-done11")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty show tick-done11 exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "Closed:   2026-01-19T16:00:00Z\n") {
@@ -395,7 +395,7 @@ func TestShow(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-open11")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty show tick-open11 exit code = %d, want 0", exitCode)
 		}
 
 		if strings.Contains(stdout, "Closed:") {
@@ -408,7 +408,7 @@ func TestShow(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "show", "tick-xyz123")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick show tick-xyz123 exit code = %d, want 1", exitCode)
 		}
 		if want := "Error: task \"tick-xyz123\" not found\n"; stderr != want {
 			t.Errorf("tick show tick-xyz123 stderr = %q, want %q", stderr, want)
@@ -420,7 +420,7 @@ func TestShow(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "show")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick show exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: task ID is required\nUsage: tick show <id>\n"; stderr != want {
 			t.Errorf("tick show stderr = %q, want %q", stderr, want)
@@ -435,7 +435,7 @@ func TestShow(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "TICK-AAA111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty show TICK-AAA111 exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "ID:       tick-aaa111") {
@@ -451,7 +451,7 @@ func TestShow(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "show", "--quiet", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick show --quiet tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		expected := "tick-aaa111\n"
@@ -488,7 +488,7 @@ func TestShow(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty show tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "Tags:     backend, ui") {
@@ -504,7 +504,7 @@ func TestShow(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty show tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		if strings.Contains(stdout, "Tags:") {
@@ -520,7 +520,7 @@ func TestShow(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty show tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "Tags:     alpha, middle, zebra") {
@@ -537,7 +537,7 @@ func TestShow(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty show tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		for _, tag := range tags {
@@ -559,7 +559,7 @@ func TestShow(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty show tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "\nRefs:\n") {
@@ -581,7 +581,7 @@ func TestShow(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty show tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		if strings.Contains(stdout, "Refs:") {
@@ -609,7 +609,7 @@ func TestShow(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty show tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "\nNotes:\n") {
@@ -631,7 +631,7 @@ func TestShow(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty show tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		if strings.Contains(stdout, "Notes:") {
@@ -647,7 +647,7 @@ func TestShow(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty show tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "Type:     bug\n") {
@@ -663,7 +663,7 @@ func TestShow(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty show tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "Type:     -\n") {
@@ -676,7 +676,7 @@ func TestShow(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create", "Feature task", "--type", "feature")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick --pretty create "Feature task" --type feature exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "Type:     feature\n") {
@@ -692,7 +692,7 @@ func TestShow(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "update", "tick-aaa111", "--title", "Updated title")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick --pretty update tick-aaa111 --title "Updated title" exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "Type:     feature\n") {
@@ -725,7 +725,7 @@ func TestShowBareField(t *testing.T) {
 		t.Helper()
 		stdout, stderr, code := newTestApp(t, inDir(dir), onTTY).run(t, append([]string{"show"}, args...)...)
 		if code != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
+			t.Fatalf("tick %s exit code = %d, want 0; stderr = %q", strings.Join(append([]string{"show"}, args...), " "), code, stderr)
 		}
 		return stdout
 	}
@@ -876,7 +876,7 @@ func TestShowFilteredDocument(t *testing.T) {
 		t.Helper()
 		stdout, stderr, code := newTestApp(t, inDir(dir), onTTY).run(t, append([]string{"show"}, args...)...)
 		if code != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
+			t.Fatalf("tick %s exit code = %d, want 0; stderr = %q", strings.Join(append([]string{"show"}, args...), " "), code, stderr)
 		}
 		return stdout
 	}
@@ -1099,7 +1099,7 @@ func TestShowFieldPositions(t *testing.T) {
 		t.Helper()
 		stdout, stderr, code := newTestApp(t, inDir(dir), onTTY).run(t, append([]string{"show"}, args...)...)
 		if code != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
+			t.Fatalf("tick %s exit code = %d, want 0; stderr = %q", strings.Join(append([]string{"show"}, args...), " "), code, stderr)
 		}
 		return stdout
 	}
@@ -1328,7 +1328,7 @@ func TestShowFieldPositionOutOfRange(t *testing.T) {
 		t.Helper()
 		stdout, stderr, code := runTick(t, dir, "--pretty", "show", "tick-a1b2c3", "--field", field)
 		if code != wantCode {
-			t.Fatalf("exit code = %d for --field %s, want %d; stdout = %q", code, field, wantCode, stdout)
+			t.Fatalf("tick --pretty show tick-a1b2c3 --field %s exit code = %d for --field %s, want %d; stdout = %q", field, code, field, wantCode, stdout)
 		}
 		if stdout != "" {
 			t.Errorf("stdout = %q, want empty", stdout)
@@ -1391,7 +1391,7 @@ func TestShowFieldPositionOutOfRange(t *testing.T) {
 	t.Run("it still succeeds for a whole section the task does not carry", func(t *testing.T) {
 		stdout, stderr, code := runTick(t, bareProject(t), "--pretty", "show", "tick-a1b2c3", "--field", "tags")
 		if code != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
+			t.Fatalf("tick --pretty show tick-a1b2c3 --field tags exit code = %d, want 0; stderr = %q", code, stderr)
 		}
 		if stdout != "" {
 			t.Errorf("stdout = %q, want empty", stdout)
@@ -1401,7 +1401,7 @@ func TestShowFieldPositionOutOfRange(t *testing.T) {
 	t.Run("it still succeeds for a whole always-present section that is empty", func(t *testing.T) {
 		stdout, stderr, code := runTick(t, bareProject(t), "show", "tick-a1b2c3", "--toon", "--field", "notes")
 		if code != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
+			t.Fatalf("tick show tick-a1b2c3 --toon --field notes exit code = %d, want 0; stderr = %q", code, stderr)
 		}
 		assertCountZeroSection(t, stdout, "notes[0]{index,text,created}:")
 		assertToonKeySet(t, decodeToonDoc(t, stdout), "notes")
@@ -1412,7 +1412,7 @@ func TestShowFieldPositionOutOfRange(t *testing.T) {
 
 		stdout, stderr, code := runTick(t, dir, "--pretty", "show", "tick-a1b2c3", "--field", "notes.2")
 		if code != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
+			t.Fatalf("tick --pretty show tick-a1b2c3 --field notes.2 exit code = %d, want 0; stderr = %q", code, stderr)
 		}
 		if stdout != "second note\n" {
 			t.Errorf("stdout = %q, want %q", stdout, "second note\n")
@@ -1422,7 +1422,7 @@ func TestShowFieldPositionOutOfRange(t *testing.T) {
 			t.Run(format, func(t *testing.T) {
 				_, stderr, code := runTick(t, dir, "show", "tick-a1b2c3", format, "--field", "title,notes.2")
 				if code != 0 {
-					t.Fatalf("exit code = %d for %s, want 0; stderr = %q", code, format, stderr)
+					t.Fatalf("tick show tick-a1b2c3 %s --field title,notes.2 exit code = %d for %s, want 0; stderr = %q", format, code, format, stderr)
 				}
 			})
 		}

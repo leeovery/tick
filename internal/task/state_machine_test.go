@@ -239,7 +239,7 @@ func TestChangeStatus_ClosedTimestamp(t *testing.T) {
 
 func TestChangeStatus_UpdatedTimestamp(t *testing.T) {
 	t.Run("it updates the updated timestamp on every valid transition", func(t *testing.T) {
-		commands := []struct {
+		tests := []struct {
 			command Action
 			status  Status
 		}{
@@ -249,7 +249,7 @@ func TestChangeStatus_UpdatedTimestamp(t *testing.T) {
 			{"reopen", StatusDone},
 		}
 
-		for _, cmd := range commands {
+		for _, cmd := range tests {
 			t.Run(string(cmd.command), func(t *testing.T) {
 				task := new(newTask("tick-a1b2c3", inStatus(cmd.status)))
 

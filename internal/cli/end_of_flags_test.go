@@ -18,7 +18,7 @@ func TestEndOfFlagsMarker(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "create", "--", "- title")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick create -- "- title" exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -35,7 +35,7 @@ func TestEndOfFlagsMarker(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "note", "add", string(existingTask.ID), "--", "- text")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick note add %s -- "- text" exit code = %d, want 0; stderr = %q`, string(existingTask.ID), exitCode, stderr)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -53,7 +53,7 @@ func TestEndOfFlagsMarker(t *testing.T) {
 		want, _, wantCode := runTick(t, dir, "--pretty", "show", string(existingTask.ID))
 		got, stderr, exitCode := runTick(t, dir, "--pretty", "show", string(existingTask.ID), "--")
 		if exitCode != wantCode {
-			t.Fatalf("exit code = %d, want %d; stderr = %q", exitCode, wantCode, stderr)
+			t.Fatalf("tick --pretty show %s -- exit code = %d, want %d; stderr = %q", string(existingTask.ID), exitCode, wantCode, stderr)
 		}
 		if got != want {
 			t.Errorf("output with marker = %q, want %q", got, want)
@@ -66,7 +66,7 @@ func TestEndOfFlagsMarker(t *testing.T) {
 		wantOut, _, wantCode := runTick(t, dir, "doctor")
 		gotOut, stderr, exitCode := runTick(t, dir, "doctor", "--")
 		if exitCode != wantCode {
-			t.Fatalf("exit code = %d, want %d; stderr = %q", exitCode, wantCode, stderr)
+			t.Fatalf("tick doctor -- exit code = %d, want %d; stderr = %q", exitCode, wantCode, stderr)
 		}
 		if gotOut != wantOut {
 			t.Errorf("output with marker = %q, want %q", gotOut, wantOut)
@@ -78,7 +78,7 @@ func TestEndOfFlagsMarker(t *testing.T) {
 
 		gotOut, stderr, exitCode := runTick(t, dir, "doctor", "--", "--bogus")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick doctor -- --bogus exit code = %d, want 2", exitCode)
 		}
 		if gotOut != "" {
 			t.Errorf("stdout = %q, want empty", gotOut)
@@ -115,7 +115,7 @@ func TestEndOfFlagsMarker(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "create", "--", "--json")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick create -- --json exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -132,7 +132,7 @@ func TestEndOfFlagsMarker(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--json", "create", "--", "- title")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick --json create -- "- title" exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		var doc map[string]any
@@ -149,7 +149,7 @@ func TestEndOfFlagsMarker(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "note", "add", string(existingTask.ID), "--", "text")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick note add %s -- text exit code = %d, want 0; stderr = %q", string(existingTask.ID), exitCode, stderr)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -166,7 +166,7 @@ func TestEndOfFlagsMarker(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "create", "--", "--")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick create -- -- exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -184,7 +184,7 @@ func TestEndOfFlagsMarker(t *testing.T) {
 		want, _, wantCode := runTick(t, dir, "--pretty", "list")
 		got, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--")
 		if exitCode != wantCode {
-			t.Fatalf("exit code = %d, want %d; stderr = %q", exitCode, wantCode, stderr)
+			t.Fatalf("tick --pretty list -- exit code = %d, want %d; stderr = %q", exitCode, wantCode, stderr)
 		}
 		if got != want {
 			t.Errorf("output with marker = %q, want %q", got, want)
@@ -196,7 +196,7 @@ func TestEndOfFlagsMarker(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "--", "create", "x")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick -- create x exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -213,7 +213,7 @@ func TestEndOfFlagsMarker(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "list", "--stauts", "open", "--", "x")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick list --stauts open -- x exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
 		if want := "Error: unknown flag \"--stauts\" for \"list\"\nRun tick help list for usage.\n"; stderr != want {
 			t.Errorf("tick list --stauts open -- x stderr = %q, want %q", stderr, want)
@@ -358,7 +358,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "create", "--", "--priority")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick create -- --priority exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -378,7 +378,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "create", "--", "--description", "foo")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick create -- --description foo exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
 		if want := "Error: unexpected argument \"foo\" for \"create\"\nRun tick help create for usage.\n"; stderr != want {
 			t.Errorf("tick create -- --description foo stderr = %q, want %q", stderr, want)
@@ -393,7 +393,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "create", "--priority", "0", "--type", "bug", "--", "- title")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick create --priority 0 --type bug -- "- title" exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -416,7 +416,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "create", "--", "- first", "second")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick create -- "- first" second exit code = %d, want 2; stderr = %q`, exitCode, stderr)
 		}
 		if want := "Error: unexpected argument \"second\" for \"create\"\nRun tick help create for usage.\n"; stderr != want {
 			t.Errorf(`tick create -- "- first" second stderr = %q, want %q`, stderr, want)
@@ -431,7 +431,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 
 		got, stderr, exitCode := runTick(t, dir, "--pretty", "show", string(existingTask.ID), "--", "--field", "title")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty show %s -- --field title exit code = %d, want 2; stderr = %q", string(existingTask.ID), exitCode, stderr)
 		}
 		if want := "Error: unexpected argument \"--field\" for \"show\"\nRun tick help show for usage.\n"; stderr != want {
 			t.Errorf("tick --pretty show %s -- --field title stderr = %q, want %q", existingTask.ID, stderr, want)
@@ -447,7 +447,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 		want, _, wantCode := runTick(t, dir, "--pretty", "show", string(existingTask.ID))
 		got, stderr, exitCode := runTick(t, dir, "--pretty", "show", "--", string(existingTask.ID))
 		if exitCode != wantCode {
-			t.Fatalf("exit code = %d, want %d; stderr = %q", exitCode, wantCode, stderr)
+			t.Fatalf("tick --pretty show -- %s exit code = %d, want %d; stderr = %q", string(existingTask.ID), exitCode, wantCode, stderr)
 		}
 		if got != want {
 			t.Errorf("output = %q, want %q", got, want)
@@ -459,7 +459,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "update", string(existingTask.ID), "--title", "x", "--", "--json")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick update %s --title x -- --json exit code = %d, want 2; stderr = %q", string(existingTask.ID), exitCode, stderr)
 		}
 		if want := "Error: unexpected argument \"--json\" for \"update\"\nRun tick help update for usage.\n"; stderr != want {
 			t.Errorf("tick update %s --title x -- --json stderr = %q, want %q", existingTask.ID, stderr, want)
@@ -476,7 +476,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "remove", "--", "--force")
 		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick remove -- --force exit code = %d, want 1; stderr = %q", exitCode, stderr)
 		}
 		if want := "Error: task \"--force\" not found\n"; stderr != want {
 			t.Errorf("tick remove -- --force stderr = %q, want %q", stderr, want)
@@ -491,7 +491,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "list", "--", "--status")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick list -- --status exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
 		if want := "Error: unexpected argument \"--status\" for \"list\"\nRun tick help list for usage.\n"; stderr != want {
 			t.Errorf("tick list -- --status stderr = %q, want %q", stderr, want)
@@ -503,7 +503,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "note", "add", string(existingTask.ID), "--", "- a", "b")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick note add %s -- "- a" b exit code = %d, want 0; stderr = %q`, string(existingTask.ID), exitCode, stderr)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -520,7 +520,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "done", "--", string(existingTask.ID))
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick done -- %s exit code = %d, want 0; stderr = %q", string(existingTask.ID), exitCode, stderr)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -535,7 +535,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "--", string(existingTask.ID), string(blocker.ID))
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick dep add -- %s %s exit code = %d, want 0; stderr = %q", string(existingTask.ID), string(blocker.ID), exitCode, stderr)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -551,7 +551,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "note", "remove", "--", string(noted.ID), "1")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick note remove -- %s 1 exit code = %d, want 0; stderr = %q", string(noted.ID), exitCode, stderr)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -565,7 +565,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "show", string(existingTask.ID), "--field", "--", "title")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick show %s --field -- title exit code = %d, want 2; stderr = %q", string(existingTask.ID), exitCode, stderr)
 		}
 		if want := "Error: --field requires a value\n"; stderr != want {
 			t.Errorf("tick show %s --field -- title stderr = %q, want %q", existingTask.ID, stderr, want)

@@ -21,7 +21,7 @@ func TestNoteAdd(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "note", "add", "tick-aaa111", "Started investigating")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf(`tick note add tick-aaa111 "Started investigating" exit code = %d, want 0`, exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -40,7 +40,7 @@ func TestNoteAdd(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "note", "add", "tick-aaa111", "Started", "investigating", "the", "issue")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick note add tick-aaa111 Started investigating the issue exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -58,7 +58,7 @@ func TestNoteAdd(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "note", "add")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick note add exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: task ID is required\nUsage: tick note add <task_id> <text>\n"; stderr != want {
 			t.Errorf("tick note add stderr = %q, want %q", stderr, want)
@@ -71,7 +71,7 @@ func TestNoteAdd(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "note", "add", "tick-aaa111")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick note add tick-aaa111 exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: note text is required and cannot be empty\n"; stderr != want {
 			t.Errorf("tick note add tick-aaa111 stderr = %q, want %q", stderr, want)
@@ -85,7 +85,7 @@ func TestNoteAdd(t *testing.T) {
 		longText := strings.Repeat("a", 2001)
 		_, stderr, exitCode := runTick(t, dir, "note", "add", "tick-aaa111", longText)
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick note add tick-aaa111 %s exit code = %d, want 2", longText, exitCode)
 		}
 		if want := "Error: note text exceeds maximum length of 2000 characters\n"; stderr != want {
 			t.Errorf("tick note add tick-aaa111 <2001 characters> stderr = %q, want %q", stderr, want)
@@ -97,7 +97,7 @@ func TestNoteAdd(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "note", "add", "tick-nonexist", "some note")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf(`tick note add tick-nonexist "some note" exit code = %d, want 1`, exitCode)
 		}
 		if want := "Error: task \"tick-nonexist\" not found\n"; stderr != want {
 			t.Errorf(`tick note add tick-nonexist "some note" stderr = %q, want %q`, stderr, want)
@@ -110,7 +110,7 @@ func TestNoteAdd(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "note", "add", "a3f", "A partial ID note")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf(`tick note add a3f "A partial ID note" exit code = %d, want 0`, exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -130,7 +130,7 @@ func TestNoteAdd(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "note", "add", "tick-aaa111", "Updating timestamp")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf(`tick note add tick-aaa111 "Updating timestamp" exit code = %d, want 0`, exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -146,7 +146,7 @@ func TestNoteAdd(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "note", "add", "tick-aaa111", "Timestamped note")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf(`tick note add tick-aaa111 "Timestamped note" exit code = %d, want 0`, exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -176,7 +176,7 @@ func TestNoteRemove(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "note", "remove", "tick-aaa111", "1")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick note remove tick-aaa111 1 exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -203,7 +203,7 @@ func TestNoteRemove(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "note", "remove", "tick-aaa111", "3")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick note remove tick-aaa111 3 exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -233,7 +233,7 @@ func TestNoteRemove(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "note", "remove", "tick-aaa111", "2")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick note remove tick-aaa111 2 exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -261,7 +261,7 @@ func TestNoteRemove(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "note", "remove", "tick-aaa111", "0")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick note remove tick-aaa111 0 exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: invalid index \"0\": must be an integer of 1 or more\n"; stderr != want {
 			t.Errorf("tick note remove tick-aaa111 0 stderr = %q, want %q", stderr, want)
@@ -280,7 +280,7 @@ func TestNoteRemove(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "note", "remove", "tick-aaa111", "-1")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick note remove tick-aaa111 -1 exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: invalid index \"-1\": must be an integer of 1 or more\n"; stderr != want {
 			t.Errorf("tick note remove tick-aaa111 -1 stderr = %q, want %q", stderr, want)
@@ -300,7 +300,7 @@ func TestNoteRemove(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "note", "remove", "tick-aaa111", "3")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick note remove tick-aaa111 3 exit code = %d, want 1", exitCode)
 		}
 		if want := "Error: index 3 out of range: task has 2 note(s)\n"; stderr != want {
 			t.Errorf("tick note remove tick-aaa111 3 stderr = %q, want %q", stderr, want)
@@ -319,7 +319,7 @@ func TestNoteRemove(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "note", "remove", "tick-aaa111", "abc")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick note remove tick-aaa111 abc exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: invalid index \"abc\": must be an integer of 1 or more\n"; stderr != want {
 			t.Errorf("tick note remove tick-aaa111 abc stderr = %q, want %q", stderr, want)
@@ -332,7 +332,7 @@ func TestNoteRemove(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "note", "remove", "tick-aaa111", "1")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick note remove tick-aaa111 1 exit code = %d, want 1", exitCode)
 		}
 		if want := "Error: task has no notes to remove\n"; stderr != want {
 			t.Errorf("tick note remove tick-aaa111 1 stderr = %q, want %q", stderr, want)
@@ -344,7 +344,7 @@ func TestNoteRemove(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "note", "remove", "tick-nonexist", "1")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick note remove tick-nonexist 1 exit code = %d, want 1", exitCode)
 		}
 		if want := "Error: task \"tick-nonexist\" not found\n"; stderr != want {
 			t.Errorf("tick note remove tick-nonexist 1 stderr = %q, want %q", stderr, want)
@@ -364,7 +364,7 @@ func TestNoteRemove(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "note", "remove", "a3f", "1")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick note remove a3f 1 exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -391,7 +391,7 @@ func TestNoteRemove(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "note", "remove", "tick-aaa111", "1")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick note remove tick-aaa111 1 exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -408,7 +408,7 @@ func TestNoteNoSubcommand(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "note")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick note exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: sub-command is required\nUsage: tick note <add|remove> <task_id> <text>\n"; stderr != want {
 			t.Errorf("tick note stderr = %q, want %q", stderr, want)
@@ -620,7 +620,7 @@ func TestNoteAddFreeText(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "note", "add", string(existingTask.ID), "- read the header")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick note add %s "- read the header" exit code = %d, want 0; stderr = %q`, string(existingTask.ID), exitCode, stderr)
 		}
 		if got := addedNoteText(t, tickDir); got != "- read the header" {
 			t.Errorf("note text = %q, want %q", got, "- read the header")
@@ -632,7 +632,7 @@ func TestNoteAddFreeText(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "note", "add", string(existingTask.ID), "--not-a-flag")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick note add %s --not-a-flag exit code = %d, want 0; stderr = %q", string(existingTask.ID), exitCode, stderr)
 		}
 		if got := addedNoteText(t, tickDir); got != "--not-a-flag" {
 			t.Errorf("note text = %q, want %q", got, "--not-a-flag")
@@ -644,7 +644,7 @@ func TestNoteAddFreeText(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "note", "add", "--bogus", string(existingTask.ID), "text")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf("tick note add --bogus %s text exit code = %d, want 2", string(existingTask.ID), exitCode)
 		}
 		want := "Error: unknown flag \"--bogus\" for \"note add\"\nRun tick help note for usage.\n"
 		if stderr != want {
@@ -657,7 +657,7 @@ func TestNoteAddFreeText(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "note", "add", string(existingTask.ID), "text", "--json")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick note add %s text --json exit code = %d, want 0; stderr = %q", string(existingTask.ID), exitCode, stderr)
 		}
 		var doc map[string]any
 		if err := json.Unmarshal([]byte(stdout), &doc); err != nil {
@@ -670,7 +670,7 @@ func TestNoteAddFreeText(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "note", "add", string(existingTask.ID), "--", "--json")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick note add %s -- --json exit code = %d, want 0; stderr = %q", string(existingTask.ID), exitCode, stderr)
 		}
 		if got := addedNoteText(t, tickDir); got != "--json" {
 			t.Errorf("note text = %q, want %q", got, "--json")
@@ -682,7 +682,7 @@ func TestNoteAddFreeText(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "note", "remove", string(existingTask.ID), "--bogus", "1")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf("tick note remove %s --bogus 1 exit code = %d, want 2", string(existingTask.ID), exitCode)
 		}
 		want := "Error: unknown flag \"--bogus\" for \"note remove\"\nRun tick help note for usage.\n"
 		if stderr != want {

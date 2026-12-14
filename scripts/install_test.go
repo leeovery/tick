@@ -86,26 +86,29 @@ func assertRefused(t *testing.T, call, output string, err error, want string) {
 const versionUnresolved = "Error: could not resolve latest version from GitHub API.\n"
 
 // assertVersionUnresolved checks that resolve_version failed, printing
-// nothing to stdout and wantStderr to stderr.
-func assertVersionUnresolved(t *testing.T, stdout, wantStderr string, err error) {
+// nothing to stdout and versionUnresolved to stderr.
+func assertVersionUnresolved(t *testing.T, stdout, stderr string, err error) {
 	t.Helper()
-	assertRefused(t, "resolve_version()", wantStderr, err, versionUnresolved)
+	assertRefused(t, "resolve_version()", stderr, err, versionUnresolved)
 	if stdout != "" {
 		t.Errorf("resolve_version() stdout = %q, want empty", stdout)
 	}
 }
 
-// resolveVersionFrom runs resolve_version against a GitHub API answering body.
-func resolveVersionFrom(t *testing.T, body string) (stdout, stderr string, err error) {
+// resolveVersionFrom runs resolve_version against a GitHub API answering body,
+// with env set over the test's own environment.
+func resolveVersionFrom(t *testing.T, body string, env map[string]string) (stdout, stderr string, err error) {
 	t.Helper()
 	release := filepath.Join(t.TempDir(), "latest.json")
 	if err := os.WriteFile(release, []byte(body), 0o644); err != nil {
 		t.Fatalf("write the release: %v", err)
 	}
-	return runScriptSeparateOutputs(t, map[string]string{
+	all := map[string]string{
 		"TICK_TEST_MODE": "resolve_version",
 		"GITHUB_API":     "file://" + release,
-	})
+	}
+	maps.Copy(all, env)
+	return runScriptSeparateOutputs(t, all)
 }
 
 func TestInstallScript(t *testing.T) {
@@ -295,13 +298,23 @@ func TestURLConstruction(t *testing.T) {
 }
 
 func TestVersionResolution(t *testing.T) {
-	t.Run("reads the tag from the GitHub API's release through the system sed", func(t *testing.T) {
-		out, stderr, err := resolveVersionFrom(t, "{\n  \"url\": \"https://api.github.com/repos/leeovery/tick/releases/1\",\n  \"tag_name\": \"v1.2.3\",\n  \"name\": \"v1.2.3\"\n}\n")
-		if err != nil {
-			t.Fatalf("resolve_version() error = %v; stderr: %s", err, stderr)
+	const release = "{\n  \"url\": \"https://api.github.com/repos/leeovery/tick/releases/1\",\n  \"tag_name\": \"v1.2.3\",\n  \"name\": \"v1.2.3\"\n}\n"
+
+	t.Run("reads the tag from the GitHub API's release through the first sed on PATH", func(t *testing.T) {
+		out, stderr, err := resolveVersionFrom(t, release, nil)
+		if err != nil || out != "v1.2.3\n" {
+			t.Errorf("resolve_version() = %q, %v; want %q, nil; stderr: %s", out, err, "v1.2.3\n", stderr)
 		}
-		if out != "v1.2.3\n" {
-			t.Errorf("resolve_version() = %q, want %q", out, "v1.2.3\n")
+	})
+
+	t.Run("reads the tag from the GitHub API's release through the system sed, /usr/bin/sed", func(t *testing.T) {
+		if _, err := os.Stat("/usr/bin/sed"); err != nil {
+			t.Skipf("no system sed: %v", err)
+		}
+
+		out, stderr, err := resolveVersionFrom(t, release, map[string]string{"PATH": "/usr/bin:/bin"})
+		if err != nil || out != "v1.2.3\n" {
+			t.Errorf("resolve_version() with PATH /usr/bin:/bin = %q, %v; want %q, nil; stderr: %s", out, err, "v1.2.3\n", stderr)
 		}
 	})
 
@@ -325,7 +338,7 @@ func TestVersionResolution(t *testing.T) {
 	})
 
 	t.Run("fails with error when the GitHub API's release has a null tag", func(t *testing.T) {
-		stdout, stderr, err := resolveVersionFrom(t, "{\n  \"tag_name\": null\n}\n")
+		stdout, stderr, err := resolveVersionFrom(t, "{\n  \"tag_name\": null\n}\n", nil)
 
 		assertVersionUnresolved(t, stdout, stderr, err)
 	})

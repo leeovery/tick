@@ -4,7 +4,6 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
 	"github.com/leeovery/tick/internal/task/tasktest"
 )
@@ -13,12 +12,8 @@ import (
 // as tick writes them.
 func runCancelledAncestorCheck(t *testing.T, tasks ...task.Task) []CheckResult {
 	t.Helper()
-	data, err := storage.MarshalJSONL(tasks)
-	if err != nil {
-		t.Fatalf("MarshalJSONL(%v) error = %v", tasks, err)
-	}
 	tickDir := setupTickDir(t)
-	writeJSONL(t, tickDir, data)
+	writeJSONL(t, tickDir, []byte(storedJSONL(t, tasks...)))
 	return (&CancelledAncestorCheck{}).Run(t.Context(), tickDir, scanOf(tickDir))
 }
 

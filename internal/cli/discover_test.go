@@ -709,7 +709,7 @@ func TestVerboseNamesTickDirInUse(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, worktree, "--verbose", "list")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --verbose list exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 		assertStderrLine(t, stderr, "verbose: using "+mainTick)
 	})
@@ -720,7 +720,7 @@ func TestVerboseNamesTickDirInUse(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, worktree, "--verbose", "doctor")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --verbose doctor exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 		assertStderrLine(t, stderr, "verbose: using "+mainTick)
 	})

@@ -42,7 +42,7 @@ func TestAgent(t *testing.T) {
 		before := dirSnapshot(t, dir)
 
 		if _, stderr, exitCode := runTick(t, dir, "agent"); exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick agent exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if after := dirSnapshot(t, dir); !maps.Equal(before, after) {
@@ -68,7 +68,7 @@ func TestAgent(t *testing.T) {
 		_, stderr, exitCode := runTick(t, t.TempDir(), "agent", "--all")
 
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick agent --all exit code = %d, want 2", exitCode)
 		}
 		if want := `Error: unknown flag "--all" for "agent"` + "\n" + `Run tick help agent for usage.` + "\n"; stderr != want {
 			t.Errorf("tick agent --all stderr = %q, want %q", stderr, want)

@@ -13,7 +13,7 @@ func TestFlagValidationAllCommands(t *testing.T) {
 		flagCount int      // expected number of flag entries in commandFlags
 	}
 
-	commandsWithFlags := []commandTestCase{
+	tests := []commandTestCase{
 		{
 			command: "create",
 			validArgs: []string{
@@ -104,7 +104,7 @@ func TestFlagValidationAllCommands(t *testing.T) {
 		},
 	}
 
-	for _, tc := range commandsWithFlags {
+	for _, tc := range tests {
 		t.Run("it accepts all valid flags for "+tc.command, func(t *testing.T) {
 			err := ValidateFlags(tc.command, tc.validArgs, commandFlags)
 			if err != nil {
@@ -132,13 +132,13 @@ func TestFlagValidationAllCommands(t *testing.T) {
 	}
 
 	// Commands with no flags — every unknown flag must be rejected.
-	noFlagCommands := []string{
+	cases := []string{
 		"setup", "init", "agent", "start", "done", "cancel", "reopen",
 		"dep add", "dep remove", "dep tree", "note add", "note remove",
 		"stats", "doctor", "rebuild",
 	}
 
-	for _, cmd := range noFlagCommands {
+	for _, cmd := range cases {
 		t.Run("it rejects unknown flag for "+cmd, func(t *testing.T) {
 			err := ValidateFlags(cmd, []string{"--unknown"}, commandFlags)
 			if err == nil {
@@ -205,9 +205,9 @@ func TestBlockedRejectsBlocked(t *testing.T) {
 
 func TestGlobalFlagsAcceptedOnAnyCommand(t *testing.T) {
 	globalFlags := []string{"--quiet", "-q", "--verbose", "-v", "--toon", "--pretty", "--json", "--help", "-h", "--version", "-V"}
-	commands := []string{"create", "list", "show", "dep add", "dep remove", "dep tree", "update", "remove", "ready", "blocked", "start", "done", "cancel", "reopen", "init", "stats", "doctor", "rebuild", "note add", "note remove"}
+	tests := []string{"create", "list", "show", "dep add", "dep remove", "dep tree", "update", "remove", "ready", "blocked", "start", "done", "cancel", "reopen", "init", "stats", "doctor", "rebuild", "note add", "note remove"}
 
-	for _, cmd := range commands {
+	for _, cmd := range tests {
 		for _, gf := range globalFlags {
 			t.Run("global flag "+gf+" accepted on "+cmd, func(t *testing.T) {
 				err := ValidateFlags(cmd, []string{gf}, commandFlags)

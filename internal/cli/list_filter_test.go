@@ -28,7 +28,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --ready exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-blk111") {
@@ -53,7 +53,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--blocked")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --blocked exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-dep111") {
@@ -88,7 +88,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--status", "open")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --status open exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-open11") {
@@ -116,7 +116,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--status", "in_progress")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --status in_progress exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-ip1111") {
@@ -141,7 +141,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--status", "done")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --status done exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-done11") {
@@ -166,7 +166,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--status", "cancelled")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --status cancelled exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-canc11") {
@@ -192,7 +192,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--priority", "2")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --priority 2 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-pri222") {
@@ -215,7 +215,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--priority", "0")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --priority 0 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-pri000") {
@@ -248,7 +248,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--ready", "--priority", "1")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --ready --priority 1 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		// tick-rp1111 is ready, priority 1 => shown
@@ -285,7 +285,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--status", "open", "--priority", "1")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --status open --priority 1 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-op1111") {
@@ -304,7 +304,7 @@ func TestListFilter(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "list", "--ready", "--blocked")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf("tick list --ready --blocked exit code = %d, want 2", exitCode)
 		}
 
 		if want := "Error: --ready and --blocked are mutually exclusive\n"; stderr != want {
@@ -317,7 +317,7 @@ func TestListFilter(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "list", "--status", "invalid")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf("tick list --status invalid exit code = %d, want 2", exitCode)
 		}
 
 		want := "Error: invalid status \"invalid\": must be one of open, in_progress, done, cancelled\n"
@@ -352,7 +352,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--status", "open")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --status open exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		expected := "No tasks found.\n"
@@ -377,7 +377,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "list", "--quiet", "--status", "open")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick list --quiet --status open exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		expected := "tick-open11\ntick-open22\n"
@@ -407,7 +407,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-open11") {
@@ -442,7 +442,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--status", "open")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --status open exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
@@ -483,7 +483,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--status", "done", "--ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --status done --ready exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		expected := "No tasks found.\n"
@@ -512,7 +512,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--type", "bug")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --type bug exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-bug111") {
@@ -545,7 +545,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--type", "BUG")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --type BUG exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-bug111") {
@@ -561,7 +561,7 @@ func TestListFilter(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "list", "--type", "epic")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf("tick list --type epic exit code = %d, want 2", exitCode)
 		}
 
 		if want := "Error: invalid type \"epic\": must be one of bug, feature, task, chore\n"; stderr != want {
@@ -582,7 +582,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--type", "chore")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --type chore exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		expected := "No tasks found.\n"
@@ -605,7 +605,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "ready", "--type", "feature")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty ready --type feature exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-feat11") {
@@ -638,7 +638,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "blocked", "--type", "chore")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty blocked --type chore exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-chore1") {
@@ -670,7 +670,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--type", "bug", "--status", "open")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --type bug --status open exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-bug111") {
@@ -705,7 +705,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--type", "bug", "--priority", "1")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --type bug --priority 1 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-bug111") {
@@ -739,7 +739,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-bug111") {
@@ -758,7 +758,7 @@ func TestListFilter(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "list", "--type")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf("tick list --type exit code = %d, want 2", exitCode)
 		}
 
 		if want := "Error: --type requires a value\n"; stderr != want {
@@ -781,7 +781,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--count", "2")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --count 2 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
@@ -812,7 +812,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--count", "100")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --count 100 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
@@ -827,7 +827,7 @@ func TestListFilter(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "list", "--count", "0")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf("tick list --count 0 exit code = %d, want 2", exitCode)
 		}
 
 		if want := "Error: invalid count \"0\": must be an integer of 1 or more\n"; stderr != want {
@@ -840,7 +840,7 @@ func TestListFilter(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "list", "--count", "-1")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf("tick list --count -1 exit code = %d, want 2", exitCode)
 		}
 
 		if want := "Error: invalid count \"-1\": must be an integer of 1 or more\n"; stderr != want {
@@ -853,7 +853,7 @@ func TestListFilter(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "list", "--count", "abc")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf("tick list --count abc exit code = %d, want 2", exitCode)
 		}
 
 		if want := "Error: invalid count \"abc\": must be an integer of 1 or more\n"; stderr != want {
@@ -866,7 +866,7 @@ func TestListFilter(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "list", "--count")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf("tick list --count exit code = %d, want 2", exitCode)
 		}
 
 		if want := "Error: --count requires a value\n"; stderr != want {
@@ -889,7 +889,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "ready", "--count", "2")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty ready --count 2 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
@@ -926,7 +926,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "blocked", "--count", "2")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty blocked --count 2 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
@@ -963,7 +963,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--type", "bug", "--count", "2")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --type bug --count 2 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
@@ -997,7 +997,7 @@ func TestListFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")

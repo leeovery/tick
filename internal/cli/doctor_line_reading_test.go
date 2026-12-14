@@ -32,7 +32,7 @@ func relatedTaskLine(id, parent, blocker string) string {
 // is built from the file as it stands.
 func setupListedProject(t *testing.T, content string) string {
 	t.Helper()
-	dir := setupVerbatimProject(t, content)
+	dir, _ := setupRawProject(t, content)
 	if stdout, stderr, code := runTick(t, dir, "--pretty", "list"); code != 0 {
 		t.Fatalf("list exit code = %d; stdout = %q, stderr = %q", code, stdout, stderr)
 	}
@@ -127,7 +127,7 @@ func TestDoctorLineReading(t *testing.T) {
 	})
 
 	t.Run("it fails a whitespace-only line 3 after an empty line 2, naming line 3 as list does", func(t *testing.T) {
-		dir := setupVerbatimProject(t, plainTaskLine("tick-aaa111")+"\n\n   \n"+plainTaskLine("tick-bbb222")+"\n")
+		dir, _ := setupRawProject(t, plainTaskLine("tick-aaa111")+"\n\n   \n"+plainTaskLine("tick-bbb222")+"\n")
 
 		assertDoctorAgreesWithList(t, dir, 3)
 	})
@@ -140,7 +140,7 @@ func TestDoctorLineReading(t *testing.T) {
 			"\r\n" +
 			" \t \r\n" +
 			plainTaskLine("tick-ccc333") + "\r\n"
-		dir := setupVerbatimProject(t, content)
+		dir, _ := setupRawProject(t, content)
 
 		assertDoctorAgreesWithList(t, dir, 6)
 	})
@@ -174,7 +174,7 @@ func TestDoctorLineReading(t *testing.T) {
 		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
 				content := plainTaskLine("tick-aaa111") + "\n" + plainTaskLine("tick-bbb222") + "\n" + tc.line + "\n"
-				dir := setupVerbatimProject(t, content)
+				dir, _ := setupRawProject(t, content)
 
 				assertDoctorAgreesWithList(t, dir, 3)
 
@@ -195,7 +195,7 @@ func TestDoctorLineReading(t *testing.T) {
 			"{}",
 			"[]",
 		}, "\n") + "\n"
-		dir := setupVerbatimProject(t, content)
+		dir, _ := setupRawProject(t, content)
 
 		stdout, _, code := runTick(t, dir, "doctor")
 
@@ -228,7 +228,7 @@ func TestDoctorLineReading(t *testing.T) {
 		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
 				content := plainTaskLine("tick-aaa111") + "\n" + plainTaskLine("tick-bbb222") + "\n" + tc.line + "\n"
-				dir := setupVerbatimProject(t, content)
+				dir, _ := setupRawProject(t, content)
 
 				stdout, _, _ := runTick(t, dir, "doctor")
 
@@ -261,7 +261,7 @@ func TestDoctorLineReading(t *testing.T) {
 			"null",
 			nonStringID,
 		}, "\n") + "\n"
-		dir := setupVerbatimProject(t, content)
+		dir, _ := setupRawProject(t, content)
 
 		stdout, _, code := runTick(t, dir, "doctor")
 

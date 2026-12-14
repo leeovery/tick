@@ -354,7 +354,7 @@ func TestUpdateReopensADoneParentWithATaskOffItsChainCancelled(t *testing.T) {
 
 			got, _ := mustUpdate(t, tasks, UpdateInput{ID: "tick-aaa111", Parent: new(PartialID("tick-kid001")), Now: writeAt})
 
-			assertChainReopened(t, got)
+			assertChainReopened(t, "Update(tick-aaa111 under tick-kid001)", got)
 		})
 	}
 }

@@ -263,7 +263,7 @@ func TestShowFieldFlag(t *testing.T) {
 
 		stdout, stderr, code := runTick(t, dir, "--pretty", "show", "--field", "title", "tick-a1b2c3")
 		if code != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
+			t.Fatalf("tick --pretty show --field title tick-a1b2c3 exit code = %d, want 0; stderr = %q", code, stderr)
 		}
 		if stdout != "Add login\n" {
 			t.Errorf("stdout = %q, want the resolved task's title", stdout)
@@ -275,7 +275,7 @@ func TestShowFieldFlag(t *testing.T) {
 
 		_, stderr, code := runTick(t, dir, "show", "tick-a1b2c3", "--field", "closed")
 		if code != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
+			t.Fatalf("tick show tick-a1b2c3 --field closed exit code = %d, want 0; stderr = %q", code, stderr)
 		}
 	})
 
@@ -380,7 +380,7 @@ func TestShowFieldFlag(t *testing.T) {
 
 		stdout, stderr, code := runTick(t, dir, "show", "tick-a1b2c3", "--quiet")
 		if code != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
+			t.Fatalf("tick show tick-a1b2c3 --quiet exit code = %d, want 0; stderr = %q", code, stderr)
 		}
 		if stdout != "tick-a1b2c3\n" {
 			t.Errorf("stdout = %q, want %q", stdout, "tick-a1b2c3\n")
@@ -442,7 +442,7 @@ func TestBareFieldValue(t *testing.T) {
 		return bareFieldValue(detail, sel)
 	}
 
-	scalars := []struct {
+	tests := []struct {
 		field string
 		want  string
 	}{
@@ -457,7 +457,7 @@ func TestBareFieldValue(t *testing.T) {
 		{"closed", task.FormatTimestamp(closed)},
 		{"description", "Fix the parser.\n\nSteps:\n  - read the header"},
 	}
-	for _, tc := range scalars {
+	for _, tc := range tests {
 		t.Run("it returns the bare value for "+tc.field, func(t *testing.T) {
 			got, ok := bare(t, tc.field)
 			if !ok {
@@ -497,7 +497,7 @@ func TestBareFieldValue(t *testing.T) {
 		})
 	}
 
-	positions := []struct {
+	cases := []struct {
 		field string
 		want  string
 	}{
@@ -505,7 +505,7 @@ func TestBareFieldValue(t *testing.T) {
 		{"tags.2", "ui"},
 		{"refs.1", "https://example.com"},
 	}
-	for _, tc := range positions {
+	for _, tc := range cases {
 		t.Run("it returns the bare value for "+tc.field, func(t *testing.T) {
 			got, ok := bare(t, tc.field)
 			if !ok {
@@ -685,7 +685,7 @@ func TestValidatePositions(t *testing.T) {
 		}
 	})
 
-	messages := []struct {
+	tests := []struct {
 		field string
 		want  string
 	}{
@@ -695,7 +695,7 @@ func TestValidatePositions(t *testing.T) {
 		{"children.2", "children.2 out of range: task has 1 child(ren)"},
 		{"blocked_by.2", "blocked_by.2 out of range: task has 1 blocker(s)"},
 	}
-	for _, tc := range messages {
+	for _, tc := range tests {
 		t.Run("it rejects "+tc.field, func(t *testing.T) {
 			err := validate(t, tc.field)
 			if err == nil {
