@@ -14,13 +14,16 @@ import (
 
 // statusSetters are the functions that set a task's Status, as
 // "path:function": the state machine's one change, which ApplyUserTransition
-// and ApplySystemTransition alone reach; a new task's status; and loading a
-// task as stored, from tasks.jsonl or a cache row, which changes nothing.
+// and ApplySystemTransition alone reach; a new task's status; loading a task
+// as stored, from tasks.jsonl or a cache row, which changes nothing; and
+// tasktest's builder, which only tests import.
 var statusSetters = []string{
 	"internal/storage/detail.go:queryTaskRow",
 	"internal/task/create.go:CreateInput.task",
 	"internal/task/state_machine.go:changeStatus",
 	"internal/task/task.go:Task.UnmarshalJSON",
+	"internal/task/tasktest/tasktest.go:New",
+	"internal/task/tasktest/tasktest.go:withStatus",
 }
 
 func TestOnlyTheStateMachineChangesAStatus(t *testing.T) {
