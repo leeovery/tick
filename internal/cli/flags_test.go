@@ -57,7 +57,7 @@ func TestFlagValidationWiring(t *testing.T) {
 		dir := t.TempDir()
 		_, stderr, exitCode := runTick(t, dir, "--bogus", "list")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick --bogus list exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: unknown flag \"--bogus\"\nRun tick help for usage.\n"; stderr != want {
 			t.Errorf("tick --bogus list stderr = %q, want %q", stderr, want)

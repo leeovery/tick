@@ -18,7 +18,7 @@ func TestDuplicateSeqCheck(t *testing.T) {
 	assertSinglePass := func(t *testing.T, results []CheckResult) {
 		t.Helper()
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result: %+v", len(results), results)
+			t.Fatalf("DuplicateSeqCheck.Run with no tasks.jsonl: len(results) = %d, want 1 result: %+v", len(results), results)
 		}
 		want := CheckResult{Name: "Sequence uniqueness", Passed: true}
 		if results[0] != want {
@@ -61,7 +61,7 @@ func TestDuplicateSeqCheck(t *testing.T) {
 		results := runSeqCheck(t, content)
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result: %+v", len(results), results)
+			t.Fatalf("DuplicateSeqCheck.Run with no tasks.jsonl: len(results) = %d, want 1 result: %+v", len(results), results)
 		}
 		want := duplicateResult("Duplicate sequence 2: tick-bbb222 (line 2), tick-ddd444 (line 4)")
 		if results[0] != want {
@@ -80,7 +80,7 @@ func TestDuplicateSeqCheck(t *testing.T) {
 		results := runSeqCheck(t, content)
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result: %+v", len(results), results)
+			t.Fatalf("DuplicateSeqCheck.Run with no tasks.jsonl: len(results) = %d, want 1 result: %+v", len(results), results)
 		}
 		want := duplicateResult("Duplicate sequence 5: tick-aaa111 (line 1), tick-bbb222 (line 2), tick-ddd444 (line 4)")
 		if results[0] != want {
@@ -104,7 +104,7 @@ func TestDuplicateSeqCheck(t *testing.T) {
 			duplicateResult("Duplicate sequence 7: tick-bbb222 (line 2), tick-eee555 (line 5)"),
 		}
 		if len(results) != len(want) {
-			t.Fatalf("len(results) = %d, want %d results: %+v", len(results), len(want), results)
+			t.Fatalf("DuplicateSeqCheck.Run with no tasks.jsonl: len(results) = %d, want %d results: %+v", len(results), len(want), results)
 		}
 		for i := range want {
 			if results[i] != want[i] {
@@ -168,7 +168,7 @@ func TestDuplicateSeqCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("DuplicateSeqCheck.Run with no tasks.jsonl: len(results) = %d, want 1 result", len(results))
 		}
 		want := CheckResult{
 			Name:       "Sequence uniqueness",

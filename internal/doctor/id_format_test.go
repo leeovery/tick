@@ -8,13 +8,14 @@ import (
 func TestIDFormatCheck(t *testing.T) {
 	t.Run("it returns passing result when all IDs match tick-{6 hex} format", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-a1b2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-d4e5f6\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
+		content := "{\"id\":\"tick-a1b2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-d4e5f6\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"
+		writeJSONL(t, tickDir, []byte(content))
 
 		check := &IDFormatCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("IDFormatCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
@@ -29,7 +30,7 @@ func TestIDFormatCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("IDFormatCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", "", len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true for empty file", results[0].Details)
@@ -38,13 +39,14 @@ func TestIDFormatCheck(t *testing.T) {
 
 	t.Run("it returns failing result for empty ID field with line number in details", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
+		content := "{\"id\":\"\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"
+		writeJSONL(t, tickDir, []byte(content))
 
 		check := &IDFormatCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("IDFormatCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for empty ID", results[0].Details)
@@ -56,13 +58,14 @@ func TestIDFormatCheck(t *testing.T) {
 
 	t.Run("it returns failing result when id field is missing from JSON object", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"title\":\"no id here\"}\n"))
+		content := "{\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"title\":\"no id here\"}\n"
+		writeJSONL(t, tickDir, []byte(content))
 
 		check := &IDFormatCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("IDFormatCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for missing id key", results[0].Details)
@@ -89,13 +92,14 @@ func TestIDFormatCheck(t *testing.T) {
 
 	t.Run("it returns failing result for extra chars beyond 6 hex (e.g., tick-a1b2c3d4)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-a1b2c3d4\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
+		content := "{\"id\":\"tick-a1b2c3d4\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"
+		writeJSONL(t, tickDir, []byte(content))
 
 		check := &IDFormatCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("IDFormatCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for extra hex chars", results[0].Details)
@@ -107,13 +111,14 @@ func TestIDFormatCheck(t *testing.T) {
 
 	t.Run("it returns failing result for fewer than 6 hex chars (e.g., tick-a1b)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-a1b\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
+		content := "{\"id\":\"tick-a1b\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"
+		writeJSONL(t, tickDir, []byte(content))
 
 		check := &IDFormatCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("IDFormatCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for fewer hex chars", results[0].Details)
@@ -125,13 +130,14 @@ func TestIDFormatCheck(t *testing.T) {
 
 	t.Run("it returns failing result for wrong prefix (e.g., task-a1b2c3)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"task-a1b2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
+		content := "{\"id\":\"task-a1b2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"
+		writeJSONL(t, tickDir, []byte(content))
 
 		check := &IDFormatCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("IDFormatCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for wrong prefix", results[0].Details)
@@ -143,13 +149,14 @@ func TestIDFormatCheck(t *testing.T) {
 
 	t.Run("it returns failing result for missing prefix (e.g., a1b2c3)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"a1b2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
+		content := "{\"id\":\"a1b2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"
+		writeJSONL(t, tickDir, []byte(content))
 
 		check := &IDFormatCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("IDFormatCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for missing prefix", results[0].Details)
@@ -161,13 +168,14 @@ func TestIDFormatCheck(t *testing.T) {
 
 	t.Run("it returns passing result for numeric-only random part (tick-123456)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"tick-123456\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
+		content := "{\"id\":\"tick-123456\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"
+		writeJSONL(t, tickDir, []byte(content))
 
 		check := &IDFormatCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("IDFormatCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true for numeric-only hex", results[0].Details)
@@ -183,7 +191,7 @@ func TestIDFormatCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
-			t.Fatalf("len(results) = %d, want 2 failing results", len(results))
+			t.Fatalf("IDFormatCheck.Run over tasks.jsonl %q: len(results) = %d, want 2 failing results", content, len(results))
 		}
 		for _, r := range results {
 			if r.Passed {
@@ -201,7 +209,7 @@ func TestIDFormatCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 3 {
-			t.Fatalf("len(results) = %d, want 3 results (one per invalid ID)", len(results))
+			t.Fatalf("IDFormatCheck.Run over tasks.jsonl %q: len(results) = %d, want 3 results (one per invalid ID)", content, len(results))
 		}
 	})
 
@@ -214,7 +222,7 @@ func TestIDFormatCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("IDFormatCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true (unparseable lines should be skipped)", results[0].Details)
@@ -230,7 +238,7 @@ func TestIDFormatCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("IDFormatCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
@@ -245,7 +253,7 @@ func TestIDFormatCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("IDFormatCheck.Run with no tasks.jsonl: len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false when tasks.jsonl is missing", results[0].Details)
@@ -260,13 +268,14 @@ func TestIDFormatCheck(t *testing.T) {
 
 	t.Run("it shows actual invalid ID value in error details", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		writeJSONL(t, tickDir, []byte("{\"id\":\"WRONG-FORMAT\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
+		content := "{\"id\":\"WRONG-FORMAT\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"
+		writeJSONL(t, tickDir, []byte(content))
 
 		check := &IDFormatCheck{}
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("IDFormatCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if want := "Line 1: invalid ID 'WRONG-FORMAT' — expected format tick-{6 hex}"; results[0].Details != want {
 			t.Errorf("Details = %q, want %q, the ID as the line writes it", results[0].Details, want)

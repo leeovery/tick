@@ -492,7 +492,7 @@ func TestExitCode(t *testing.T) {
 		gone := func() (string, error) { return "", errors.New("gone") }
 		_, stderr, code := newTestApp(t, withGetwd(gone)).run(t, "doctor")
 		if code != 1 {
-			t.Errorf("exit code = %d, want 1", code)
+			t.Errorf("tick doctor exit code = %d, want 1", code)
 		}
 		if want := "Error: could not determine working directory: gone\n"; stderr != want {
 			t.Errorf("tick doctor stderr = %q, want %q", stderr, want)

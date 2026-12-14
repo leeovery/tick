@@ -19,7 +19,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("ParentDoneWithOpenChildrenCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
@@ -34,7 +34,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("ParentDoneWithOpenChildrenCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", "", len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true for empty file", results[0].Details)
@@ -54,7 +54,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("ParentDoneWithOpenChildrenCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
@@ -74,7 +74,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("ParentDoneWithOpenChildrenCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
@@ -94,7 +94,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("ParentDoneWithOpenChildrenCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
@@ -113,7 +113,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("ParentDoneWithOpenChildrenCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
@@ -132,7 +132,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("ParentDoneWithOpenChildrenCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
@@ -151,7 +151,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("ParentDoneWithOpenChildrenCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
@@ -169,7 +169,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("ParentDoneWithOpenChildrenCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
@@ -188,7 +188,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("ParentDoneWithOpenChildrenCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for done parent with open child", results[0].Details)
@@ -210,7 +210,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("ParentDoneWithOpenChildrenCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for done parent with in_progress child", results[0].Details)
@@ -233,7 +233,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
-			t.Fatalf("len(results) = %d, want 2 results", len(results))
+			t.Fatalf("ParentDoneWithOpenChildrenCheck.Run over tasks.jsonl %q: len(results) = %d, want 2 results", content, len(results))
 		}
 		for i, r := range results {
 			if r.Passed {
@@ -260,7 +260,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
-			t.Fatalf("len(results) = %d, want 2 results (open + in_progress)", len(results))
+			t.Fatalf("ParentDoneWithOpenChildrenCheck.Run over tasks.jsonl %q: len(results) = %d, want 2 results (open + in_progress)", content, len(results))
 		}
 		for i, r := range results {
 			if r.Passed {
@@ -283,7 +283,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
-			t.Fatalf("len(results) = %d, want 2 results", len(results))
+			t.Fatalf("ParentDoneWithOpenChildrenCheck.Run over tasks.jsonl %q: len(results) = %d, want 2 results", content, len(results))
 		}
 		for i, r := range results {
 			if r.Passed {
@@ -304,7 +304,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("ParentDoneWithOpenChildrenCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if results[0].Severity != SeverityWarning {
 			t.Errorf("Severity = %q, want %q", results[0].Severity, SeverityWarning)
@@ -318,7 +318,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("ParentDoneWithOpenChildrenCheck.Run with no tasks.jsonl: len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for missing file", results[0].Details)
@@ -340,7 +340,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("ParentDoneWithOpenChildrenCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		expected := "tick-parent1 is done but has open child tick-child1"
 		if results[0].Details != expected {
@@ -360,7 +360,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("ParentDoneWithOpenChildrenCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		expected := "tick-aaa111 is done but has open child tick-bbb222"
 		if results[0].Details != expected {
@@ -380,7 +380,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("ParentDoneWithOpenChildrenCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		expected := "Review whether parent was completed prematurely"
 		if results[0].Suggestion != expected {
@@ -447,7 +447,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("ParentDoneWithOpenChildrenCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true (orphaned parents skipped)", results[0].Details)
@@ -465,7 +465,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("ParentDoneWithOpenChildrenCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
@@ -479,7 +479,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("ParentDoneWithOpenChildrenCheck.Run with no tasks.jsonl: len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for missing file", results[0].Details)
@@ -502,7 +502,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("ParentDoneWithOpenChildrenCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if want := "tick-aaa111 is done but has open child tick-bbb222"; results[0].Passed || results[0].Details != want {
 			t.Errorf("result = {Passed: %v, Details: %q}, want {Passed: false, Details: %q}", results[0].Passed, results[0].Details, want)

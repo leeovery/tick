@@ -48,10 +48,11 @@ func listedIDs(t *testing.T, dir string, args ...string) []string {
 	return ids
 }
 
-func assertIDOrder(t *testing.T, got, want []string) {
+// assertIDOrder checks that got, the IDs of what names, are want, in order.
+func assertIDOrder(t *testing.T, what string, got, want []string) {
 	t.Helper()
 	if !slices.Equal(got, want) {
-		t.Errorf("ids = %v, want %v", got, want)
+		t.Errorf("%s = %v, want %v", what, got, want)
 	}
 }
 
@@ -60,20 +61,20 @@ func TestSameSecondOrdering(t *testing.T) {
 		dir, _ := setupRawProject(t, jsonlOf(phaseLines(t)...))
 
 		want := append([]string{phaseParentID}, phaseStepIDs...)
-		assertIDOrder(t, listedIDs(t, dir, "list"), want)
+		assertIDOrder(t, "tick list IDs", listedIDs(t, dir, "list"), want)
 	})
 
 	t.Run("it lists a parent's same-second children in sequence order", func(t *testing.T) {
 		dir, _ := setupRawProject(t, jsonlOf(phaseLines(t)...))
 
-		assertIDOrder(t, listedIDs(t, dir, "list", "--parent", phaseParentID), phaseStepIDs)
+		assertIDOrder(t, "tick list --parent "+phaseParentID+" IDs", listedIDs(t, dir, "list", "--parent", phaseParentID), phaseStepIDs)
 	})
 
 	t.Run("it returns the first-authored child for ready --count 1", func(t *testing.T) {
 		dir, _ := setupRawProject(t, jsonlOf(phaseLines(t)...))
 
 		got := listedIDs(t, dir, "ready", "--parent", phaseParentID, "--count", "1")
-		assertIDOrder(t, got, []string{phaseStep1ID})
+		assertIDOrder(t, "tick ready --parent "+phaseParentID+" --count 1 IDs", got, []string{phaseStep1ID})
 	})
 
 	t.Run("it orders by sequence against both line order and ID order", func(t *testing.T) {
@@ -90,7 +91,7 @@ func TestSameSecondOrdering(t *testing.T) {
 			fixtureTask{id: secondID, title: "second", seq: 2}.line(t),
 		))
 
-		assertIDOrder(t, listedIDs(t, dir, "list"), []string{firstID, secondID, thirdID})
+		assertIDOrder(t, "tick list IDs", listedIDs(t, dir, "list"), []string{firstID, secondID, thirdID})
 	})
 }
 
@@ -141,7 +142,7 @@ func TestSequenceNotSurfaced(t *testing.T) {
 
 		stdout, stderr, code := runTick(t, dir, "--pretty", "show", phaseStep1ID)
 		if code != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
+			t.Fatalf("tick --pretty show %s exit code = %d, want 0; stderr = %q", phaseStep1ID, code, stderr)
 		}
 		if strings.Contains(strings.ToLower(stdout), "seq") {
 			t.Errorf("pretty show output mentions seq:\n%s", stdout)
@@ -230,7 +231,7 @@ func TestTotalListFamilyOrdering(t *testing.T) {
 		)...))
 
 		want := []string{inProgressID, open1ID, open2ID, open3ID}
-		assertIDOrder(t, listedIDs(t, dir, "ready"), want)
+		assertIDOrder(t, "tick ready IDs", listedIDs(t, dir, "ready"), want)
 	})
 
 	t.Run("it lists same-second blocked tasks in authoring order", func(t *testing.T) {
@@ -249,7 +250,7 @@ func TestTotalListFamilyOrdering(t *testing.T) {
 		)...))
 
 		want := []string{blocked1ID, blocked2ID, blocked3ID}
-		assertIDOrder(t, listedIDs(t, dir, "blocked"), want)
+		assertIDOrder(t, "tick blocked IDs", listedIDs(t, dir, "blocked"), want)
 	})
 
 	t.Run("it falls back to ascending ID order for children sharing a sequence", func(t *testing.T) {
@@ -272,9 +273,9 @@ func TestTotalListFamilyOrdering(t *testing.T) {
 
 		children := []string{childA, childB, childC, childD}
 		for run := range 3 {
-			assertIDOrder(t, listedIDs(t, dir, "list"), append([]string{parentID}, children...))
-			assertIDOrder(t, listedIDs(t, dir, "list", "--parent", parentID), children)
-			assertIDOrder(t, listedIDs(t, dir, "ready"), children)
+			assertIDOrder(t, "tick list IDs", listedIDs(t, dir, "list"), append([]string{parentID}, children...))
+			assertIDOrder(t, "tick list --parent "+parentID+" IDs", listedIDs(t, dir, "list", "--parent", parentID), children)
+			assertIDOrder(t, "tick ready IDs", listedIDs(t, dir, "ready"), children)
 			if t.Failed() {
 				t.Fatalf("order diverged on run %d", run+1)
 			}

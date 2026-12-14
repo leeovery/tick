@@ -72,7 +72,7 @@ func TestVerboseLogger(t *testing.T) {
 		// --quiet + --verbose: quiet silences stdout, verbose writes debug to stderr.
 		stdout, stderr, exitCode := runTick(t, dir, "--quiet", "--verbose", "list")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --quiet --verbose list exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		// Quiet: stdout should only have task IDs (quiet list behavior).
@@ -102,7 +102,7 @@ func TestVerboseLogger(t *testing.T) {
 				dir, _ := setupTickProjectWithTasks(t, tasks)
 				stdout, stderr, exitCode := runTick(t, dir, "--verbose", flag, "list")
 				if exitCode != 0 {
-					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+					t.Fatalf("tick --verbose %s list exit code = %d, want 0; stderr = %q", flag, exitCode, stderr)
 				}
 
 				// Stdout should contain only formatted output, no "verbose:" lines.
@@ -133,7 +133,7 @@ func TestVerboseLogger(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--verbose", "list")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --verbose list exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		// Piped stdout should be pure TOON format — no verbose contamination.
@@ -163,7 +163,7 @@ func TestVerboseLogger(t *testing.T) {
 		// No --verbose flag.
 		_, stderr, exitCode := runTick(t, dir, "list")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick list exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		// Stderr should be completely empty when verbose is off.

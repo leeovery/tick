@@ -452,9 +452,7 @@ func TestRefusedCharacterRoundTrip(t *testing.T) {
 			dir, _ := setupTickProject(t)
 			id := carrier.seed(t, dir)
 
-			stdout, stderr, exitCode := runTick(t, dir, "show", id)
-
-			assertRefused(t, stdout, stderr, exitCode, refusal(carrier.part, id))
+			assertRefused(t, dir, refusal(carrier.part, id), "show", id)
 		})
 	}
 }

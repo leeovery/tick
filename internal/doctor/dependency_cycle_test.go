@@ -19,7 +19,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("DependencyCycleCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
@@ -34,7 +34,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("DependencyCycleCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", "", len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true for empty file", results[0].Details)
@@ -54,7 +54,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("DependencyCycleCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true for valid DAG", results[0].Details)
@@ -71,7 +71,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("DependencyCycleCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true for no dependencies", results[0].Details)
@@ -90,7 +90,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("DependencyCycleCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for 2-node cycle", results[0].Details)
@@ -114,7 +114,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("DependencyCycleCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for 3-node cycle", results[0].Details)
@@ -139,7 +139,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("DependencyCycleCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for 4-node cycle", results[0].Details)
@@ -164,7 +164,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
-			t.Fatalf("len(results) = %d, want 2 results", len(results))
+			t.Fatalf("DependencyCycleCheck.Run over tasks.jsonl %q: len(results) = %d, want 2 results", content, len(results))
 		}
 		for i, r := range results {
 			if r.Passed {
@@ -186,7 +186,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("DependencyCycleCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true for chain without cycle", results[0].Details)
@@ -202,7 +202,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("DependencyCycleCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true (self-references excluded)", results[0].Details)
@@ -222,7 +222,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result (self-ref excluded from graph)", len(results))
+			t.Fatalf("DependencyCycleCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result (self-ref excluded from graph)", content, len(results))
 		}
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for the real 2-node cycle", results[0].Details)
@@ -246,7 +246,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("DependencyCycleCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true (orphaned refs excluded)", results[0].Details)
@@ -274,7 +274,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
-			t.Fatalf("len(results) = %d, want 2 results (two cycles)", len(results))
+			t.Fatalf("DependencyCycleCheck.Run over tasks.jsonl %q: len(results) = %d, want 2 results (two cycles)", content, len(results))
 		}
 		for i, r := range results {
 			if r.Passed {
@@ -297,7 +297,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
-			t.Fatalf("len(results) = %d, want 2 results", len(results))
+			t.Fatalf("DependencyCycleCheck.Run over tasks.jsonl %q: len(results) = %d, want 2 results", content, len(results))
 		}
 		for i, r := range results {
 			if r.Passed {
@@ -322,7 +322,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result (deduplicated)", len(results))
+			t.Fatalf("DependencyCycleCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result (deduplicated)", content, len(results))
 		}
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for cycle", results[0].Details)
@@ -342,7 +342,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("DependencyCycleCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		expected := "Dependency cycle: tick-aaa111 \u2192 tick-bbb222 \u2192 tick-ccc333 \u2192 tick-aaa111"
 		if results[0].Details != expected {
@@ -364,7 +364,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("DependencyCycleCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		expected := "Dependency cycle: tick-aaa111 \u2192 tick-bbb222 \u2192 tick-ccc333 \u2192 tick-aaa111"
 		if results[0].Details != expected {
@@ -397,7 +397,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("DependencyCycleCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if !results[0].Passed {
 			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
@@ -411,7 +411,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("DependencyCycleCheck.Run with no tasks.jsonl: len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for missing file", results[0].Details)
@@ -436,7 +436,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("len(results) = %d, want 1 result", len(results))
+			t.Fatalf("DependencyCycleCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
 		if results[0].Suggestion != "Manual fix required" {
 			t.Errorf("Suggestion = %q, want %q", results[0].Suggestion, "Manual fix required")

@@ -33,7 +33,7 @@ func TestParentScope(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--parent", "tick-parent")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --parent tick-parent exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-ch1111") {
@@ -73,7 +73,7 @@ func TestParentScope(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--parent", "tick-root01")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --parent tick-root01 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-lvl1a1") {
@@ -101,7 +101,7 @@ func TestParentScope(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--parent", "tick-parent")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --parent tick-parent exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		lines := strings.SplitSeq(strings.TrimRight(stdout, "\n"), "\n")
@@ -120,7 +120,7 @@ func TestParentScope(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--parent", "tick-lonely")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --parent tick-lonely exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		expected := "No tasks found.\n"
@@ -134,7 +134,7 @@ func TestParentScope(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "list", "--parent", "tick-nope01")
 		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+			t.Fatalf("tick list --parent tick-nope01 exit code = %d, want 1", exitCode)
 		}
 
 		if want := "Error: task \"tick-nope01\" not found\n"; stderr != want {
@@ -168,7 +168,7 @@ func TestParentScope(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "ready", "--parent", "tick-parent")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty ready --parent tick-parent exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-ch1111") {
@@ -213,7 +213,7 @@ func TestParentScope(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "blocked", "--parent", "tick-parent")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty blocked --parent tick-parent exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-ch1111") {
@@ -248,7 +248,7 @@ func TestParentScope(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--parent", "tick-parent", "--status", "done")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --parent tick-parent --status done exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-ch2222") {
@@ -281,7 +281,7 @@ func TestParentScope(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--parent", "tick-parent", "--priority", "1")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --parent tick-parent --priority 1 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-ch1111") {
@@ -323,7 +323,7 @@ func TestParentScope(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--parent", "tick-parent", "--ready", "--priority", "1")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --parent tick-parent --ready --priority 1 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-ch1111") {
@@ -356,7 +356,7 @@ func TestParentScope(t *testing.T) {
 		// --parent + --blocked + --status open should find blocked descendants
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--parent", "tick-parent", "--blocked", "--status", "open")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --parent tick-parent --blocked --status open exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-ch1111") {
@@ -378,7 +378,7 @@ func TestParentScope(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--parent", "TICK-PARENT")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --parent TICK-PARENT exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-ch1111") {
@@ -408,7 +408,7 @@ func TestParentScope(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--parent", "tick-par001")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --parent tick-par001 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-ch1111") {
@@ -444,7 +444,7 @@ func TestParentScope(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "list", "--quiet", "--parent", "tick-parent")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick list --quiet --parent tick-parent exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		expected := "tick-ch1111\ntick-ch2222\n"
@@ -474,7 +474,7 @@ func TestParentScope(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--parent", "a3f")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --parent a3f exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-ch1111") {
@@ -503,7 +503,7 @@ func TestParentScope(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "list", "--parent", "a3f")
 		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+			t.Fatalf("tick list --parent a3f exit code = %d, want 1", exitCode)
 		}
 
 		if want := "Error: ambiguous ID \"a3f\" matches: tick-a3f1b2, tick-a3f1b3\n"; stderr != want {
@@ -519,7 +519,7 @@ func TestParentScope(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "list", "--parent", "zzz")
 		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1", exitCode)
+			t.Fatalf("tick list --parent zzz exit code = %d, want 1", exitCode)
 		}
 
 		if want := "Error: task \"zzz\" not found\n"; stderr != want {
@@ -549,7 +549,7 @@ func TestParentScope(t *testing.T) {
 		// All descendants are open or done, none are cancelled
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--parent", "tick-parent", "--status", "cancelled")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --parent tick-parent --status cancelled exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		expected := "No tasks found.\n"

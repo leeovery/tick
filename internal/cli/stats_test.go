@@ -57,7 +57,7 @@ func TestStats(t *testing.T) {
 		// Use --json for structured parsing.
 		stdout, stderr, exitCode := runTick(t, dir, "stats", "--json")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick stats --json exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		var parsed map[string]any
@@ -129,7 +129,7 @@ func TestStats(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "stats", "--json")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick stats --json exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		var parsed map[string]any
@@ -182,7 +182,7 @@ func TestStats(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "stats", "--json")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick stats --json exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		var parsed map[string]any
@@ -231,7 +231,7 @@ func TestStats(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "stats", "--json")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick stats --json exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		var parsed map[string]any
@@ -261,7 +261,7 @@ func TestStats(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "stats", "--json")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick stats --json exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		var parsed map[string]any
@@ -315,7 +315,7 @@ func TestStats(t *testing.T) {
 		// IsTTY=false defaults to TOON
 		stdout, stderr, exitCode := runTick(t, dir, "stats")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick stats exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		doc := decodeToonDoc(t, stdout)
@@ -350,7 +350,7 @@ func TestStats(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "stats")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick stats exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		doc := decodeToonDoc(t, stdout)
@@ -385,7 +385,7 @@ func TestStats(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "stats", "--pretty")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick stats --pretty exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		output := strings.TrimRight(stdout, "\n")
@@ -428,7 +428,7 @@ func TestStats(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "stats", "--json")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick stats --json exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		var parsed map[string]any
@@ -477,7 +477,7 @@ func TestStats(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "stats", "--quiet")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick stats --quiet exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if stdout != "" {

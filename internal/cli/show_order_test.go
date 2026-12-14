@@ -51,7 +51,7 @@ func TestShowChildrenOrder(t *testing.T) {
 	t.Run("it lists same-second children in authoring order against ID and line order", func(t *testing.T) {
 		dir, _ := setupRawProject(t, jsonlOf(authoredChildrenLines(t)...))
 
-		assertIDOrder(t, shownChildIDs(t, dir), []string{authoredC1, authoredC2, authoredC3})
+		assertIDOrder(t, "tick show "+showParentID+" children IDs", shownChildIDs(t, dir), []string{authoredC1, authoredC2, authoredC3})
 	})
 
 	t.Run("it lists an earlier-authored child above a later one with better priority", func(t *testing.T) {
@@ -65,7 +65,7 @@ func TestShowChildrenOrder(t *testing.T) {
 			childLine(earlierID, "earlier", 2, 2, sameSecond),
 		))
 
-		assertIDOrder(t, shownChildIDs(t, dir), []string{earlierID, laterID})
+		assertIDOrder(t, "tick show "+showParentID+" children IDs", shownChildIDs(t, dir), []string{earlierID, laterID})
 	})
 
 	t.Run("it lists an earlier-second child first despite its higher sequence", func(t *testing.T) {
@@ -79,7 +79,7 @@ func TestShowChildrenOrder(t *testing.T) {
 			childLine(earlierSecondID, "earlier second", 5, 2, sameSecond),
 		))
 
-		assertIDOrder(t, shownChildIDs(t, dir), []string{earlierSecondID, laterSecondID})
+		assertIDOrder(t, "tick show "+showParentID+" children IDs", shownChildIDs(t, dir), []string{earlierSecondID, laterSecondID})
 	})
 
 	t.Run("it lists children sharing a sequence and a second in ascending ID order on every run", func(t *testing.T) {
@@ -92,7 +92,7 @@ func TestShowChildrenOrder(t *testing.T) {
 
 		want := []string{"tick-aaa111", "tick-bbb222", "tick-ccc333"}
 		for range 3 {
-			assertIDOrder(t, shownChildIDs(t, dir), want)
+			assertIDOrder(t, "tick show "+showParentID+" children IDs", shownChildIDs(t, dir), want)
 		}
 	})
 
@@ -106,7 +106,7 @@ func TestShowChildrenOrder(t *testing.T) {
 		t.Run("it selects the authored child for --field "+tc.field, func(t *testing.T) {
 			dir, _ := setupRawProject(t, jsonlOf(authoredChildrenLines(t)...))
 
-			assertIDOrder(t, shownChildIDs(t, dir, "--field", tc.field), []string{tc.want})
+			assertIDOrder(t, "tick show "+showParentID+" --field "+tc.field+" IDs", shownChildIDs(t, dir, "--field", tc.field), []string{tc.want})
 		})
 	}
 }

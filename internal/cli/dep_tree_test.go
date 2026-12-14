@@ -50,14 +50,14 @@ func TestDepTreeWiring(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree")
 		if exitCode != 0 {
-			t.Errorf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Errorf("tick --pretty dep tree exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 	})
 
 	t.Run("it shows tree in dep help text", func(t *testing.T) {
 		stdout, _, code := runTick(t, t.TempDir(), "help", "dep")
 		if code != 0 {
-			t.Fatalf("exit code = %d, want 0", code)
+			t.Fatalf("tick help dep exit code = %d, want 0", code)
 		}
 		if !strings.Contains(stdout, "tree") {
 			t.Errorf("dep help = %q, want it to mention 'tree'", stdout)
@@ -376,7 +376,7 @@ func TestRunDepTree(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty dep tree exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if stdout != "No dependencies found.\n" {
@@ -389,7 +389,7 @@ func TestRunDepTree(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty dep tree exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if stdout != "No dependencies found.\n" {
@@ -505,7 +505,7 @@ func TestRunDepTree(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty dep tree exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 		wantPretty := "" +
 			"tick-aaa111  Task A (open)\n" +
@@ -606,7 +606,7 @@ func TestRunDepTree(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty dep tree tick-aaa111 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 		wantPretty := "" +
 			"tick-aaa111  Task A (open)\n" +
@@ -719,7 +719,7 @@ func TestRunDepTree(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty dep tree exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		want := "" +
@@ -738,7 +738,7 @@ func TestRunDepTree(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty dep tree exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		want := "" +
@@ -756,7 +756,7 @@ func TestRunDepTree(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty dep tree exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		want := "" +
@@ -775,7 +775,7 @@ func TestRunDepTree(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty dep tree exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		want := "" +
@@ -814,7 +814,7 @@ func TestRunDepTree(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty dep tree tick-aaa111 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		output := stdout
@@ -860,7 +860,7 @@ func TestRunDepTree(t *testing.T) {
 		// Use partial ID "aaa111" (6 hex chars without tick- prefix) — should resolve to tick-aaa111
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree", "aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty dep tree aaa111 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		output := stdout
@@ -887,7 +887,7 @@ func TestRunDepTree(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree", "--quiet")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty dep tree --quiet exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if stdout != "" {
@@ -993,7 +993,7 @@ func TestRunDepTree(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty dep tree tick-aaa111 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 	})
 }

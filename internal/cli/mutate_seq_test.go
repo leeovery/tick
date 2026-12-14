@@ -92,8 +92,8 @@ func TestMutateNumbersUnnumberedTasks(t *testing.T) {
 
 		appendUnnumbered(t, tickDir)
 
-		assertIDOrder(t, listedIDs(t, dir, "list"), []string{numberedFirstID, numberedSecondID, numberedThirdID, unnumberedID})
-		assertIDOrder(t, listedIDs(t, dir, "ready", "--count", "1"), []string{numberedFirstID})
+		assertIDOrder(t, "tick list IDs", listedIDs(t, dir, "list"), []string{numberedFirstID, numberedSecondID, numberedThirdID, unnumberedID})
+		assertIDOrder(t, "tick ready --count 1 IDs", listedIDs(t, dir, "ready", "--count", "1"), []string{numberedFirstID})
 	})
 
 	t.Run("it lists after a rebuild, and ReadTasks reads, the sequences the written bytes carry", func(t *testing.T) {
@@ -102,7 +102,7 @@ func TestMutateNumbersUnnumberedTasks(t *testing.T) {
 		appendUnnumbered(t, tickDir)
 		runTickOK(t, dir, "rebuild")
 
-		assertIDOrder(t, listedIDs(t, dir, "list"), []string{numberedFirstID, numberedSecondID, numberedThirdID, unnumberedID})
+		assertIDOrder(t, "tick list IDs", listedIDs(t, dir, "list"), []string{numberedFirstID, numberedSecondID, numberedThirdID, unnumberedID})
 
 		for id, got := range readStoreSeqs(t, tickDir) {
 			if want := wantSeqs[id]; got != want {

@@ -60,11 +60,11 @@ func TestWorkflowIntegration(t *testing.T) {
 	}
 	readyIDs := parseQuietIDs(stdout)
 
-	assertContains(t, readyIDs, childA, "child A should be ready (no blockers)")
-	assertNotContains(t, readyIDs, epicID, "epic should NOT be ready (has open children)")
-	assertNotContains(t, readyIDs, childB, "child B should NOT be ready (blocked by A)")
-	assertNotContains(t, readyIDs, childC, "child C should NOT be ready (blocked by B)")
-	assertNotContains(t, readyIDs, childD, "child D should NOT be ready (blocked by B and C)")
+	assertContains(t, "tick ready --quiet at step 4", readyIDs, childA, "child A should be ready (no blockers)")
+	assertNotContains(t, "tick ready --quiet at step 4", readyIDs, epicID, "epic should NOT be ready (has open children)")
+	assertNotContains(t, "tick ready --quiet at step 4", readyIDs, childB, "child B should NOT be ready (blocked by A)")
+	assertNotContains(t, "tick ready --quiet at step 4", readyIDs, childC, "child C should NOT be ready (blocked by B)")
+	assertNotContains(t, "tick ready --quiet at step 4", readyIDs, childD, "child D should NOT be ready (blocked by B and C)")
 
 	// Step 5: Start and complete child A (the blocker).
 	_, stderr, exitCode = runTick(t, dir, "start", childA)
@@ -80,8 +80,8 @@ func TestWorkflowIntegration(t *testing.T) {
 		t.Fatalf("ready (A in_progress) failed: exit=%d stderr=%q", exitCode, stderr)
 	}
 	readyIDs = parseQuietIDs(stdout)
-	assertContains(t, readyIDs, childA, "child A SHOULD be ready (in_progress, unblocked)")
-	assertNotContains(t, readyIDs, childB, "child B should NOT be ready (A still in_progress)")
+	assertContains(t, "tick ready --quiet at step 5", readyIDs, childA, "child A SHOULD be ready (in_progress, unblocked)")
+	assertNotContains(t, "tick ready --quiet at step 5", readyIDs, childB, "child B should NOT be ready (A still in_progress)")
 
 	// Complete child A.
 	_, stderr, exitCode = runTick(t, dir, "done", childA)
@@ -96,11 +96,11 @@ func TestWorkflowIntegration(t *testing.T) {
 	}
 	readyIDs = parseQuietIDs(stdout)
 
-	assertContains(t, readyIDs, childB, "child B should be ready (A is done)")
-	assertNotContains(t, readyIDs, childA, "child A should NOT be ready (done)")
-	assertNotContains(t, readyIDs, epicID, "epic should NOT be ready (has open children)")
-	assertNotContains(t, readyIDs, childC, "child C should NOT be ready (blocked by B)")
-	assertNotContains(t, readyIDs, childD, "child D should NOT be ready (blocked by B and C)")
+	assertContains(t, "tick ready --quiet at step 6", readyIDs, childB, "child B should be ready (A is done)")
+	assertNotContains(t, "tick ready --quiet at step 6", readyIDs, childA, "child A should NOT be ready (done)")
+	assertNotContains(t, "tick ready --quiet at step 6", readyIDs, epicID, "epic should NOT be ready (has open children)")
+	assertNotContains(t, "tick ready --quiet at step 6", readyIDs, childC, "child C should NOT be ready (blocked by B)")
+	assertNotContains(t, "tick ready --quiet at step 6", readyIDs, childD, "child D should NOT be ready (blocked by B and C)")
 
 	// Step 7: Complete child B - this should unblock child C.
 	_, stderr, exitCode = runTick(t, dir, "done", childB)
@@ -114,9 +114,9 @@ func TestWorkflowIntegration(t *testing.T) {
 	}
 	readyIDs = parseQuietIDs(stdout)
 
-	assertContains(t, readyIDs, childC, "child C should be ready (B is done)")
-	assertNotContains(t, readyIDs, childD, "child D should NOT be ready (C still open)")
-	assertNotContains(t, readyIDs, epicID, "epic should NOT be ready (has open children)")
+	assertContains(t, "tick ready --quiet at step 7", readyIDs, childC, "child C should be ready (B is done)")
+	assertNotContains(t, "tick ready --quiet at step 7", readyIDs, childD, "child D should NOT be ready (C still open)")
+	assertNotContains(t, "tick ready --quiet at step 7", readyIDs, epicID, "epic should NOT be ready (has open children)")
 
 	// Step 8: Complete child C - this should unblock child D.
 	_, stderr, exitCode = runTick(t, dir, "done", childC)
@@ -130,8 +130,8 @@ func TestWorkflowIntegration(t *testing.T) {
 	}
 	readyIDs = parseQuietIDs(stdout)
 
-	assertContains(t, readyIDs, childD, "child D should be ready (B and C are done)")
-	assertNotContains(t, readyIDs, epicID, "epic should NOT be ready (child D still open)")
+	assertContains(t, "tick ready --quiet at step 8", readyIDs, childD, "child D should be ready (B and C are done)")
+	assertNotContains(t, "tick ready --quiet at step 8", readyIDs, epicID, "epic should NOT be ready (child D still open)")
 
 	// Step 9: Complete child D - all children now closed.
 	// With auto-cascade (Rule 3), the epic auto-completes to done when all children are terminal.
@@ -197,20 +197,19 @@ func parseQuietIDs(stdout string) []string {
 	return strings.Split(trimmed, "\n")
 }
 
-// assertContains checks that the ID appears in the list.
-func assertContains(t *testing.T, ids []string, id string, msg string) {
+// assertContains checks that ids, the IDs what printed, hold id, as why says.
+func assertContains(t *testing.T, what string, ids []string, id string, why string) {
 	t.Helper()
-	if slices.Contains(ids, id) {
-		return
+	if !slices.Contains(ids, id) {
+		t.Errorf("%s = %v, want it to hold %s: %s", what, ids, id, why)
 	}
-	t.Errorf("%s: %s not found in %v", msg, id, ids)
 }
 
-// assertNotContains checks that the ID does NOT appear in the list.
-func assertNotContains(t *testing.T, ids []string, id string, msg string) {
+// assertNotContains checks that ids, the IDs what printed, lack id, as why
+// says.
+func assertNotContains(t *testing.T, what string, ids []string, id string, why string) {
 	t.Helper()
 	if slices.Contains(ids, id) {
-		t.Errorf("%s: %s should not be in %v", msg, id, ids)
-		return
+		t.Errorf("%s = %v, want it without %s: %s", what, ids, id, why)
 	}
 }

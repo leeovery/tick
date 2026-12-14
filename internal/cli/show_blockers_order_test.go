@@ -72,15 +72,15 @@ func TestShowBlockersOrder(t *testing.T) {
 	t.Run("it lists a later-created blocker declared first at the top", func(t *testing.T) {
 		dir, _ := setupRawProject(t, jsonlOf(declaredBlockersLines(t)...))
 
-		assertIDOrder(t, shownBlockerIDs(t, dir, blockedTaskID), declaredBlockerIDs)
+		assertIDOrder(t, "tick show "+blockedTaskID+" blocked_by IDs", shownBlockerIDs(t, dir, blockedTaskID), declaredBlockerIDs)
 	})
 
 	t.Run("it agrees with the stored blocked_by array and dep tree's edges", func(t *testing.T) {
 		dir, tickDir := setupRawProject(t, jsonlOf(declaredBlockersLines(t)...))
 
 		shown := shownBlockerIDs(t, dir, blockedTaskID)
-		assertIDOrder(t, storedBlockedBy(t, tickDir, blockedTaskID), shown)
-		assertIDOrder(t, depTreeBlockersOf(t, dir, blockedTaskID), shown)
+		assertIDOrder(t, "tasks.jsonl's blocked_by IDs for "+blockedTaskID+", against tick show's,", storedBlockedBy(t, tickDir, blockedTaskID), shown)
+		assertIDOrder(t, "tick dep tree blockers of "+blockedTaskID+", against tick show's,", depTreeBlockersOf(t, dir, blockedTaskID), shown)
 	})
 
 	t.Run("it lists same-second same-sequence blockers in declaration order on every run", func(t *testing.T) {
@@ -93,13 +93,13 @@ func TestShowBlockersOrder(t *testing.T) {
 		)...))
 
 		for range 3 {
-			assertIDOrder(t, shownBlockerIDs(t, dir, blockedTaskID), declaredBlockerIDs)
+			assertIDOrder(t, "tick show "+blockedTaskID+" blocked_by IDs", shownBlockerIDs(t, dir, blockedTaskID), declaredBlockerIDs)
 		}
 	})
 
 	t.Run("it selects the first-declared blocker for --field blocked_by.1", func(t *testing.T) {
 		dir, _ := setupRawProject(t, jsonlOf(declaredBlockersLines(t)...))
 
-		assertIDOrder(t, shownBlockerIDs(t, dir, blockedTaskID, "--field", "blocked_by.1"), []string{declaredFirstID})
+		assertIDOrder(t, "tick show "+blockedTaskID+" --field blocked_by.1 IDs", shownBlockerIDs(t, dir, blockedTaskID, "--field", "blocked_by.1"), []string{declaredFirstID})
 	})
 }

@@ -89,7 +89,7 @@ func TestCreate(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create", "My first task")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick --pretty create "My first task" exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 		if stderr != "" {
 			t.Errorf(`tick --pretty create "My first task" stderr = %q, want it to be empty`, stderr)
@@ -128,7 +128,7 @@ func TestCreate(t *testing.T) {
 	t.Run("it stamps created and updated with the clock's time", func(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		if _, stderr, exitCode := runTick(t, dir, "create", "Stamped task"); exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick create "Stamped task" exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		tk := readPersistedTasks(t, tickDir)[0]
@@ -153,7 +153,7 @@ func TestCreate(t *testing.T) {
 			"--parent", "tick-bbb222",
 		)
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick --pretty create "Full task" --priority 1 --description "A detailed description" --blocked-by tick-aaa111 --parent tick-bbb222 exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -209,7 +209,7 @@ func TestCreate(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		_, _, exitCode := runTick(t, dir, "create", "Status check")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf(`tick create "Status check" exit code = %d, want 0`, exitCode)
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
@@ -224,7 +224,7 @@ func TestCreate(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		_, _, exitCode := runTick(t, dir, "create", "Priority check")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf(`tick create "Priority check" exit code = %d, want 0`, exitCode)
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
@@ -239,7 +239,7 @@ func TestCreate(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		_, _, exitCode := runTick(t, dir, "create", "High priority", "--priority", "0")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf(`tick create "High priority" --priority 0 exit code = %d, want 0`, exitCode)
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
@@ -265,7 +265,7 @@ func TestCreate(t *testing.T) {
 			t.Run(tt.name, func(t *testing.T) {
 				_, stderr, exitCode := runTick(t, dir, "create", "Bad priority", "--priority", tt.priority)
 				if exitCode != 2 {
-					t.Errorf("exit code = %d, want 2", exitCode)
+					t.Errorf(`tick create "Bad priority" --priority %s exit code = %d, want 2`, tt.priority, exitCode)
 				}
 				want := "Error: invalid priority \"" + tt.priority + "\": must be an integer from 0 to 4\n"
 				if stderr != want {
@@ -279,7 +279,7 @@ func TestCreate(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		_, _, exitCode := runTick(t, dir, "create", "With desc", "--description", "My detailed description")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf(`tick create "With desc" --description "My detailed description" exit code = %d, want 0`, exitCode)
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
@@ -294,7 +294,7 @@ func TestCreate(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		_, _, exitCode := runTick(t, dir, "create", "With desc", "--description", "  Trimmed desc  ")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf(`tick create "With desc" --description "  Trimmed desc  " exit code = %d, want 0`, exitCode)
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if tasks[0].Description != "Trimmed desc" {
@@ -306,7 +306,7 @@ func TestCreate(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		_, _, exitCode := runTick(t, dir, "create", "No desc", "--description", "")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf(`tick create "No desc" --description "" exit code = %d, want 0`, exitCode)
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if tasks[0].Description != "" {
@@ -320,7 +320,7 @@ func TestCreate(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "create", "Blocked task", "--blocked-by", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf(`tick create "Blocked task" --blocked-by tick-aaa111 exit code = %d, want 0`, exitCode)
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		newTask := tasks[len(tasks)-1]
@@ -338,7 +338,7 @@ func TestCreate(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "create", "Multi blocked", "--blocked-by", "tick-aaa111,tick-bbb222")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf(`tick create "Multi blocked" --blocked-by tick-aaa111,tick-bbb222 exit code = %d, want 0`, exitCode)
 		}
 		persisted := readPersistedTasks(t, tickDir)
 		newTask := persisted[len(persisted)-1]
@@ -356,7 +356,7 @@ func TestCreate(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "create", "Blocking task", "--blocks", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf(`tick create "Blocking task" --blocks tick-aaa111 exit code = %d, want 0`, exitCode)
 		}
 		persisted := readPersistedTasks(t, tickDir)
 		// Find the target task
@@ -385,7 +385,7 @@ func TestCreate(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "create", "Child task", "--parent", "tick-ppp111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf(`tick create "Child task" --parent tick-ppp111 exit code = %d, want 0`, exitCode)
 		}
 		persisted := readPersistedTasks(t, tickDir)
 		newTask := persisted[len(persisted)-1]
@@ -398,7 +398,7 @@ func TestCreate(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick create exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: title is required\nUsage: tick create \"<title>\" [options]\n"; stderr != want {
 			t.Errorf("tick create stderr = %q, want %q", stderr, want)
@@ -409,7 +409,7 @@ func TestCreate(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create", "")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf(`tick create "" exit code = %d, want 2`, exitCode)
 		}
 		if want := "Error: title is required\nUsage: tick create \"<title>\" [options]\n"; stderr != want {
 			t.Errorf(`tick create "" stderr = %q, want %q`, stderr, want)
@@ -420,7 +420,7 @@ func TestCreate(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create", "   ")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf(`tick create "   " exit code = %d, want 2`, exitCode)
 		}
 		if want := "Error: title is required\nUsage: tick create \"<title>\" [options]\n"; stderr != want {
 			t.Errorf(`tick create "   " stderr = %q, want %q`, stderr, want)
@@ -431,7 +431,7 @@ func TestCreate(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create", "Task", "--blocked-by", "tick-nonexist")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick create Task --blocked-by tick-nonexist exit code = %d, want 1", exitCode)
 		}
 		if want := "Error: task \"tick-nonexist\" not found\n"; stderr != want {
 			t.Errorf("tick create Task --blocked-by tick-nonexist stderr = %q, want %q", stderr, want)
@@ -442,7 +442,7 @@ func TestCreate(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create", "Task", "--blocks", "tick-nonexist")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick create Task --blocks tick-nonexist exit code = %d, want 1", exitCode)
 		}
 		if want := "Error: task \"tick-nonexist\" not found\n"; stderr != want {
 			t.Errorf("tick create Task --blocks tick-nonexist stderr = %q, want %q", stderr, want)
@@ -453,7 +453,7 @@ func TestCreate(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create", "Task", "--parent", "tick-nonexist")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick create Task --parent tick-nonexist exit code = %d, want 1", exitCode)
 		}
 		if want := "Error: task \"tick-nonexist\" not found\n"; stderr != want {
 			t.Errorf("tick create Task --parent tick-nonexist stderr = %q, want %q", stderr, want)
@@ -466,7 +466,7 @@ func TestCreate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "create", "Child task", "--parent", "tick-ppp111")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf(`tick create "Child task" --parent tick-ppp111 exit code = %d, want 1`, exitCode)
 		}
 		want := "Error: cannot add child to cancelled task\nReopen tick-ppp111 first.\n"
 		if stderr != want {
@@ -478,7 +478,7 @@ func TestCreate(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		_, _, exitCode := runTick(t, dir, "create", "Persisted task")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf(`tick create "Persisted task" exit code = %d, want 0`, exitCode)
 		}
 
 		// Read the raw file to verify it was written
@@ -506,7 +506,7 @@ func TestCreate(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "create", "Output check")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf(`tick --pretty create "Output check" exit code = %d, want 0`, exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -528,7 +528,7 @@ func TestCreate(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		stdout, _, exitCode := runTick(t, dir, "create", "--quiet", "Quiet task")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf(`tick create --quiet "Quiet task" exit code = %d, want 0`, exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -546,7 +546,7 @@ func TestCreate(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "create", "Normalized", "--blocked-by", "TICK-AAA111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick create Normalized --blocked-by TICK-AAA111 exit code = %d, want 0", exitCode)
 		}
 		persisted := readPersistedTasks(t, tickDir)
 		newTask := persisted[len(persisted)-1]
@@ -559,7 +559,7 @@ func TestCreate(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		_, _, exitCode := runTick(t, dir, "create", "  Trimmed title  ")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf(`tick create "  Trimmed title  " exit code = %d, want 0`, exitCode)
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
@@ -576,7 +576,7 @@ func TestCreate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "create", "Child task", "--parent", "tick-ppp111", "--blocked-by", "tick-ppp111")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf(`tick create "Child task" --parent tick-ppp111 --blocked-by tick-ppp111 exit code = %d, want 1`, exitCode)
 		}
 		id := refusedNewID(t, stderr, []task.Task{parentTask})
 		if want := "Error: cannot add dependency - " + id + " cannot be blocked by its parent tick-ppp111 (would create unworkable task due to leaf-only ready rule)\n"; stderr != want {
@@ -613,7 +613,7 @@ func TestCreate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "create", "Task C", "--blocked-by", "tick-aaa111", "--blocks", "tick-aaa111")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf(`tick create "Task C" --blocked-by tick-aaa111 --blocks tick-aaa111 exit code = %d, want 1`, exitCode)
 		}
 		id := refusedNewID(t, stderr, []task.Task{taskA})
 		if want := "Error: cannot add dependency - creates cycle: " + id + " → tick-aaa111 → " + id + "\n"; stderr != want {
@@ -649,7 +649,7 @@ func TestCreate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "create", "Task C", "--blocked-by", "tick-aaa111", "--blocks", "tick-bbb222")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf(`tick create "Task C" --blocked-by tick-aaa111 --blocks tick-bbb222 exit code = %d, want 1`, exitCode)
 		}
 		id := refusedNewID(t, stderr, []task.Task{taskA, taskB})
 		if want := "Error: cannot add dependency - creates cycle: " + id + " → tick-aaa111 → tick-bbb222 → " + id + "\n"; stderr != want {
@@ -668,7 +668,7 @@ func TestCreate(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create", "Blocked task", "--blocked-by", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick --pretty create "Blocked task" --blocked-by tick-aaa111 exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		// Output should show the blocker's title and status in the blocked_by section
@@ -692,7 +692,7 @@ func TestCreate(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create", "Child task", "--parent", "tick-ppp111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick --pretty create "Child task" --parent tick-ppp111 exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		// Output should show the parent ID and title
@@ -713,7 +713,7 @@ func TestCreate(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create", "Blocking task", "--blocks", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick --pretty create "Blocking task" --blocks tick-aaa111 exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		// The new task should appear in output (verify it was created)
@@ -738,7 +738,7 @@ func TestCreate(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "create", "--quiet", "Quiet blocked", "--blocked-by", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick create --quiet "Quiet blocked" --blocked-by tick-aaa111 exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -759,7 +759,7 @@ func TestCreate(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create", "Simple task")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick --pretty create "Simple task" exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		// Output should contain standard fields
@@ -788,7 +788,7 @@ func TestCreate(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create", "Fix login", "--type", "bug")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick create "Fix login" --type bug exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
@@ -803,7 +803,7 @@ func TestCreate(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create", "Add feature", "--type", "FEATURE")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick create "Add feature" --type FEATURE exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
@@ -818,7 +818,7 @@ func TestCreate(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create", "No type task")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick create "No type task" exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
@@ -833,7 +833,7 @@ func TestCreate(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create", "Bad type", "--type", "")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf(`tick create "Bad type" --type "" exit code = %d, want 2`, exitCode)
 		}
 		if want := "Error: --type cannot be empty\nOmit the flag to leave the type unset.\n"; stderr != want {
 			t.Errorf(`tick create "Bad type" --type "" stderr = %q, want %q`, stderr, want)
@@ -844,7 +844,7 @@ func TestCreate(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create", "Bad type", "--type", "epic")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf(`tick create "Bad type" --type epic exit code = %d, want 2`, exitCode)
 		}
 		if want := "Error: invalid type \"epic\": must be one of bug, feature, task, chore\n"; stderr != want {
 			t.Errorf(`tick create "Bad type" --type epic stderr = %q, want %q`, stderr, want)
@@ -855,7 +855,7 @@ func TestCreate(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create", "Bad type", "--type", "   ")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf(`tick create "Bad type" --type "   " exit code = %d, want 2`, exitCode)
 		}
 		if want := "Error: --type cannot be empty\nOmit the flag to leave the type unset.\n"; stderr != want {
 			t.Errorf(`tick create "Bad type" --type "   " stderr = %q, want %q`, stderr, want)
@@ -866,7 +866,7 @@ func TestCreate(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create", "Tagged task", "--tags", "ui,backend")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick create "Tagged task" --tags ui,backend exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
@@ -887,7 +887,7 @@ func TestCreate(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create", "No tags task")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick create "No tags task" exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
@@ -902,7 +902,7 @@ func TestCreate(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create", "Bad tags", "--tags", "")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf(`tick create "Bad tags" --tags "" exit code = %d, want 2`, exitCode)
 		}
 		if want := "Error: --tags cannot be empty\nOmit the flag to leave tags unset.\n"; stderr != want {
 			t.Errorf(`tick create "Bad tags" --tags "" stderr = %q, want %q`, stderr, want)
@@ -913,7 +913,7 @@ func TestCreate(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create", "Dedup task", "--tags", "ui,backend,ui")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick create "Dedup task" --tags ui,backend,ui exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks[0].Tags) != 2 {
@@ -925,7 +925,7 @@ func TestCreate(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create", "Normalized tags", "--tags", "UI,BACKEND")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick create "Normalized tags" --tags UI,BACKEND exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks[0].Tags) != 2 {
@@ -943,7 +943,7 @@ func TestCreate(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create", "Bad tag", "--tags", "my tag")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf(`tick create "Bad tag" --tags "my tag" exit code = %d, want 2`, exitCode)
 		}
 		if want := "Error: tag \"my tag\" must be kebab-case (lowercase alphanumeric segments separated by single hyphens)\n"; stderr != want {
 			t.Errorf(`tick create "Bad tag" --tags "my tag" stderr = %q, want %q`, stderr, want)
@@ -955,7 +955,7 @@ func TestCreate(t *testing.T) {
 		tags := "t1,t2,t3,t4,t5,t6,t7,t8,t9,t10,t11"
 		_, stderr, exitCode := runTick(t, dir, "create", "Too many tags", "--tags", tags)
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf(`tick create "Too many tags" --tags %s exit code = %d, want 2`, tags, exitCode)
 		}
 		if want := "Error: too many tags: 11 exceeds maximum of 10 per task\n"; stderr != want {
 			t.Errorf(`tick create "Too many tags" --tags tags stderr = %q, want %q`, stderr, want)
@@ -966,7 +966,7 @@ func TestCreate(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create", "Ref task", "--refs", "gh-123,JIRA-456")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick create "Ref task" --refs gh-123,JIRA-456 exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
@@ -987,7 +987,7 @@ func TestCreate(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create", "No refs task")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick create "No refs task" exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
@@ -1002,7 +1002,7 @@ func TestCreate(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create", "Bad refs", "--refs", "")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf(`tick create "Bad refs" --refs "" exit code = %d, want 2`, exitCode)
 		}
 		if want := "Error: --refs cannot be empty\nOmit the flag to leave refs unset.\n"; stderr != want {
 			t.Errorf(`tick create "Bad refs" --refs "" stderr = %q, want %q`, stderr, want)
@@ -1013,7 +1013,7 @@ func TestCreate(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create", "Dedup refs", "--refs", "gh-123,JIRA-456,gh-123")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick create "Dedup refs" --refs gh-123,JIRA-456,gh-123 exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks[0].Refs) != 2 {
@@ -1025,7 +1025,7 @@ func TestCreate(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create", "Bad ref", "--refs", "gh 123")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf(`tick create "Bad ref" --refs "gh 123" exit code = %d, want 2`, exitCode)
 		}
 		if want := "Error: ref \"gh 123\" must not contain whitespace\n"; stderr != want {
 			t.Errorf(`tick create "Bad ref" --refs "gh 123" stderr = %q, want %q`, stderr, want)
@@ -1038,7 +1038,7 @@ func TestCreate(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create", "Child task", "--parent", "tick-ppp111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick --pretty create "Child task" --parent tick-ppp111 exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -1078,7 +1078,7 @@ func TestCreate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "create", "Child task", "--parent", "tick-ppp111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick create "Child task" --parent tick-ppp111 exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -1107,7 +1107,7 @@ func TestCreate(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create", "Child task", "--parent", "tick-ppp111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick --pretty create "Child task" --parent tick-ppp111 exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -1128,7 +1128,7 @@ func TestCreate(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create", "Child task", "--parent", "tick-ppp111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick --pretty create "Child task" --parent tick-ppp111 exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -1149,7 +1149,7 @@ func TestCreate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "create", "Child task", "--parent", "tick-ppp111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick create "Child task" --parent tick-ppp111 exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		// Read persisted tasks — both changes should be there (atomic)
@@ -1185,7 +1185,7 @@ func TestCreate(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create", "Child task", "--parent", "tick-ppp111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick --pretty create "Child task" --parent tick-ppp111 exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		// Output should contain task detail first (ID: line), then cascade info
@@ -1209,7 +1209,7 @@ func TestCreate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "create", "Task C", "--blocked-by", "tick-aaa111", "--blocks", "tick-bbb222")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick create "Task C" --blocked-by tick-aaa111 --blocks tick-bbb222 exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -1244,7 +1244,7 @@ func TestCreate(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "create", "New child", "--parent", "tick-ppp111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick create "New child" --parent tick-ppp111 exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -1279,7 +1279,7 @@ func TestCreateChangedSection(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "create", "Child task", "--parent", "tick-ppp111", "--description", "Some description", "--toon")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick create "Child task" --parent tick-ppp111 --description "Some description" --toon exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		keys := toonSectionKeys(t, stdout)
@@ -1303,7 +1303,7 @@ func TestCreateChangedSection(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "create", "Lone task", "--toon")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick create "Lone task" --toon exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		assertCountZeroSection(t, stdout, "changed[0]{id,title,from,to,auto}:")
@@ -1323,7 +1323,7 @@ func TestCreateChangedSection(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "create", "Child task", "--parent", "tick-ppp111", "--description", "Some description", "--toon")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick create "Child task" --parent tick-ppp111 --description "Some description" --toon exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		if keys := toonSectionKeys(t, stdout); !slices.Equal(keys, []string{"id", "blocked_by", "children", "notes", "changed", "description"}) {
@@ -1346,7 +1346,7 @@ func TestCreateChangedSection(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "create", "Child task", "--parent", "tick-ppp111", "--json")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick create "Child task" --parent tick-ppp111 --json exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		var parsed map[string]any
@@ -1377,7 +1377,7 @@ func TestCreateChangedSection(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "create", "Child task", "--parent", "tick-ppp111", "--quiet")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick create "Child task" --parent tick-ppp111 --quiet exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		id := strings.TrimSuffix(stdout, "\n")
@@ -1391,7 +1391,7 @@ func TestCreateChangedSection(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create", "Child task", "--parent", "tick-ppp111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf(`tick --pretty create "Child task" --parent tick-ppp111 exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 
 		want := "\ntick-ppp111: done \u2192 open\n"
@@ -1438,7 +1438,7 @@ func TestCreateDescriptionCap(t *testing.T) {
 			dir, tickDir := setupTickProject(t)
 			_, stderr, exitCode := runTick(t, dir, "create", "T", "--description", tc.description)
 			if exitCode != 0 {
-				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+				t.Fatalf("tick create T --description %s exit code = %d, want 0; stderr = %q", tc.description, exitCode, stderr)
 			}
 			tasks := readPersistedTasks(t, tickDir)
 			if len(tasks) != 1 {
@@ -1465,7 +1465,7 @@ func TestCreateDescriptionCap(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create", "T", "--description", strings.Repeat("a", 50001))
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf("tick --pretty create T --description %s exit code = %d, want 2", strings.Repeat("a", 50001), exitCode)
 		}
 		want := "Error: description is 50001 characters, over the 50000-character limit; nothing was saved\n"
 		if stderr != want {
@@ -1487,7 +1487,7 @@ func TestCreateDescriptionCap(t *testing.T) {
 		description := "  \n\t" + strings.Repeat("世", 50001) + "\t\n  "
 		_, stderr, exitCode := runTick(t, dir, "create", "T", "--description", description)
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf("tick create T --description %s exit code = %d, want 2", description, exitCode)
 		}
 		want := "Error: description is 50001 characters, over the 50000-character limit; nothing was saved\n"
 		if stderr != want {
@@ -1502,7 +1502,7 @@ func TestCreateDescriptionCap(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create", strings.Repeat("a", 501))
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf("tick create %s exit code = %d, want 2", strings.Repeat("a", 501), exitCode)
 		}
 		want := "Error: title exceeds maximum length of 500 characters\n"
 		if stderr != want {
@@ -1516,7 +1516,7 @@ func TestCreateDescriptionCap(t *testing.T) {
 		})
 		_, stderr, exitCode := runTick(t, dir, "note", "add", "tick-aaa111", strings.Repeat("a", 2001))
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf("tick note add tick-aaa111 %s exit code = %d, want 2", strings.Repeat("a", 2001), exitCode)
 		}
 		want := "Error: note text exceeds maximum length of 2000 characters\n"
 		if stderr != want {

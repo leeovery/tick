@@ -176,7 +176,7 @@ func TestCreateAssignsSequence(t *testing.T) {
 				continue
 			}
 
-			assertIDOrder(t, listedIDs(t, dir, "list"), created)
+			assertIDOrder(t, "tick list IDs", listedIDs(t, dir, "list"), created)
 			return
 		}
 		t.Fatalf("no batch of %d creates tied on one second with non-ascending IDs in %d attempts", batchSize, maxAttempts)

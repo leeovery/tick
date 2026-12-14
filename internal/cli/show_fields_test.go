@@ -263,7 +263,7 @@ func TestShowFieldFlag(t *testing.T) {
 
 		stdout, stderr, code := runTick(t, dir, "--pretty", "show", "--field", "title", "tick-a1b2c3")
 		if code != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
+			t.Fatalf("tick --pretty show --field title tick-a1b2c3 exit code = %d, want 0; stderr = %q", code, stderr)
 		}
 		if stdout != "Add login\n" {
 			t.Errorf("stdout = %q, want the resolved task's title", stdout)
@@ -275,7 +275,7 @@ func TestShowFieldFlag(t *testing.T) {
 
 		_, stderr, code := runTick(t, dir, "show", "tick-a1b2c3", "--field", "closed")
 		if code != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
+			t.Fatalf("tick show tick-a1b2c3 --field closed exit code = %d, want 0; stderr = %q", code, stderr)
 		}
 	})
 
@@ -380,7 +380,7 @@ func TestShowFieldFlag(t *testing.T) {
 
 		stdout, stderr, code := runTick(t, dir, "show", "tick-a1b2c3", "--quiet")
 		if code != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
+			t.Fatalf("tick show tick-a1b2c3 --quiet exit code = %d, want 0; stderr = %q", code, stderr)
 		}
 		if stdout != "tick-a1b2c3\n" {
 			t.Errorf("stdout = %q, want %q", stdout, "tick-a1b2c3\n")

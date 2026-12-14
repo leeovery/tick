@@ -27,7 +27,7 @@ func TestTagFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--tag", "ui")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --tag ui exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-ui1111") {
@@ -61,7 +61,7 @@ func TestTagFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--tag", "ui,backend")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --tag ui,backend exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-both11") {
@@ -95,7 +95,7 @@ func TestTagFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--tag", "ui", "--tag", "api")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --tag ui --tag api exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-ui1111") {
@@ -135,7 +135,7 @@ func TestTagFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--tag", "ui,backend", "--tag", "api")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --tag ui,backend --tag api exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-both11") {
@@ -160,7 +160,7 @@ func TestTagFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--tag", "api")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --tag api exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		expected := "No tasks found.\n"
@@ -174,7 +174,7 @@ func TestTagFilter(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "list", "--tag", "not valid")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf(`tick list --tag "not valid" exit code = %d, want 2`, exitCode)
 		}
 
 		if want := "Error: tag \"not valid\" must be kebab-case (lowercase alphanumeric segments separated by single hyphens)\n"; stderr != want {
@@ -196,7 +196,7 @@ func TestTagFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--tag", "UI")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --tag UI exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-ui1111") {
@@ -221,7 +221,7 @@ func TestTagFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "ready", "--tag", "ui")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty ready --tag ui exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-ui1111") {
@@ -254,7 +254,7 @@ func TestTagFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "blocked", "--tag", "ui")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty blocked --tag ui exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-ui1111") {
@@ -286,7 +286,7 @@ func TestTagFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--tag", "ui", "--status", "open")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --tag ui --status open exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-ui1111") {
@@ -321,7 +321,7 @@ func TestTagFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--tag", "ui", "--priority", "1")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --tag ui --priority 1 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-ui1111") {
@@ -363,7 +363,7 @@ func TestTagFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--tag", "ui", "--parent", "tick-parent")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --tag ui --parent tick-parent exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-ui1111") {
@@ -405,7 +405,7 @@ func TestTagFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--tag", "ui", "--count", "2")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list --tag ui --count 2 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
@@ -439,7 +439,7 @@ func TestTagFilter(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty list exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		if !strings.Contains(stdout, "tick-ui1111") {

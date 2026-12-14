@@ -27,7 +27,7 @@ func TestBlocked(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty blocked exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "tick-dep111") {
@@ -56,7 +56,7 @@ func TestBlocked(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty blocked exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "tick-dep111") {
@@ -78,7 +78,7 @@ func TestBlocked(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty blocked exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "tick-parent") {
@@ -101,7 +101,7 @@ func TestBlocked(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty blocked exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "tick-parent") {
@@ -124,7 +124,7 @@ func TestBlocked(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty blocked exit code = %d, want 0", exitCode)
 		}
 
 		if strings.Contains(stdout, "tick-dep111") {
@@ -150,7 +150,7 @@ func TestBlocked(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty blocked exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "tick-aaa111") {
@@ -166,7 +166,7 @@ func TestBlocked(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty blocked exit code = %d, want 0", exitCode)
 		}
 
 		if strings.Contains(stdout, "tick-aaa111") {
@@ -182,7 +182,7 @@ func TestBlocked(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty blocked exit code = %d, want 0", exitCode)
 		}
 
 		if strings.Contains(stdout, "tick-aaa111") {
@@ -199,7 +199,7 @@ func TestBlocked(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty blocked exit code = %d, want 0", exitCode)
 		}
 
 		expected := "No tasks found.\n"
@@ -213,7 +213,7 @@ func TestBlocked(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty blocked exit code = %d, want 0", exitCode)
 		}
 
 		expected := "No tasks found.\n"
@@ -259,7 +259,7 @@ func TestBlocked(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty blocked exit code = %d, want 0", exitCode)
 		}
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
@@ -304,7 +304,7 @@ func TestBlocked(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty blocked exit code = %d, want 0", exitCode)
 		}
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
@@ -332,7 +332,7 @@ func TestBlocked(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty blocked exit code = %d, want 0", exitCode)
 		}
 
 		expected := "No tasks found.\n"
@@ -362,7 +362,7 @@ func TestBlocked(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "blocked", "--quiet")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick blocked --quiet exit code = %d, want 0", exitCode)
 		}
 
 		expected := "tick-aaa111\ntick-bbb222\n"
@@ -394,7 +394,7 @@ func TestBlocked(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty blocked exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "tick-sub00a") {
@@ -432,7 +432,7 @@ func TestBlocked(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty blocked exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "tick-gc0001") {
@@ -470,7 +470,7 @@ func TestBlocked(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty blocked exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "tick-sub00x") {
@@ -501,7 +501,7 @@ func TestBlocked(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty blocked exit code = %d, want 0", exitCode)
 		}
 
 		if strings.Contains(stdout, "tick-sub00a") {
@@ -587,7 +587,7 @@ func TestBlocked(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty blocked exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "tick-dep111") {
@@ -614,7 +614,7 @@ func TestCancelUnblocksDependents(t *testing.T) {
 		// Before cancel: dependent should be in blocked
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty blocked exit code = %d, want 0", exitCode)
 		}
 		if !strings.Contains(stdout, "tick-dep111") {
 			t.Fatalf("tick --pretty blocked stdout = %q, want dependent to be blocked before cancel", stdout)
@@ -628,7 +628,7 @@ func TestCancelUnblocksDependents(t *testing.T) {
 		// After cancel: dependent should NOT be in blocked
 		stdout, _, exitCode = runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty blocked exit code = %d, want 0", exitCode)
 		}
 		if strings.Contains(stdout, "tick-dep111") {
 			t.Errorf("tick --pretty blocked stdout = %q, want dependent to not appear in blocked after blocker cancelled", stdout)
@@ -637,7 +637,7 @@ func TestCancelUnblocksDependents(t *testing.T) {
 		// After cancel: dependent should be in ready
 		stdout, _, exitCode = runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0", exitCode)
 		}
 		if !strings.Contains(stdout, "tick-dep111") {
 			t.Errorf("tick --pretty ready stdout = %q, want dependent to appear in ready after blocker cancelled", stdout)
@@ -671,7 +671,7 @@ func TestCancelUnblocksDependents(t *testing.T) {
 		// Both dependents should appear in ready
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0", exitCode)
 		}
 		if !strings.Contains(stdout, "tick-dep111") {
 			t.Errorf("tick --pretty ready stdout = %q, want dependent 1 to appear in ready after blocker cancelled", stdout)
@@ -683,7 +683,7 @@ func TestCancelUnblocksDependents(t *testing.T) {
 		// Neither should be in blocked
 		stdout, _, exitCode = runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty blocked exit code = %d, want 0", exitCode)
 		}
 		if strings.Contains(stdout, "tick-dep111") {
 			t.Errorf("tick --pretty blocked stdout = %q, want dependent 1 to not appear in blocked after blocker cancelled", stdout)
@@ -715,7 +715,7 @@ func TestCancelUnblocksDependents(t *testing.T) {
 		// Dependent should still be in blocked (blocker 2 still open)
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty blocked exit code = %d, want 0", exitCode)
 		}
 		if !strings.Contains(stdout, "tick-dep111") {
 			t.Errorf("tick --pretty blocked stdout = %q, want dependent to still appear in blocked (blocker 2 still open)", stdout)
@@ -724,7 +724,7 @@ func TestCancelUnblocksDependents(t *testing.T) {
 		// Dependent should NOT be in ready
 		stdout, _, exitCode = runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0", exitCode)
 		}
 		if strings.Contains(stdout, "tick-dep111") {
 			t.Errorf("tick --pretty ready stdout = %q, want dependent to not appear in ready (blocker 2 still open)", stdout)

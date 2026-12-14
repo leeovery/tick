@@ -45,7 +45,7 @@ func TestUnknownFlagRejection(t *testing.T) {
 			dir := t.TempDir()
 			_, stderr, exitCode := runTick(t, dir, tc.args...)
 			if exitCode != 2 {
-				t.Errorf("exit code = %d, want 2", exitCode)
+				t.Errorf("tick %s exit code = %d, want 2", strings.Join(tc.args, " "), exitCode)
 			}
 			want := "Error: " + `unknown flag "` + tc.badFlag + `" for "` + tc.wantCmd + `"` + "\n" + `Run tick help ` + tc.helpCmd + ` for usage.` + "\n"
 			if stderr != want {
@@ -74,7 +74,7 @@ func TestUnknownShortFlagRejection(t *testing.T) {
 			dir := t.TempDir()
 			_, stderr, exitCode := runTick(t, dir, tc.args...)
 			if exitCode != 2 {
-				t.Errorf("exit code = %d, want 2", exitCode)
+				t.Errorf("tick %s exit code = %d, want 2", strings.Join(tc.args, " "), exitCode)
 			}
 			want := "Error: " + `unknown flag "-x" for "` + tc.wantCmd + `"` + "\n" + `Run tick help ` + tc.helpCmd + ` for usage.` + "\n"
 			if stderr != want {
@@ -96,7 +96,7 @@ func TestBugReportScenario(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111", "--blocks", "tick-bbb222")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick dep add tick-aaa111 --blocks tick-bbb222 exit code = %d, want 2", exitCode)
 		}
 		want := "Error: unknown flag \"--blocks\" for \"dep add\"\nRun tick help dep for usage.\n"
 		if stderr != want {
@@ -112,7 +112,7 @@ func TestCommandsWithFlagsAcceptKnownFlags(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--status", "open")
 		if exitCode != 0 {
-			t.Errorf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Errorf("tick --pretty list --status open exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 	})
 
@@ -120,7 +120,7 @@ func TestCommandsWithFlagsAcceptKnownFlags(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "--pretty", "create", "Test task", "--priority", "1")
 		if exitCode != 0 {
-			t.Errorf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Errorf(`tick --pretty create "Test task" --priority 1 exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 		}
 	})
 }
@@ -132,7 +132,7 @@ func TestFlagValidationExcludedCommands(t *testing.T) {
 		dir := t.TempDir()
 		_, stderr, exitCode := runTick(t, dir, "version")
 		if exitCode != 0 {
-			t.Errorf("exit code = %d, want 0", exitCode)
+			t.Errorf("tick version exit code = %d, want 0", exitCode)
 		}
 		if stderr != "" {
 			t.Errorf("tick version stderr = %q, want it to be empty", stderr)
@@ -143,7 +143,7 @@ func TestFlagValidationExcludedCommands(t *testing.T) {
 		dir := t.TempDir()
 		_, stderr, exitCode := runTick(t, dir, "help")
 		if exitCode != 0 {
-			t.Errorf("exit code = %d, want 0", exitCode)
+			t.Errorf("tick help exit code = %d, want 0", exitCode)
 		}
 		if stderr != "" {
 			t.Errorf("tick help stderr = %q, want it to be empty", stderr)

@@ -45,10 +45,10 @@ func assertSubListsMatchShow(t *testing.T, dir, output string) {
 	doc := decodeToonDoc(t, output)
 	shown := decodeToonDoc(t, runTickOK(t, dir, "show", mutationParentID))
 
-	assertIDOrder(t, sectionIDs(t, doc, "children"), mutationAuthoredChildren)
-	assertIDOrder(t, sectionIDs(t, doc, "blocked_by"), mutationDeclaredBlockers)
-	assertIDOrder(t, sectionIDs(t, doc, "children"), sectionIDs(t, shown, "children"))
-	assertIDOrder(t, sectionIDs(t, doc, "blocked_by"), sectionIDs(t, shown, "blocked_by"))
+	assertIDOrder(t, "the mutation's children IDs", sectionIDs(t, doc, "children"), mutationAuthoredChildren)
+	assertIDOrder(t, "the mutation's blocked_by IDs", sectionIDs(t, doc, "blocked_by"), mutationDeclaredBlockers)
+	assertIDOrder(t, "the mutation's children IDs, against tick show "+mutationParentID+"'s,", sectionIDs(t, doc, "children"), sectionIDs(t, shown, "children"))
+	assertIDOrder(t, "the mutation's blocked_by IDs, against tick show "+mutationParentID+"'s,", sectionIDs(t, doc, "blocked_by"), sectionIDs(t, shown, "blocked_by"))
 }
 
 func TestMutationDetailSubListOrder(t *testing.T) {
@@ -90,8 +90,8 @@ func TestMutationDetailSubListOrder(t *testing.T) {
 		}
 
 		blockers := sectionIDs(t, doc, "blocked_by")
-		assertIDOrder(t, blockers, mutationDeclaredBlockers)
-		assertIDOrder(t, storedBlockedBy(t, tickDir, createdID), blockers)
-		assertIDOrder(t, shownBlockerIDs(t, dir, createdID), blockers)
+		assertIDOrder(t, "tick create's blocked_by IDs", blockers, mutationDeclaredBlockers)
+		assertIDOrder(t, "tasks.jsonl's blocked_by IDs for "+createdID+", against tick create's,", storedBlockedBy(t, tickDir, createdID), blockers)
+		assertIDOrder(t, "tick show "+createdID+" blocked_by IDs, against tick create's,", shownBlockerIDs(t, dir, createdID), blockers)
 	})
 }

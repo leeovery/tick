@@ -1184,7 +1184,7 @@ func TestFieldSelectionExemptions(t *testing.T) {
 		stdout, stderr, code := runTick(t, dir, "show", conformanceSelectedID, "--field", "description")
 
 		if code != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
+			t.Fatalf("tick show %s --field description exit code = %d, want 0; stderr = %q", conformanceSelectedID, code, stderr)
 		}
 		if stdout != bareValue {
 			t.Errorf("stdout = %q, want %q", stdout, bareValue)
@@ -1214,7 +1214,7 @@ func TestFieldSelectionExemptions(t *testing.T) {
 		stdout, stderr, code := runTick(t, dir, "show", conformanceSelectedID, "--field", "parent,closed")
 
 		if code != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
+			t.Fatalf("tick show %s --field parent,closed exit code = %d, want 0; stderr = %q", conformanceSelectedID, code, stderr)
 		}
 		if stdout != "" {
 			t.Errorf("stdout = %q, want no bytes at all", stdout)

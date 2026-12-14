@@ -78,7 +78,7 @@ func TestSetup(t *testing.T) {
 				before := dirSnapshot(t, dir)
 
 				if _, stderr, exitCode := runTick(t, dir, "setup"); exitCode != 0 {
-					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+					t.Fatalf("tick setup exit code = %d, want 0; stderr = %q", exitCode, stderr)
 				}
 
 				if after := dirSnapshot(t, dir); !maps.Equal(before, after) {
@@ -104,7 +104,7 @@ func TestSetup(t *testing.T) {
 		_, stderr, exitCode := runTick(t, t.TempDir(), "setup", "--force")
 
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick setup --force exit code = %d, want 2", exitCode)
 		}
 		if want := `Error: unknown flag "--force" for "setup"` + "\n" + `Run tick help setup for usage.` + "\n"; stderr != want {
 			t.Errorf("tick setup --force stderr = %q, want %q", stderr, want)

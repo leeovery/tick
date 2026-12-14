@@ -19,7 +19,7 @@ func TestDepAdd(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111", "tick-bbb222")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick dep add tick-aaa111 tick-bbb222 exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -36,7 +36,7 @@ func TestDepAdd(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "dep", "add", "tick-aaa111", "tick-bbb222")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty dep add tick-aaa111 tick-bbb222 exit code = %d, want 0", exitCode)
 		}
 
 		expected := "Dependency added: tick-aaa111 blocked by tick-bbb222\n"
@@ -53,7 +53,7 @@ func TestDepAdd(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111", "tick-bbb222")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick dep add tick-aaa111 tick-bbb222 exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -69,7 +69,7 @@ func TestDepAdd(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-nonexist", "tick-bbb222")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick dep add tick-nonexist tick-bbb222 exit code = %d, want 1", exitCode)
 		}
 		if want := "Error: task \"tick-nonexist\" not found\n"; stderr != want {
 			t.Errorf("tick dep add tick-nonexist tick-bbb222 stderr = %q, want %q", stderr, want)
@@ -82,7 +82,7 @@ func TestDepAdd(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111", "tick-nonexist")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick dep add tick-aaa111 tick-nonexist exit code = %d, want 1", exitCode)
 		}
 		if want := "Error: task \"tick-nonexist\" not found\n"; stderr != want {
 			t.Errorf("tick dep add tick-aaa111 tick-nonexist stderr = %q, want %q", stderr, want)
@@ -96,7 +96,7 @@ func TestDepAdd(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111", "tick-bbb222")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick dep add tick-aaa111 tick-bbb222 exit code = %d, want 1", exitCode)
 		}
 		if want := "Error: dependency already exists: tick-aaa111 is already blocked by tick-bbb222\n"; stderr != want {
 			t.Errorf("tick dep add tick-aaa111 tick-bbb222 stderr = %q, want %q", stderr, want)
@@ -109,7 +109,7 @@ func TestDepAdd(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111", "tick-aaa111")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick dep add tick-aaa111 tick-aaa111 exit code = %d, want 1", exitCode)
 		}
 		if want := "Error: cannot add dependency - creates cycle: tick-aaa111 → tick-aaa111\n"; stderr != want {
 			t.Errorf("tick dep add tick-aaa111 tick-aaa111 stderr = %q, want %q", stderr, want)
@@ -124,7 +124,7 @@ func TestDepAdd(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-bbb222", "tick-aaa111")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick dep add tick-bbb222 tick-aaa111 exit code = %d, want 1", exitCode)
 		}
 		if want := "Error: cannot add dependency - creates cycle: tick-bbb222 → tick-aaa111 → tick-bbb222\n"; stderr != want {
 			t.Errorf("tick dep add tick-bbb222 tick-aaa111 stderr = %q, want %q", stderr, want)
@@ -138,7 +138,7 @@ func TestDepAdd(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-ccc111", "tick-ppp111")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick dep add tick-ccc111 tick-ppp111 exit code = %d, want 1", exitCode)
 		}
 		if want := "Error: cannot add dependency - tick-ccc111 cannot be blocked by its parent tick-ppp111 (would create unworkable task due to leaf-only ready rule)\n"; stderr != want {
 			t.Errorf("tick dep add tick-ccc111 tick-ppp111 stderr = %q, want %q", stderr, want)
@@ -152,7 +152,7 @@ func TestDepAdd(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111", "tick-bbb222")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick dep add tick-aaa111 tick-bbb222 exit code = %d, want 1", exitCode)
 		}
 		want := "Error: cannot add dependency on cancelled task\nReopen tick-bbb222 first.\n"
 		if stderr != want {
@@ -167,7 +167,7 @@ func TestDepAdd(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "dep", "add", "TICK-AAA111", "TICK-BBB222")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty dep add TICK-AAA111 TICK-BBB222 exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -188,7 +188,7 @@ func TestDepAdd(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "dep", "add", "--quiet", "tick-aaa111", "tick-bbb222")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick dep add --quiet tick-aaa111 tick-bbb222 exit code = %d, want 0", exitCode)
 		}
 		if stdout != "" {
 			t.Errorf("tick dep add --quiet tick-aaa111 tick-bbb222 stdout = %q, want it to be empty with --quiet", stdout)
@@ -203,7 +203,7 @@ func TestDepAdd(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick dep add tick-aaa111 exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: two task IDs are required\nUsage: tick dep add <task_id> <blocked_by_id>\n"; stderr != want {
 			t.Errorf("tick dep add tick-aaa111 stderr = %q, want %q", stderr, want)
@@ -215,7 +215,7 @@ func TestDepAdd(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick dep add exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: two task IDs are required\nUsage: tick dep add <task_id> <blocked_by_id>\n"; stderr != want {
 			t.Errorf("tick dep add stderr = %q, want %q", stderr, want)
@@ -229,7 +229,7 @@ func TestDepAdd(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111", "tick-bbb222")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick dep add tick-aaa111 tick-bbb222 exit code = %d, want 0", exitCode)
 		}
 
 		// Read back from disk to confirm persistence
@@ -254,7 +254,7 @@ func TestDepRemove(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "dep", "remove", "tick-aaa111", "tick-bbb222")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick dep remove tick-aaa111 tick-bbb222 exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -271,7 +271,7 @@ func TestDepRemove(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "dep", "remove", "tick-aaa111", "tick-bbb222")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty dep remove tick-aaa111 tick-bbb222 exit code = %d, want 0", exitCode)
 		}
 
 		expected := "Dependency removed: tick-aaa111 no longer blocked by tick-bbb222\n"
@@ -293,7 +293,7 @@ func TestDepRemove(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "dep", "remove", "tick-aaa111", "tick-bbb222")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick dep remove tick-aaa111 tick-bbb222 exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -309,7 +309,7 @@ func TestDepRemove(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "remove", "tick-nonexist", "tick-bbb222")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick dep remove tick-nonexist tick-bbb222 exit code = %d, want 1", exitCode)
 		}
 		if want := "Error: task \"tick-nonexist\" not found\n"; stderr != want {
 			t.Errorf("tick dep remove tick-nonexist tick-bbb222 stderr = %q, want %q", stderr, want)
@@ -323,7 +323,7 @@ func TestDepRemove(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "remove", "tick-aaa111", "tick-bbb222")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick dep remove tick-aaa111 tick-bbb222 exit code = %d, want 1", exitCode)
 		}
 		if want := "Error: tick-bbb222 is not a dependency of tick-aaa111\n"; stderr != want {
 			t.Errorf("tick dep remove tick-aaa111 tick-bbb222 stderr = %q, want %q", stderr, want)
@@ -337,7 +337,7 @@ func TestDepRemove(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "dep", "remove", "TICK-AAA111", "TICK-BBB222")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty dep remove TICK-AAA111 TICK-BBB222 exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -358,7 +358,7 @@ func TestDepRemove(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "dep", "remove", "--quiet", "tick-aaa111", "tick-bbb222")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick dep remove --quiet tick-aaa111 tick-bbb222 exit code = %d, want 0", exitCode)
 		}
 		if stdout != "" {
 			t.Errorf("tick dep remove --quiet tick-aaa111 tick-bbb222 stdout = %q, want it to be empty with --quiet", stdout)
@@ -373,7 +373,7 @@ func TestDepRemove(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "remove", "tick-aaa111")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick dep remove tick-aaa111 exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: two task IDs are required\nUsage: tick dep remove <task_id> <blocked_by_id>\n"; stderr != want {
 			t.Errorf("tick dep remove tick-aaa111 stderr = %q, want %q", stderr, want)
@@ -385,7 +385,7 @@ func TestDepRemove(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "remove")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick dep remove exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: two task IDs are required\nUsage: tick dep remove <task_id> <blocked_by_id>\n"; stderr != want {
 			t.Errorf("tick dep remove stderr = %q, want %q", stderr, want)
@@ -399,7 +399,7 @@ func TestDepRemove(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "dep", "remove", "tick-aaa111", "tick-bbb222")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick dep remove tick-aaa111 tick-bbb222 exit code = %d, want 0", exitCode)
 		}
 
 		// Read back from disk to confirm persistence
@@ -421,7 +421,7 @@ func TestDepRemove(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "remove", "tick-aaa111", "tick-delete")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick dep remove tick-aaa111 tick-delete exit code = %d, want 1", exitCode)
 		}
 		if want := "Error: task \"tick-delete\" not found\n"; stderr != want {
 			t.Errorf("tick dep remove tick-aaa111 tick-delete stderr = %q, want %q", stderr, want)
@@ -438,7 +438,7 @@ func TestDepAddPartialID(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "dep", "add", "a3f", "b2c")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick dep add a3f b2c exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -455,7 +455,7 @@ func TestDepAddPartialID(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "dep", "add", "tick-a3f1b2", "b2c")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick dep add tick-a3f1b2 b2c exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -471,7 +471,7 @@ func TestDepAddPartialID(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "a3f", "a3f")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick dep add a3f a3f exit code = %d, want 1", exitCode)
 		}
 		if want := "Error: cannot add dependency - creates cycle: tick-a3f1b2 → tick-a3f1b2\n"; stderr != want {
 			t.Errorf("tick dep add a3f a3f stderr = %q, want %q", stderr, want)
@@ -486,7 +486,7 @@ func TestDepAddPartialID(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "a3f", "b2c")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick dep add a3f b2c exit code = %d, want 1", exitCode)
 		}
 		if want := "Error: ambiguous ID \"a3f\" matches: tick-a3f1b2, tick-a3f9c8\n"; stderr != want {
 			t.Errorf("tick dep add a3f b2c stderr = %q, want %q", stderr, want)
@@ -501,7 +501,7 @@ func TestDepAddPartialID(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "a3f", "b2c")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick dep add a3f b2c exit code = %d, want 1", exitCode)
 		}
 		if want := "Error: ambiguous ID \"b2c\" matches: tick-b2c3d4, tick-b2c9e8\n"; stderr != want {
 			t.Errorf("tick dep add a3f b2c stderr = %q, want %q", stderr, want)
@@ -514,7 +514,7 @@ func TestDepAddPartialID(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "zzz", "b2c")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick dep add zzz b2c exit code = %d, want 1", exitCode)
 		}
 		if want := "Error: task \"zzz\" not found\n"; stderr != want {
 			t.Errorf("tick dep add zzz b2c stderr = %q, want %q", stderr, want)
@@ -528,7 +528,7 @@ func TestDepAddPartialID(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "dep", "add", "tick-a3f1b2", "tick-b2c3d4")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick dep add tick-a3f1b2 tick-b2c3d4 exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -548,7 +548,7 @@ func TestDepRemovePartialID(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "dep", "remove", "a3f", "b2c")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick dep remove a3f b2c exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -565,7 +565,7 @@ func TestDepRemovePartialID(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "remove", "zzz", "b2c")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick dep remove zzz b2c exit code = %d, want 1", exitCode)
 		}
 		if want := "Error: task \"zzz\" not found\n"; stderr != want {
 			t.Errorf("tick dep remove zzz b2c stderr = %q, want %q", stderr, want)
@@ -579,7 +579,7 @@ func TestDepRemovePartialID(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "dep", "remove", "tick-a3f1b2", "tick-b2c3d4")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick dep remove tick-a3f1b2 tick-b2c3d4 exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -598,7 +598,7 @@ func TestDepRmReturnsError(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "rm", "tick-aaa111", "tick-bbb222")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick dep rm tick-aaa111 tick-bbb222 exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: unknown dep sub-command \"rm\"\nUsage: tick dep <add|remove|tree> <task_id> <blocked_by_id>\n"; stderr != want {
 			t.Errorf("tick dep rm tick-aaa111 tick-bbb222 stderr = %q, want %q", stderr, want)
@@ -612,7 +612,7 @@ func TestDepNoSubcommand(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "dep")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick dep exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: sub-command is required\nUsage: tick dep <add|remove|tree> <task_id> <blocked_by_id>\n"; stderr != want {
 			t.Errorf("tick dep stderr = %q, want %q", stderr, want)

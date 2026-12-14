@@ -272,7 +272,7 @@ func TestFormatIntegration(t *testing.T) {
 			dir, tickDir := setupTickProject(t)
 			stdout, stderr, exitCode := runTick(t, dir, "--quiet", "create", "Quiet task")
 			if exitCode != 0 {
-				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+				t.Fatalf(`tick --quiet create "Quiet task" exit code = %d, want 0; stderr = %q`, exitCode, stderr)
 			}
 			tasks := readPersistedTasks(t, tickDir)
 			expected := string(tasks[0].ID) + "\n"
@@ -286,7 +286,7 @@ func TestFormatIntegration(t *testing.T) {
 			dir, _ := setupTickProjectWithTasks(t, []task.Task{openTask})
 			stdout, stderr, exitCode := runTick(t, dir, "--quiet", "start", "tick-aaa111")
 			if exitCode != 0 {
-				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+				t.Fatalf("tick --quiet start tick-aaa111 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 			}
 			if stdout != "" {
 				t.Errorf("quiet transition = %q, want it to produce no output", stdout)
@@ -299,7 +299,7 @@ func TestFormatIntegration(t *testing.T) {
 			dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 			stdout, stderr, exitCode := runTick(t, dir, "--quiet", "dep", "add", "tick-aaa111", "tick-bbb222")
 			if exitCode != 0 {
-				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+				t.Fatalf("tick --quiet dep add tick-aaa111 tick-bbb222 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 			}
 			if stdout != "" {
 				t.Errorf("quiet dep add = %q, want it to produce no output", stdout)
@@ -314,7 +314,7 @@ func TestFormatIntegration(t *testing.T) {
 			dir, _ := setupTickProjectWithTasks(t, tasks)
 			stdout, stderr, exitCode := runTick(t, dir, "--quiet", "list")
 			if exitCode != 0 {
-				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+				t.Fatalf("tick --quiet list exit code = %d, want 0; stderr = %q", exitCode, stderr)
 			}
 			expected := "tick-aaa111\ntick-bbb222\n"
 			if stdout != expected {
@@ -329,7 +329,7 @@ func TestFormatIntegration(t *testing.T) {
 			dir, _ := setupTickProjectWithTasks(t, tasks)
 			stdout, stderr, exitCode := runTick(t, dir, "--quiet", "show", "tick-aaa111")
 			if exitCode != 0 {
-				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+				t.Fatalf("tick --quiet show tick-aaa111 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 			}
 			expected := "tick-aaa111\n"
 			if stdout != expected {
@@ -341,7 +341,7 @@ func TestFormatIntegration(t *testing.T) {
 			dir := t.TempDir()
 			stdout, stderr, exitCode := runTick(t, dir, "--quiet", "init")
 			if exitCode != 0 {
-				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+				t.Fatalf("tick --quiet init exit code = %d, want 0; stderr = %q", exitCode, stderr)
 			}
 			if stdout != "" {
 				t.Errorf("quiet init = %q, want it to produce no output", stdout)
@@ -387,7 +387,7 @@ func TestFormatIntegration(t *testing.T) {
 			dir, _ := setupTickProjectWithTasks(t, tasks)
 			stdout, stderr, exitCode := runTick(t, dir, "show", "tick-aaa111")
 			if exitCode != 0 {
-				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+				t.Fatalf("tick show tick-aaa111 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 			}
 			doc := decodeToonDoc(t, stdout)
 			assertToonFields(t, doc, map[string]any{"id": "tick-aaa111"})
@@ -398,7 +398,7 @@ func TestFormatIntegration(t *testing.T) {
 			dir, _ := setupTickProjectWithTasks(t, tasks)
 			stdout, stderr, exitCode := newTestApp(t, inDir(dir), onTTY).run(t, "show", "tick-aaa111")
 			if exitCode != 0 {
-				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+				t.Fatalf("tick show tick-aaa111 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 			}
 			// Pretty format uses "ID:" prefix
 			if !strings.Contains(stdout, "ID:") {
@@ -416,7 +416,7 @@ func TestFormatIntegration(t *testing.T) {
 			dir, _ := setupTickProjectWithTasks(t, tasks)
 			stdout, stderr, exitCode := newTestApp(t, inDir(dir), onTTY).run(t, "--toon", "show", "tick-aaa111")
 			if exitCode != 0 {
-				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+				t.Fatalf("tick --toon show tick-aaa111 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 			}
 			doc := decodeToonDoc(t, stdout)
 			assertToonFields(t, doc, map[string]any{"id": "tick-aaa111"})
@@ -427,7 +427,7 @@ func TestFormatIntegration(t *testing.T) {
 			dir, _ := setupTickProjectWithTasks(t, tasks)
 			stdout, stderr, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 			if exitCode != 0 {
-				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+				t.Fatalf("tick --pretty show tick-aaa111 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 			}
 			if !strings.Contains(stdout, "ID:") {
 				t.Errorf("--pretty = %q, want it to force pretty format", stdout)
@@ -438,7 +438,7 @@ func TestFormatIntegration(t *testing.T) {
 			dir, _ := setupTickProjectWithTasks(t, tasks)
 			stdout, stderr, exitCode := runTick(t, dir, "--json", "show", "tick-aaa111")
 			if exitCode != 0 {
-				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+				t.Fatalf("tick --json show tick-aaa111 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 			}
 			var obj map[string]any
 			if err := json.Unmarshal([]byte(strings.TrimSpace(stdout)), &obj); err != nil {
@@ -453,7 +453,7 @@ func TestFormatIntegration(t *testing.T) {
 		// --quiet + --json on a transition => quiet wins, no output
 		stdout, stderr, exitCode := runTick(t, dir, "--quiet", "--json", "start", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --quiet --json start tick-aaa111 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 		if stdout != "" {
 			t.Errorf("--quiet = %q, want it to win over --json for transitions", stdout)
@@ -465,7 +465,7 @@ func TestFormatIntegration(t *testing.T) {
 		// --json with a command that errors (show with no args)
 		_, stderr, exitCode := runTick(t, dir, "--json", "show")
 		if exitCode != 2 {
-			t.Fatalf("exit code = %d, want 2", exitCode)
+			t.Fatalf("tick --json show exit code = %d, want 2", exitCode)
 		}
 		// Error should be plain text, not JSON
 		if want := "Error: task ID is required\nUsage: tick show <id>\n"; stderr != want {

@@ -21,7 +21,7 @@ func TestReady(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
@@ -47,7 +47,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0", exitCode)
 		}
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
@@ -77,7 +77,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0", exitCode)
 		}
 
 		// The dependent should not be ready (blocker is in_progress)
@@ -100,7 +100,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "tick-dep111") {
@@ -122,7 +122,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "tick-dep111") {
@@ -144,7 +144,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0", exitCode)
 		}
 
 		// Parent should not be ready (has open children)
@@ -175,7 +175,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0", exitCode)
 		}
 
 		// Parent should not be ready (has in_progress children)
@@ -206,7 +206,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "tick-parent") {
@@ -224,7 +224,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "tick-aaa111") {
@@ -240,7 +240,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0", exitCode)
 		}
 
 		if strings.Contains(stdout, "tick-aaa111") {
@@ -256,7 +256,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0", exitCode)
 		}
 
 		if strings.Contains(stdout, "tick-aaa111") {
@@ -286,7 +286,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0", exitCode)
 		}
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
@@ -314,7 +314,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0", exitCode)
 		}
 
 		expected := "No tasks found.\n"
@@ -344,7 +344,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0", exitCode)
 		}
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
@@ -403,7 +403,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0", exitCode)
 		}
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
@@ -449,7 +449,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "list", "--ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty list --ready exit code = %d, want 0", exitCode)
 		}
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
@@ -486,7 +486,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "ready", "--count", "1", "--quiet")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick ready --count 1 --quiet exit code = %d, want 0", exitCode)
 		}
 		ids := parseQuietIDs(stdout)
 		if len(ids) != 1 || ids[0] != "tick-prog01" {
@@ -505,7 +505,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "ready", "--count", "1", "--quiet")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick ready --count 1 --quiet exit code = %d, want 0", exitCode)
 		}
 		ids := parseQuietIDs(stdout)
 		if len(ids) != 1 || ids[0] != "tick-open01" {
@@ -522,7 +522,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0", exitCode)
 		}
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
@@ -550,7 +550,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0", exitCode)
 		}
 
 		expected := "No tasks found.\n"
@@ -568,7 +568,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "ready", "--quiet")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick ready --quiet exit code = %d, want 0", exitCode)
 		}
 
 		expected := "tick-aaa111\ntick-bbb222\n"
@@ -600,7 +600,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0", exitCode)
 		}
 
 		if strings.Contains(stdout, "tick-sub00a") {
@@ -642,7 +642,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0", exitCode)
 		}
 
 		if strings.Contains(stdout, "tick-gc0001") {
@@ -683,7 +683,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0", exitCode)
 		}
 
 		if strings.Contains(stdout, "tick-sub00x") {
@@ -717,7 +717,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "tick-sub00a") {
@@ -734,7 +734,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "tick-root01") {
@@ -801,7 +801,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready", "--status", "open")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready --status open exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "tick-open01") {
@@ -828,7 +828,7 @@ func TestReady(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready", "--status", "in_progress")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty ready --status in_progress exit code = %d, want 0", exitCode)
 		}
 
 		if !strings.Contains(stdout, "tick-prog01") {

@@ -16,7 +16,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "start", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick start tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -34,7 +34,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "done", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick done tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -49,7 +49,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "done", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick done tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -64,7 +64,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "cancel", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick cancel tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -79,7 +79,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "cancel", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick cancel tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -94,7 +94,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "reopen", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick reopen tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -109,7 +109,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "reopen", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick reopen tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -124,7 +124,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "start", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty start tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		expected := "tick-aaa111: open \u2192 in_progress\n"
@@ -139,7 +139,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "start", "--quiet", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick start --quiet tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 		if stdout != "" {
 			t.Errorf("tick start --quiet tick-aaa111 stdout = %q, want it to be empty with --quiet", stdout)
@@ -154,7 +154,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "start")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick start exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: task ID is required\nUsage: tick start <id>\n"; stderr != want {
 			t.Errorf("tick start stderr = %q, want %q", stderr, want)
@@ -166,7 +166,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "start", "tick-nonexist")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick start tick-nonexist exit code = %d, want 1", exitCode)
 		}
 		if want := "Error: task \"tick-nonexist\" not found\n"; stderr != want {
 			t.Errorf("tick start tick-nonexist stderr = %q, want %q", stderr, want)
@@ -179,7 +179,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "start", "tick-aaa111")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick start tick-aaa111 exit code = %d, want 1", exitCode)
 		}
 		if want := "Error: cannot start task tick-aaa111 — status is 'done'\n"; stderr != want {
 			t.Errorf("tick start tick-aaa111 stderr = %q, want %q", stderr, want)
@@ -205,7 +205,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		_, stderr, exitCode := runTick(t, dir, "reopen", "tick-ccc111")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("tick reopen tick-ccc111 exit code = %d, want 1", exitCode)
 		}
 		want := "Error: cannot reopen task under cancelled ancestor\nReopen tick-ppp111 first.\n"
 		if stderr != want {
@@ -218,7 +218,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "start")
 		if exitCode != 2 {
-			t.Errorf("exit code = %d, want 2", exitCode)
+			t.Errorf("tick start exit code = %d, want 2", exitCode)
 		}
 	})
 
@@ -228,7 +228,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "start", "TICK-AAA111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty start TICK-AAA111 exit code = %d, want 0", exitCode)
 		}
 
 		// Verify the task was found and transitioned despite uppercase input.
@@ -249,7 +249,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "start", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick start tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		// Read back from disk to confirm persistence.
@@ -283,7 +283,7 @@ func TestTransitionCommands(t *testing.T) {
 
 				_, _, exitCode := runTick(t, dir, tt.command, "tick-aaa111")
 				if exitCode != 0 {
-					t.Fatalf("exit code = %d, want 0", exitCode)
+					t.Fatalf("tick %s tick-aaa111 exit code = %d, want 0", tt.command, exitCode)
 				}
 
 				tasks := readPersistedTasks(t, tickDir)
@@ -303,7 +303,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "reopen", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick reopen tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -318,7 +318,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "start", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty start tick-aaa111 exit code = %d, want 0", exitCode)
 		}
 
 		expected := "tick-aaa111: open → in_progress\n"
@@ -335,7 +335,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "done", "tick-ppp111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty done tick-ppp111 exit code = %d, want 0", exitCode)
 		}
 
 		// Should contain the primary transition
@@ -363,7 +363,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "start", "tick-ccc111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty start tick-ccc111 exit code = %d, want 0", exitCode)
 		}
 
 		// Should contain the primary transition
@@ -384,7 +384,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		_, _, exitCode := runTick(t, dir, "done", "tick-ppp111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick done tick-ppp111 exit code = %d, want 0", exitCode)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -421,7 +421,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "start", "tick-ccc111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty start tick-ccc111 exit code = %d, want 0", exitCode)
 		}
 
 		// Both parent and grandparent should appear in output
@@ -474,7 +474,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "cancel", "tick-ppp111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick --pretty cancel tick-ppp111 exit code = %d, want 0", exitCode)
 		}
 
 		// The already-done child should NOT appear in cascade output
@@ -499,7 +499,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "done", "--quiet", "tick-ppp111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick done --quiet tick-ppp111 exit code = %d, want 0", exitCode)
 		}
 		if stdout != "" {
 			t.Errorf("tick done --quiet tick-ppp111 stdout = %q, want it to be empty with --quiet", stdout)
@@ -526,7 +526,7 @@ func TestTransitionJSONOutput(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "start", "tick-aaa111", "--json")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick start tick-aaa111 --json exit code = %d, want 0", exitCode)
 		}
 
 		rows := changedRows(t, stdout)
@@ -543,7 +543,7 @@ func TestTransitionJSONOutput(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "start", "tick-ccc111", "--json")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick start tick-ccc111 --json exit code = %d, want 0", exitCode)
 		}
 
 		rows := changedRows(t, stdout)
@@ -563,7 +563,7 @@ func TestTransitionJSONOutput(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "done", "tick-ppp111", "--json")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0", exitCode)
+			t.Fatalf("tick done tick-ppp111 --json exit code = %d, want 0", exitCode)
 		}
 
 		titles := map[string]string{"tick-ppp111": "Parent task", "tick-ccc111": "Child task"}

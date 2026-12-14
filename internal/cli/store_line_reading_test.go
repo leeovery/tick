@@ -85,7 +85,7 @@ func TestStoreLineReading(t *testing.T) {
 		dir, _ := setupRawProject(t, plainTaskLine("tick-aaa111")+"\n\n   \n"+plainTaskLine("tick-bbb222")+"\n")
 		stdout, stderr, code := runTick(t, dir, "--pretty", "list")
 		if code != 1 {
-			t.Fatalf("exit code = %d, want 1; stdout = %q", code, stdout)
+			t.Fatalf("tick --pretty list exit code = %d, want 1; stdout = %q", code, stdout)
 		}
 		want := "Error: could not parse tasks.jsonl: line 3: unexpected end of JSON input\n"
 		if stderr != want {
