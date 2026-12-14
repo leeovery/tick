@@ -40,6 +40,8 @@ linters:
     # Types and interfaces
     - musttag         # a struct marshalled with untagged fields
     - bodyclose       # an HTTP response body never closed
+    # Package shape
+    - gochecknoinits  # init(): side effects in an order no caller sees
     # Logging and tests
     # - thelper       # a helper calls t.Helper first; slice 5.3 turns it on
     # Hygiene
