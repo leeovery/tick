@@ -81,10 +81,9 @@ func unknownCommandError(name string) error {
 // exitCode prints nothing more for it.
 var errReported = errors.New("already reported")
 
-// ExitInterrupted is the exit code of a run an interrupt cut short: 128 plus
-// SIGINT's number, as a shell reports a process the interrupt ended. main ends
-// such a run by the interrupt itself, so its shell sees the signal.
-const ExitInterrupted = 130
+// exitInterrupted is the exit code of a run an interrupt cut short: 128 plus
+// SIGINT's number, as a shell reports a process the interrupt ended.
+const exitInterrupted = 130
 
 // exitCode is the one renderer of errors: it reports err on stderr, then its
 // fix on a line of its own when it carries one, and returns the exit code err
@@ -97,7 +96,7 @@ func (a *App) exitCode(ctx context.Context, err error) int {
 		return 0
 	}
 	if ctx.Err() != nil {
-		return ExitInterrupted
+		return exitInterrupted
 	}
 	if errors.Is(err, errReported) {
 		return 1

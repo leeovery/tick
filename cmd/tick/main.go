@@ -15,8 +15,10 @@ func main() {
 }
 
 // run turns an interrupt into the cancellation of the context every command
-// runs under, then runs the one args name. A run the interrupt cut short ends
-// by the interrupt itself.
+// runs under, then runs the one args name. A run an interrupt came during
+// ends by the interrupt itself once it returns, whatever it returned: one cut
+// short has printed nothing, and one whose write the interrupt let finish has
+// printed its result.
 func run(ctx context.Context, args []string) int {
 	ctx, stop := watchInterrupt(ctx)
 	defer stop()
@@ -30,7 +32,7 @@ func run(ctx context.Context, args []string) int {
 		Clock:  time.Now,
 	}
 	code := app.Run(ctx, args)
-	if code == cli.ExitInterrupted {
+	if ctx.Err() != nil {
 		dieByInterrupt()
 	}
 	return code
@@ -55,7 +57,7 @@ func watchInterrupt(ctx context.Context) (context.Context, context.CancelFunc) {
 // past a command that exits, whatever its code, and stops one only when its
 // command dies by the interrupt. Once reset, nothing watches SIGINT, so the
 // runtime ends the process by it. The signal lands on another thread, so it
-// waits for it; should it never land, it returns and main exits 130.
+// waits for it; should it never land, it returns and main exits with run's code.
 func dieByInterrupt() {
 	signal.Reset(os.Interrupt)
 	self, err := os.FindProcess(os.Getpid())

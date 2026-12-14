@@ -27,13 +27,16 @@ on_disk() {
 		fi
 	done
 }
-if ! unformatted=$(git ls-files -z --cached --others --exclude-standard -- '*.go' | on_disk | xargs -0 gofmt -l); then
-	echo "gates: gofmt could not check the files above" >&2
-	exit 1
-fi
+gofmt_failed=0
+unformatted=$(git ls-files -z --cached --others --exclude-standard -- '*.go' | on_disk | xargs -0 gofmt -l) || gofmt_failed=1
 if [ -n "$unformatted" ]; then
 	printf '%s\n' "$unformatted" >&2
 	echo "gates: gofmt would change the files above" >&2
+fi
+if [ "$gofmt_failed" -ne 0 ]; then
+	echo "gates: gofmt could not check every file: its errors are above" >&2
+fi
+if [ -n "$unformatted" ] || [ "$gofmt_failed" -ne 0 ]; then
 	exit 1
 fi
 

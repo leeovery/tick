@@ -65,8 +65,8 @@ func TestInterruptExits130AndPrintsNothing(t *testing.T) {
 
 			stdout, stderr, code := newTestApp(t, inDir(dir)).runIn(interruptedContext(t), tt.args...)
 
-			if code != ExitInterrupted {
-				t.Errorf("tick %s, interrupted: exit code = %d, want %d", strings.Join(tt.args, " "), code, ExitInterrupted)
+			if code != exitInterrupted {
+				t.Errorf("tick %s, interrupted: exit code = %d, want %d", strings.Join(tt.args, " "), code, exitInterrupted)
 			}
 			if stdout != "" || stderr != "" {
 				t.Errorf("tick %s, interrupted: printed stdout %q, stderr %q, want nothing", strings.Join(tt.args, " "), stdout, stderr)
@@ -109,8 +109,8 @@ func TestInterruptExits130AndPrintsNothing(t *testing.T) {
 		}
 		stdout, stderr, code := got.stdout, got.stderr, got.code
 
-		if code != ExitInterrupted {
-			t.Errorf("tick remove, interrupted at the prompt: exit code = %d, want %d", code, ExitInterrupted)
+		if code != exitInterrupted {
+			t.Errorf("tick remove, interrupted at the prompt: exit code = %d, want %d", code, exitInterrupted)
 		}
 		if want := `Remove task tick-aaa111 "Kept"? [y/N] `; stderr != want || stdout != "" {
 			t.Errorf("tick remove, interrupted at the prompt: stdout %q, stderr %q; want nothing, then the prompt alone, %q", stdout, stderr, want)
@@ -221,8 +221,8 @@ func TestInterruptDuringTheWriteReportsTheWrite(t *testing.T) {
 
 		_, stderr, code := runInterruptedAt(t, dir, "reading JSONL (read-only)", "remove", "tick-aaa111")
 
-		if code != ExitInterrupted {
-			t.Errorf("tick remove, interrupted before the prompt: exit code = %d, want %d", code, ExitInterrupted)
+		if code != exitInterrupted {
+			t.Errorf("tick remove, interrupted before the prompt: exit code = %d, want %d", code, exitInterrupted)
 		}
 		if strings.Contains(stderr, "[y/N]") {
 			t.Errorf("tick remove, interrupted before the prompt: stderr %q shows the prompt, want none", stderr)
