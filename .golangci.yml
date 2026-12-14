@@ -31,6 +31,7 @@ linters:
     # Errors
     - errorlint       # %w, errors.Is and errors.AsType; never == or a type switch
     - errname         # sentinels are ErrX, types are XError
+    - nilerr          # `if err != nil { return nil }`
     # Context and concurrency
     # - noctx         # an outside call made without a context, so without a deadline; slice 5.4 turns it on
     # Logging and tests
