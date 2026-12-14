@@ -37,9 +37,10 @@ const (
 	authoredC3 = "tick-aaa111"
 )
 
-func authoredChildrenLines() []string {
+func authoredChildrenLines(t *testing.T) []string {
+	t.Helper()
 	return []string{
-		seqLine(showParentID, "P", "", 1),
+		fixtureTask{id: showParentID, title: "P", seq: 1}.line(t),
 		childLine(authoredC2, "c2", 3, 2, sameSecond),
 		childLine(authoredC3, "c3", 4, 2, sameSecond),
 		childLine(authoredC1, "c1", 2, 2, sameSecond),
@@ -48,7 +49,7 @@ func authoredChildrenLines() []string {
 
 func TestShowChildrenOrder(t *testing.T) {
 	t.Run("it lists same-second children in authoring order against ID and line order", func(t *testing.T) {
-		dir, _ := setupRawProject(t, authoredChildrenLines()...)
+		dir, _ := setupRawProject(t, jsonlOf(authoredChildrenLines(t)...))
 
 		assertIDOrder(t, shownChildIDs(t, dir), []string{authoredC1, authoredC2, authoredC3})
 	})
@@ -58,11 +59,11 @@ func TestShowChildrenOrder(t *testing.T) {
 			earlierID = "tick-bbb222"
 			laterID   = "tick-aaa111"
 		)
-		dir, _ := setupRawProject(t,
-			seqLine(showParentID, "P", "", 1),
+		dir, _ := setupRawProject(t, jsonlOf(
+			fixtureTask{id: showParentID, title: "P", seq: 1}.line(t),
 			childLine(laterID, "later", 3, 0, sameSecond),
 			childLine(earlierID, "earlier", 2, 2, sameSecond),
-		)
+		))
 
 		assertIDOrder(t, shownChildIDs(t, dir), []string{earlierID, laterID})
 	})
@@ -72,22 +73,22 @@ func TestShowChildrenOrder(t *testing.T) {
 			earlierSecondID = "tick-bbb222"
 			laterSecondID   = "tick-aaa111"
 		)
-		dir, _ := setupRawProject(t,
-			seqLine(showParentID, "P", "", 1),
+		dir, _ := setupRawProject(t, jsonlOf(
+			fixtureTask{id: showParentID, title: "P", seq: 1}.line(t),
 			childLine(laterSecondID, "later second", 2, 2, laterSecond),
 			childLine(earlierSecondID, "earlier second", 5, 2, sameSecond),
-		)
+		))
 
 		assertIDOrder(t, shownChildIDs(t, dir), []string{earlierSecondID, laterSecondID})
 	})
 
 	t.Run("it lists children sharing a sequence and a second in ascending ID order on every run", func(t *testing.T) {
-		dir, _ := setupRawProject(t,
-			seqLine(showParentID, "P", "", 1),
+		dir, _ := setupRawProject(t, jsonlOf(
+			fixtureTask{id: showParentID, title: "P", seq: 1}.line(t),
 			childLine("tick-ccc333", "c", 7, 2, sameSecond),
 			childLine("tick-aaa111", "a", 7, 2, sameSecond),
 			childLine("tick-bbb222", "b", 7, 2, sameSecond),
-		)
+		))
 
 		want := []string{"tick-aaa111", "tick-bbb222", "tick-ccc333"}
 		for range 3 {
@@ -103,7 +104,7 @@ func TestShowChildrenOrder(t *testing.T) {
 		{"children.3", authoredC3},
 	} {
 		t.Run("it selects the authored child for --field "+tc.field, func(t *testing.T) {
-			dir, _ := setupRawProject(t, authoredChildrenLines()...)
+			dir, _ := setupRawProject(t, jsonlOf(authoredChildrenLines(t)...))
 
 			assertIDOrder(t, shownChildIDs(t, dir, "--field", tc.field), []string{tc.want})
 		})

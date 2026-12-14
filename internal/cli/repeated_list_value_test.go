@@ -47,7 +47,7 @@ func storedLists(t *testing.T, dir, id string) (tags, refs, blockedBy []string) 
 
 func TestRepeatedListValues(t *testing.T) {
 	t.Run("it opens a store whose task repeats a value in its tags, refs and blocked_by", func(t *testing.T) {
-		dir := setupVerbatimProject(t, repeatingContent())
+		dir, _ := setupRawProject(t, repeatingContent())
 
 		assertListedIDs(t, dir, "tick-aaa111", "tick-bbb222", "tick-ccc333")
 		if stdout, stderr, code := runTick(t, dir, "--pretty", "show", "tick-ccc333"); code != 0 {
@@ -56,7 +56,7 @@ func TestRepeatedListValues(t *testing.T) {
 	})
 
 	t.Run("it saves the line without the repeats on the next write", func(t *testing.T) {
-		dir := setupVerbatimProject(t, repeatingContent())
+		dir, _ := setupRawProject(t, repeatingContent())
 
 		if stdout, stderr, code := runTick(t, dir, "--pretty", "create", "D"); code != 0 {
 			t.Fatalf("create exit code = %d; stdout = %q, stderr = %q", code, stdout, stderr)

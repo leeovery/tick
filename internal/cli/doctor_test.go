@@ -400,7 +400,7 @@ func TestDoctorDuplicateSequence(t *testing.T) {
 	})
 
 	t.Run("it reports no duplicate once a merge-shaped file has been written", func(t *testing.T) {
-		dir, tickDir := setupRawProject(t, mergeShapeLines()...)
+		dir, tickDir := setupRawProject(t, jsonlOf(mergeShapeLines(t)...))
 
 		runTickOK(t, dir, "update", mergeA, "--title", "a renamed")
 

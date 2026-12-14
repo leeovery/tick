@@ -24,26 +24,40 @@ func setupTickProject(t *testing.T) (string, string) {
 	if err := os.Mkdir(tickDir, 0755); err != nil {
 		t.Fatalf("failed to create .tick/: %v", err)
 	}
-	jsonlPath := filepath.Join(tickDir, "tasks.jsonl")
-	if err := os.WriteFile(jsonlPath, []byte{}, 0644); err != nil {
-		t.Fatalf("failed to create tasks.jsonl: %v", err)
-	}
+	writeTasksFile(t, tickDir, "")
 	return dir, tickDir
 }
 
 // setupTickProjectWithTasks creates a .tick/ project with pre-existing tasks.
 func setupTickProjectWithTasks(t *testing.T, tasks []task.Task) (string, string) {
 	t.Helper()
-	dir, tickDir := setupTickProject(t)
-	jsonlPath := filepath.Join(tickDir, "tasks.jsonl")
 	data, err := storage.MarshalJSONL(tasks)
 	if err != nil {
 		t.Fatalf("failed to marshal tasks: %v", err)
 	}
-	if err := os.WriteFile(jsonlPath, data, 0644); err != nil {
+	return setupRawProject(t, string(data))
+}
+
+// setupRawProject creates a .tick/ project whose tasks.jsonl holds content
+// byte for byte.
+func setupRawProject(t *testing.T, content string) (string, string) {
+	t.Helper()
+	dir, tickDir := setupTickProject(t)
+	writeTasksFile(t, tickDir, content)
+	return dir, tickDir
+}
+
+// writeTasksFile writes content to tasks.jsonl in tickDir byte for byte.
+func writeTasksFile(t *testing.T, tickDir, content string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(tickDir, "tasks.jsonl"), []byte(content), 0644); err != nil {
 		t.Fatalf("failed to write tasks.jsonl: %v", err)
 	}
-	return dir, tickDir
+}
+
+// jsonlOf is lines as tasks.jsonl holds them, each ending in a newline.
+func jsonlOf(lines ...string) string {
+	return strings.Join(lines, "\n") + "\n"
 }
 
 // readPersistedTasks reads tasks from the .tick/tasks.jsonl file.
@@ -1511,6 +1525,7 @@ func TestCreateDescriptionCap(t *testing.T) {
 	})
 }
 
+// readFileBytes is the contents of the file at path.
 func readFileBytes(t *testing.T, path string) []byte {
 	t.Helper()
 	data, err := os.ReadFile(path)

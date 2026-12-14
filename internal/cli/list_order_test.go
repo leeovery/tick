@@ -2,8 +2,6 @@ package cli
 
 import (
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -25,34 +23,13 @@ const (
 
 var phaseStepIDs = []string{phaseStep1ID, phaseStep2ID, phaseStep3ID, phaseStep4ID, phaseStep5ID}
 
-// seqLine renders one stored task record carrying a sequence, created and
-// updated at sameSecond with priority 2.
-func seqLine(id, title, parent string, seq int) string {
-	parentField := ""
-	if parent != "" {
-		parentField = `"parent":"` + parent + `",`
-	}
-	return `{"id":"` + id + `","title":"` + title + `","status":"open","priority":2,` + parentField +
-		`"seq":` + strconv.Itoa(seq) + `,"created":"` + sameSecond + `","updated":"` + sameSecond + `"}`
-}
-
-// setupRawProject writes lines verbatim to .tick/tasks.jsonl.
-func setupRawProject(t *testing.T, lines ...string) (string, string) {
-	t.Helper()
-	dir, tickDir := setupTickProject(t)
-	content := strings.Join(lines, "\n") + "\n"
-	if err := os.WriteFile(filepath.Join(tickDir, "tasks.jsonl"), []byte(content), 0644); err != nil {
-		t.Fatalf("failed to write tasks.jsonl: %v", err)
-	}
-	return dir, tickDir
-}
-
 // phaseLines is a parent and five children sharing one creation second and
 // one priority, written and sequenced in authoring order.
-func phaseLines() []string {
-	lines := []string{seqLine(phaseParentID, "Phase P", "", 1)}
+func phaseLines(t *testing.T) []string {
+	t.Helper()
+	lines := []string{fixtureTask{id: phaseParentID, title: "Phase P", seq: 1}.line(t)}
 	for i, id := range phaseStepIDs {
-		lines = append(lines, seqLine(id, "step-"+strconv.Itoa(i+1), phaseParentID, i+2))
+		lines = append(lines, fixtureTask{id: id, title: "step-" + strconv.Itoa(i+1), parent: phaseParentID, seq: i + 2}.line(t))
 	}
 	return lines
 }
@@ -80,20 +57,20 @@ func assertIDOrder(t *testing.T, got, want []string) {
 
 func TestSameSecondOrdering(t *testing.T) {
 	t.Run("it lists same-second tasks in sequence order", func(t *testing.T) {
-		dir, _ := setupRawProject(t, phaseLines()...)
+		dir, _ := setupRawProject(t, jsonlOf(phaseLines(t)...))
 
 		want := append([]string{phaseParentID}, phaseStepIDs...)
 		assertIDOrder(t, listedIDs(t, dir, "list"), want)
 	})
 
 	t.Run("it lists a parent's same-second children in sequence order", func(t *testing.T) {
-		dir, _ := setupRawProject(t, phaseLines()...)
+		dir, _ := setupRawProject(t, jsonlOf(phaseLines(t)...))
 
 		assertIDOrder(t, listedIDs(t, dir, "list", "--parent", phaseParentID), phaseStepIDs)
 	})
 
 	t.Run("it returns the first-authored child for ready --count 1", func(t *testing.T) {
-		dir, _ := setupRawProject(t, phaseLines()...)
+		dir, _ := setupRawProject(t, jsonlOf(phaseLines(t)...))
 
 		got := listedIDs(t, dir, "ready", "--parent", phaseParentID, "--count", "1")
 		assertIDOrder(t, got, []string{phaseStep1ID})
@@ -107,11 +84,11 @@ func TestSameSecondOrdering(t *testing.T) {
 			secondID = "tick-aaa111"
 			thirdID  = "tick-bbb222"
 		)
-		dir, _ := setupRawProject(t,
-			seqLine(thirdID, "third", "", 3),
-			seqLine(firstID, "first", "", 1),
-			seqLine(secondID, "second", "", 2),
-		)
+		dir, _ := setupRawProject(t, jsonlOf(
+			fixtureTask{id: thirdID, title: "third", seq: 3}.line(t),
+			fixtureTask{id: firstID, title: "first", seq: 1}.line(t),
+			fixtureTask{id: secondID, title: "second", seq: 2}.line(t),
+		))
 
 		assertIDOrder(t, listedIDs(t, dir, "list"), []string{firstID, secondID, thirdID})
 	})
@@ -138,7 +115,7 @@ func hasKey(v any, key string) bool {
 
 func TestSequenceNotSurfaced(t *testing.T) {
 	t.Run("it carries no seq key in toon show output", func(t *testing.T) {
-		dir, _ := setupRawProject(t, phaseLines()...)
+		dir, _ := setupRawProject(t, jsonlOf(phaseLines(t)...))
 
 		doc := decodeToonDoc(t, runTickOK(t, dir, "show", phaseStep1ID))
 		if hasKey(doc, "seq") {
@@ -147,7 +124,7 @@ func TestSequenceNotSurfaced(t *testing.T) {
 	})
 
 	t.Run("it carries no seq key in JSON show output", func(t *testing.T) {
-		dir, _ := setupRawProject(t, phaseLines()...)
+		dir, _ := setupRawProject(t, jsonlOf(phaseLines(t)...))
 
 		stdout := runTickOK(t, dir, "--json", "show", phaseStep1ID)
 		var doc any
@@ -160,7 +137,7 @@ func TestSequenceNotSurfaced(t *testing.T) {
 	})
 
 	t.Run("it carries no seq line in pretty show output", func(t *testing.T) {
-		dir, _ := setupRawProject(t, phaseLines()...)
+		dir, _ := setupRawProject(t, jsonlOf(phaseLines(t)...))
 
 		stdout, stderr, code := runTick(t, dir, "--pretty", "show", phaseStep1ID)
 		if code != 0 {
@@ -172,7 +149,7 @@ func TestSequenceNotSurfaced(t *testing.T) {
 	})
 
 	t.Run("it rejects seq as an unknown show field", func(t *testing.T) {
-		dir, _ := setupRawProject(t, phaseLines()...)
+		dir, _ := setupRawProject(t, jsonlOf(phaseLines(t)...))
 
 		_, stderr, code := runTick(t, dir, "show", phaseStep1ID, "--field", "seq")
 		if code == 0 {
@@ -185,20 +162,31 @@ func TestSequenceNotSurfaced(t *testing.T) {
 	})
 }
 
-// fixtureTask is one stored task record for ordering fixtures; every record is
-// created and updated at sameSecond with priority 2.
+// fixtureTask is one stored task record carrying a sequence, for ordering
+// fixtures; every record is created and updated at sameSecond with priority 2,
+// titled "task <id>" and open unless it says otherwise.
 type fixtureTask struct {
-	id, status, parent string
-	blockedBy          []string
-	seq                int
+	id, title, status, parent string
+	blockedBy                 []string
+	seq                       int
 }
 
+// line is the task's record as one line of tasks.jsonl, its sequence written
+// even when zero.
 func (f fixtureTask) line(t *testing.T) string {
 	t.Helper()
+	title := f.title
+	if title == "" {
+		title = "task " + f.id
+	}
+	status := f.status
+	if status == "" {
+		status = "open"
+	}
 	record := map[string]any{
 		"id":       f.id,
-		"title":    "task " + f.id,
-		"status":   f.status,
+		"title":    title,
+		"status":   status,
 		"priority": 2,
 		"seq":      f.seq,
 		"created":  sameSecond,
@@ -234,12 +222,12 @@ func TestTotalListFamilyOrdering(t *testing.T) {
 			open3ID      = "tick-c00003"
 			inProgressID = "tick-a00004"
 		)
-		dir, _ := setupRawProject(t, fixtureLines(t,
+		dir, _ := setupRawProject(t, jsonlOf(fixtureLines(t,
 			fixtureTask{id: open1ID, status: "open", seq: 1},
 			fixtureTask{id: open2ID, status: "open", seq: 2},
 			fixtureTask{id: open3ID, status: "open", seq: 3},
 			fixtureTask{id: inProgressID, status: "in_progress", seq: 4},
-		)...)
+		)...))
 
 		want := []string{inProgressID, open1ID, open2ID, open3ID}
 		assertIDOrder(t, listedIDs(t, dir, "ready"), want)
@@ -253,12 +241,12 @@ func TestTotalListFamilyOrdering(t *testing.T) {
 			blocked3ID = "tick-c00003"
 		)
 		blockers := []string{blockerID}
-		dir, _ := setupRawProject(t, fixtureLines(t,
+		dir, _ := setupRawProject(t, jsonlOf(fixtureLines(t,
 			fixtureTask{id: blockerID, status: "open", seq: 1},
 			fixtureTask{id: blocked1ID, status: "open", seq: 2, blockedBy: blockers},
 			fixtureTask{id: blocked2ID, status: "open", seq: 3, blockedBy: blockers},
 			fixtureTask{id: blocked3ID, status: "open", seq: 4, blockedBy: blockers},
-		)...)
+		)...))
 
 		want := []string{blocked1ID, blocked2ID, blocked3ID}
 		assertIDOrder(t, listedIDs(t, dir, "blocked"), want)
@@ -274,13 +262,13 @@ func TestTotalListFamilyOrdering(t *testing.T) {
 			childD    = "tick-d00000"
 			sharedSeq = 7
 		)
-		dir, _ := setupRawProject(t, fixtureLines(t,
+		dir, _ := setupRawProject(t, jsonlOf(fixtureLines(t,
 			fixtureTask{id: parentID, status: "open", seq: 1},
 			fixtureTask{id: childC, status: "open", parent: parentID, seq: sharedSeq},
 			fixtureTask{id: childA, status: "open", parent: parentID, seq: sharedSeq},
 			fixtureTask{id: childD, status: "open", parent: parentID, seq: sharedSeq},
 			fixtureTask{id: childB, status: "open", parent: parentID, seq: sharedSeq},
-		)...)
+		)...))
 
 		children := []string{childA, childB, childC, childD}
 		for run := range 3 {

@@ -507,11 +507,6 @@ func findREADMEBlock(fences []readmeFence, sample readmeSample) (string, error) 
 	return "", fmt.Errorf("no README block with info %q, first line %q, occurrence %d", sample.info, sample.firstLine, sample.occurrence)
 }
 
-func runREADMECommand(t *testing.T, dir string, format string, args []string) string {
-	t.Helper()
-	return runTickOK(t, dir, append([]string{format}, args...)...)
-}
-
 func TestREADMESamplesMatchRenderedOutput(t *testing.T) {
 	fences := readmeFences(t)
 
@@ -524,7 +519,7 @@ func TestREADMESamplesMatchRenderedOutput(t *testing.T) {
 						t.Fatalf("%s: %v", sample.name, err)
 					}
 					dir, _ := setupTickProjectWithTasks(t, sample.tasks)
-					got := strings.TrimRight(runREADMECommand(t, dir, sample.format, sample.args), "\n")
+					got := strings.TrimRight(runTickOK(t, dir, append([]string{sample.format}, sample.args...)...), "\n")
 					if got != block {
 						t.Errorf("%s output does not match its README block\ngot:\n%s\nwant:\n%s", sample.name, got, block)
 					}

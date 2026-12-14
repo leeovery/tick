@@ -27,13 +27,13 @@ func mixedCaseLine(id, title, parent string, blockedBy ...string) string {
 // mixed case: A under P, B blocked by A, C blocked by B, and X on its own.
 func setupMixedCaseProject(t *testing.T) (dir, tickDir string) {
 	t.Helper()
-	return setupRawProject(t,
+	return setupRawProject(t, jsonlOf(
 		mixedCaseLine("TICK-FFF000", "P", ""),
 		mixedCaseLine("TICK-AAA111", "A", "Tick-FFF000"),
 		mixedCaseLine("tick-bbb222", "B", "", "TICK-AAA111"),
 		mixedCaseLine("Tick-Ccc333", "C", "", "tick-BBB222"),
 		mixedCaseLine("TICK-EEE999", "X", ""),
-	)
+	))
 }
 
 // persistedTask returns the stored task with the given ID, failing the test
@@ -247,7 +247,7 @@ func TestUpperCaseIDNamingNoTask(t *testing.T) {
 	}
 	for _, args := range tests {
 		t.Run("tick "+strings.Join(args, " ")+" quotes the ID lower-cased", func(t *testing.T) {
-			dir, _ := setupRawProject(t, mixedCaseLine("tick-aaa111", "A", ""))
+			dir, _ := setupRawProject(t, jsonlOf(mixedCaseLine("tick-aaa111", "A", "")))
 
 			_, stderr, exitCode := runTick(t, dir, args...)
 
@@ -262,7 +262,7 @@ func TestCaseOnlyDuplicateID(t *testing.T) {
 	lines := []string{mixedCaseLine("tick-aaa111", "a", ""), mixedCaseLine("TICK-AAA111", "b", "")}
 
 	t.Run("it refuses to open a store holding one ID in two cases, naming the ID and its lines", func(t *testing.T) {
-		dir, _ := setupRawProject(t, lines...)
+		dir, _ := setupRawProject(t, jsonlOf(lines...))
 
 		_, stderr, exitCode := runTick(t, dir, "list")
 
@@ -273,7 +273,7 @@ func TestCaseOnlyDuplicateID(t *testing.T) {
 	})
 
 	t.Run("it has doctor report the duplicate, naming each ID as written", func(t *testing.T) {
-		dir, _ := setupRawProject(t, lines...)
+		dir, _ := setupRawProject(t, jsonlOf(lines...))
 
 		stdout, _, exitCode := runTick(t, dir, "doctor")
 

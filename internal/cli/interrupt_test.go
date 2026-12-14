@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -61,7 +62,7 @@ func TestInterruptExits130AndPrintsNothing(t *testing.T) {
 	for _, tt := range tests {
 		t.Run("it exits 130 from an interrupted "+tt.name+", printing and writing nothing", func(t *testing.T) {
 			dir, tickDir := setupTickProjectWithTasks(t, seeded)
-			before := readJSONLBytes(t, tickDir)
+			before := readFileBytes(t, filepath.Join(tickDir, "tasks.jsonl"))
 
 			stdout, stderr, code := newTestApp(t, inDir(dir)).runIn(interruptedContext(t), tt.args...)
 
@@ -71,7 +72,7 @@ func TestInterruptExits130AndPrintsNothing(t *testing.T) {
 			if stdout != "" || stderr != "" {
 				t.Errorf("tick %s, interrupted: printed stdout %q, stderr %q, want nothing", strings.Join(tt.args, " "), stdout, stderr)
 			}
-			if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, before) {
+			if after := readFileBytes(t, filepath.Join(tickDir, "tasks.jsonl")); !bytes.Equal(after, before) {
 				t.Errorf("tick %s, interrupted: tasks.jsonl = %q, want it unchanged, %q", strings.Join(tt.args, " "), after, before)
 			}
 		})
@@ -87,7 +88,7 @@ func TestInterruptExits130AndPrintsNothing(t *testing.T) {
 
 	t.Run("it exits 130 from an interrupt at the remove prompt, printing nothing past the prompt and removing nothing", func(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, seeded)
-		before := readJSONLBytes(t, tickDir)
+		before := readFileBytes(t, filepath.Join(tickDir, "tasks.jsonl"))
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
 
@@ -115,7 +116,7 @@ func TestInterruptExits130AndPrintsNothing(t *testing.T) {
 		if want := `Remove task tick-aaa111 "Kept"? [y/N] `; stderr != want || stdout != "" {
 			t.Errorf("tick remove, interrupted at the prompt: stdout %q, stderr %q; want nothing, then the prompt alone, %q", stdout, stderr, want)
 		}
-		if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, before) {
+		if after := readFileBytes(t, filepath.Join(tickDir, "tasks.jsonl")); !bytes.Equal(after, before) {
 			t.Errorf("tick remove, interrupted at the prompt: tasks.jsonl = %q, want it unchanged, %q", after, before)
 		}
 	})
@@ -216,7 +217,7 @@ func TestInterruptDuringTheWriteReportsTheWrite(t *testing.T) {
 
 	t.Run("it shows no remove prompt the interrupt came before", func(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, seeded)
-		before := readJSONLBytes(t, tickDir)
+		before := readFileBytes(t, filepath.Join(tickDir, "tasks.jsonl"))
 
 		_, stderr, code := runInterruptedAt(t, dir, "reading JSONL (read-only)", "remove", "tick-aaa111")
 
@@ -226,7 +227,7 @@ func TestInterruptDuringTheWriteReportsTheWrite(t *testing.T) {
 		if strings.Contains(stderr, "[y/N]") {
 			t.Errorf("tick remove, interrupted before the prompt: stderr %q shows the prompt, want none", stderr)
 		}
-		if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, before) {
+		if after := readFileBytes(t, filepath.Join(tickDir, "tasks.jsonl")); !bytes.Equal(after, before) {
 			t.Errorf("tick remove, interrupted before the prompt: tasks.jsonl = %q, want it unchanged, %q", after, before)
 		}
 	})

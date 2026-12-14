@@ -19,11 +19,12 @@ const (
 	unnumberedID     = "tick-000001"
 )
 
-func numberedLines() []string {
+func numberedLines(t *testing.T) []string {
+	t.Helper()
 	return []string{
-		seqLine(numberedFirstID, "first", "", 1),
-		seqLine(numberedSecondID, "second", "", 2),
-		seqLine(numberedThirdID, "third", "", 3),
+		fixtureTask{id: numberedFirstID, title: "first", seq: 1}.line(t),
+		fixtureTask{id: numberedSecondID, title: "second", seq: 2}.line(t),
+		fixtureTask{id: numberedThirdID, title: "third", seq: 3}.line(t),
 	}
 }
 
@@ -77,7 +78,7 @@ func TestMutateNumbersUnnumberedTasks(t *testing.T) {
 	wantSeqs := map[string]int{numberedFirstID: 1, numberedSecondID: 2, numberedThirdID: 3, unnumberedID: 4}
 
 	t.Run("it writes an appended unnumbered task above the highest sequence", func(t *testing.T) {
-		_, tickDir := setupRawProject(t, numberedLines()...)
+		_, tickDir := setupRawProject(t, jsonlOf(numberedLines(t)...))
 
 		appendUnnumbered(t, tickDir)
 
@@ -87,7 +88,7 @@ func TestMutateNumbersUnnumberedTasks(t *testing.T) {
 	})
 
 	t.Run("it lists the appended task last and readies the first-authored task first straight after the write", func(t *testing.T) {
-		dir, tickDir := setupRawProject(t, numberedLines()...)
+		dir, tickDir := setupRawProject(t, jsonlOf(numberedLines(t)...))
 
 		appendUnnumbered(t, tickDir)
 
@@ -96,7 +97,7 @@ func TestMutateNumbersUnnumberedTasks(t *testing.T) {
 	})
 
 	t.Run("it lists after a rebuild, and ReadTasks reads, the sequences the written bytes carry", func(t *testing.T) {
-		dir, tickDir := setupRawProject(t, numberedLines()...)
+		dir, tickDir := setupRawProject(t, jsonlOf(numberedLines(t)...))
 
 		appendUnnumbered(t, tickDir)
 		runTickOK(t, dir, "rebuild")

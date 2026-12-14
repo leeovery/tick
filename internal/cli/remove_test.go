@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -28,16 +27,6 @@ func (w *promptRefusingWriter) Write(p []byte) (int, error) {
 		return 0, errStdoutFull
 	}
 	return len(p), nil
-}
-
-// readJSONLBytes reads the raw bytes of the tasks.jsonl file.
-func readJSONLBytes(t *testing.T, tickDir string) []byte {
-	t.Helper()
-	data, err := os.ReadFile(filepath.Join(tickDir, "tasks.jsonl"))
-	if err != nil {
-		t.Fatalf("failed to read tasks.jsonl: %v", err)
-	}
-	return data
 }
 
 func TestRunRemove(t *testing.T) {
@@ -1007,7 +996,7 @@ func TestRunRemove(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		// Read JSONL content before the failed remove attempt.
-		jsonlBefore := readJSONLBytes(t, tickDir)
+		jsonlBefore := readFileBytes(t, filepath.Join(tickDir, "tasks.jsonl"))
 
 		_, _, exitCode := runTick(t, dir, "remove", "tick-aaa111", "tick-nonexist", "--force")
 		if exitCode != 1 {
@@ -1015,7 +1004,7 @@ func TestRunRemove(t *testing.T) {
 		}
 
 		// JSONL content should be byte-identical.
-		jsonlAfter := readJSONLBytes(t, tickDir)
+		jsonlAfter := readFileBytes(t, filepath.Join(tickDir, "tasks.jsonl"))
 		if !bytes.Equal(jsonlBefore, jsonlAfter) {
 			t.Errorf("JSONL was modified when validation failed\nbefore: %q\nafter:  %q", jsonlBefore, jsonlAfter)
 		}
@@ -1350,7 +1339,7 @@ func (r *changingStdin) Read(p []byte) (int, error) {
 	}
 	r.read = true
 	mutateStore(r.t, r.tickDir, r.change)
-	r.afterChange = readJSONLBytes(r.t, r.tickDir)
+	r.afterChange = readFileBytes(r.t, filepath.Join(r.tickDir, "tasks.jsonl"))
 	return copy(p, "y\n"), nil
 }
 
@@ -1420,7 +1409,7 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 		_, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child})
 		confirmed := confirmedSet(t, tickDir)
 		mutateStore(t, tickDir, addTask(lateChild))
-		before := readJSONLBytes(t, tickDir)
+		before := readFileBytes(t, filepath.Join(tickDir, "tasks.jsonl"))
 
 		_, err := runRemoveConfirmed(t, tickDir, confirmed)
 
@@ -1428,7 +1417,7 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 			t.Fatalf("removeTasks error = %v, want %v", err, task.ErrRemovalChanged)
 		}
 		assertFix(t, classify(err), wantErr, wantFix)
-		if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, before) {
+		if after := readFileBytes(t, filepath.Join(tickDir, "tasks.jsonl")); !bytes.Equal(after, before) {
 			t.Errorf("tasks.jsonl changed after refusal:\ngot  %s\nwant %s", after, before)
 		}
 	})
@@ -1439,14 +1428,14 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 		mutateStore(t, tickDir, func(tasks []task.Task) ([]task.Task, error) {
 			return slices.DeleteFunc(tasks, func(tk task.Task) bool { return tk.ID == child.ID }), nil
 		})
-		before := readJSONLBytes(t, tickDir)
+		before := readFileBytes(t, filepath.Join(tickDir, "tasks.jsonl"))
 
 		_, err := runRemoveConfirmed(t, tickDir, confirmed)
 
 		if !errors.Is(err, task.ErrRemovalChanged) {
 			t.Fatalf("removeTasks error = %v, want %v", err, task.ErrRemovalChanged)
 		}
-		if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, before) {
+		if after := readFileBytes(t, filepath.Join(tickDir, "tasks.jsonl")); !bytes.Equal(after, before) {
 			t.Errorf("tasks.jsonl changed after refusal:\ngot  %s\nwant %s", after, before)
 		}
 	})
@@ -1455,14 +1444,14 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 		_, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child})
 		confirmed := confirmedSet(t, tickDir)
 		mutateStore(t, tickDir, addTask(lateDependent))
-		before := readJSONLBytes(t, tickDir)
+		before := readFileBytes(t, filepath.Join(tickDir, "tasks.jsonl"))
 
 		_, err := runRemoveConfirmed(t, tickDir, confirmed)
 
 		if !errors.Is(err, task.ErrRemovalChanged) {
 			t.Fatalf("removeTasks error = %v, want %v", err, task.ErrRemovalChanged)
 		}
-		if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, before) {
+		if after := readFileBytes(t, filepath.Join(tickDir, "tasks.jsonl")); !bytes.Equal(after, before) {
 			t.Errorf("tasks.jsonl changed after refusal:\ngot  %s\nwant %s", after, before)
 		}
 	})
@@ -1476,14 +1465,14 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 			}
 			return tasks, nil
 		})
-		before := readJSONLBytes(t, tickDir)
+		before := readFileBytes(t, filepath.Join(tickDir, "tasks.jsonl"))
 
 		_, err := runRemoveConfirmed(t, tickDir, confirmed)
 
 		if !errors.Is(err, task.ErrRemovalChanged) {
 			t.Fatalf("removeTasks error = %v, want %v", err, task.ErrRemovalChanged)
 		}
-		if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, before) {
+		if after := readFileBytes(t, filepath.Join(tickDir, "tasks.jsonl")); !bytes.Equal(after, before) {
 			t.Errorf("tasks.jsonl changed after refusal:\ngot  %s\nwant %s", after, before)
 		}
 	})
@@ -1561,7 +1550,7 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 			if want := "Error: " + wantErr + "\n" + wantFix + "\n"; !strings.HasSuffix(stderr, want) {
 				t.Errorf("tick remove stderr = %q, want it to end with %q", stderr, want)
 			}
-			if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, stdin.afterChange) {
+			if after := readFileBytes(t, filepath.Join(tickDir, "tasks.jsonl")); !bytes.Equal(after, stdin.afterChange) {
 				t.Errorf("tasks.jsonl changed after refusal:\ngot  %s\nwant %s", after, stdin.afterChange)
 			}
 		})
@@ -1605,7 +1594,7 @@ func TestRunRemoveRemovesTheConfirmedTargets(t *testing.T) {
 		if want := "Remove task tick-hhh111 \"Confirmed\"? [y/N] Error: the tasks to remove or update changed after confirmation\nRun tick remove again.\n"; stderr != want {
 			t.Errorf("tick remove hhh stderr = %q, want %q", stderr, want)
 		}
-		if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, stdin.afterChange) {
+		if after := readFileBytes(t, filepath.Join(tickDir, "tasks.jsonl")); !bytes.Equal(after, stdin.afterChange) {
 			t.Errorf("tasks.jsonl changed after refusal:\ngot  %s\nwant %s", after, stdin.afterChange)
 		}
 	})
