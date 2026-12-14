@@ -46,6 +46,7 @@ linters:
     - bodyclose       # an HTTP response body never closed
     # Package shape
     - gochecknoinits  # init(): side effects in an order no caller sees
+    - depguard        # banned modules, and imports that point outward
     # Logging and tests
     - sloglint        # an injected logger, key-value pairs, constant messages
     - usetesting      # t.Context, t.TempDir, t.Setenv and t.Chdir over their os versions
@@ -94,6 +95,59 @@ linters:
 
     interfacebloat:
       max: 5
+
+    depguard:
+      rules:
+        modules:
+          deny:
+            - pkg: github.com/stretchr/testify
+              desc: "the testing package: if got != want { t.Errorf(...) }"
+            - pkg: github.com/google/go-cmp
+              desc: "==, slices.Equal, maps.Equal, or reflect.DeepEqual with a printed diff"
+            - pkg: go.uber.org/mock
+              desc: "a hand-written fake of your own interface"
+            - pkg: github.com/golang/mock
+              desc: "a hand-written fake of your own interface"
+            - pkg: github.com/vektra/mockery
+              desc: "a hand-written fake of your own interface"
+            - pkg: github.com/samber/lo
+              desc: "slices, maps and a loop"
+            - pkg: github.com/pkg/errors
+              desc: "errors, and fmt.Errorf with %w"
+        domain:
+          # The domain never sees a transport, a process, a terminal or the
+          # packages around it: the edges import it, never the reverse.
+          files:
+            - "**/internal/task/**"
+            - "!$test"
+          deny:
+            - pkg: net/http
+              desc: "return a domain error; the edge maps it to a status"
+            - pkg: os/exec
+              desc: "run processes behind an interface main supplies"
+            - pkg: github.com/leeovery/tick/internal/cli
+              desc: "commands live at the edge and call the domain"
+            - pkg: github.com/leeovery/tick/internal/storage
+              desc: "storage calls the domain; the domain takes tasks as values"
+            - pkg: github.com/leeovery/tick/internal/doctor
+              desc: "doctor reads the domain; the domain never reports through it"
+        sql:
+          # The cache is storage's alone. The allowance list names the test
+          # files phase 6 moves behind storage's own helpers; it only shrinks.
+          files:
+            - "$all"
+            - "!**/internal/storage/**"
+            - "!**/internal/cli/create_seq_test.go"
+            - "!**/internal/cli/doctor_test.go"
+            - "!**/internal/cli/list_order_test.go"
+            - "!**/internal/cli/rebuild_test.go"
+            - "!**/internal/cli/show_blockers_order_test.go"
+            - "!**/internal/doctor/cache_staleness_test.go"
+          deny:
+            - pkg: database/sql
+              desc: "ask storage: the SQLite cache is its own"
+            - pkg: modernc.org/sqlite
+              desc: "ask storage: the SQLite cache is its own"
 
     # 5.2 removes exclude-functions and the test-file exclusion, discarding
     # with `_ =` instead.
