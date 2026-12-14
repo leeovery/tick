@@ -16,6 +16,9 @@ import (
 
 const defaultLockTimeout = 5 * time.Second
 
+// lockRetryDelay is how long a wait for the lock pauses between tries.
+const lockRetryDelay = 50 * time.Millisecond
+
 const lockErrMsg = "could not acquire lock on .tick/lock: another process may be using tick"
 
 // Store orchestrates JSONL persistence and SQLite cache with file locking.
@@ -116,20 +119,81 @@ func (s *Store) acquireShared(ctx context.Context) (func(), error) {
 
 // acquire takes the lock through try within the lock timeout and returns an
 // unlock function.
-func (s *Store) acquire(ctx context.Context, kind string, try func(context.Context, time.Duration) (bool, error)) (func(), error) {
-	ctx, cancel := context.WithTimeout(ctx, s.lockTimeout)
+func (s *Store) acquire(ctx context.Context, kind string, try lockAttempt) (func(), error) {
+	lockWait, cancel := context.WithTimeout(ctx, s.lockTimeout)
 	defer cancel()
+	return s.acquireWithin(lockWait, kind, try)
+}
 
+// lockAttempt tries for the lock until it is taken or ctx ends, waiting the
+// given delay between tries.
+type lockAttempt func(ctx context.Context, retryDelay time.Duration) (bool, error)
+
+// acquireWithin takes the lock through try, trying until lockWait ends, and
+// returns an unlock function.
+func (s *Store) acquireWithin(lockWait context.Context, kind string, try lockAttempt) (func(), error) {
 	s.verbose("acquiring " + kind + " lock")
-	locked, err := try(ctx, 50*time.Millisecond)
-	if err := lockFailure(locked, err); err != nil {
+	if err := lockFailure(try(lockWait, lockRetryDelay)); err != nil {
 		return nil, err
 	}
 	s.verbose("lock acquired")
-	return func() {
-		_ = s.fileLock.Unlock()
-		s.verbose("lock released")
-	}, nil
+	return s.releaseLock, nil
+}
+
+// tryExclusive takes the exclusive lock if no one holds the lock now, without
+// waiting for it, and reports whether it did.
+func (s *Store) tryExclusive() (func(), bool, error) {
+	s.verbose("acquiring exclusive lock")
+	locked, err := s.fileLock.TryLock()
+	if err != nil {
+		return nil, false, lockFailure(false, err)
+	}
+	if !locked {
+		s.verbose("exclusive lock busy")
+		return nil, false, nil
+	}
+	s.verbose("lock acquired")
+	return s.releaseLock, true, nil
+}
+
+// releaseLock releases the lock the store holds.
+func (s *Store) releaseLock() {
+	_ = s.fileLock.Unlock()
+	s.verbose("lock released")
+}
+
+// pauseForLock waits the delay between tries for the lock, failing as a lock
+// not taken in time if lockWait ends first.
+func pauseForLock(lockWait context.Context) error {
+	select {
+	case <-lockWait.Done():
+		return lockFailure(false, lockWait.Err())
+	case <-time.After(lockRetryDelay):
+		return nil
+	}
+}
+
+// WithSharedLock runs read holding the shared lock on tickDir's .tick/lock, as
+// the store's reads hold it, so no write lands while read runs. It waits for
+// the lock as the store does, up to the store's limit and until ctx ends, and
+// fails as the store does when it cannot take it, running read only once it
+// has. It never creates the lock file: a .tick/ with none has no write under
+// way, as a writer holds the lock, so read runs without it.
+func WithSharedLock(ctx context.Context, tickDir string, read func()) error {
+	lock := flock.New(filepath.Join(tickDir, "lock"), flock.SetFlag(os.O_RDONLY))
+	lockWait, cancel := context.WithTimeout(ctx, defaultLockTimeout)
+	defer cancel()
+	locked, err := lock.TryRLockContext(lockWait, lockRetryDelay)
+	if errors.Is(err, fs.ErrNotExist) {
+		read()
+		return nil
+	}
+	if err := lockFailure(locked, err); err != nil {
+		return err
+	}
+	defer func() { _ = lock.Unlock() }()
+	read()
+	return nil
 }
 
 // lockFailure reports a lock not acquired within the wait as busy, and any
@@ -327,22 +391,39 @@ func (s *Store) query(ctx context.Context, fn func(db *sql.DB) error) error {
 
 // queryWithTasks executes a read query as query does, handing fn the tasks
 // the same read parsed, so an ID resolves against the snapshot fn queries.
-// A read writes nothing under the shared lock, so reads run side by side: a
-// cache it finds fresh there, it queries there. For any other it gives the
-// shared lock up and takes the exclusive one, which every writer of cache.db
-// holds, to bring the cache up to date and query it.
-func (s *Store) queryWithTasks(ctx context.Context, fn func(db *sql.DB, tasks []task.Task) error) error {
-	answered, err := s.queryIfFresh(ctx, fn)
-	if answered || err != nil {
-		return err
+// Under the shared lock a read writes nothing, but for the one write of
+// SQLite's own that cacheFresh names, so reads run side by side: a cache it
+// finds fresh there, it queries there. Any other needs the exclusive
+// lock, which every writer of cache.db holds, to be brought up to date. While
+// another holds the lock, the read checks the cache again under the shared
+// lock each time it misses the exclusive one, so it answers there once another
+// has brought the cache up to date, never waiting on a gap in a run of reads
+// that may not come. Its waits for the lock share one limit.
+func (s *Store) queryWithTasks(ctx context.Context, fn taskQuery) error {
+	lockWait, cancel := context.WithTimeout(ctx, s.lockTimeout)
+	defer cancel()
+	for {
+		if answered, err := s.queryIfFresh(ctx, lockWait, fn); answered || err != nil {
+			return err
+		}
+		if answered, err := s.queryRefreshedIfFree(ctx, fn); answered || err != nil {
+			return err
+		}
+		if err := pauseForLock(lockWait); err != nil {
+			return err
+		}
 	}
-	return s.queryRefreshed(ctx, fn)
 }
 
-// queryIfFresh runs fn under the shared lock if the cache is fresh, and
-// reports whether it ran. It writes nothing.
-func (s *Store) queryIfFresh(ctx context.Context, fn func(db *sql.DB, tasks []task.Task) error) (bool, error) {
-	unlock, err := s.acquireShared(ctx)
+// taskQuery is a read query over the cache's database, handed the tasks of
+// the tasks.jsonl the cache is fresh with.
+type taskQuery func(db *sql.DB, tasks []task.Task) error
+
+// queryIfFresh runs fn under the shared lock, waited for until lockWait ends,
+// if the cache is fresh, and reports whether it ran. It writes nothing but
+// what cacheFresh says SQLite may.
+func (s *Store) queryIfFresh(ctx, lockWait context.Context, fn taskQuery) (bool, error) {
+	unlock, err := s.acquireWithin(lockWait, "shared", s.fileLock.TryRLockContext)
 	if err != nil {
 		return false, err
 	}
@@ -358,29 +439,32 @@ func (s *Store) queryIfFresh(ctx context.Context, fn func(db *sql.DB, tasks []ta
 	return true, fn(s.cache.db, tasks)
 }
 
-// queryRefreshed runs fn under the exclusive lock, once the cache is fresh
-// with tasks.jsonl as read under that lock: read again, since another process
-// may have changed it, or rebuilt the cache, while no lock was held.
-func (s *Store) queryRefreshed(ctx context.Context, fn func(db *sql.DB, tasks []task.Task) error) error {
-	unlock, err := s.acquireExclusive(ctx)
-	if err != nil {
-		return err
+// queryRefreshedIfFree runs fn under the exclusive lock, if no one holds the
+// lock now, once the cache is fresh with tasks.jsonl as read under that lock:
+// read again, since another process may have changed it, or brought the cache
+// up to date, while no lock was held. It reports whether it ran.
+func (s *Store) queryRefreshedIfFree(ctx context.Context, fn taskQuery) (bool, error) {
+	unlock, locked, err := s.tryExclusive()
+	if !locked || err != nil {
+		return false, err
 	}
 	defer unlock()
 
 	_, tasks, err := s.readAndEnsureFresh(ctx)
 	if err != nil {
-		return err
+		return false, err
 	}
-	return fn(s.cache.db, tasks)
+	return true, fn(s.cache.db, tasks)
 }
 
 // cacheFresh reports whether the cache is of the current schema version and
-// built from rawJSONL, writing nothing: on first use it opens cache.db as it
+// built from rawJSONL. It writes nothing: on first use it opens cache.db as it
 // stands, creating neither the file nor its tables, and a cache it can't open
-// or read is not fresh. One not fresh is closed, so what brings it up to date
-// opens the file now at cache.db's path, never one another process has since
-// deleted.
+// or read is not fresh. The one write it can cause is SQLite's own: rolling
+// back a hot journal a writer that died mid-commit left, which SQLite
+// serialises under its own locks before any read. A cache not fresh is
+// closed, so what brings it up to date opens the file now at cache.db's path,
+// never one another process has since deleted.
 func (s *Store) cacheFresh(ctx context.Context, rawJSONL []byte) bool {
 	if s.cache == nil {
 		c, err := openExistingCache(s.cachePath)
@@ -415,14 +499,17 @@ func (s *Store) readAndEnsureFresh(ctx context.Context) ([]byte, []task.Task, er
 	return rawJSONL, tasks, nil
 }
 
-// ensureFresh checks if the persistent cache is up-to-date with the given JSONL content.
-// It opens the cache on first use (lazy init) and handles corruption by closing, deleting, and reopening.
+// ensureFresh brings the cache up to date with rawJSONL, under the exclusive
+// lock its callers hold. A cache it finds fresh it leaves as it is. Any other
+// it opens afresh, as the store's own handle may hold a file another process
+// has since deleted, recreates if it is corrupt or of another schema version,
+// and rebuilds from tasks.
 func (s *Store) ensureFresh(ctx context.Context, rawJSONL []byte, tasks []task.Task) error {
-	// Lazy init: open cache on first use.
-	if s.cache == nil {
-		if err := s.openCacheRecovering(ctx); err != nil {
-			return err
-		}
+	if s.cacheFresh(ctx, rawJSONL) {
+		return nil
+	}
+	if err := s.openCacheRecovering(ctx); err != nil {
+		return err
 	}
 
 	// Schema version check: detect incompatible or pre-versioning caches

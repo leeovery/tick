@@ -1,9 +1,11 @@
 package storage
 
 import (
+	"database/sql"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/leeovery/tick/internal/testutil"
 )
@@ -102,6 +104,29 @@ func TestReadCacheStamp(t *testing.T) {
 			t.Error("ReadCacheStamp on a missing cache.db returned no error")
 		}
 		testutil.AssertDirHolds(t, dir)
+	})
+
+	t.Run("it waits out a commit under way, and reads the stamp the commit leaves", func(t *testing.T) {
+		tickDir := builtCacheStore(t)
+		writer, err := sql.Open("sqlite", sqliteURI(cachePath(tickDir), "_txlock=exclusive"))
+		if err != nil {
+			t.Fatalf("open cache.db to write: %v", err)
+		}
+		defer func() { _ = writer.Close() }()
+		tx, err := writer.BeginTx(t.Context(), nil)
+		if err != nil {
+			t.Fatalf("begin an exclusive write of cache.db: %v", err)
+		}
+		if _, err := tx.ExecContext(t.Context(), `UPDATE metadata SET value = 'rewritten' WHERE key = 'jsonl_hash'`); err != nil {
+			t.Fatalf("rewrite the hash: %v", err)
+		}
+		time.AfterFunc(50*time.Millisecond, func() { _ = tx.Commit() })
+
+		got, err := ReadCacheStamp(t.Context(), cachePath(tickDir))
+
+		if err != nil || got.Hash != "rewritten" {
+			t.Errorf("ReadCacheStamp during a commit = %+v, %v; want the hash the commit leaves, %q", got, err, "rewritten")
+		}
 	})
 
 	t.Run("it reads a cache under a path holding a hash, a question mark, a percent and a space", func(t *testing.T) {

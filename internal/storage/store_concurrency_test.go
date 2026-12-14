@@ -12,9 +12,11 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/gofrs/flock"
+	"github.com/leeovery/tick/internal/task"
 )
 
 // concurrentReaders is how many stores read one .tick/ at once. Each store
@@ -334,5 +336,102 @@ func TestReadUpdatingTheCacheWaitsOutAReaderHoldingNoFlock(t *testing.T) {
 
 	if err != nil || len(summaries) != 1 || summaries[0].Title != "Retitled" {
 		t.Errorf("List rebuilding a cache another connection is reading = %v, %v; want the one task, retitled", summaries, err)
+	}
+}
+
+func TestReadWaitingForTheExclusiveLockAnswersOnceTheCacheIsFresh(t *testing.T) {
+	tickDir := builtCacheStore(t)
+	jsonlPath := filepath.Join(tickDir, "tasks.jsonl")
+	builtFrom, err := os.ReadFile(jsonlPath)
+	if err != nil {
+		t.Fatalf("read tasks.jsonl: %v", err)
+	}
+	staleTasks(t, tickDir)
+	// The shared lock, held throughout as a run of reads with no gap holds it,
+	// keeps the exclusive lock from the read; putting back the tasks.jsonl the
+	// cache was built from, once the read has found the cache stale, makes it
+	// fresh as another reader's rebuild would.
+	holdSharedLock(t, tickDir)
+	restored := false
+	store, err := NewStore(tickDir, WithLockTimeout(time.Second), WithVerbose(func(msg string) {
+		if msg != "cache is not fresh" || restored {
+			return
+		}
+		restored = true
+		if err := os.WriteFile(jsonlPath, builtFrom, 0o644); err != nil {
+			t.Errorf("put back tasks.jsonl: %v", err)
+		}
+	}))
+	if err != nil {
+		t.Fatalf("NewStore: %v", err)
+	}
+	defer store.Close()
+
+	summaries, err := store.List(t.Context(), ListFilter{})
+
+	if err != nil || len(summaries) != 1 || summaries[0].Title != "Task" {
+		t.Errorf("List waiting for the exclusive lock while the cache became fresh = %v, %v; want the one task, %q", summaries, err, "Task")
+	}
+}
+
+func TestStaleReadGivesUpAtOneLockLimitAcrossItsWaits(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		tickDir := builtCacheStore(t)
+		staleTasks(t, tickDir)
+		lockPath := filepath.Join(tickDir, "lock")
+		writer, reader := flock.New(lockPath), flock.New(lockPath)
+		if err := writer.Lock(); err != nil {
+			t.Fatalf("hold the exclusive lock: %v", err)
+		}
+		// A write holds the lock until 725ms, when a reader takes it shared
+		// until 1325ms: a read given a second for the shared lock, then a
+		// second of its own for the exclusive one, gets it at 1350ms.
+		handOver := time.AfterFunc(725*time.Millisecond, func() {
+			_ = writer.Unlock()
+			_ = reader.RLock()
+		})
+		release := time.AfterFunc(1325*time.Millisecond, func() { _ = reader.Unlock() })
+		t.Cleanup(func() {
+			handOver.Stop()
+			release.Stop()
+			_ = writer.Unlock()
+			_ = reader.Unlock()
+		})
+		store, err := NewStore(tickDir, WithLockTimeout(time.Second))
+		if err != nil {
+			t.Fatalf("NewStore: %v", err)
+		}
+		defer store.Close()
+
+		_, err = store.List(t.Context(), ListFilter{})
+
+		if err == nil || err.Error() != lockErrMsg {
+			t.Errorf("List of a stale cache given a second for the lock = %v, want %q at the second's end", err, lockErrMsg)
+		}
+	})
+}
+
+func TestMutateRebuildsTheCacheAtItsPathNotOneReplacedSinceAReadOpenedIt(t *testing.T) {
+	tickDir := builtCacheStore(t)
+	store, err := NewStore(tickDir)
+	if err != nil {
+		t.Fatalf("NewStore: %v", err)
+	}
+	defer store.Close()
+	if _, err := store.List(t.Context(), ListFilter{}); err != nil {
+		t.Fatalf("List to open the cache: %v", err)
+	}
+	if err := os.Remove(filepath.Join(tickDir, "cache.db")); err != nil {
+		t.Fatalf("remove cache.db, as another tick replacing it does: %v", err)
+	}
+	staleTasks(t, tickDir)
+
+	err = store.Mutate(t.Context(), func(tasks []task.Task) ([]task.Task, error) { return tasks, nil })
+
+	if err != nil {
+		t.Errorf("Mutate after cache.db was replaced = %v, want nil", err)
+	}
+	if got, err := ReadCacheStamp(t.Context(), filepath.Join(tickDir, "cache.db")); err != nil || got != freshStamp(t, tickDir) {
+		t.Errorf("cache.db's stamp after the write = %+v, %v; want %+v", got, err, freshStamp(t, tickDir))
 	}
 }
