@@ -241,12 +241,12 @@ func TestCreateRefusesADoneParentUnderACancelledOne(t *testing.T) {
 	assertRefusal(t, err, "cannot reopen task under cancelled parent", "Reopen tick-gpa001 first.")
 }
 
-func TestCreateChangesNoTaskWhenItRefuses(t *testing.T) {
+func TestCreateLeavesTheTasksItWasGivenAsTheyWereWhenItRefuses(t *testing.T) {
 	tasks := []Task{
 		seeded("tick-par001", StatusDone),
 		seeded("tick-aaa111", StatusOpen),
 	}
-	before := slices.Clone(tasks)
+	before := deepCopyTasks(tasks)
 	in := CreateInput{Title: "T", Parent: "tick-par001", BlockedBy: []PartialID{"tick-aaa111"}, Blocks: []PartialID{"tick-aaa111"}, Now: writeAt}
 
 	if _, _, err := Create(tasks, in); err == nil {

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -78,5 +79,18 @@ func TestUpdateRefusesToWriteAParentCycle(t *testing.T) {
 	}
 	if got := readPersistedTasks(t, tickDir)[0].Parent; got != "" {
 		t.Errorf("tick-aaa111 parent = %q after the refusal, want none", got)
+	}
+}
+
+func TestListParentLeavesTheParentOutOfAStoredCycle(t *testing.T) {
+	stdout, stderr, code := runTick(t, parentCycleProject(t), "list", "--parent", "tick-cy1001", "--quiet")
+
+	if code != 0 {
+		t.Fatalf("tick list --parent tick-cy1001 exit code = %d, want 0; stderr = %q", code, stderr)
+	}
+	got := strings.Fields(stdout)
+	slices.Sort(got)
+	if want := []string{"tick-cy2001", "tick-kid001"}; !slices.Equal(got, want) {
+		t.Errorf("tick list --parent tick-cy1001 lists %v, want %v", got, want)
 	}
 }

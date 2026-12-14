@@ -2,6 +2,7 @@ package task
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 )
@@ -79,4 +80,22 @@ func assertTask(t *testing.T, tasks []Task, want Task) {
 	if got := findTask(t, tasks, want.ID); !reflect.DeepEqual(got, want) {
 		t.Errorf("task %s = %+v, want %+v", want.ID, got, want)
 	}
+}
+
+// deepCopyTasks copies tasks down to every list and pointer they hold, so a
+// write through any of them shows against the copy.
+func deepCopyTasks(tasks []Task) []Task {
+	copied := slices.Clone(tasks)
+	for i := range copied {
+		t := &copied[i]
+		t.Tags = slices.Clone(t.Tags)
+		t.Refs = slices.Clone(t.Refs)
+		t.Notes = slices.Clone(t.Notes)
+		t.Transitions = slices.Clone(t.Transitions)
+		t.BlockedBy = slices.Clone(t.BlockedBy)
+		if t.Closed != nil {
+			t.Closed = new(*t.Closed)
+		}
+	}
+	return copied
 }

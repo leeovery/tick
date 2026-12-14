@@ -199,9 +199,9 @@ func queryDescendantIDs(db *sql.DB, parentID task.ID) ([]string, error) {
 			SELECT t.id FROM tasks t
 			JOIN descendants d ON t.parent = d.id
 		)
-		SELECT id FROM descendants`
+		SELECT id FROM descendants WHERE id != ?`
 
-	rows, err := db.Query(descendantCTE, string(parentID))
+	rows, err := db.Query(descendantCTE, string(parentID), string(parentID))
 	if err != nil {
 		return nil, fmt.Errorf("could not query descendants: %w", err)
 	}
