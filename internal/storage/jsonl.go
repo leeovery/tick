@@ -78,15 +78,16 @@ func writeAtomic(path string, data []byte) error {
 
 // ParseJSONL parses tasks from raw JSONL-formatted bytes, returning one Task per line.
 // Tasks stored without a sequence are assigned one. An ID held by more than one
-// line is refused, since the cache holds one task per ID. Empty input returns
-// an empty task list.
+// line, or more than one line with no ID, is refused with a *SharedIDError,
+// since the cache holds one task per ID. Empty input returns an empty task
+// list.
 func ParseJSONL(data []byte) ([]task.Task, error) {
 	if len(data) == 0 {
 		return nil, nil
 	}
 
 	var tasks []task.Task
-	var lineNums []int
+	var ids IDLines
 	for line, err := range jsonl.Lines(bytes.NewReader(data)) {
 		if err != nil {
 			return nil, err
@@ -98,10 +99,10 @@ func ParseJSONL(data []byte) ([]task.Task, error) {
 		}
 
 		tasks = append(tasks, t)
-		lineNums = append(lineNums, line.Num)
+		ids.Add(t.ID, line.Num)
 	}
 
-	if err := duplicateID(tasks, lineNums); err != nil {
+	if err := ids.Shared(); err != nil {
 		return nil, err
 	}
 	if err := task.BackfillSeqs(tasks); err != nil {
@@ -148,19 +149,52 @@ func dropRepeats[T comparable](values []T) []T {
 	return kept
 }
 
-// duplicateID refuses the first ID, in line order, that more than one task
-// holds, naming every line that holds it; lineNums holds each task's line
-// number. Tasks with no ID are left to doctor's ID format check.
-func duplicateID(tasks []task.Task, lineNums []int) error {
-	held := make(map[task.ID][]string, len(tasks))
-	for i, t := range tasks {
-		if t.ID != "" {
-			held[t.ID] = append(held[t.ID], strconv.Itoa(lineNums[i]))
-		}
+// SharedIDError refuses tasks.jsonl lines that load with one ID, or with none:
+// the cache holds one task per ID.
+type SharedIDError struct {
+	// ID is the ID the lines share, empty when they hold none.
+	ID task.ID
+	// Lines are the line numbers holding it, in order.
+	Lines []int
+}
+
+func (e *SharedIDError) Error() string {
+	nums := make([]string, len(e.Lines))
+	for i, n := range e.Lines {
+		nums[i] = strconv.Itoa(n)
 	}
-	for _, t := range tasks {
-		if nums := held[t.ID]; len(nums) > 1 {
-			return fmt.Errorf("duplicate ID %s on lines %s", t.ID, task.JoinValues(nums, ", ", " and "))
+	lines := task.JoinValues(nums, ", ", " and ")
+	if e.ID == "" {
+		return "no ID on lines " + lines
+	}
+	return fmt.Sprintf("duplicate ID %s on lines %s", e.ID, lines)
+}
+
+// IDLines records the lines holding each ID the loaded tasks carry, an empty
+// one included. Its zero value is ready to use.
+type IDLines struct {
+	order []task.ID
+	lines map[task.ID][]int
+}
+
+// Add records that the line numbered lineNum loads with id.
+func (l *IDLines) Add(id task.ID, lineNum int) {
+	if l.lines == nil {
+		l.lines = make(map[task.ID][]int)
+	}
+	if _, seen := l.lines[id]; !seen {
+		l.order = append(l.order, id)
+	}
+	l.lines[id] = append(l.lines[id], lineNum)
+}
+
+// Shared returns a *SharedIDError for the first ID, in the order IDs were
+// first added, that more than one line holds, or nil when no two lines share
+// one.
+func (l *IDLines) Shared() error {
+	for _, id := range l.order {
+		if lines := l.lines[id]; len(lines) > 1 {
+			return &SharedIDError{ID: id, Lines: lines}
 		}
 	}
 	return nil

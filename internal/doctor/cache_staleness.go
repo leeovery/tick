@@ -26,9 +26,11 @@ type CacheStalenessCheck struct{}
 // Run executes the cache staleness check. It compares the hash of the bytes
 // the scan read to the hash stored in cache.db's metadata table, so it judges
 // the same read as every other check, then compares the stored schema version
-// to the store's.
+// to the store's. A missing cache.db is reported even when the read stopped
+// partway, as it needs no hash; a cache.db present then cannot be judged, and
+// the read error stands in for the verdict.
 func (c *CacheStalenessCheck) Run(tickDir string, scan Scan) []CheckResult {
-	if scan.Err != nil {
+	if scan.Err != nil && !errors.Is(scan.Err, errIncompleteRead) {
 		return unreadableTasksResult("Cache", scan.Err)
 	}
 	cachePath := filepath.Join(tickDir, "cache.db")
@@ -41,6 +43,9 @@ func (c *CacheStalenessCheck) Run(tickDir string, scan Scan) []CheckResult {
 			Details:    "cache.db not found — cache has not been built",
 			Suggestion: refreshSuggestion(scan),
 		}}
+	}
+	if scan.Err != nil {
+		return unreadableTasksResult("Cache", scan.Err)
 	}
 
 	db, err := sql.Open("sqlite", fmt.Sprintf("file:%s?mode=ro", cachePath))
@@ -75,12 +80,18 @@ func staleResult(scan Scan, details string) []CheckResult {
 	}}
 }
 
-// refreshSuggestion advises a rebuild unless the store cannot load the lines
-// scan read, in which case a rebuild fails the same way and what stops the load
-// must be fixed first.
+// refreshSuggestion advises a rebuild unless the store cannot load, in which
+// case a rebuild fails the same way and what stops the load must be fixed
+// first. It asks in the order the store refuses: the lines, the IDs, the seqs.
 func refreshSuggestion(scan Scan) string {
-	if len(loadFailures(scan.Lines)) > 0 {
+	if errors.Is(scan.Err, errIncompleteRead) || len(loadFailures(scan.Lines)) > 0 {
 		return "Fix the tasks.jsonl lines the JSONL syntax check names, then run tick doctor again"
+	}
+	if shared, ok := errors.AsType[*storage.SharedIDError](scan.sharedID()); ok {
+		if shared.ID == "" {
+			return "Fix the lines the ID format check names, then run tick doctor again"
+		}
+		return "Fix the IDs the ID uniqueness check names, then run tick doctor again"
 	}
 	if scan.seqRoom() != nil {
 		return "Fix the seq the Sequence room check names, then run tick doctor again"

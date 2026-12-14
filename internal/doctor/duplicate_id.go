@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
 )
 
@@ -80,4 +81,14 @@ func (c *DuplicateIDCheck) Run(_ string, scan Scan) []CheckResult {
 		Name:   "ID uniqueness",
 		Passed: true,
 	}}
+}
+
+// sharedID returns the store's refusal of the loaded lines that share an ID,
+// or that hold none, or nil when it loads them.
+func (s Scan) sharedID() error {
+	var ids storage.IDLines
+	for line := range s.loaded() {
+		ids.Add(line.Task.ID, line.LineNum)
+	}
+	return ids.Shared()
 }
