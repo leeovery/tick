@@ -39,6 +39,7 @@ linters:
     # - noctx         # an outside call made without a context, so without a deadline; slice 5.4 turns it on
     # Types and interfaces
     - forcetypeassert # x.(T) without ok panics
+    - iface           # interfaces unused, duplicated, wider than their use, or hiding one implementation
     - musttag         # a struct marshalled with untagged fields
     - bodyclose       # an HTTP response body never closed
     # Package shape
@@ -60,6 +61,12 @@ linters:
       # punctuation) and ST1016 (one receiver name per type). revive's
       # exported rule checks a doc comment's form, so ST1020 to ST1022 are off.
       checks: ["all", "-ST1020", "-ST1021", "-ST1022"]
+
+    iface:
+      # unusedmethod is off: it misfires on a producer-side seam whose
+      # consumers are in other packages, and on an interface whose value is
+      # passed on to another package's narrower one.
+      enable: [identical, unused, opaque]
 
     # 5.2 removes exclude-functions and the test-file exclusion, discarding
     # with `_ =` instead.
