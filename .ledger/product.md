@@ -18,7 +18,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 ## Tasks
 
 - One kind of task: a subtask is a task with a parent, and a task with children is in effect an epic; type names the kind of work, never the level (D808, D806).
-- An ID is `tick-` and six lower-case hex characters from crypto/rand, retried up to five times on a collision (D7, D90, D94, D95). IDs match in any case and print in lower case; a stored ID, parent or blocker in another case loads lower-cased (D97, D98, D848 (Claude's call)).
+- An ID is `tick-` and six lower-case hex characters from crypto/rand, retried up to five times on a collision (D7, D90, D94, D95). IDs match in any case and print in lower case; a stored ID, parent or blocker in another case loads lower-cased (D97, D98, D848).
 - A unique prefix of three or more hex characters stands for the task, with or without `tick-`, wherever an ID is taken; an ambiguous one errors, listing the matches (D333, D334, D340, D337, D383).
 - A title is required, one line, trimmed, and 500 characters at most (D8, D9, D10, D11).
 - Status is open, in_progress, done or cancelled, open by default (D12, D72). Priority runs from 0, the highest, to 4, default 2; backlog is priority 4, not a status (D13, D73).
@@ -26,9 +26,9 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - A type is one of bug, feature, task or chore, stored in lower case (D363, D364).
 - Tags are strict kebab-case, 30 characters and 10 a task at most; refs are any text without commas or whitespace, 200 characters and 10 a task at most; repeats are dropped (D807, D366, D368, D369, D370, D372, D385, D382).
 - Notes are timestamped text, added and removed by position, never edited, beside the description (D799, D341, D343, D344), each capped at 2,000 characters (D801, D776).
-- Timestamps are ISO 8601 in UTC with Z: created at creation, updated on every change, closed on done or cancel and cleared by reopen (D21, D18, D19, D20). A stored timestamp with a fraction of a second loads truncated to the second, the precision Tick writes (D842 (Claude's call)).
+- Timestamps are ISO 8601 in UTC with Z: created at creation, updated on every change, closed on done or cancel and cleared by reopen (D21, D18, D19, D20). A stored timestamp with a fraction of a second loads truncated to the second, the precision Tick writes (D842).
 - Each task carries a creation sequence, `seq`, that orders tasks created in the same second; a task without one gets the next on read, in line order, and no command prints it (D664, D672, D678, D679).
-- A seq never runs past the largest int: loading refuses a store that would, naming the task with the highest seq, and create refuses before writing (D844 (Claude's call)).
+- A seq never runs past the largest int: loading refuses a store that would, naming the task with the highest seq, and create refuses before writing (D844).
 - Invalid values are refused before anything is written (D37, D365).
 - A task has sixteen fields, which its tasks.jsonl line writes in one fixed order (D809).
 - Open: whether a task gains an assignee, worth it only if Tick becomes multi-user (Q154).
@@ -47,7 +47,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - A read error names its line, and the task ID where the line has one (D742, D743).
 - No archiving: done tasks stay in the one file (D126, D127).
 - A value repeated within one task's tags, refs or blocked_by list is dropped on load, the first kept, so the store still opens; doctor warns of it (D822).
-- A status other than open, in_progress, done or cancelled, a priority outside 0–4, or a type outside the four loads as it is, and doctor reports it as an error to correct (D835, D846 (Claude's call)).
+- A status other than open, in_progress, done or cancelled, a priority outside 0–4, or a type outside the four loads as it is, and doctor reports it as an error to correct (D835, D846).
 - Open: whether archiving comes back if large files prove slow (Q56). Whether the store becomes an append-only log of events, worth it only if Tick becomes multi-user (Q155).
 
 ## Dependencies and ready
@@ -60,7 +60,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - `tick ready` floats in-progress tasks above open ones, so `--count 1` resumes work first; only new work is `tick ready --status open` (D543, D535).
 - Lists sort by priority, then created, then creation sequence, then ID (D667, D685).
 - A child can't be blocked by its parent; a parent may be blocked by its child; siblings and tasks across the hierarchy may depend on each other; every cycle is refused at write time (D112, D113, D114, D115, D116, D117).
-- The hierarchy has no depth limit, and a task whose parent is missing is a root (D121, D122). No task may become a child of its own descendant, and a parent cycle hand-edited into the store hangs no command (D849 (Claude's call)).
+- The hierarchy has no depth limit, and a task whose parent is missing is a root (D121, D122). No task may become a child of its own descendant, and a parent cycle hand-edited into the store hangs no command (D849).
 - A plan is scoped by `--parent <id>` on its root task, covering every descendant, on list, ready and blocked (D287, D289, D288).
 - `tick dep tree [id]` shows dependencies, not hierarchy: with no ID the whole graph from its roots, with an ID what blocks the task and what it blocks, to full depth (D500, D517, D502, D505, D509).
 - Under `--json` the dep tree nests, each task with its children (D821).
@@ -74,12 +74,12 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
   - done or cancel on a parent carries to its unfinished children (D403);
   - reopening a child under a done parent reopens it, up the chain (D404, D405);
   - adding an unfinished child to a done parent reopens it (D410).
-- Cancelled is a hard stop and done can be revisited: nothing is added under or made to depend on a cancelled task, and nothing reopens under one (D421, D422, D423, D425).
+- Cancelled is a hard stop and done can be revisited: nothing is added under or made to depend on a cancelled task, and nothing reopens under one at any depth, a reopen whose cascade would reopen a task under a cancelled ancestor refused too; each refusal names the cancelled task to reopen first (D421, D422, D423, D425, D853, D854).
 - Dependencies stay advisory and gate no status change (D427).
 - The eleven rules live together in internal/task as plain functions, not a struct's methods; cascades run from a work queue and persist in one atomic write (D428, D839, D435, D440).
 - Each task keeps its transitions, each with from, to, at and auto (D413). A user's command records auto=false, through ApplyUserTransition; a side effect auto=true, through ApplySystemTransition (D474, D477, D478).
 - Cascade output lists only real changes, never unchanged tasks (D802, D486, D487).
-- Open: whether the two exported transition entry points that skip the history are closed (Q195).
+- Only ApplyUserTransition and ApplySystemTransition change a status, each recording the transition. The state machine is package functions with no struct, its cascades run from a work queue (D851, D852, D839, D435).
 
 ## Commands
 
@@ -88,9 +88,9 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - list filters by `--status`, `--priority`, `--parent`, `--type`, `--tag` and `--count`; commas in one `--tag` mean all, several `--tag` flags mean any (D459, D356, D357).
 - create and update set type, tags and refs; update replaces them, and `--clear-type`, `--clear-tags` and `--clear-refs` remove them (D351, D352, D354).
 - `tick remove` deletes for good, with its descendants, scrubbing the IDs from every blocked_by; it takes several IDs, all or nothing (D294, D300, D298, D309, D311). It asks first unless `--force`, whatever the terminal, and git history is the undo (D303, D308, D295).
-- Every command rejects an unknown flag, naming it and pointing at help; global flags pass (D452, D453, D464). It refuses an argument it doesn't take as well; help takes a command and, for dep and note, one sub-command word (D845 (Claude's call)).
+- Every command rejects an unknown flag, naming it and pointing at help; global flags pass (D452, D453, D464). It refuses an argument it doesn't take as well; help takes a command and, for dep and note, one sub-command word (D845).
 - `--` ends the flags, so free text may begin with a dash; `--flag=value` works too (D645, D646).
-- Exit 0 on success, 2 for a usage error and 1 for any other error; errors go to stderr as plain text whatever the format, an error's fix on a line of its own (D840, D67, D841). An interrupt ends tick by the signal, which a shell reports as 130, after a write already under way finishes and prints; a tick started with the interrupt ignored keeps ignoring it (D850 (Claude's call)).
+- Exit 0 on success, 2 for a usage error and 1 for any other error; errors go to stderr as plain text whatever the format, an error's fix on a line of its own (D840, D67, D841). An interrupt ends tick by the signal, which a shell reports as 130, after a write already under way finishes and prints; a tick started with the interrupt ignored keeps ignoring it (D850).
 - tick init creates `.tick/`, an empty tasks.jsonl, `.tick/.gitignore` and Tick's section of CLAUDE.md; where `.tick/` exists it adds whichever of the last two is missing, and in a linked worktree it refuses, naming the main checkout (D83, D826, D829, D825, D828, D830).
 - One format flag at most; a flag and its clear flag, or `--ready` and `--blocked`, refuse each other; a value flag given twice keeps the last, but `--tag` (D818).
 - No bulk create (D69). Open: a bulk import later (Q24).
@@ -111,10 +111,10 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 ## Doctor
 
 - `tick doctor` reports and never changes data; it runs every check, lists each problem, and exits 1 only for errors (D185, D188, D196, D197).
-- Errors: a stale cache, a line tick can't load, duplicate IDs, a malformed ID, an orphaned parent or dependency, a task depending on itself, a cycle, a child blocked by its parent, a parent cycle, a status, priority or type outside its values, and creation sequences with no room left, for the tasks stored without one or for a new task (D171, D172, D173, D174, D175, D176, D177, D178, D179, D835, D849 (Claude's call), D846 (Claude's call), D844 (Claude's call), D847 (Claude's call)).
+- Errors: a stale cache, a line tick can't load, duplicate IDs, a malformed ID, an orphaned parent or dependency, a task depending on itself, a cycle, a child blocked by its parent, a parent cycle, a task open or in progress under a cancelled ancestor, a status, priority or type outside its values, and creation sequences with no room left, for the tasks stored without one or for a new task (D171, D172, D173, D174, D175, D176, D177, D178, D179, D835, D849, D846, D844, D847, D854).
 - Warnings: a done parent with open children, and duplicate creation sequences (D180, D688).
 - A clean run means every command can open the store, as doctor reads each line the way tick loads it (D752, D748).
-- A stale cache suggests `tick rebuild`, but never while lines fail to load or sequences have no room left; any other error needs a fix by hand (D186, D761, D187, D844 (Claude's call)).
+- A stale cache suggests `tick rebuild`, but never while lines fail to load or sequences have no room left; any other error needs a fix by hand (D186, D761, D187, D844).
 - Plain text only: a tick or a cross a check, and a count of issues (D193, D194, D195).
 - Cache repair is `tick rebuild`, separate from doctor (D189).
 
