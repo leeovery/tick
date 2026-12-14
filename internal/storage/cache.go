@@ -98,9 +98,16 @@ func sqliteURI(path, query string) string {
 	return u.String()
 }
 
+// waitForLocks is the URI parameter that has the store's connection to the
+// cache wait up to a second for another's SQLite lock on it to go, rather than
+// fail with SQLITE_BUSY at once. Every writer of cache.db holds the exclusive
+// flock, but a reader holding none, as doctor is, still takes SQLite's read
+// lock, which a commit cannot pass.
+const waitForLocks = "_pragma=busy_timeout(1000)"
+
 // newCache opens or creates a SQLite cache at the given path and ensures the schema exists.
 func newCache(ctx context.Context, path string) (*cache, error) {
-	db, err := sql.Open("sqlite", sqliteURI(path, ""))
+	db, err := sql.Open("sqlite", sqliteURI(path, waitForLocks))
 	if err != nil {
 		return nil, err
 	}
@@ -110,6 +117,16 @@ func newCache(ctx context.Context, path string) (*cache, error) {
 		return nil, fmt.Errorf("create schema: %w", err)
 	}
 
+	return &cache{db: db, path: path}, nil
+}
+
+// openExistingCache opens the cache at path as it stands, creating neither
+// the file nor its tables: a missing file fails the first query, never made.
+func openExistingCache(path string) (*cache, error) {
+	db, err := sql.Open("sqlite", sqliteURI(path, "mode=rw&"+waitForLocks))
+	if err != nil {
+		return nil, err
+	}
 	return &cache{db: db, path: path}, nil
 }
 
@@ -296,6 +313,16 @@ func (c *cache) isFresh(ctx context.Context, rawJSONL []byte) (bool, error) {
 		return false, err
 	}
 	return storedHash == computeHash(rawJSONL), nil
+}
+
+// builtFrom reports whether the cache is of the current schema version and
+// was built from rawJSONL. A cache it cannot read was not.
+func (c *cache) builtFrom(ctx context.Context, rawJSONL []byte) bool {
+	if ver, err := c.schemaVersion(ctx); err != nil || ver != schemaVersion {
+		return false
+	}
+	fresh, err := c.isFresh(ctx, rawJSONL)
+	return err == nil && fresh
 }
 
 // readStoredHash reads the hash of the tasks.jsonl a cache database was built

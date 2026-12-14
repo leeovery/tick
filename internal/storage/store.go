@@ -320,16 +320,49 @@ func (s *Store) Rebuild(ctx context.Context) (int, error) {
 	return len(tasks), nil
 }
 
-// query executes a read query with shared file locking.
-// The full flow: lock -> read JSONL -> freshness check -> query SQLite -> unlock.
+// query executes a read query against the cache, fresh with tasks.jsonl.
 func (s *Store) query(ctx context.Context, fn func(db *sql.DB) error) error {
 	return s.queryWithTasks(ctx, func(db *sql.DB, _ []task.Task) error { return fn(db) })
 }
 
 // queryWithTasks executes a read query as query does, handing fn the tasks
 // the same read parsed, so an ID resolves against the snapshot fn queries.
+// A read writes nothing under the shared lock, so reads run side by side: a
+// cache it finds fresh there, it queries there. For any other it gives the
+// shared lock up and takes the exclusive one, which every writer of cache.db
+// holds, to bring the cache up to date and query it.
 func (s *Store) queryWithTasks(ctx context.Context, fn func(db *sql.DB, tasks []task.Task) error) error {
+	answered, err := s.queryIfFresh(ctx, fn)
+	if answered || err != nil {
+		return err
+	}
+	return s.queryRefreshed(ctx, fn)
+}
+
+// queryIfFresh runs fn under the shared lock if the cache is fresh, and
+// reports whether it ran. It writes nothing.
+func (s *Store) queryIfFresh(ctx context.Context, fn func(db *sql.DB, tasks []task.Task) error) (bool, error) {
 	unlock, err := s.acquireShared(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer unlock()
+
+	rawJSONL, tasks, err := s.readJSONL()
+	if err != nil {
+		return false, err
+	}
+	if !s.cacheFresh(ctx, rawJSONL) {
+		return false, ctx.Err()
+	}
+	return true, fn(s.cache.db, tasks)
+}
+
+// queryRefreshed runs fn under the exclusive lock, once the cache is fresh
+// with tasks.jsonl as read under that lock: read again, since another process
+// may have changed it, or rebuilt the cache, while no lock was held.
+func (s *Store) queryRefreshed(ctx context.Context, fn func(db *sql.DB, tasks []task.Task) error) error {
+	unlock, err := s.acquireExclusive(ctx)
 	if err != nil {
 		return err
 	}
@@ -339,8 +372,32 @@ func (s *Store) queryWithTasks(ctx context.Context, fn func(db *sql.DB, tasks []
 	if err != nil {
 		return err
 	}
-
 	return fn(s.cache.db, tasks)
+}
+
+// cacheFresh reports whether the cache is of the current schema version and
+// built from rawJSONL, writing nothing: on first use it opens cache.db as it
+// stands, creating neither the file nor its tables, and a cache it can't open
+// or read is not fresh. One not fresh is closed, so what brings it up to date
+// opens the file now at cache.db's path, never one another process has since
+// deleted.
+func (s *Store) cacheFresh(ctx context.Context, rawJSONL []byte) bool {
+	if s.cache == nil {
+		c, err := openExistingCache(s.cachePath)
+		if err != nil {
+			return false
+		}
+		s.cache = c
+	}
+	if s.cache.builtFrom(ctx, rawJSONL) {
+		s.verbose("hash match: yes")
+		s.verbose("cache is fresh")
+		return true
+	}
+	s.verbose("cache is not fresh")
+	_ = s.cache.close() // dropped, so the update opens cache.db afresh
+	s.cache = nil
+	return false
 }
 
 // readAndEnsureFresh reads JSONL once, parses tasks, and ensures the SQLite cache is up-to-date.
