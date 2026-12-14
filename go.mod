@@ -2,6 +2,8 @@ module github.com/leeovery/tick
 
 go 1.26
 
+toolchain go1.27.5
+
 require (
 	github.com/gofrs/flock v0.13.0
 	github.com/toon-format/toon-go v0.0.0-20251202084852-7ca0e27c4e8c
