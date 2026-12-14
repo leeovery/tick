@@ -18,10 +18,16 @@ import (
 	"time"
 )
 
-// interruptBound is how long a test here waits on a process before killing
-// it, so an interrupt not heeded fails the test in seconds rather than at the
-// suite's timeout.
+// interruptBound is how long a test here waits on a process after
+// interrupting it before killing it, so an interrupt not heeded fails the test
+// in seconds rather than at the suite's timeout. It bounds only what follows
+// the interrupt: what comes before it, such as reading a big project, runs
+// under runBound, so a busy machine slows a test without failing it.
 const interruptBound = 10 * time.Second
+
+// runBound is how long a test here waits on a process it hasn't interrupted
+// yet before killing it.
+const runBound = 2 * time.Minute
 
 // tick runs the binary in dir with args and returns its stdout, failing the
 // test if it fails.
@@ -36,19 +42,49 @@ func tick(t *testing.T, binary, dir string, args ...string) string {
 	return string(out)
 }
 
+// boundedCmd is a command a test interrupts, killed with its process group
+// once runBound has passed, or interruptBound after it is interrupted.
+type boundedCmd struct {
+	*exec.Cmd
+	bound *time.Timer
+}
+
 // boundedCommand is name run in dir with args, in a process group of its own
-// as a terminal's foreground job is, and killed with its group once
-// interruptBound has passed.
-func boundedCommand(t *testing.T, name, dir string, args ...string) *exec.Cmd {
+// as a terminal's foreground job is.
+func boundedCommand(t *testing.T, name, dir string, args ...string) *boundedCmd {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), interruptBound)
-	t.Cleanup(cancel)
+	ctx, cancel := context.WithCancel(t.Context())
+	bound := time.AfterFunc(runBound, cancel)
+	t.Cleanup(func() {
+		bound.Stop()
+		cancel()
+	})
 	cmd := exec.CommandContext(ctx, name, args...)
 	cmd.Dir = dir
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
 	cmd.WaitDelay = time.Second
-	return cmd
+	return &boundedCmd{Cmd: cmd, bound: bound}
+}
+
+// interrupt sends SIGINT to the process alone, as kill -INT does, and gives
+// it interruptBound to end.
+func (c *boundedCmd) interrupt(t *testing.T) {
+	t.Helper()
+	if err := c.Process.Signal(os.Interrupt); err != nil {
+		t.Fatalf("interrupt %s: %v", c, err)
+	}
+	c.bound.Reset(interruptBound)
+}
+
+// interruptGroup sends SIGINT to the process's whole group, as a terminal's
+// Ctrl-C interrupts its foreground job, and gives it interruptBound to end.
+func (c *boundedCmd) interruptGroup(t *testing.T) {
+	t.Helper()
+	if err := syscall.Kill(-c.Process.Pid, syscall.SIGINT); err != nil {
+		t.Fatalf("interrupt the group of %s: %v", c, err)
+	}
+	c.bound.Reset(interruptBound)
 }
 
 // diedByInterrupt reports whether err is the exit of a process SIGINT ended,
@@ -135,9 +171,7 @@ func TestInterrupt(t *testing.T) {
 		}
 
 		prompt := readUntil(t, stderr, "[y/N] ")
-		if err := cmd.Process.Signal(os.Interrupt); err != nil {
-			t.Fatalf("interrupt tick remove: %v", err)
-		}
+		cmd.interrupt(t)
 		rest, _ := io.ReadAll(stderr)
 		err = cmd.Wait()
 
@@ -180,10 +214,7 @@ func TestInterrupt(t *testing.T) {
 		}
 
 		readUntil(t, stderr, "[y/N] ")
-		// A terminal's Ctrl-C interrupts its whole foreground job: bash and tick.
-		if err := syscall.Kill(-cmd.Process.Pid, syscall.SIGINT); err != nil {
-			t.Fatalf("interrupt the loop: %v", err)
-		}
+		cmd.interruptGroup(t)
 		_, _ = io.ReadAll(stderr)
 		err = cmd.Wait()
 
@@ -213,9 +244,7 @@ func TestInterrupt(t *testing.T) {
 		}
 
 		readUntil(t, stderr, "[y/N] ")
-		if err := cmd.Process.Signal(os.Interrupt); err != nil {
-			t.Fatalf("interrupt tick remove: %v", err)
-		}
+		cmd.interrupt(t)
 		done := make(chan error, 1)
 		go func() { done <- cmd.Wait() }()
 		// An interrupt it heeded ends it within this; one ignored leaves it
@@ -253,9 +282,7 @@ func TestInterrupt(t *testing.T) {
 		}
 
 		readLine(t, stderr, "verbose: writing JSONL atomically")
-		if err := cmd.Process.Signal(os.Interrupt); err != nil {
-			t.Fatalf("interrupt tick create: %v", err)
-		}
+		cmd.interrupt(t)
 		_, _ = io.ReadAll(stderr)
 		err = cmd.Wait()
 
@@ -288,9 +315,7 @@ func TestInterrupt(t *testing.T) {
 		}
 
 		readLine(t, stderr, "verbose: writing JSONL atomically")
-		if err := syscall.Kill(-cmd.Process.Pid, syscall.SIGINT); err != nil {
-			t.Fatalf("interrupt the loop: %v", err)
-		}
+		cmd.interruptGroup(t)
 		_, _ = io.ReadAll(stderr)
 		err = cmd.Wait()
 
@@ -318,14 +343,10 @@ func TestInterrupt(t *testing.T) {
 		}
 
 		readLine(t, stderr, "verbose: writing JSONL atomically")
-		if err := cmd.Process.Signal(os.Interrupt); err != nil {
-			t.Fatalf("interrupt tick create: %v", err)
-		}
+		cmd.interrupt(t)
 		readLine(t, stderr, "verbose: cache update interrupted; cache.db is rebuilt on next use")
 		readLine(t, stderr, "verbose: rebuilding cache from JSONL")
-		if err := cmd.Process.Signal(os.Interrupt); err != nil {
-			t.Fatalf("interrupt tick create again: %v", err)
-		}
+		cmd.interrupt(t)
 		_, _ = io.ReadAll(stderr)
 		err = cmd.Wait()
 
@@ -336,12 +357,15 @@ func TestInterrupt(t *testing.T) {
 }
 
 // bigProject is a project in a new directory holding tasks enough that
-// rebuilding its cache takes a while, with its cache fresh.
+// rebuilding its cache takes a while, with its cache fresh. A while is a
+// tenth of a second on an idle machine: ample for a test to interrupt the
+// rebuild, and room enough under interruptBound for a write that rebuilds
+// after its interrupt on a busy one.
 func bigProject(t *testing.T, binary string) string {
 	t.Helper()
 	dir := t.TempDir()
 	tick(t, binary, dir, "init")
-	writeTasks(t, filepath.Join(dir, ".tick", "tasks.jsonl"), 50000)
+	writeTasks(t, filepath.Join(dir, ".tick", "tasks.jsonl"), 20000)
 	tick(t, binary, dir, "rebuild")
 	return dir
 }
