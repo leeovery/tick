@@ -47,6 +47,7 @@ linters:
     # - thelper       # a helper calls t.Helper first; slice 5.3 turns it on
     # Hygiene
     - modernize       # the go fix suite as a lint: the idioms the go line allows
+    - misspell        # typos in comments and strings
 
   settings:
     staticcheck:
