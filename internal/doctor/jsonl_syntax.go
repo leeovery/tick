@@ -2,12 +2,15 @@ package doctor
 
 import (
 	"context"
-	"fmt"
+
+	"github.com/leeovery/tick/internal/jsonl"
+	"github.com/leeovery/tick/internal/storage"
 )
 
 // JsonlSyntaxCheck validates that every line tasks.jsonl holds loads as a task
 // exactly as the store loads it. It reports each line that does not load
-// individually with its 1-based line number and the loader's reason. It is
+// individually as the store reports it: its 1-based line number, its task ID
+// where the line names one, and the loader's reason. It is
 // read-only and never modifies the file.
 type JsonlSyntaxCheck struct{}
 
@@ -41,16 +44,15 @@ func loadFailures(lines []JSONLine) []CheckResult {
 	return failures
 }
 
+// loadFailure reports a line that does not load as the store reports it: by
+// number, by task ID where the line names one, and the loader's reason.
 func loadFailure(line JSONLine) CheckResult {
-	preview := line.Raw
-	if len(preview) > 80 {
-		preview = preview[:80] + "..."
-	}
+	loaded := jsonl.Line{Num: line.LineNum, Text: []byte(line.Raw)}
 	return CheckResult{
 		Name:       "JSONL syntax",
 		Passed:     false,
 		Severity:   SeverityError,
-		Details:    fmt.Sprintf("Line %d: %v — %s", line.LineNum, line.LoadErr, preview),
+		Details:    storage.LineError(loaded, line.LoadErr).Error(),
 		Suggestion: "Manual fix required",
 	}
 }

@@ -111,7 +111,7 @@ func TestDepAdd(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("tick dep add tick-aaa111 tick-aaa111 exit code = %d, want 1", exitCode)
 		}
-		if want := "Error: cannot add dependency - creates cycle: tick-aaa111 → tick-aaa111\n"; stderr != want {
+		if want := "Error: cannot add dependency: it would make the cycle tick-aaa111 → tick-aaa111\n"; stderr != want {
 			t.Errorf("tick dep add tick-aaa111 tick-aaa111 stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -126,7 +126,7 @@ func TestDepAdd(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("tick dep add tick-bbb222 tick-aaa111 exit code = %d, want 1", exitCode)
 		}
-		if want := "Error: cannot add dependency - creates cycle: tick-bbb222 → tick-aaa111 → tick-bbb222\n"; stderr != want {
+		if want := "Error: cannot add dependency: it would make the cycle tick-bbb222 → tick-aaa111 → tick-bbb222\n"; stderr != want {
 			t.Errorf("tick dep add tick-bbb222 tick-aaa111 stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -140,7 +140,7 @@ func TestDepAdd(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("tick dep add tick-ccc111 tick-ppp111 exit code = %d, want 1", exitCode)
 		}
-		if want := "Error: cannot add dependency - tick-ccc111 cannot be blocked by its parent tick-ppp111 (would create unworkable task due to leaf-only ready rule)\n"; stderr != want {
+		if want := "Error: cannot add dependency: tick-ppp111 is the parent of tick-ccc111, and a parent is ready only once its children are done, so neither could start\n"; stderr != want {
 			t.Errorf("tick dep add tick-ccc111 tick-ppp111 stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -205,7 +205,7 @@ func TestDepAdd(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("tick dep add tick-aaa111 exit code = %d, want 2", exitCode)
 		}
-		if want := "Error: two task IDs are required\nUsage: tick dep add <task_id> <blocked_by_id>\n"; stderr != want {
+		if want := "Error: two task IDs are required\nUsage: tick dep add <id> <blocked-by-id>\n"; stderr != want {
 			t.Errorf("tick dep add tick-aaa111 stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -217,7 +217,7 @@ func TestDepAdd(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("tick dep add exit code = %d, want 2", exitCode)
 		}
-		if want := "Error: two task IDs are required\nUsage: tick dep add <task_id> <blocked_by_id>\n"; stderr != want {
+		if want := "Error: two task IDs are required\nUsage: tick dep add <id> <blocked-by-id>\n"; stderr != want {
 			t.Errorf("tick dep add stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -375,7 +375,7 @@ func TestDepRemove(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("tick dep remove tick-aaa111 exit code = %d, want 2", exitCode)
 		}
-		if want := "Error: two task IDs are required\nUsage: tick dep remove <task_id> <blocked_by_id>\n"; stderr != want {
+		if want := "Error: two task IDs are required\nUsage: tick dep remove <id> <blocked-by-id>\n"; stderr != want {
 			t.Errorf("tick dep remove tick-aaa111 stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -387,7 +387,7 @@ func TestDepRemove(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("tick dep remove exit code = %d, want 2", exitCode)
 		}
-		if want := "Error: two task IDs are required\nUsage: tick dep remove <task_id> <blocked_by_id>\n"; stderr != want {
+		if want := "Error: two task IDs are required\nUsage: tick dep remove <id> <blocked-by-id>\n"; stderr != want {
 			t.Errorf("tick dep remove stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -473,7 +473,7 @@ func TestDepAddPartialID(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("tick dep add a3f a3f exit code = %d, want 1", exitCode)
 		}
-		if want := "Error: cannot add dependency - creates cycle: tick-a3f1b2 → tick-a3f1b2\n"; stderr != want {
+		if want := "Error: cannot add dependency: it would make the cycle tick-a3f1b2 → tick-a3f1b2\n"; stderr != want {
 			t.Errorf("tick dep add a3f a3f stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -600,7 +600,7 @@ func TestDepRmReturnsError(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("tick dep rm tick-aaa111 tick-bbb222 exit code = %d, want 2", exitCode)
 		}
-		if want := "Error: unknown dep sub-command \"rm\"\nUsage: tick dep <add|remove|tree> <task_id> <blocked_by_id>\n"; stderr != want {
+		if want := "Error: unknown dep sub-command \"rm\"\nUsage: tick dep add <id> <blocked-by-id>\n       tick dep remove <id> <blocked-by-id>\n       tick dep tree [<id>]\n"; stderr != want {
 			t.Errorf("tick dep rm tick-aaa111 tick-bbb222 stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -614,7 +614,7 @@ func TestDepNoSubcommand(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("tick dep exit code = %d, want 2", exitCode)
 		}
-		if want := "Error: sub-command is required\nUsage: tick dep <add|remove|tree> <task_id> <blocked_by_id>\n"; stderr != want {
+		if want := "Error: sub-command is required\nUsage: tick dep add <id> <blocked-by-id>\n       tick dep remove <id> <blocked-by-id>\n       tick dep tree [<id>]\n"; stderr != want {
 			t.Errorf("tick dep stderr = %q, want %q", stderr, want)
 		}
 	})

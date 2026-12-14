@@ -186,7 +186,7 @@ func TestCreateRefusesADependencyCycle(t *testing.T) {
 
 	_, _, err := Create(tasks, in)
 
-	if err == nil || !strings.HasPrefix(err.Error(), "cannot add dependency - creates cycle: ") {
+	if err == nil || !strings.HasPrefix(err.Error(), "cannot add dependency: it would make the cycle ") {
 		t.Errorf("Create(%+v) error = %v, want a cycle", in, err)
 	}
 }
@@ -201,7 +201,7 @@ func TestCreateRefusesATaskBlockedByItsParent(t *testing.T) {
 		t.Fatalf("Create(%+v) error = nil, want a refusal of a task blocked by its parent", in)
 	}
 	// The new task's ID is random, so the message is matched whole with it left open.
-	want := regexp.MustCompile(`^cannot add dependency - tick-[0-9a-f]{6} cannot be blocked by its parent tick-par001 \(would create unworkable task due to leaf-only ready rule\)$`)
+	want := regexp.MustCompile(`^cannot add dependency: tick-par001 is the parent of tick-[0-9a-f]{6}, and a parent is ready only once its children are done, so neither could start$`)
 	if !want.MatchString(err.Error()) {
 		t.Errorf("Create(%+v) error = %q, want a match for %s", in, err, want)
 	}

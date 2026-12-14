@@ -161,7 +161,7 @@ func TestStoreLockTimeout(t *testing.T) {
 			t.Fatal("store.Mutate(…) error = nil, want a lock timeout error")
 		}
 
-		expected := "could not acquire lock on .tick/lock - another process may be using tick"
+		expected := "could not acquire lock on .tick/lock: another process may be using tick"
 		if err.Error() != expected {
 			t.Errorf("store.Mutate(…) error = %q, want %q", err.Error(), expected)
 		}
@@ -193,7 +193,7 @@ func TestStoreLockTimeout(t *testing.T) {
 			t.Fatal("store.query(…) error = nil, want a lock timeout error")
 		}
 
-		expected := "could not acquire lock on .tick/lock - another process may be using tick"
+		expected := "could not acquire lock on .tick/lock: another process may be using tick"
 		if err.Error() != expected {
 			t.Errorf("store.query(…) error = %q, want %q", err.Error(), expected)
 		}
@@ -727,7 +727,7 @@ func TestStoreRebuild(t *testing.T) {
 		if err == nil {
 			t.Fatal("store.Rebuild(t.Context()) error = nil, want an error")
 		}
-		if want := "could not parse tasks.jsonl: line 2 (tick-bbbbbb): json: cannot unmarshal string into Go struct field taskJSON.priority of type int"; err.Error() != want {
+		if want := "could not parse tasks.jsonl: line 2 (tick-bbbbbb): priority must be a whole number"; err.Error() != want {
 			t.Errorf("store.Rebuild(t.Context()) error = %q, want %q", err, want)
 		}
 
@@ -795,7 +795,7 @@ func TestStoreRebuild(t *testing.T) {
 			t.Fatal("store.Rebuild(t.Context()) error = nil, want a lock timeout error")
 		}
 
-		expected := "could not acquire lock on .tick/lock - another process may be using tick"
+		expected := "could not acquire lock on .tick/lock: another process may be using tick"
 		if err.Error() != expected {
 			t.Errorf("store.Rebuild(t.Context()) error = %q, want %q", err.Error(), expected)
 		}
@@ -827,7 +827,7 @@ func TestStoreRebuild(t *testing.T) {
 			"lock acquired",
 			"reading JSONL",
 			"deleting cache.db",
-			"rebuilding cache with 1 tasks",
+			"rebuilding cache with 1 task",
 			"hash updated",
 			"lock released",
 		}
@@ -1145,7 +1145,7 @@ func TestReadTasks(t *testing.T) {
 			t.Fatal("store.ReadTasks(t.Context()) error = nil, want a lock timeout error")
 		}
 
-		expected := "could not acquire lock on .tick/lock - another process may be using tick"
+		expected := "could not acquire lock on .tick/lock: another process may be using tick"
 		if err.Error() != expected {
 			t.Errorf("store.ReadTasks(t.Context()) error = %q, want %q", err.Error(), expected)
 		}

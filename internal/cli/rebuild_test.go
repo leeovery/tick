@@ -87,7 +87,7 @@ func TestRebuild(t *testing.T) {
 
 		stdout := runTickOK(t, dir, "rebuild")
 
-		if want := "Cache rebuilt: 1 tasks\n"; stdout != want {
+		if want := "Cache rebuilt: 1 task\n"; stdout != want {
 			t.Errorf("rebuild stdout = %q, want %q", stdout, want)
 		}
 		assertCacheHolds(t, dir, tickDir, "tick-aaa111")
@@ -153,7 +153,7 @@ func TestRebuild(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("rebuild under a held lock exit code = %d, want 1", exitCode)
 		}
-		if want := "Error: could not acquire lock on .tick/lock - another process may be using tick\n"; stderr != want {
+		if want := "Error: could not acquire lock on .tick/lock: another process may be using tick\n"; stderr != want {
 			t.Errorf("rebuild under a held lock stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -215,13 +215,13 @@ func TestRebuild(t *testing.T) {
 			"verbose: lock acquired\n" +
 			"verbose: reading JSONL\n" +
 			"verbose: deleting cache.db\n" +
-			"verbose: rebuilding cache with 1 tasks\n" +
+			"verbose: rebuilding cache with 1 task\n" +
 			"verbose: hash updated\n" +
 			"verbose: lock released\n"
 		if stderr != wantStderr {
 			t.Errorf("rebuild --verbose stderr = %q, want %q", stderr, wantStderr)
 		}
-		if want := "Cache rebuilt: 1 tasks\n"; stdout != want {
+		if want := "Cache rebuilt: 1 task\n"; stdout != want {
 			t.Errorf("rebuild --verbose stdout = %q, want %q", stdout, want)
 		}
 	})
@@ -253,7 +253,7 @@ func TestRebuild(t *testing.T) {
 		if exitCode != 1 {
 			t.Fatalf("rebuild exit code = %d, want 1; stderr = %q", exitCode, stderr)
 		}
-		if want := "Error: could not parse tasks.jsonl: line 2 (tick-bbb222): json: cannot unmarshal string into Go struct field taskJSON.priority of type int\n"; stderr != want {
+		if want := "Error: could not parse tasks.jsonl: line 2 (tick-bbb222): priority must be a whole number\n"; stderr != want {
 			t.Errorf("rebuild stderr = %q, want %q", stderr, want)
 		}
 		if stdout != "" {

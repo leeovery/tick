@@ -60,7 +60,7 @@ func TestNoteAdd(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("tick note add exit code = %d, want 2", exitCode)
 		}
-		if want := "Error: task ID is required\nUsage: tick note add <task_id> <text>\n"; stderr != want {
+		if want := "Error: task ID is required\nUsage: tick note add <id> <text>\n"; stderr != want {
 			t.Errorf("tick note add stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -87,7 +87,7 @@ func TestNoteAdd(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("tick note add tick-aaa111 %s exit code = %d, want 2", longText, exitCode)
 		}
-		if want := "Error: note text exceeds maximum length of 2000 characters\n"; stderr != want {
+		if want := "Error: note text is 2001 characters, over the 2000-character limit; nothing was saved\n"; stderr != want {
 			t.Errorf("tick note add tick-aaa111 <2001 characters> stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -302,7 +302,7 @@ func TestNoteRemove(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("tick note remove tick-aaa111 3 exit code = %d, want 1", exitCode)
 		}
-		if want := "Error: index 3 out of range: task has 2 note(s)\n"; stderr != want {
+		if want := "Error: index 3 out of range: task has 2 notes\n"; stderr != want {
 			t.Errorf("tick note remove tick-aaa111 3 stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -410,7 +410,7 @@ func TestNoteNoSubcommand(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("tick note exit code = %d, want 2", exitCode)
 		}
-		if want := "Error: sub-command is required\nUsage: tick note <add|remove> <task_id> <text>\n"; stderr != want {
+		if want := "Error: sub-command is required\nUsage: tick note add <id> <text>\n       tick note remove <id> <index>\n"; stderr != want {
 			t.Errorf("tick note stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -424,7 +424,7 @@ func TestNoteTreeRejection(t *testing.T) {
 		if exitCode == 0 {
 			t.Fatal("expected non-zero exit code for tick note tree")
 		}
-		if want := "Error: unknown note sub-command \"tree\"\nUsage: tick note <add|remove> <task_id> <text>\n"; stderr != want {
+		if want := "Error: unknown note sub-command \"tree\"\nUsage: tick note add <id> <text>\n       tick note remove <id> <index>\n"; stderr != want {
 			t.Errorf("tick note tree stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -535,7 +535,7 @@ func TestNoteIndex(t *testing.T) {
 		if code == 0 {
 			t.Fatal("show --field notes.3 exit code = 0, want non-zero")
 		}
-		if want := "Error: notes.3 out of range: task has 2 note(s)\n"; stderr != want {
+		if want := "Error: notes.3 out of range: task has 2 notes\n"; stderr != want {
 			t.Errorf("tick show tick-aaa111 --toon --field notes.3 stderr = %q, want %q", stderr, want)
 		}
 	})

@@ -60,9 +60,9 @@ func TestAddDepRefuses(t *testing.T) {
 		{"it refuses a blocker that names none", DepInput{ID: "tick-aaa111", BlockedBy: "tick-fff999"}, `task "tick-fff999" not found`},
 		{"it refuses an ambiguous task", DepInput{ID: "tick-dup", BlockedBy: "tick-bbb222"}, `ambiguous ID "tick-dup" matches: tick-dup001, tick-dup002`},
 		{"it refuses a dependency the task has", DepInput{ID: "tick-aaa111", BlockedBy: "tick-bbb222"}, "dependency already exists: tick-aaa111 is already blocked by tick-bbb222"},
-		{"it refuses the task as its own blocker", DepInput{ID: "tick-bbb222", BlockedBy: "tick-bbb222"}, "cannot add dependency - creates cycle: tick-bbb222 → tick-bbb222"},
-		{"it refuses a cycle", DepInput{ID: "tick-bbb222", BlockedBy: "tick-aaa111"}, "cannot add dependency - creates cycle: tick-bbb222 → tick-aaa111 → tick-bbb222"},
-		{"it refuses a child blocked by its parent", DepInput{ID: "tick-kid001", BlockedBy: "tick-aaa111"}, "cannot add dependency - tick-kid001 cannot be blocked by its parent tick-aaa111 (would create unworkable task due to leaf-only ready rule)"},
+		{"it refuses the task as its own blocker", DepInput{ID: "tick-bbb222", BlockedBy: "tick-bbb222"}, "cannot add dependency: it would make the cycle tick-bbb222 → tick-bbb222"},
+		{"it refuses a cycle", DepInput{ID: "tick-bbb222", BlockedBy: "tick-aaa111"}, "cannot add dependency: it would make the cycle tick-bbb222 → tick-aaa111 → tick-bbb222"},
+		{"it refuses a child blocked by its parent", DepInput{ID: "tick-kid001", BlockedBy: "tick-aaa111"}, "cannot add dependency: tick-aaa111 is the parent of tick-kid001, and a parent is ready only once its children are done, so neither could start"},
 		{"it refuses a cancelled blocker", DepInput{ID: "tick-aaa111", BlockedBy: "tick-can001"}, "cannot add dependency on cancelled task"},
 	}
 	for _, tt := range tests {

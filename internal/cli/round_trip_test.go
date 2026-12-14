@@ -394,7 +394,7 @@ func refusedCarriers() []refusedCarrier {
 			name:   "title",
 			field:  "title",
 			value:  refusedTitle,
-			part:   "field title",
+			part:   "title",
 			seed:   func(t *testing.T, dir string) string { return createCarryingValue(t, dir, "title", refusedTitle) },
 			stored: func(tk task.Task) string { return tk.Title },
 		},
@@ -402,7 +402,7 @@ func refusedCarriers() []refusedCarrier {
 			name:  "description",
 			field: "description",
 			value: refusedDescription,
-			part:  "field description",
+			part:  "description",
 			seed: func(t *testing.T, dir string) string {
 				return createCarryingValue(t, dir, "description", refusedDescription)
 			},
@@ -412,7 +412,7 @@ func refusedCarriers() []refusedCarrier {
 			name:   "note text",
 			field:  "notes.1",
 			value:  refusedNoteText,
-			part:   "section notes",
+			part:   "notes",
 			seed:   createTaskWithRefusedNote,
 			stored: func(tk task.Task) string { return tk.Notes[0].Text },
 		},

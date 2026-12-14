@@ -400,7 +400,7 @@ func TestCreate(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("tick create exit code = %d, want 2", exitCode)
 		}
-		if want := "Error: title is required\nUsage: tick create \"<title>\" [options]\n"; stderr != want {
+		if want := "Error: title is required\nUsage: tick create <title> [flags]\n"; stderr != want {
 			t.Errorf("tick create stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -411,7 +411,7 @@ func TestCreate(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf(`tick create "" exit code = %d, want 2`, exitCode)
 		}
-		if want := "Error: title is required\nUsage: tick create \"<title>\" [options]\n"; stderr != want {
+		if want := "Error: title is required\nUsage: tick create <title> [flags]\n"; stderr != want {
 			t.Errorf(`tick create "" stderr = %q, want %q`, stderr, want)
 		}
 	})
@@ -422,7 +422,7 @@ func TestCreate(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf(`tick create "   " exit code = %d, want 2`, exitCode)
 		}
-		if want := "Error: title is required\nUsage: tick create \"<title>\" [options]\n"; stderr != want {
+		if want := "Error: title is required\nUsage: tick create <title> [flags]\n"; stderr != want {
 			t.Errorf(`tick create "   " stderr = %q, want %q`, stderr, want)
 		}
 	})
@@ -579,7 +579,7 @@ func TestCreate(t *testing.T) {
 			t.Errorf(`tick create "Child task" --parent tick-ppp111 --blocked-by tick-ppp111 exit code = %d, want 1`, exitCode)
 		}
 		id := refusedNewID(t, stderr, []task.Task{parentTask})
-		if want := "Error: cannot add dependency - " + id + " cannot be blocked by its parent tick-ppp111 (would create unworkable task due to leaf-only ready rule)\n"; stderr != want {
+		if want := "Error: cannot add dependency: tick-ppp111 is the parent of " + id + ", and a parent is ready only once its children are done, so neither could start\n"; stderr != want {
 			t.Errorf(`tick create "Child task" --parent tick-ppp111 --blocked-by tick-ppp111 stderr = %q, want %q`, stderr, want)
 		}
 		// Verify no new task was persisted
@@ -616,7 +616,7 @@ func TestCreate(t *testing.T) {
 			t.Errorf(`tick create "Task C" --blocked-by tick-aaa111 --blocks tick-aaa111 exit code = %d, want 1`, exitCode)
 		}
 		id := refusedNewID(t, stderr, []task.Task{taskA})
-		if want := "Error: cannot add dependency - creates cycle: " + id + " → tick-aaa111 → " + id + "\n"; stderr != want {
+		if want := "Error: cannot add dependency: it would make the cycle " + id + " → tick-aaa111 → " + id + "\n"; stderr != want {
 			t.Errorf(`tick create "Task C" --blocked-by tick-aaa111 --blocks tick-aaa111 stderr = %q, want %q`, stderr, want)
 		}
 		// Verify no new task was persisted
@@ -652,7 +652,7 @@ func TestCreate(t *testing.T) {
 			t.Errorf(`tick create "Task C" --blocked-by tick-aaa111 --blocks tick-bbb222 exit code = %d, want 1`, exitCode)
 		}
 		id := refusedNewID(t, stderr, []task.Task{taskA, taskB})
-		if want := "Error: cannot add dependency - creates cycle: " + id + " → tick-aaa111 → tick-bbb222 → " + id + "\n"; stderr != want {
+		if want := "Error: cannot add dependency: it would make the cycle " + id + " → tick-aaa111 → tick-bbb222 → " + id + "\n"; stderr != want {
 			t.Errorf(`tick create "Task C" --blocked-by tick-aaa111 --blocks tick-bbb222 stderr = %q, want %q`, stderr, want)
 		}
 		// Verify no new task was persisted
@@ -1498,19 +1498,19 @@ func TestCreateDescriptionCap(t *testing.T) {
 		}
 	})
 
-	t.Run("it keeps the title refusal message", func(t *testing.T) {
+	t.Run("it refuses a title over the limit, saying its length and that nothing was saved", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		_, stderr, exitCode := runTick(t, dir, "create", strings.Repeat("a", 501))
 		if exitCode != 2 {
 			t.Fatalf("tick create %s exit code = %d, want 2", strings.Repeat("a", 501), exitCode)
 		}
-		want := "Error: title exceeds maximum length of 500 characters\n"
+		want := "Error: title is 501 characters, over the 500-character limit; nothing was saved\n"
 		if stderr != want {
 			t.Errorf("tick create <501 characters> stderr = %q, want %q", stderr, want)
 		}
 	})
 
-	t.Run("it keeps the note refusal message", func(t *testing.T) {
+	t.Run("it refuses a note over the limit, saying its length and that nothing was saved", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{
 			tasktest.New("tick-aaa111", tasktest.Titled("Task")),
 		})
@@ -1518,7 +1518,7 @@ func TestCreateDescriptionCap(t *testing.T) {
 		if exitCode != 2 {
 			t.Fatalf("tick note add tick-aaa111 %s exit code = %d, want 2", strings.Repeat("a", 2001), exitCode)
 		}
-		want := "Error: note text exceeds maximum length of 2000 characters\n"
+		want := "Error: note text is 2001 characters, over the 2000-character limit; nothing was saved\n"
 		if stderr != want {
 			t.Errorf("tick note add tick-aaa111 <2001 characters> stderr = %q, want %q", stderr, want)
 		}

@@ -236,7 +236,7 @@ func TestApplyUserTransition(t *testing.T) {
 		if err == nil {
 			t.Fatal(`ApplyUserTransition(tasks, &tasks[0], "start", writeAt) error = nil, want an error for invalid transition`)
 		}
-		if want := "cannot start task tick-task1 — status is 'done'"; err.Error() != want {
+		if want := "cannot start task tick-task1: its status is done"; err.Error() != want {
 			t.Errorf(`ApplyUserTransition(tasks, &tasks[0], "start", writeAt) error = %q, want %q`, err, want)
 		}
 

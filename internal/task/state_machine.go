@@ -36,10 +36,7 @@ var transitions = map[Action]transitionRule{
 func changeStatus(t *Task, action Action, now time.Time) (TransitionResult, error) {
 	rule := transitions[action]
 	if !slices.Contains(rule.from, t.Status) {
-		return TransitionResult{}, fmt.Errorf(
-			"cannot %s task %s — status is '%s'",
-			rule.verb, t.ID, t.Status,
-		)
+		return TransitionResult{}, fmt.Errorf("cannot %s task %s: its status is %s", rule.verb, t.ID, t.Status)
 	}
 
 	oldStatus := t.Status
@@ -86,15 +83,16 @@ func ValidateAddDep(tasks []Task, taskID, blockerID ID) error {
 }
 
 // validateChildBlockedByParent rejects a dependency where a child task would be
-// blocked by its own parent, which creates a deadlock with the leaf-only ready rule.
+// blocked by its own parent: only a leaf is ready, so the parent waits on the
+// child while the child waits on the parent.
 func validateChildBlockedByParent(tasks []Task, taskID, blockerID ID) error {
 	i, found := Find(tasks, taskID)
 	if !found || blockerID == "" || tasks[i].Parent != blockerID {
 		return nil
 	}
 	return fmt.Errorf(
-		"cannot add dependency - %s cannot be blocked by its parent %s (would create unworkable task due to leaf-only ready rule)",
-		taskID, blockerID,
+		"cannot add dependency: %s is the parent of %s, and a parent is ready only once its children are done, so neither could start",
+		blockerID, taskID,
 	)
 }
 
@@ -103,10 +101,7 @@ func validateChildBlockedByParent(tasks []Task, taskID, blockerID ID) error {
 // error names its full path.
 func detectCycle(tasks []Task, taskID, blockerID ID) error {
 	if taskID == blockerID {
-		return fmt.Errorf(
-			"cannot add dependency - creates cycle: %s → %s",
-			taskID, taskID,
-		)
+		return cycleError([]ID{taskID, taskID})
 	}
 
 	blockedByMap := make(map[ID][]ID, len(tasks))
@@ -121,10 +116,12 @@ func detectCycle(tasks []Task, taskID, blockerID ID) error {
 	if !dfs(blockerID, taskID, blockedByMap, visited, &path) {
 		return nil
 	}
-	return fmt.Errorf(
-		"cannot add dependency - creates cycle: %s",
-		strings.Join(idStrings(path), " → "),
-	)
+	return cycleError(path)
+}
+
+// cycleError refuses a dependency that would close the cycle path.
+func cycleError(path []ID) error {
+	return fmt.Errorf("cannot add dependency: it would make the cycle %s", strings.Join(idStrings(path), " → "))
 }
 
 // dfs performs depth-first search from current following blocked_by edges,

@@ -761,7 +761,7 @@ func TestListFilter(t *testing.T) {
 			t.Fatalf("tick list --type exit code = %d, want 2", exitCode)
 		}
 
-		if want := "Error: --type requires a value\n"; stderr != want {
+		if want := "Error: --type requires a value\nRun tick help list for usage.\n"; stderr != want {
 			t.Errorf("tick list --type stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -869,7 +869,7 @@ func TestListFilter(t *testing.T) {
 			t.Fatalf("tick list --count exit code = %d, want 2", exitCode)
 		}
 
-		if want := "Error: --count requires a value\n"; stderr != want {
+		if want := "Error: --count requires a value\nRun tick help list for usage.\n"; stderr != want {
 			t.Errorf("tick list --count stderr = %q, want %q", stderr, want)
 		}
 	})

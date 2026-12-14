@@ -161,11 +161,7 @@ func BuildFullDepTree(tasks []task.Task) DepTreeResult {
 		longest = max(longest, longestPath(tree))
 	}
 
-	chainWord := "chains"
-	if chains == 1 {
-		chainWord = "chain"
-	}
-	summary := fmt.Sprintf("%d %s, longest: %d, %d blocked", chains, chainWord, longest, blocked)
+	summary := fmt.Sprintf("%s, longest: %d, %d blocked", task.CountOf(chains, "chain", "chains"), longest, blocked)
 
 	var message string
 	if len(trees) == 0 {

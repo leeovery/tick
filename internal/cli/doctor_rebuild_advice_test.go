@@ -13,7 +13,7 @@ import (
 const (
 	rebuildAdvice     = "Run tick rebuild to refresh cache"
 	fixLinesAdvice    = "Fix the tasks.jsonl lines the JSONL syntax check names, then run tick doctor again"
-	staleCacheDetails = "cache.db is stale — hash mismatch between tasks.jsonl and cache"
+	staleCacheDetails = "cache.db is stale: its hash doesn't match tasks.jsonl"
 )
 
 func appendToTasks(t *testing.T, dir, text string) {
@@ -98,7 +98,7 @@ func TestDoctorRebuildAdvice(t *testing.T) {
 
 		stdout, _, _ := runTick(t, dir, "doctor")
 
-		assertCacheReport(t, stdout, "✗ Cache: cache.db not found — cache has not been built", fixLinesAdvice)
+		assertCacheReport(t, stdout, "✗ Cache: cache.db not found: it has not been built", fixLinesAdvice)
 		assertNoRebuildAdvice(t, stdout)
 	})
 
@@ -163,7 +163,7 @@ func TestDoctorRebuildAdvice(t *testing.T) {
 		if !errors.Is(err, errDoctorFoundErrors) {
 			t.Fatalf("RunDoctor error = %v, want %v; stdout = %q", err, errDoctorFoundErrors, stdout)
 		}
-		assertCacheReport(t, stdout, "✗ Cache: cache.db not found — cache has not been built", fixLinesAdvice)
+		assertCacheReport(t, stdout, "✗ Cache: cache.db not found: it has not been built", fixLinesAdvice)
 		assertNoRebuildAdvice(t, stdout)
 	})
 

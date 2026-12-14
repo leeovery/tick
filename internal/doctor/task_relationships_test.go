@@ -396,7 +396,7 @@ func TestRelationshipChecksReadKeysInAnyCase(t *testing.T) {
 				mixedCaseLine("tick-aaa111", `"Blocked_by":["tick-bbb222"]`),
 				mixedCaseLine("tick-bbb222", `"Blocked_by":["tick-aaa111"]`),
 			},
-			wantDetails: []string{"Dependency cycle: tick-aaa111 → tick-bbb222 → tick-aaa111"},
+			wantDetails: []string{"tick-aaa111 → tick-bbb222 → tick-aaa111"},
 		},
 		{
 			name:  "child blocked by parent reads Parent and Blocked_By",

@@ -567,7 +567,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 		if exitCode != 2 {
 			t.Fatalf("tick show %s --field -- title exit code = %d, want 2; stderr = %q", string(existingTask.ID), exitCode, stderr)
 		}
-		if want := "Error: --field requires a value\n"; stderr != want {
+		if want := "Error: --field requires a value\nRun tick help show for usage.\n"; stderr != want {
 			t.Errorf("tick show %s --field -- title stderr = %q, want %q", existingTask.ID, stderr, want)
 		}
 	})

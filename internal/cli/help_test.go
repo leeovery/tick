@@ -165,13 +165,58 @@ Flags:
 		}
 	})
 
-	t.Run("it shows <add|remove|tree> in dep help text", func(t *testing.T) {
-		stdout, _, code := runTick(t, t.TempDir(), "help", "dep")
-		if code != 0 {
-			t.Fatalf("tick help dep exit code = %d, want 0", code)
+	t.Run("it gives each sub-command of dep and note a usage line of its own", func(t *testing.T) {
+		for command, want := range map[string]string{
+			"dep": "Usage: tick dep add <id> <blocked-by-id>\n" +
+				"       tick dep remove <id> <blocked-by-id>\n" +
+				"       tick dep tree [<id>]\n\n",
+			"note": "Usage: tick note add <id> <text>\n" +
+				"       tick note remove <id> <index>\n\n",
+		} {
+			t.Run(command, func(t *testing.T) {
+				stdout, _, code := runTick(t, t.TempDir(), "help", command)
+				if code != 0 {
+					t.Fatalf("tick help %s exit code = %d, want 0", command, code)
+				}
+				if !strings.HasPrefix(stdout, want) {
+					t.Errorf("tick help %s stdout = %q, want it to begin %q", command, stdout, want)
+				}
+			})
 		}
-		if !strings.Contains(stdout, "<add|remove|tree>") {
-			t.Errorf("tick help dep stdout = %q, want it to contain '<add|remove|tree>'", stdout)
+	})
+
+	t.Run("it gives a usage error the usage help gives", func(t *testing.T) {
+		depAdd, depRemove, depTree := "tick dep add <id> <blocked-by-id>", "tick dep remove <id> <blocked-by-id>", "tick dep tree [<id>]"
+		noteAdd, noteRemove := "tick note add <id> <text>", "tick note remove <id> <index>"
+		for _, tc := range []struct {
+			args []string
+			help string
+			want []string
+		}{
+			{[]string{"dep"}, "dep", []string{depAdd, depRemove, depTree}},
+			{[]string{"dep", "add"}, "dep", []string{depAdd}},
+			{[]string{"dep", "remove", "tick-aaa111"}, "dep", []string{depRemove}},
+			{[]string{"note"}, "note", []string{noteAdd, noteRemove}},
+			{[]string{"note", "add"}, "note", []string{noteAdd}},
+			{[]string{"note", "remove", "tick-aaa111"}, "note", []string{noteRemove}},
+			{[]string{"create"}, "create", []string{"tick create <title> [flags]"}},
+			{[]string{"show"}, "show", []string{"tick show <id> [flags]"}},
+			{[]string{"update"}, "update", []string{"tick update <id> [flags]"}},
+			{[]string{"start"}, "start", []string{"tick start <id>"}},
+			{[]string{"remove"}, "remove", []string{"tick remove <id> [<id>...] [flags]"}},
+		} {
+			t.Run(strings.Join(tc.args, " "), func(t *testing.T) {
+				_, stderr, _ := runTick(t, t.TempDir(), tc.args...)
+				if wantFix := "Usage: " + strings.Join(tc.want, "\n       ") + "\n"; !strings.HasSuffix(stderr, wantFix) {
+					t.Errorf("tick %v stderr = %q, want it to end with %q", tc.args, stderr, wantFix)
+				}
+				helpOut := runTickOK(t, t.TempDir(), "help", tc.help)
+				for _, line := range tc.want {
+					if !strings.Contains(helpOut, line+"\n") {
+						t.Errorf("tick help %s = %q, want it to give the usage line %q", tc.help, helpOut, line)
+					}
+				}
+			})
 		}
 	})
 

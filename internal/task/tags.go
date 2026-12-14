@@ -26,7 +26,7 @@ func ValidateTag(tag string) error {
 		return fmt.Errorf("tag cannot be empty")
 	}
 	if len(tag) > maxTagLength {
-		return fmt.Errorf("tag %q exceeds maximum length of %d characters", tag, maxTagLength)
+		return overLimitError(fmt.Sprintf("tag %q", tag), len(tag), maxTagLength)
 	}
 	if !tagPattern.MatchString(tag) {
 		return fmt.Errorf("tag %q must be kebab-case (lowercase alphanumeric segments separated by single hyphens)", tag)

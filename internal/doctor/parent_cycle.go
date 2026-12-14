@@ -2,7 +2,6 @@ package doctor
 
 import (
 	"context"
-	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -35,7 +34,7 @@ func (c *ParentCycleCheck) Run(_ context.Context, _ string, scan Scan) []CheckRe
 			Name:       "Parent cycles",
 			Passed:     false,
 			Severity:   SeverityError,
-			Details:    fmt.Sprintf("Parent cycle: %s", strings.Join(append(cycle, cycle[0]), " → ")),
+			Details:    strings.Join(append(cycle, cycle[0]), " → "),
 			Suggestion: "Manual fix required",
 		}
 	}

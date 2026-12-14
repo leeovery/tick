@@ -28,7 +28,7 @@ func ValidateRef(ref string) error {
 		}
 	}
 	if len(trimmed) > maxRefLength {
-		return fmt.Errorf("ref exceeds maximum length of %d characters", maxRefLength)
+		return overLimitError("ref", len(trimmed), maxRefLength)
 	}
 	return nil
 }

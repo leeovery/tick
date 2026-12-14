@@ -295,7 +295,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 		if len(results) != 1 {
 			t.Fatalf("ChildBlockedByParentCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
-		expected := "Manual fix required — child blocked by parent creates deadlock with leaf-only ready rule"
+		expected := "Manual fix required: a parent is ready only once its children are done, so neither task can start"
 		if results[0].Suggestion != expected {
 			t.Errorf("Suggestion = %q, want %q", results[0].Suggestion, expected)
 		}

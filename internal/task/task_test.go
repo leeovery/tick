@@ -55,7 +55,7 @@ func TestGenerateID(t *testing.T) {
 			t.Fatal("GenerateID(exists) error = nil, want an error")
 		}
 
-		expectedMsg := "could not generate a unique ID after 5 attempts - task list may be too large"
+		expectedMsg := "could not generate a unique ID after 5 attempts: the task list may be too large"
 		if err.Error() != expectedMsg {
 			t.Errorf("GenerateID(exists) error = %q, want %q", err.Error(), expectedMsg)
 		}
@@ -129,7 +129,7 @@ func TestValidateTitle(t *testing.T) {
 		if err == nil {
 			t.Fatal("ValidateTitle(title501) error = nil, want an error for 501 multi-byte chars")
 		}
-		if want := "title exceeds maximum length of 500 characters"; err.Error() != want {
+		if want := "title is 501 characters, over the 500-character limit; nothing was saved"; err.Error() != want {
 			t.Errorf("ValidateTitle(title501) error = %q, want %q", err, want)
 		}
 	})
@@ -356,6 +356,14 @@ func TestJoinValues(t *testing.T) {
 				t.Errorf("JoinValues(%v, %q, %q) = %q, want %q", tt.values, tt.sep, tt.lastSep, got, tt.want)
 			}
 		})
+	}
+}
+
+func TestCountOf(t *testing.T) {
+	for n, want := range map[int]string{0: "0 children", 1: "1 child", 2: "2 children"} {
+		if got := CountOf(n, "child", "children"); got != want {
+			t.Errorf("CountOf(%d, %q, %q) = %q, want %q", n, "child", "children", got, want)
+		}
 	}
 }
 

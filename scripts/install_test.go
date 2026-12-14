@@ -58,11 +58,12 @@ func extractTmpDir(t *testing.T, output string) string {
 }
 
 // noBrewMessage is what install.sh prints when macOS has no brew.
-const noBrewMessage = "Please install via Homebrew:\nbrew install leeovery/tools/tick\n"
+const noBrewMessage = "Error: Homebrew is not installed, and tick installs on macOS through it\n" +
+	"Install Homebrew, then run brew install leeovery/tools/tick.\n"
 
 // unsupportedOS is install.sh's refusal of the operating system uname names.
 func unsupportedOS(uname string) string {
-	return "Error: Unsupported operating system: " + uname + ". This installer supports Linux and macOS only.\n"
+	return "Error: unsupported operating system " + uname + ": this installer supports Linux and macOS only\n"
 }
 
 // lastLine returns output's last line, its line break kept.
@@ -83,7 +84,7 @@ func assertRefused(t *testing.T, call, output string, err error, want string) {
 }
 
 // versionUnresolved is resolve_version's refusal when it finds no release tag.
-const versionUnresolved = "Error: could not resolve latest version from GitHub API.\n"
+const versionUnresolved = "Error: could not resolve the latest version from the GitHub API\n"
 
 // assertVersionUnresolved checks that resolve_version failed, printing
 // nothing to stdout and versionUnresolved to stderr.
@@ -241,7 +242,7 @@ func TestArchDetectionRefusesAnUnsupportedArch(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			out, err := detectArch(t, tt.unameM)
 
-			want := "Error: unsupported architecture '" + tt.unameM + "'. Supported: x86_64, aarch64, arm64.\n"
+			want := "Error: unsupported architecture " + tt.unameM + ": this installer supports x86_64, aarch64 and arm64\n"
 			assertRefused(t, "detect_arch("+tt.unameM+")", out, err, want)
 		})
 	}
@@ -463,7 +464,7 @@ func TestPATHWarning(t *testing.T) {
 			t.Fatalf("select_install_dir() error = %v; output: %s", err, out)
 		}
 		want := fallbackDir + "\n\n" +
-			"WARNING: " + fallbackDir + " is not in your PATH.\n" +
+			"warning: " + fallbackDir + " is not in your PATH\n" +
 			"Add it to your PATH by adding this to your shell profile:\n" +
 			"  export PATH=\"" + fallbackDir + ":$PATH\"\n"
 		if out != want {
@@ -841,7 +842,7 @@ func TestMacOSNoBrewError(t *testing.T) {
 		assertRefused(t, "install_macos() without brew", out, err, noBrewMessage)
 	})
 
-	t.Run("it prints the Please install via Homebrew message", func(t *testing.T) {
+	t.Run("it says Homebrew is missing, with the command that installs tick through it", func(t *testing.T) {
 		out, err := runScript(t, noBrew)
 
 		assertRefused(t, "install_macos() without brew", out, err, noBrewMessage)
@@ -948,7 +949,7 @@ func TestErrorHandlingHardening(t *testing.T) {
 			"TICK_FALLBACK_DIR": filepath.Join(tmpDir, "fallback"),
 		})
 
-		assertRefused(t, "install with an empty archive", stderr, err, "Error: Downloaded archive is empty or missing.\n")
+		assertRefused(t, "install with an empty archive", stderr, err, "Error: the downloaded archive is empty or missing\n")
 	})
 
 	t.Run("script exits with error for corrupt archive", func(t *testing.T) {
@@ -975,7 +976,7 @@ func TestErrorHandlingHardening(t *testing.T) {
 		})
 
 		// tar's own complaint, whose wording varies by platform, comes first.
-		assertRefused(t, "install with a corrupt archive", lastLine(stderr), err, "Error: Failed to extract archive. The download may be corrupt.\n")
+		assertRefused(t, "install with a corrupt archive", lastLine(stderr), err, "Error: could not extract the archive: the download may be corrupt\n")
 	})
 
 	t.Run("script exits with error when binary not found in archive", func(t *testing.T) {
@@ -1009,7 +1010,7 @@ func TestErrorHandlingHardening(t *testing.T) {
 			"TICK_FALLBACK_DIR": filepath.Join(tmpDir, "fallback"),
 		})
 
-		assertRefused(t, "install with no tick in the archive", stderr, err, "Error: Binary 'tick' not found in archive.\n")
+		assertRefused(t, "install with no tick in the archive", stderr, err, "Error: the archive holds no tick binary\n")
 	})
 
 	t.Run("script exits with error for FreeBSD", func(t *testing.T) {
@@ -1041,7 +1042,7 @@ func TestErrorHandlingHardening(t *testing.T) {
 			"TICK_TEST_UNAME_S": "HaikuOS",
 			"TICK_TEST_MODE":    "detect_os",
 		})
-		want := "Error: Unsupported operating system: HaikuOS. This installer supports Linux and macOS only.\n"
+		want := "Error: unsupported operating system HaikuOS: this installer supports Linux and macOS only\n"
 		assertRefused(t, "detect_os(HaikuOS)", out, err, want)
 	})
 

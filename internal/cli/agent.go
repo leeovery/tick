@@ -46,7 +46,7 @@ Setting up:
 Creating and changing tasks:
 - tick create <title>, with --priority N, --type T, --description TEXT, --tags a,b, --refs a,b, --parent ID, --blocked-by ID,... and --blocks ID,... Prints the new task's detail.
 - tick update <id>, with at least one of --title, --description, --clear-description, --priority, --type, --clear-type, --tags, --clear-tags, --refs, --clear-refs, --parent and --blocks. --tags and --refs replace the whole list; each --clear- flag removes its field; --parent "" removes the parent.
-- tick note add <id> <text>, and tick note remove <id> <position>.
+- tick note add <id> <text>, and tick note remove <id> <index>.
 - tick remove <id>...: deletes tasks for good, with their descendants, and takes them out of other tasks' blocked_by. It asks for confirmation on stdin; --force (-f) skips the question, and is needed where nothing can answer it.
 
 Moving status:
@@ -66,12 +66,12 @@ Reading:
   - Several names, comma-separated, print the detail narrowed to them.
   - Whatever doesn't print bare follows the format flags.
   - --quiet can't be combined with --field or --fields.
-- tick dep tree [id]: the whole dependency graph, or one task's blockers and what it blocks.
+- tick dep tree [<id>]: the whole dependency graph, or one task's blockers and what it blocks.
 - tick stats: counts by status, ready and blocked, and priority.
 
 Dependencies:
-- tick dep add <id> <blocker-id>: <id> is now blocked by <blocker-id>.
-- tick dep remove <id> <blocker-id>.
+- tick dep add <id> <blocked-by-id>: <id> is now blocked by <blocked-by-id>.
+- tick dep remove <id> <blocked-by-id>.
 
 Upkeep:
 - tick doctor and tick rebuild: see The store.

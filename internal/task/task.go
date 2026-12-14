@@ -92,20 +92,21 @@ func (t Task) MarshalJSON() ([]byte, error) {
 }
 
 // UnmarshalJSON deserializes a Task, parsing ISO 8601 timestamp strings and
-// reading each ID it holds through ParseID.
+// reading each ID it holds through ParseID. A value that doesn't load is named
+// by its key, in Tick's words.
 func (t *Task) UnmarshalJSON(data []byte) error {
 	var jt taskJSON
-	if err := json.Unmarshal(data, &jt); err != nil {
+	if err := decodeStored(data, &jt, ""); err != nil {
 		return err
 	}
 
 	created, err := ParseTimestamp(jt.Created)
 	if err != nil {
-		return fmt.Errorf("invalid created timestamp %q: %w", jt.Created, err)
+		return timestampError("", "created")
 	}
 	updated, err := ParseTimestamp(jt.Updated)
 	if err != nil {
-		return fmt.Errorf("invalid updated timestamp %q: %w", jt.Updated, err)
+		return timestampError("", "updated")
 	}
 
 	t.ID = ParseID(jt.ID)
@@ -127,7 +128,7 @@ func (t *Task) UnmarshalJSON(data []byte) error {
 	if jt.Closed != "" {
 		closed, err := ParseTimestamp(jt.Closed)
 		if err != nil {
-			return fmt.Errorf("invalid closed timestamp %q: %w", jt.Closed, err)
+			return timestampError("", "closed")
 		}
 		t.Closed = &closed
 	}
@@ -186,7 +187,7 @@ func GenerateID(exists func(id ID) bool) (ID, error) {
 		}
 	}
 
-	return "", errors.New("could not generate a unique ID after 5 attempts - task list may be too large")
+	return "", errors.New("could not generate a unique ID after 5 attempts: the task list may be too large")
 }
 
 // Find returns the index of the first task in tasks whose ID is id, and
@@ -237,8 +238,8 @@ func ValidateTitle(title string) error {
 	if strings.ContainsAny(trimmed, "\n\r") {
 		return errors.New("title must be a single line (no newlines)")
 	}
-	if utf8.RuneCountInString(trimmed) > maxTitleLen {
-		return fmt.Errorf("title exceeds maximum length of %d characters", maxTitleLen)
+	if n := utf8.RuneCountInString(trimmed); n > maxTitleLen {
+		return overLimitError("title", n, maxTitleLen)
 	}
 	return nil
 }
@@ -258,9 +259,15 @@ func TrimDescription(desc string) string {
 func ValidateDescription(desc string) error {
 	n := utf8.RuneCountInString(strings.TrimSpace(desc))
 	if n > maxDescriptionLen {
-		return fmt.Errorf("description is %d characters, over the %d-character limit; nothing was saved", n, maxDescriptionLen)
+		return overLimitError("description", n, maxDescriptionLen)
 	}
 	return nil
+}
+
+// overLimitError refuses a value, named what, of n characters, past its limit
+// of limit characters, saying the refusal saved nothing.
+func overLimitError(what string, n, limit int) error {
+	return fmt.Errorf("%s is %d characters, over the %d-character limit; nothing was saved", what, n, limit)
 }
 
 // ValidateDescriptionUpdate checks that a description update is not empty or whitespace-only.

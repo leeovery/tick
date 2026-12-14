@@ -49,7 +49,7 @@ func TestNoProjectWinsOverATooShortID(t *testing.T) {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			_, stderr, code := runTick(t, t.TempDir(), args...)
 
-			want := "Error: not a tick project (no .tick directory found)\n"
+			want := "Error: not a tick project (no .tick directory found)\nRun tick init to make one.\n"
 			if code != 1 || stderr != want {
 				t.Errorf("tick %s = exit %d, stderr %q, want exit 1, stderr %q", strings.Join(args, " "), code, stderr, want)
 			}

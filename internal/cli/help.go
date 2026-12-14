@@ -27,9 +27,59 @@ type flagInfo struct {
 type commandInfo struct {
 	Name        string
 	Summary     string // one-line for top-level listing
-	Usage       string // "tick create <title> [flags]"
+	Usage       string // "tick create <title> [flags]"; one line per sub-command for dep and note
 	Description string // multi-line detail
 	Flags       []flagInfo
+}
+
+// subcommand is a sub-command of dep or note and the arguments it takes.
+type subcommand struct {
+	name string
+	args string
+}
+
+// The sub-commands of dep and note, in the order their usage lists them.
+var (
+	depSubcommands = []subcommand{
+		{"add", "<id> <blocked-by-id>"},
+		{"remove", "<id> <blocked-by-id>"},
+		{"tree", "[<id>]"},
+	}
+	noteSubcommands = []subcommand{
+		{"add", "<id> <text>"},
+		{"remove", "<id> <index>"},
+	}
+)
+
+// subcommandUsage is the usage of parent, one line per sub-command.
+func subcommandUsage(parent string, subs []subcommand) string {
+	lines := make([]string, len(subs))
+	for i, sub := range subs {
+		lines[i] = fmt.Sprintf("tick %s %s %s", parent, sub.name, sub.args)
+	}
+	return strings.Join(lines, "\n")
+}
+
+// usageOf returns the usage help gives command, or a sub-command such as "dep
+// add" its own line of its parent's usage.
+func usageOf(command string) string {
+	parent, _, isSub := strings.Cut(command, " ")
+	usage := findCommand(parent).Usage
+	if !isSub {
+		return usage
+	}
+	for line := range strings.Lines(usage) {
+		if strings.HasPrefix(line, "tick "+command+" ") {
+			return strings.TrimSuffix(line, "\n")
+		}
+	}
+	return usage
+}
+
+// usageBlock lays usage out after "Usage: ", each later line aligned beneath
+// the first.
+func usageBlock(usage string) string {
+	return "Usage: " + strings.ReplaceAll(usage, "\n", "\n       ")
 }
 
 // commands is the ordered registry of all tick commands.
@@ -107,7 +157,7 @@ var commands = []commandInfo{
 	{
 		Name:        "show",
 		Summary:     "Show full task detail",
-		Usage:       "tick show <task-id> [flags]",
+		Usage:       "tick show <id> [flags]",
 		Description: "Displays complete details for a single task including description,\ndependencies, subtasks, and timestamps.",
 		Flags: []flagInfo{
 			{"--field, --fields", "<name,...>", "Select fields by name; a section may be narrowed with .N (e.g. notes.2)", false},
@@ -116,7 +166,7 @@ var commands = []commandInfo{
 	{
 		Name:    "update",
 		Summary: "Update task fields",
-		Usage:   "tick update <task-id> [flags]",
+		Usage:   "tick update <id> [flags]",
 		Description: "Updates one or more fields on an existing task.\n" +
 			"At least one flag is required.\n" +
 			"Reparenting: if the new parent is done, it is reopened. If the old\n" +
@@ -139,14 +189,14 @@ var commands = []commandInfo{
 	{
 		Name:    "start",
 		Summary: "Start a task (open → in_progress)",
-		Usage:   "tick start <task-id>",
+		Usage:   "tick start <id>",
 		Description: "Transitions a task from open to in_progress.\n" +
 			"Cascades: automatically starts any open ancestors.",
 	},
 	{
 		Name:    "done",
 		Summary: "Complete a task (open or in_progress → done)",
-		Usage:   "tick done <task-id>",
+		Usage:   "tick done <id>",
 		Description: "Transitions an open or in_progress task to done.\n" +
 			"Cascades: marks all non-terminal descendants as done. If all siblings\n" +
 			"are now terminal, auto-completes the parent (and upward recursively).",
@@ -154,7 +204,7 @@ var commands = []commandInfo{
 	{
 		Name:    "cancel",
 		Summary: "Cancel a task (open or in_progress → cancelled)",
-		Usage:   "tick cancel <task-id>",
+		Usage:   "tick cancel <id>",
 		Description: "Cancels an open or in_progress task; a done or cancelled one is refused.\n" +
 			"Cascades: cancels all non-terminal descendants. If all siblings are\n" +
 			"now terminal, auto-completes the parent (done or cancel as appropriate).",
@@ -162,7 +212,7 @@ var commands = []commandInfo{
 	{
 		Name:    "reopen",
 		Summary: "Reopen a task (done/cancelled → open)",
-		Usage:   "tick reopen <task-id>",
+		Usage:   "tick reopen <id>",
 		Description: "Transitions a done or cancelled task back to open.\n" +
 			"Cascades: reopens any done ancestors.\n" +
 			"Blocked while any ancestor, at any depth, is cancelled.",
@@ -184,7 +234,7 @@ var commands = []commandInfo{
 	{
 		Name:    "note",
 		Summary: "Add or remove task notes",
-		Usage:   "tick note <add|remove> <task-id> <text|index>",
+		Usage:   subcommandUsage("note", noteSubcommands),
 		Description: "Adds or removes timestamped notes on a task.\n" +
 			"'add' appends a new note with the given text.\n" +
 			"'remove' deletes the note at the given 1-based index.\n" +
@@ -194,12 +244,10 @@ var commands = []commandInfo{
 	{
 		Name:    "dep",
 		Summary: "Manage task dependencies",
-		Usage:   "tick dep <add|remove|tree> [args]",
-		Description: "Adds or removes a dependency between two tasks, or displays the\n" +
-			"dependency tree.\n" +
-			"  add <task-id> <blocked-by-id>    Add a dependency\n" +
-			"  remove <task-id> <blocked-by-id> Remove a dependency\n" +
-			"  tree [task-id]                   Show dependency tree\n" +
+		Usage:   subcommandUsage("dep", depSubcommands),
+		Description: "Adds or removes a dependency between two tasks, the first blocked by\n" +
+			"the second, or displays the dependency tree: of one task, or with no\n" +
+			"ID of every task.\n" +
 			"Prevents self-references, dependency cycles, and adding a\n" +
 			"cancelled task as a dependency.",
 	},
@@ -350,7 +398,7 @@ func writeFlagBlock(b *strings.Builder, flags []flagInfo) {
 // commandHelp returns detailed help for a single command.
 func commandHelp(cmd *commandInfo) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "Usage: %s\n", cmd.Usage)
+	fmt.Fprintln(&b, usageBlock(cmd.Usage))
 	fmt.Fprintln(&b)
 	fmt.Fprintln(&b, cmd.Description)
 

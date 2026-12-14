@@ -109,7 +109,7 @@ func TestStoreInterrupt(t *testing.T) {
 		before, _ := os.ReadFile(jsonlPath)
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
-		store, err := NewStore(tickDir, interruptAt("rebuilding cache with 1 tasks", cancel))
+		store, err := NewStore(tickDir, interruptAt("rebuilding cache with 1 task", cancel))
 		if err != nil {
 			t.Fatalf("NewStore: %v", err)
 		}

@@ -16,7 +16,7 @@ import (
 
 const defaultLockTimeout = 5 * time.Second
 
-const lockErrMsg = "could not acquire lock on .tick/lock - another process may be using tick"
+const lockErrMsg = "could not acquire lock on .tick/lock: another process may be using tick"
 
 // Store orchestrates JSONL persistence and SQLite cache with file locking.
 type Store struct {
@@ -311,7 +311,7 @@ func (s *Store) Rebuild(ctx context.Context) (int, error) {
 		return 0, err
 	}
 
-	s.verbose(fmt.Sprintf("rebuilding cache with %d tasks", len(tasks)))
+	s.verbose("rebuilding cache with " + task.CountOf(len(tasks), "task", "tasks"))
 	if err := s.cache.rebuild(ctx, tasks, rawJSONL); err != nil {
 		return 0, fmt.Errorf("could not rebuild cache.db: %w", err)
 	}

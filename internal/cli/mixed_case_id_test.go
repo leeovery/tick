@@ -118,7 +118,7 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 	t.Run("it refuses a dependency closing a cycle through references in another case, printing it lower-cased", func(t *testing.T) {
 		stderr := runMixedCaseFailure(t, "dep", "add", "tick-aaa111", "tick-ccc333")
 
-		want := "Error: cannot add dependency - creates cycle: tick-aaa111 → tick-ccc333 → tick-bbb222 → tick-aaa111\n"
+		want := "Error: cannot add dependency: it would make the cycle tick-aaa111 → tick-ccc333 → tick-bbb222 → tick-aaa111\n"
 		if stderr != want {
 			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
@@ -127,7 +127,7 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 	t.Run("it refuses a child blocked by its parent written in another case", func(t *testing.T) {
 		stderr := runMixedCaseFailure(t, "dep", "add", "tick-aaa111", "tick-fff000")
 
-		if want := "Error: cannot add dependency - tick-aaa111 cannot be blocked by its parent tick-fff000 (would create unworkable task due to leaf-only ready rule)\n"; stderr != want {
+		if want := "Error: cannot add dependency: tick-fff000 is the parent of tick-aaa111, and a parent is ready only once its children are done, so neither could start\n"; stderr != want {
 			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 	})

@@ -3,7 +3,6 @@ package doctor
 import (
 	"cmp"
 	"context"
-	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -115,7 +114,7 @@ func (c *DependencyCycleCheck) Run(_ context.Context, _ string, scan Scan) []Che
 			Name:       "Dependency cycles",
 			Passed:     false,
 			Severity:   SeverityError,
-			Details:    fmt.Sprintf("Dependency cycle: %s", strings.Join(parts, " \u2192 ")),
+			Details:    strings.Join(parts, " → "),
 			Suggestion: "Manual fix required",
 		})
 	}

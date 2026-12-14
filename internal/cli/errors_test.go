@@ -114,13 +114,13 @@ func TestErrorKinds(t *testing.T) {
 			name:       "a missing argument prints the command's usage as its fix",
 			args:       []string{"show"},
 			wantCode:   2,
-			wantStderr: "Error: task ID is required\nUsage: tick show <id>\n",
+			wantStderr: "Error: task ID is required\nUsage: tick show <id> [flags]\n",
 		},
 		{
 			name:       "a missing sub-command prints the parent's usage as its fix",
 			args:       []string{"dep"},
 			wantCode:   2,
-			wantStderr: "Error: sub-command is required\nUsage: tick dep <add|remove|tree> <task_id> <blocked_by_id>\n",
+			wantStderr: "Error: sub-command is required\nUsage: tick dep add <id> <blocked-by-id>\n       tick dep remove <id> <blocked-by-id>\n       tick dep tree [<id>]\n",
 		},
 		{
 			name:       "a malformed argument is a usage error",
@@ -132,7 +132,7 @@ func TestErrorKinds(t *testing.T) {
 			name:       "a flag without its value is a usage error",
 			args:       []string{"list", "--status"},
 			wantCode:   2,
-			wantStderr: "Error: --status requires a value\n",
+			wantStderr: "Error: --status requires a value\nRun tick help list for usage.\n",
 		},
 		{
 			name:       "a flag value that doesn't parse is a usage error",
@@ -246,40 +246,40 @@ func TestErrorKinds(t *testing.T) {
 			name:       "a transition the status refuses is a failure",
 			args:       []string{"start", "tick-bbb222"},
 			wantCode:   1,
-			wantStderr: "Error: cannot start task tick-bbb222 — status is 'done'\n",
+			wantStderr: "Error: cannot start task tick-bbb222: its status is done\n",
 		},
 		{
 			name:       "a done refused by the status reads as completing the task",
 			args:       []string{"done", "tick-bbb222"},
 			wantCode:   1,
-			wantStderr: "Error: cannot complete task tick-bbb222 — status is 'done'\n",
+			wantStderr: "Error: cannot complete task tick-bbb222: its status is done\n",
 		},
 		{
 			name:       "a position outside the task's section is a failure",
 			args:       []string{"show", "tick-aaa111", "--field", "notes.1"},
 			wantCode:   1,
-			wantStderr: "Error: notes.1 out of range: task has 0 note(s)\n",
+			wantStderr: "Error: notes.1 out of range: task has 0 notes\n",
 		},
 		{
 			name:       "a directory outside any project is a failure",
 			project:    emptyDir,
 			args:       []string{"list"},
 			wantCode:   1,
-			wantStderr: "Error: not a tick project (no .tick directory found)\n",
+			wantStderr: "Error: not a tick project (no .tick directory found)\nRun tick init to make one.\n",
 		},
 		{
 			name:       "doctor outside any project goes through the one renderer",
 			project:    emptyDir,
 			args:       []string{"doctor"},
 			wantCode:   1,
-			wantStderr: "Error: not a tick project (no .tick directory found)\n",
+			wantStderr: "Error: not a tick project (no .tick directory found)\nRun tick init to make one.\n",
 		},
 		{
 			name:       "a store that can't be read is a failure",
 			project:    brokenProject,
 			args:       []string{"list"},
 			wantCode:   1,
-			wantStderr: "Error: could not parse tasks.jsonl: line 1: invalid character 'o' in literal null (expecting 'u')\n",
+			wantStderr: "Error: could not parse tasks.jsonl: line 1: not valid JSON\n",
 		},
 		{
 			name:       "a declined removal fails having said so at the prompt",
@@ -346,7 +346,7 @@ func TestCreateRefusesAnEmptyTitleOneWay(t *testing.T) {
 		t.Run(fmt.Sprintf("title %q", title), func(t *testing.T) {
 			_, stderr, code := runTick(t, errorKindsProject(t), "create", title)
 
-			want := "Error: title is required\nUsage: tick create \"<title>\" [options]\n"
+			want := "Error: title is required\nUsage: tick create <title> [flags]\n"
 			if code != 2 {
 				t.Errorf("tick create %q exit code = %d, want 2", title, code)
 			}

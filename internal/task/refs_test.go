@@ -41,6 +41,9 @@ func TestValidateRef(t *testing.T) {
 		if err == nil {
 			t.Fatal("ValidateRef(ref) error = nil, want an error for 201-char ref")
 		}
+		if want := "ref is 201 characters, over the 200-character limit; nothing was saved"; err.Error() != want {
+			t.Errorf("ValidateRef(ref) error = %q, want %q", err, want)
+		}
 	})
 
 	t.Run("it rejects empty ref", func(t *testing.T) {

@@ -9,9 +9,9 @@ import (
 )
 
 var (
-	jsonlFailureLine = regexp.MustCompile(`(?m)^✗ JSONL syntax: Line (\d+):`)
+	jsonlFailureLine = regexp.MustCompile(`(?m)^✗ JSONL syntax: line (\d+)\b`)
 	listFailureLine  = regexp.MustCompile(`could not parse tasks.jsonl: line (\d+)`)
-	listFailReason   = regexp.MustCompile(`could not parse tasks.jsonl: line \d+(?: \([^)]*\))?: (.*)`)
+	listLineFailure  = regexp.MustCompile(`could not parse tasks.jsonl: (line \d+.*)`)
 )
 
 // relatedTaskLine renders a stored task naming parent and blocker, either of
@@ -94,12 +94,13 @@ func assertDoctorAgreesWithList(t *testing.T, dir string, wantLine int) {
 	}
 }
 
-func listFailureReason(t *testing.T, dir string) string {
+// listLineFailureOf returns how list names the line that stopped it, and why.
+func listLineFailureOf(t *testing.T, dir string) string {
 	t.Helper()
 	_, stderr, _ := runTick(t, dir, "list")
-	m := listFailReason.FindStringSubmatch(stderr)
+	m := listLineFailure.FindStringSubmatch(stderr)
 	if m == nil {
-		t.Fatalf("list stderr = %q, want a parse failure giving a reason", stderr)
+		t.Fatalf("list stderr = %q, want a parse failure naming a line", stderr)
 	}
 	return m[1]
 }
@@ -157,7 +158,7 @@ func TestDoctorLineReading(t *testing.T) {
 		assertDoctorNoIssues(t, dir)
 	})
 
-	t.Run("it fails a line list cannot load, naming the line and giving the reason list gives", func(t *testing.T) {
+	t.Run("it fails a line list cannot load, naming the line and giving the reason as list does", func(t *testing.T) {
 		tests := []struct {
 			name string
 			line string
@@ -179,7 +180,7 @@ func TestDoctorLineReading(t *testing.T) {
 				assertDoctorAgreesWithList(t, dir, 3)
 
 				stdout, _, _ := runTick(t, dir, "doctor")
-				want := "✗ JSONL syntax: Line 3: " + listFailureReason(t, dir) + " — " + tc.line + "\n  → Manual fix required\n"
+				want := "✗ JSONL syntax: " + listLineFailureOf(t, dir) + "\n  → Manual fix required\n"
 				if !strings.Contains(stdout, want) {
 					t.Errorf("doctor stdout = %q, want it to contain %q", stdout, want)
 				}

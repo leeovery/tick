@@ -2,7 +2,6 @@ package storage
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -628,20 +627,20 @@ func TestParseJSONL(t *testing.T) {
 		if err == nil {
 			t.Fatal("ParseJSONL([]byte(content)) error = nil, want an error for whitespace-only line")
 		}
-		if want := "line 3: unexpected end of JSON input"; err.Error() != want {
+		if want := "line 3: not valid JSON"; err.Error() != want {
 			t.Errorf("ParseJSONL([]byte(content)) error = %q, want %q", err.Error(), want)
 		}
 	})
 
 	t.Run("it returns error for invalid JSON in bytes, naming the line alone", func(t *testing.T) {
-		assertParseError(t, simpleTaskLine("tick-a1b2c3")+"\nnot valid json\n", "line 2: ", "not valid json")
+		assertParseError(t, simpleTaskLine("tick-a1b2c3")+"\nnot valid json\n", "line 2: not valid JSON")
 	})
 
 	t.Run("it names the line and task of a wrong-typed field", func(t *testing.T) {
 		bad := `{"id":"tick-a1b2c3","title":"T","status":"open","priority":"high","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`
 		content := simpleTaskLine("tick-aaa111") + "\n" + bad + "\n"
 		_, err := ParseJSONL([]byte(content))
-		want := "line 2 (tick-a1b2c3): json: cannot unmarshal string into Go struct field taskJSON.priority of type int"
+		want := "line 2 (tick-a1b2c3): priority must be a whole number"
 		if err == nil || err.Error() != want {
 			t.Errorf("ParseJSONL([]byte(content)) error = %v, want %q", err, want)
 		}
@@ -649,42 +648,36 @@ func TestParseJSONL(t *testing.T) {
 
 	t.Run("it names the line and task of an unparseable created timestamp", func(t *testing.T) {
 		bad := `{"id":"tick-a1b2c3","title":"T","status":"open","priority":2,"created":"yesterday","updated":"2026-01-19T10:00:00Z"}`
-		assertParseError(t, bad+"\n", "line 1 (tick-a1b2c3): ", bad)
+		assertParseError(t, bad+"\n", "line 1 (tick-a1b2c3): created must be a timestamp such as 2026-01-15T10:30:00Z")
 	})
 
 	t.Run("it names a failing line with no string id by number alone", func(t *testing.T) {
-		for _, bad := range []string{
-			`{"title":"T"}`,
-			`{"id":42,"title":"T","status":"open","priority":2,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`,
-			`{"id":null,"title":"T"}`,
-			`null`,
-			`[]`,
-			`"tick-a1b2c3"`,
-			`{"id":"tick-a1b2c3","title":`,
+		for _, tc := range []struct{ bad, reason string }{
+			{`{"title":"T"}`, "created must be a timestamp such as 2026-01-15T10:30:00Z"},
+			{`{"id":42,"title":"T","status":"open","priority":2,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`, "id must be a string"},
+			{`{"id":null,"title":"T"}`, "created must be a timestamp such as 2026-01-15T10:30:00Z"},
+			{`null`, "created must be a timestamp such as 2026-01-15T10:30:00Z"},
+			{`[]`, "not a JSON object"},
+			{`"tick-a1b2c3"`, "not a JSON object"},
+			{`{"id":"tick-a1b2c3","title":`, "not valid JSON"},
 		} {
-			t.Run(bad, func(t *testing.T) {
-				assertParseError(t, simpleTaskLine("tick-aaa111")+"\n"+bad+"\n", "line 2: ", bad)
+			t.Run(tc.bad, func(t *testing.T) {
+				assertParseError(t, simpleTaskLine("tick-aaa111")+"\n"+tc.bad+"\n", "line 2: "+tc.reason)
 			})
 		}
 	})
 
 	t.Run("it counts a skipped empty line when naming a failing task line", func(t *testing.T) {
 		bad := `{"id":"tick-a1b2c3","title":"T","status":"open","priority":"high","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`
-		assertParseError(t, simpleTaskLine("tick-aaa111")+"\n\n"+bad+"\n", "line 3 (tick-a1b2c3): ", bad)
+		assertParseError(t, simpleTaskLine("tick-aaa111")+"\n\n"+bad+"\n", "line 3 (tick-a1b2c3): priority must be a whole number")
 	})
 }
 
-// assertParseError checks ParseJSONL's error is prefix followed by the reason
-// the task loader gives for badLine.
-func assertParseError(t *testing.T, content, prefix, badLine string) {
+// assertParseError checks ParseJSONL refuses content with the whole message want.
+func assertParseError(t *testing.T, content, want string) {
 	t.Helper()
-	var tk task.Task
-	reason := json.Unmarshal([]byte(badLine), &tk)
-	if reason == nil {
-		t.Fatalf("line %q loads as a task; want a failing line", badLine)
-	}
 	_, err := ParseJSONL([]byte(content))
-	if want := prefix + reason.Error(); err == nil || err.Error() != want {
+	if err == nil || err.Error() != want {
 		t.Errorf("ParseJSONL([]byte(content)) error = %v, want %q", err, want)
 	}
 }

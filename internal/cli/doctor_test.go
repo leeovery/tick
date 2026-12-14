@@ -93,9 +93,9 @@ func doctorReport(summary string, failed map[string]string) string {
 
 // The failing lines of the checks the doctor tests trip.
 const (
-	staleCacheLines = "✗ Cache: cache.db is stale — hash mismatch between tasks.jsonl and cache\n" +
+	staleCacheLines = "✗ Cache: cache.db is stale: its hash doesn't match tasks.jsonl\n" +
 		"  → Run tick rebuild to refresh cache\n"
-	badIDLines = "✗ ID format: Line 1: invalid ID 'bad-id' — expected format tick-{6 hex}\n" +
+	badIDLines = "✗ ID format: line 1: ID \"bad-id\" is not tick- and 6 hex characters\n" +
 		"  → Manual fix required\n"
 	orphanLines = "✗ Orphaned parents: tick-ccc333 references non-existent parent tick-ffffff\n" +
 		"  → Manual fix required\n"
@@ -177,7 +177,7 @@ func TestDoctor(t *testing.T) {
 
 		stdout, stderr, code := runTick(t, dir, "doctor")
 
-		if want := "Error: not a tick project (no .tick directory found)\n"; stderr != want {
+		if want := "Error: not a tick project (no .tick directory found)\nRun tick init to make one.\n"; stderr != want {
 			t.Errorf("doctor stderr = %q, want %q", stderr, want)
 		}
 		if code != 1 {
@@ -231,18 +231,18 @@ func TestDoctorReportsEachCheckAndExits(t *testing.T) {
 {"id":"tick-bbb222","title":"Child","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-aaa111"}`
 		orphanAndDoneParent = doneParent + "\n" + `{"id":"tick-ccc333","title":"Orphan","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-ffffff"}`
 		orphanTaskLines     = "✗ Orphaned parents: tick-aaa111 references non-existent parent tick-ffffff\n  → Manual fix required\n"
-		depCycleLines       = "✗ Dependency cycles: Dependency cycle: tick-aaa111 → tick-bbb222 → tick-aaa111\n  → Manual fix required\n"
-		syntaxLines         = "✗ JSONL syntax: Line 1: invalid character 'o' in literal null (expecting 'u') — not valid json\n  → Manual fix required\n"
+		depCycleLines       = "✗ Dependency cycles: tick-aaa111 → tick-bbb222 → tick-aaa111\n  → Manual fix required\n"
+		syntaxLines         = "✗ JSONL syntax: line 1: not valid JSON\n  → Manual fix required\n"
 	)
 	mixed := "not valid json\n" + badID + "\n" + duplicates
 	mixedLines := map[string]string{
 		"JSONL syntax":  syntaxLines,
-		"ID format":     "✗ ID format: Line 2: invalid ID 'bad-id' — expected format tick-{6 hex}\n  → Manual fix required\n",
+		"ID format":     "✗ ID format: line 2: ID \"bad-id\" is not tick- and 6 hex characters\n  → Manual fix required\n",
 		"ID uniqueness": "✗ ID uniqueness: Duplicate ID tick-bbb222: tick-bbb222 (line 3), tick-bbb222 (line 4)\n  → Manual fix required\n",
 	}
 	withStaleCache := func(lines map[string]string, suggestion string) map[string]string {
 		all := maps.Clone(lines)
-		all["Cache"] = "✗ Cache: cache.db is stale — hash mismatch between tasks.jsonl and cache\n  → " + suggestion + "\n"
+		all["Cache"] = "✗ Cache: cache.db is stale: its hash doesn't match tasks.jsonl\n  → " + suggestion + "\n"
 		return all
 	}
 	tests := []struct {
@@ -280,10 +280,10 @@ func TestDoctorReportsEachCheckAndExits(t *testing.T) {
 		{"it fails only the child blocked by parent check on a child its parent blocks", setupDoctorProjectWithContent, `{"id":"tick-aaa111","title":"Parent","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}
 {"id":"tick-bbb222","title":"Child","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-aaa111","blocked_by":["tick-aaa111"]}`,
 			doctorReport("1 issue found.", map[string]string{"Child blocked by parent": "✗ Child blocked by parent: tick-bbb222 is blocked by its parent tick-aaa111\n" +
-				"  → Manual fix required — child blocked by parent creates deadlock with leaf-only ready rule\n"}), 1},
+				"  → Manual fix required: a parent is ready only once its children are done, so neither task can start\n"}), 1},
 		{"it fails only the parent cycles check on two tasks parenting each other", setupDoctorProjectWithContent, `{"id":"tick-aaa111","title":"A","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-bbb222"}
 {"id":"tick-bbb222","title":"B","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-aaa111"}`,
-			doctorReport("1 issue found.", map[string]string{"Parent cycles": "✗ Parent cycles: Parent cycle: tick-aaa111 → tick-bbb222 → tick-aaa111\n  → Manual fix required\n"}), 1},
+			doctorReport("1 issue found.", map[string]string{"Parent cycles": "✗ Parent cycles: tick-aaa111 → tick-bbb222 → tick-aaa111\n  → Manual fix required\n"}), 1},
 		{"it fails only the priority values check on a priority outside 0 to 4", setupDoctorProjectWithContent, `{"id":"tick-aaa111","title":"A","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","priority":9}`,
 			doctorReport("1 issue found.", map[string]string{"Priority values": "✗ Priority values: tick-aaa111 (line 1) has priority 9\n  → Correct the priority to an integer from 0 to 4\n"}), 1},
 		{"it fails only the type values check on a type outside the four", setupDoctorProjectWithContent, `{"id":"tick-aaa111","title":"A","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","type":"epic"}`,
@@ -344,7 +344,7 @@ func TestDoctorSeqRoom(t *testing.T) {
 		stdout, _, _ := runTick(t, dir, "doctor")
 
 		want := doctorReport("2 issues found.", map[string]string{
-			"Cache": "✗ Cache: cache.db is stale — hash mismatch between tasks.jsonl and cache\n" +
+			"Cache": "✗ Cache: cache.db is stale: its hash doesn't match tasks.jsonl\n" +
 				"  → Fix the seq the Sequence room check names, then run tick doctor again\n",
 			"Sequence room": noRoomLines,
 		})

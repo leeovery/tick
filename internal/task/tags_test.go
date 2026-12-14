@@ -139,7 +139,7 @@ func TestValidateTag(t *testing.T) {
 		if err == nil {
 			t.Fatalf("ValidateTag(tag) error = nil, want an error for tag exceeding 30 chars")
 		}
-		if want := "tag \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" exceeds maximum length of 30 characters"; err.Error() != want {
+		if want := "tag \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" is 31 characters, over the 30-character limit; nothing was saved"; err.Error() != want {
 			t.Errorf("ValidateTag(tag) error = %q, want %q", err, want)
 		}
 	})

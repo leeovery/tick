@@ -5,19 +5,22 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/leeovery/tick/internal/task"
 )
 
 // showField describes one recognised field name. bare renders the field's
 // single value and is nil for the list sections. A list section carries the
-// noun an out-of-range error spells it with and the length that error reports;
+// nouns, one and many, an out-of-range error counts its items with, and the
+// length that error reports;
 // items renders its values and is nil for a section whose items are rows
 // rather than values.
 type showField struct {
 	bare   func(TaskDetail) string
 	items  func(TaskDetail) []string
-	noun   string
+	one    string
+	many   string
 	length func(TaskDetail) int
 }
 
@@ -58,11 +61,11 @@ var showFields = map[string]showField{
 	fieldUpdated:     {bare: func(d TaskDetail) string { return task.FormatTimestamp(d.Task.Updated) }},
 	fieldClosed:      {bare: bareClosed},
 	fieldDescription: {bare: func(d TaskDetail) string { return d.Task.Description }},
-	fieldBlockedBy:   {noun: "blocker(s)", length: func(d TaskDetail) int { return len(d.Blockers) }},
-	fieldChildren:    {noun: "child(ren)", length: func(d TaskDetail) int { return len(d.Children) }},
-	fieldTags:        {noun: "tag(s)", length: func(d TaskDetail) int { return len(d.Task.Tags) }, items: func(d TaskDetail) []string { return d.Task.Tags }},
-	fieldRefs:        {noun: "ref(s)", length: func(d TaskDetail) int { return len(d.Task.Refs) }, items: func(d TaskDetail) []string { return d.Task.Refs }},
-	fieldNotes:       {noun: "note(s)", length: func(d TaskDetail) int { return len(d.Task.Notes) }, items: noteTexts},
+	fieldBlockedBy:   {one: "blocker", many: "blockers", length: func(d TaskDetail) int { return len(d.Blockers) }},
+	fieldChildren:    {one: "child", many: "children", length: func(d TaskDetail) int { return len(d.Children) }},
+	fieldTags:        {one: "tag", many: "tags", length: func(d TaskDetail) int { return len(d.Task.Tags) }, items: func(d TaskDetail) []string { return d.Task.Tags }},
+	fieldRefs:        {one: "ref", many: "refs", length: func(d TaskDetail) int { return len(d.Task.Refs) }, items: func(d TaskDetail) []string { return d.Task.Refs }},
+	fieldNotes:       {one: "note", many: "notes", length: func(d TaskDetail) int { return len(d.Task.Notes) }, items: noteTexts},
 }
 
 // showListSections names the list sections in the order the toon document
@@ -241,6 +244,12 @@ func (s *FieldSelection) addValue(value string) error {
 	return nil
 }
 
+// isBlankSelection reports whether a --field value names nothing at all: it
+// holds only commas and white space, so it reads as a missing value.
+func isBlankSelection(value string) bool {
+	return strings.TrimFunc(value, func(r rune) bool { return r == ',' || unicode.IsSpace(r) }) == ""
+}
+
 func unknownFieldError(name string) error {
 	return withFix(fmt.Errorf("unknown field %q for \"show\"", name), helpFix("show"))
 }
@@ -255,6 +264,9 @@ func parseShowArgs(flagArgs, literals []string) (string, *FieldSelection, error)
 	s := newFlagScanner(commandFlags["show"], flagArgs)
 	for s.next() {
 		if s.name == "--field" || s.name == "--fields" {
+			if isBlankSelection(s.value) {
+				return "", nil, withFix(missingValueError(s.name), helpFix("show"))
+			}
 			if selection == nil {
 				selection = newFieldSelection()
 			}
@@ -292,7 +304,7 @@ func (s *FieldSelection) ValidatePositions(detail TaskDetail) error {
 		length := field.length(detail)
 		for _, pos := range slices.Sorted(slices.Values(s.Positions(name))) {
 			if pos > length {
-				return fmt.Errorf("%s.%d out of range: task has %d %s", name, pos, length, field.noun)
+				return fmt.Errorf("%s.%d out of range: task has %s", name, pos, task.CountOf(length, field.one, field.many))
 			}
 		}
 	}

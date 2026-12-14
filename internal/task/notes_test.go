@@ -47,7 +47,7 @@ func TestValidateNoteText(t *testing.T) {
 		if err == nil {
 			t.Fatal("ValidateNoteText(text) error = nil, want an error for 2001-char note text")
 		}
-		if want := "note text exceeds maximum length of 2000 characters"; err.Error() != want {
+		if want := "note text is 2001 characters, over the 2000-character limit; nothing was saved"; err.Error() != want {
 			t.Errorf("ValidateNoteText(text) error = %q, want %q", err, want)
 		}
 	})
@@ -277,6 +277,7 @@ func TestRemoveNoteRefuses(t *testing.T) {
 	tasks := []Task{
 		newTask("tick-aaa111", withNotes("First", "Second")),
 		newTask("tick-bbb222"),
+		newTask("tick-ccc333", withNotes("Only")),
 	}
 	tests := []struct {
 		name string
@@ -285,8 +286,9 @@ func TestRemoveNoteRefuses(t *testing.T) {
 	}{
 		{"it refuses a task that names none", RemoveNoteInput{ID: "tick-fff999", Index: 1}, `task "tick-fff999" not found`},
 		{"it refuses a task with no notes", RemoveNoteInput{ID: "tick-bbb222", Index: 1}, "task has no notes to remove"},
-		{"it refuses an index past the last note", RemoveNoteInput{ID: "tick-aaa111", Index: 3}, "index 3 out of range: task has 2 note(s)"},
-		{"it refuses an index below 1", RemoveNoteInput{ID: "tick-aaa111", Index: 0}, "index 0 out of range: task has 2 note(s)"},
+		{"it refuses an index past the last note", RemoveNoteInput{ID: "tick-aaa111", Index: 3}, "index 3 out of range: task has 2 notes"},
+		{"it refuses an index below 1", RemoveNoteInput{ID: "tick-aaa111", Index: 0}, "index 0 out of range: task has 2 notes"},
+		{"it counts a single note in the singular", RemoveNoteInput{ID: "tick-ccc333", Index: 2}, "index 2 out of range: task has 1 note"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -4,6 +4,7 @@ package storage
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -95,7 +96,7 @@ func ParseJSONL(data []byte) ([]task.Task, error) {
 
 		t, err := DecodeTaskLine(line.Text)
 		if err != nil {
-			return nil, lineError(line, err)
+			return nil, LineError(line, err)
 		}
 
 		tasks = append(tasks, t)
@@ -116,10 +117,13 @@ func ParseJSONL(data []byte) ([]task.Task, error) {
 // dropped, the first kept, since the cache holds each list's values unique; the
 // next write saves the line without it. A seq at the largest int is refused, as
 // the next sequence after it would overflow. The error is the loader's reason
-// alone; it does not name the line.
+// alone, in Tick's words; it does not name the line.
 func DecodeTaskLine(text []byte) (task.Task, error) {
 	var t task.Task
 	if err := json.Unmarshal(text, &t); err != nil {
+		if _, ok := errors.AsType[*json.SyntaxError](err); ok {
+			return t, errNotJSON
+		}
 		return t, err
 	}
 	if t.Seq == math.MaxInt {
@@ -130,6 +134,9 @@ func DecodeTaskLine(text []byte) (task.Task, error) {
 	t.BlockedBy = dropRepeats(t.BlockedBy)
 	return t, nil
 }
+
+// errNotJSON is the loader's reason for a line that isn't JSON at all.
+var errNotJSON = errors.New("not valid JSON")
 
 // dropRepeats returns values without any value seen earlier in the list,
 // matching exactly and keeping the order of first appearance. A list holding
@@ -200,9 +207,9 @@ func (l *IDLines) Shared() error {
 	return nil
 }
 
-// lineError names a line that failed to load by number and, when the line
-// names an ID, by that task ID.
-func lineError(line jsonl.Line, err error) error {
+// LineError names a line that failed to load with err by number and, when the
+// line names an ID, by that task ID, as every reader of tasks.jsonl reports it.
+func LineError(line jsonl.Line, err error) error {
 	id, ok := LineID(line.Text)
 	if !ok {
 		return fmt.Errorf("line %d: %w", line.Num, err)

@@ -55,7 +55,7 @@ func runRemoveCommand(ctx context.Context, in Input) error {
 	rawIDs, force := parseRemoveArgs(in.FlagArgs, in.Literals)
 
 	if len(rawIDs) == 0 {
-		return missingArgument("task ID is required", "tick remove <id> [<id>...]")
+		return missingArgument("task ID is required", "remove")
 	}
 
 	// Opened before the IDs are read, so "not a tick project" is reported ahead

@@ -31,7 +31,7 @@ func outputMutationResult(ctx context.Context, in Input, store *storage.Store, i
 
 	detail := TaskDetail{Detail: d, Changes: changes}
 	document, err := in.Formatter.FormatTaskDetail(detail)
-	return printDocument(in.Stdout, document, err)
+	return printDocument(in.Stdout, document, refusalAfterSave(err, string(id)))
 }
 
 // parseOrdinal reads a count, index or position named what from s, refusing
@@ -51,10 +51,10 @@ func ordinalError(what, s string) error {
 }
 
 // printDocument writes a rendered document to stdout, or returns the error that
-// refused it and leaves stdout untouched.
+// refused it, with the fix a TOON refusal carries, and leaves stdout untouched.
 func printDocument(stdout io.Writer, document string, err error) error {
 	if err != nil {
-		return err
+		return refusalFix(err)
 	}
 	return printLine(stdout, document)
 }
@@ -146,7 +146,9 @@ func validateRefsFlag(refs []string, emptyFix string) ([]string, error) {
 	return deduped, nil
 }
 
+// outputStatusChanges prints the status changes a transition saved, through
+// fmtr.
 func outputStatusChanges(stdout io.Writer, fmtr Formatter, cr CascadeResult) error {
 	document, err := fmtr.FormatCascadeTransition(cr)
-	return printDocument(stdout, document, err)
+	return printDocument(stdout, document, refusalAfterSave(err, cr.TaskID))
 }

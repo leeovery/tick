@@ -123,7 +123,8 @@ func copyFlagsExcept(source map[string]FlagDef, exclude ...string) map[string]Fl
 // following argument. Global flags are always accepted, exact-match only. An unknown
 // flag is a usage error naming the whole argument and the command, with the command's
 // help as its fix; a two-level command ("dep add") points at its parent's help.
-// A separated value missing from the end of args is a usage error naming the flag.
+// A separated value missing from the end of args is a usage error naming the
+// flag, with the command's help as its fix.
 // Commands listed in flagScanLimit have only their leading arguments inspected.
 func ValidateFlags(command string, args []string, flags CommandFlags) error {
 	_, err := scanFlags(command, args, flags)
@@ -156,7 +157,7 @@ func scanFlags(command string, args []string, flags CommandFlags) ([]string, err
 		}
 	}
 	if s.err != nil {
-		return nil, usage(s.err)
+		return nil, usageWithFix(s.err, helpFix(command))
 	}
 
 	return append(positionals, args[scanEnd:]...), nil
@@ -281,6 +282,12 @@ type flagScanner struct {
 	err error
 }
 
+// missingValueError is the refusal of a value-taking flag, named name, that
+// was given no value.
+func missingValueError(name string) error {
+	return fmt.Errorf("%s requires a value", name)
+}
+
 // newFlagScanner returns a scanner over args for the command whose flags are
 // flags, as commandFlags registers them.
 func newFlagScanner(flags map[string]FlagDef, args []string) *flagScanner {
@@ -302,7 +309,7 @@ func (s *flagScanner) next() bool {
 	}
 	s.i++
 	if s.i >= len(s.args) {
-		s.err = fmt.Errorf("%s requires a value", s.name)
+		s.err = missingValueError(s.name)
 		return false
 	}
 	s.value = s.args[s.i]
