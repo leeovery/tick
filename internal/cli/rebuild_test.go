@@ -2,12 +2,13 @@ package cli
 
 import (
 	"bytes"
-	"database/sql"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
+	"slices"
 	"testing"
 	"time"
 
@@ -16,6 +17,36 @@ import (
 	"github.com/leeovery/tick/internal/task"
 	"github.com/leeovery/tick/internal/task/tasktest"
 )
+
+// assertCacheStamp fails the test unless the project's cache.db records the
+// hash of tasks.jsonl as it stands and the current schema version: a cache
+// the store reads as fresh, rather than rebuilding it.
+func assertCacheStamp(t *testing.T, tickDir string) {
+	t.Helper()
+	jsonl, err := os.ReadFile(filepath.Join(tickDir, "tasks.jsonl"))
+	if err != nil {
+		t.Fatalf("failed to read tasks.jsonl: %v", err)
+	}
+	hash := sha256.Sum256(jsonl)
+	want := storage.CacheStamp{Hash: hex.EncodeToString(hash[:]), SchemaVersion: storage.CurrentSchemaVersion()}
+	got, err := storage.ReadCacheStamp(t.Context(), filepath.Join(tickDir, "cache.db"))
+	if err != nil || got != want {
+		t.Fatalf("ReadCacheStamp = %+v, %v; want %+v, nil", got, err, want)
+	}
+}
+
+// assertCacheHolds fails the test unless the project's cache.db is fresh and
+// holds the tasks ids, and no others: a list over a fresh cache reads it as
+// it stands.
+func assertCacheHolds(t *testing.T, dir, tickDir string, ids ...string) {
+	t.Helper()
+	assertCacheStamp(t, tickDir)
+	got := listedIDs(t, dir, "list")
+	slices.Sort(got)
+	if !slices.Equal(got, ids) {
+		t.Errorf("list over the rebuilt cache = %v, want %v", got, ids)
+	}
+}
 
 func TestRebuild(t *testing.T) {
 	now := tasktest.Built
@@ -33,37 +64,12 @@ func TestRebuild(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runTick(t, dir, "rebuild")
-		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
-		}
+		stdout := runTickOK(t, dir, "rebuild")
 
-		// Verify cache.db was created and contains the tasks.
-		cachePath := filepath.Join(tickDir, "cache.db")
-		if _, err := os.Stat(cachePath); errors.Is(err, fs.ErrNotExist) {
-			t.Fatal("cache.db should exist after rebuild")
+		if want := "Cache rebuilt: 2 tasks\n"; stdout != want {
+			t.Errorf("rebuild stdout = %q, want %q", stdout, want)
 		}
-
-		// Open cache and verify task count.
-		db, err := sql.Open("sqlite", cachePath)
-		if err != nil {
-			t.Fatalf("failed to open cache.db: %v", err)
-		}
-		defer func() { _ = db.Close() }()
-
-		var count int
-		if err := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM tasks").Scan(&count); err != nil {
-			t.Fatalf("failed to query task count: %v", err)
-		}
-		if count != 2 {
-			t.Errorf("task count = %d, want 2", count)
-		}
-
-		// Verify output mentions the count.
-		if !strings.Contains(stdout, "2") {
-			t.Errorf("stdout should contain task count '2', got %q", stdout)
-		}
-		_ = stderr
+		assertCacheHolds(t, dir, tickDir, "tick-aaa111", "tick-bbb222")
 	})
 
 	t.Run("it handles missing cache.db (fresh build)", func(t *testing.T) {
@@ -79,19 +85,12 @@ func TestRebuild(t *testing.T) {
 			t.Fatal("cache.db should not exist before rebuild")
 		}
 
-		stdout, stderr, exitCode := runTick(t, dir, "rebuild")
-		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
-		}
+		stdout := runTickOK(t, dir, "rebuild")
 
-		// Cache should now exist.
-		if _, err := os.Stat(cachePath); errors.Is(err, fs.ErrNotExist) {
-			t.Fatal("cache.db should exist after rebuild")
+		if want := "Cache rebuilt: 1 tasks\n"; stdout != want {
+			t.Errorf("rebuild stdout = %q, want %q", stdout, want)
 		}
-
-		if !strings.Contains(stdout, "1") {
-			t.Errorf("stdout should contain task count '1', got %q", stdout)
-		}
+		assertCacheHolds(t, dir, tickDir, "tick-aaa111")
 	})
 
 	t.Run("it overwrites valid existing cache", func(t *testing.T) {
@@ -100,11 +99,7 @@ func TestRebuild(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		// Run rebuild once to create cache.
-		_, _, exitCode := runTick(t, dir, "rebuild")
-		if exitCode != 0 {
-			t.Fatal("first rebuild failed")
-		}
+		runTickOK(t, dir, "rebuild")
 
 		// Add another task to JSONL.
 		tasks = append(tasks, tasktest.New(
@@ -122,27 +117,9 @@ func TestRebuild(t *testing.T) {
 			t.Fatalf("failed to write tasks.jsonl: %v", err)
 		}
 
-		// Rebuild again — should overwrite the old cache.
-		_, stderr, exitCode := runTick(t, dir, "rebuild")
-		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
-		}
+		runTickOK(t, dir, "rebuild")
 
-		// Verify new cache has 2 tasks.
-		cachePath := filepath.Join(tickDir, "cache.db")
-		db, err := sql.Open("sqlite", cachePath)
-		if err != nil {
-			t.Fatalf("failed to open cache.db: %v", err)
-		}
-		defer func() { _ = db.Close() }()
-
-		var count int
-		if err := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM tasks").Scan(&count); err != nil {
-			t.Fatalf("failed to query task count: %v", err)
-		}
-		if count != 2 {
-			t.Errorf("task count = %d, want 2", count)
-		}
+		assertCacheHolds(t, dir, tickDir, "tick-aaa111", "tick-bbb222")
 	})
 
 	t.Run("it updates hash in metadata table after rebuild", func(t *testing.T) {
@@ -151,31 +128,9 @@ func TestRebuild(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runTick(t, dir, "rebuild")
-		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
-		}
+		runTickOK(t, dir, "rebuild")
 
-		// Verify metadata table has the hash.
-		cachePath := filepath.Join(tickDir, "cache.db")
-		db, err := sql.Open("sqlite", cachePath)
-		if err != nil {
-			t.Fatalf("failed to open cache.db: %v", err)
-		}
-		defer func() { _ = db.Close() }()
-
-		var hash string
-		err = db.QueryRowContext(t.Context(), "SELECT value FROM metadata WHERE key = 'jsonl_hash'").Scan(&hash)
-		if err != nil {
-			t.Fatalf("failed to query hash: %v", err)
-		}
-		if hash == "" {
-			t.Error("hash should not be empty after rebuild")
-		}
-		// Hash should be a 64-char hex string (SHA256).
-		if len(hash) != 64 {
-			t.Errorf("hash length = %d, want 64", len(hash))
-		}
+		assertCacheStamp(t, tickDir)
 	})
 
 	t.Run("it acquires exclusive lock during rebuild", func(t *testing.T) {
@@ -196,10 +151,10 @@ func TestRebuild(t *testing.T) {
 		// Rebuild should fail because the lock is held.
 		_, stderr, exitCode := runTick(t, dir, "rebuild")
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1 (lock held)", exitCode)
+			t.Errorf("rebuild under a held lock exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "lock") {
-			t.Errorf("stderr should mention lock, got %q", stderr)
+		if want := "Error: could not acquire lock on .tick/lock - another process may be using tick\n"; stderr != want {
+			t.Errorf("rebuild under a held lock stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -221,14 +176,10 @@ func TestRebuild(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runTick(t, dir, "rebuild")
-		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
-		}
+		stdout := runTickOK(t, dir, "rebuild")
 
-		expected := "Cache rebuilt: 3 tasks\n"
-		if stdout != expected {
-			t.Errorf("stdout = %q, want %q", stdout, expected)
+		if want := "Cache rebuilt: 3 tasks\n"; stdout != want {
+			t.Errorf("rebuild stdout = %q, want %q", stdout, want)
 		}
 	})
 
@@ -238,68 +189,40 @@ func TestRebuild(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runTick(t, dir, "rebuild", "--quiet")
-		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
-		}
+		stdout := runTickOK(t, dir, "rebuild", "--quiet")
 
 		if stdout != "" {
-			t.Errorf("stdout should be empty with --quiet, got %q", stdout)
+			t.Errorf("rebuild --quiet stdout = %q, want none", stdout)
 		}
-
-		// But the cache should still be rebuilt.
-		cachePath := filepath.Join(tickDir, "cache.db")
-		if _, err := os.Stat(cachePath); errors.Is(err, fs.ErrNotExist) {
-			t.Fatal("cache.db should exist after quiet rebuild")
-		}
+		assertCacheHolds(t, dir, tickDir, "tick-aaa111")
 	})
 
 	t.Run("it logs rebuild steps with --verbose", func(t *testing.T) {
 		tasks := []task.Task{
 			tasktest.New("tick-aaa111", tasktest.Titled("Task one")),
 		}
-		dir, _ := setupTickProjectWithTasks(t, tasks)
+		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
 		stdout, stderr, exitCode := runTick(t, dir, "rebuild", "--verbose")
+
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("rebuild --verbose exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
-
-		// Verbose output should go to stderr.
-		if stderr == "" {
-			t.Fatal("stderr should contain verbose output")
-		}
-
-		// Check for expected verbose messages.
-		expectedMessages := []string{
-			"deleting cache.db",
-			"reading JSONL",
-			"rebuilding cache with",
-			"hash updated",
-		}
-		for _, msg := range expectedMessages {
-			if !strings.Contains(stderr, msg) {
-				t.Errorf("stderr should contain %q, got %q", msg, stderr)
-			}
-		}
-
 		// The store is read before the cache is touched.
-		readAt := strings.Index(stderr, "reading JSONL")
-		deleteAt := strings.Index(stderr, "deleting cache.db")
-		if readAt < 0 || deleteAt < 0 || readAt > deleteAt {
-			t.Errorf("stderr should log %q before %q, got %q", "reading JSONL", "deleting cache.db", stderr)
+		wantStderr := "verbose: format resolved: toon\n" +
+			"verbose: using " + tickDir + "\n" +
+			"verbose: acquiring exclusive lock\n" +
+			"verbose: lock acquired\n" +
+			"verbose: reading JSONL\n" +
+			"verbose: deleting cache.db\n" +
+			"verbose: rebuilding cache with 1 tasks\n" +
+			"verbose: hash updated\n" +
+			"verbose: lock released\n"
+		if stderr != wantStderr {
+			t.Errorf("rebuild --verbose stderr = %q, want %q", stderr, wantStderr)
 		}
-
-		// All verbose lines should be prefixed.
-		for line := range strings.SplitSeq(strings.TrimSpace(stderr), "\n") {
-			if !strings.HasPrefix(line, "verbose: ") {
-				t.Errorf("verbose line %q does not have 'verbose: ' prefix", line)
-			}
-		}
-
-		// Stdout should still have the confirmation message.
-		if !strings.Contains(stdout, "Cache rebuilt:") {
-			t.Errorf("stdout should contain confirmation, got %q", stdout)
+		if want := "Cache rebuilt: 1 tasks\n"; stdout != want {
+			t.Errorf("rebuild --verbose stdout = %q, want %q", stdout, want)
 		}
 	})
 
@@ -328,13 +251,13 @@ func TestRebuild(t *testing.T) {
 
 		stdout, stderr, exitCode := runTick(t, dir, "rebuild")
 		if exitCode != 1 {
-			t.Fatalf("exit code = %d, want 1; stderr = %q", exitCode, stderr)
+			t.Fatalf("rebuild exit code = %d, want 1; stderr = %q", exitCode, stderr)
 		}
-		if !strings.Contains(stderr, "could not parse tasks.jsonl: line 2 (tick-bbb222)") {
-			t.Errorf("stderr should carry the parse error naming line 2 and tick-bbb222, got %q", stderr)
+		if want := "Error: could not parse tasks.jsonl: line 2 (tick-bbb222): json: cannot unmarshal string into Go struct field taskJSON.priority of type int\n"; stderr != want {
+			t.Errorf("rebuild stderr = %q, want %q", stderr, want)
 		}
 		if stdout != "" {
-			t.Errorf("stdout should be empty on failure, got %q", stdout)
+			t.Errorf("rebuild stdout = %q, want none on failure", stdout)
 		}
 
 		after, err := os.ReadFile(cachePath)
@@ -357,52 +280,19 @@ func TestRebuild(t *testing.T) {
 			t.Fatalf("failed to write corrupt cache.db: %v", err)
 		}
 
-		if _, stderr, exitCode := runTick(t, dir, "rebuild"); exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
-		}
+		runTickOK(t, dir, "rebuild")
 
-		db, err := sql.Open("sqlite", cachePath)
-		if err != nil {
-			t.Fatalf("failed to open cache.db: %v", err)
-		}
-		defer func() { _ = db.Close() }()
-
-		var id string
-		if err := db.QueryRowContext(t.Context(), "SELECT id FROM tasks").Scan(&id); err != nil {
-			t.Fatalf("rebuilt cache should answer queries: %v", err)
-		}
-		if id != "tick-aaa111" {
-			t.Errorf("cached task id = %q, want %q", id, "tick-aaa111")
-		}
+		assertCacheHolds(t, dir, tickDir, "tick-aaa111")
 	})
 
 	t.Run("it handles empty JSONL with 0 tasks rebuilt", func(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 
-		stdout, stderr, exitCode := runTick(t, dir, "rebuild")
-		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
-		}
+		stdout := runTickOK(t, dir, "rebuild")
 
-		expected := "Cache rebuilt: 0 tasks\n"
-		if stdout != expected {
-			t.Errorf("stdout = %q, want %q", stdout, expected)
+		if want := "Cache rebuilt: 0 tasks\n"; stdout != want {
+			t.Errorf("rebuild stdout = %q, want %q", stdout, want)
 		}
-
-		// Cache should still exist with correct schema.
-		cachePath := filepath.Join(tickDir, "cache.db")
-		db, err := sql.Open("sqlite", cachePath)
-		if err != nil {
-			t.Fatalf("failed to open cache.db: %v", err)
-		}
-		defer func() { _ = db.Close() }()
-
-		var count int
-		if err := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM tasks").Scan(&count); err != nil {
-			t.Fatalf("failed to query task count: %v", err)
-		}
-		if count != 0 {
-			t.Errorf("task count = %d, want 0", count)
-		}
+		assertCacheHolds(t, dir, tickDir)
 	})
 }

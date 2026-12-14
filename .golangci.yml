@@ -141,6 +141,8 @@ linters:
               desc: "it reads the module's source for tests; keep it out of every binary"
             - pkg: github.com/leeovery/tick/internal/task/tasktest
               desc: "it builds tasks for tests; keep it out of every binary"
+            - pkg: github.com/leeovery/tick/internal/storage/storagetest
+              desc: "it builds and reads caches for tests; keep it out of every binary"
         tests-only-testutil:
           # tasktest is itself kept out of every binary, and builds its
           # tasks at testutil.Stamp's day before.
@@ -152,17 +154,11 @@ linters:
             - pkg: github.com/leeovery/tick/internal/testutil
               desc: "it holds helpers for tests; keep it out of every binary"
         sql:
-          # The cache is storage's alone. The allowance list names the test
-          # files phase 6 moves behind storage's own helpers; it only shrinks.
+          # The cache is storage's alone: another package's test that must
+          # build or read a cache asks storagetest.
           files:
             - "$all"
             - "!**/internal/storage/**"
-            - "!**/internal/cli/create_seq_test.go"
-            - "!**/internal/cli/doctor_test.go"
-            - "!**/internal/cli/list_order_test.go"
-            - "!**/internal/cli/rebuild_test.go"
-            - "!**/internal/cli/show_blockers_order_test.go"
-            - "!**/internal/doctor/cache_staleness_test.go"
           deny:
             - pkg: database/sql
               desc: "ask storage: the SQLite cache is its own"

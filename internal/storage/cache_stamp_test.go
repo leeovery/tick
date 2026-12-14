@@ -49,6 +49,15 @@ func TestReadCacheStamp(t *testing.T) {
 		}
 	})
 
+	t.Run("it returns a zero stamp and an error for a cache with no metadata table", func(t *testing.T) {
+		tickDir := builtCacheStore(t, `DROP TABLE metadata`)
+
+		got, err := ReadCacheStamp(t.Context(), cachePath(tickDir))
+		if err == nil || got != (CacheStamp{}) {
+			t.Errorf("ReadCacheStamp = %+v, %v; want a zero stamp and an error", got, err)
+		}
+	})
+
 	t.Run("it returns a zero stamp and an error for a file that is no cache", func(t *testing.T) {
 		tickDir := builtCacheStore(t)
 		corruptCache(t, tickDir)
