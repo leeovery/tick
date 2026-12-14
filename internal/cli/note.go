@@ -66,7 +66,7 @@ func RunNoteAdd(in Input) error {
 		return err
 	}
 
-	return outputMutationResult(store, noted.ID, in.Format, in.Formatter, in.Stdout, nil)
+	return outputMutationResult(in, store, noted.ID, nil)
 }
 
 // RunNoteRemove executes the note remove command: it reads the task ID and the
@@ -109,5 +109,5 @@ func RunNoteRemove(in Input) error {
 		return err
 	}
 
-	return outputMutationResult(store, noted.ID, in.Format, in.Formatter, in.Stdout, nil)
+	return outputMutationResult(in, store, noted.ID, nil)
 }

@@ -53,6 +53,10 @@ func (a *App) Run(args []string) int {
 		FlagArgs: flagArgs,
 		Literals: literals,
 	}
+	var logger *VerboseLogger
+	if flags.verbose {
+		logger = NewVerboseLogger(a.Stderr)
+	}
 
 	// --version global flag short-circuits before help and subcommand dispatch,
 	// mirroring the existing version subcommand output byte-for-byte.
@@ -90,7 +94,7 @@ func (a *App) Run(args []string) int {
 		if err := validateCommandLine(subcmd, flagArgs, literals); err != nil {
 			return a.exitCode(err)
 		}
-		in.Format.Logger = a.verboseLogger(flags.verbose)
+		in.Format.Logger = logger
 		if cmd.readsProject {
 			var err error
 			if in.Dir, err = a.workingDir(); err != nil {
@@ -100,28 +104,17 @@ func (a *App) Run(args []string) int {
 		return a.exitCode(cmd.run(in))
 	}
 
-	fc, err := NewFormatConfig(flags, a.IsTTY)
+	fc, err := NewFormatConfig(flags, a.autoFormat())
 	if err != nil {
 		return a.exitCode(err)
 	}
 
-	fc.Logger = a.verboseLogger(fc.Verbose)
+	fc.Logger = logger
 	fc.Warnings = a.Stderr
 
 	fmtr := NewFormatter(fc.Format)
 
-	if fc.Logger != nil {
-		var formatName string
-		switch fc.Format {
-		case FormatToon:
-			formatName = "toon"
-		case FormatPretty:
-			formatName = "pretty"
-		case FormatJSON:
-			formatName = "json"
-		}
-		fc.Logger.Log("format resolved: " + formatName)
-	}
+	fc.Logger.Log("format resolved: " + fc.Format.String())
 
 	qualifiedCmd, cmdFlagArgs := qualifyCommand(subcmd, flagArgs)
 	if err := validateCommandLine(qualifiedCmd, cmdFlagArgs, literals); err != nil {
@@ -133,6 +126,15 @@ func (a *App) Run(args []string) int {
 		return a.exitCode(err)
 	}
 	return a.exitCode(dispatch(subcmd, in))
+}
+
+// autoFormat is the format output takes when no flag names one: pretty for a
+// terminal, toon for anything else.
+func (a *App) autoFormat() Format {
+	if a.IsTTY {
+		return FormatPretty
+	}
+	return FormatToon
 }
 
 // workingDir returns the directory tick runs in, the start of its search for

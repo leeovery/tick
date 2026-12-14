@@ -36,7 +36,7 @@ func runScript(t *testing.T, env map[string]string) (string, error) {
 	t.Helper()
 	script := scriptPath(t)
 	cmd := exec.Command("bash", script)
-	cmd.Env = os.Environ()
+	cmd.Env = cmd.Environ()
 	for k, v := range env {
 		cmd.Env = append(cmd.Env, k+"="+v)
 	}
@@ -721,7 +721,7 @@ func runScriptSeparateOutputs(t *testing.T, env map[string]string) (stdout, stde
 	t.Helper()
 	script := scriptPath(t)
 	cmd := exec.Command("bash", script)
-	cmd.Env = os.Environ()
+	cmd.Env = cmd.Environ()
 	for k, v := range env {
 		cmd.Env = append(cmd.Env, k+"="+v)
 	}
@@ -746,7 +746,7 @@ func TestMacOSNoBrewError(t *testing.T) {
 		if err == nil {
 			t.Fatal("expected non-zero exit when brew is not found, got success")
 		}
-		exitErr, ok := err.(*exec.ExitError)
+		exitErr, ok := errors.AsType[*exec.ExitError](err)
 		if !ok {
 			t.Fatalf("expected *exec.ExitError, got %T: %v", err, err)
 		}

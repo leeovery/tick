@@ -734,7 +734,7 @@ func runGit(t *testing.T, dir string, args ...string) {
 	t.Helper()
 	cmd := exec.Command("git", args...)
 	cmd.Dir = dir
-	env := slices.DeleteFunc(os.Environ(), func(kv string) bool { return strings.HasPrefix(kv, "GIT_") })
+	env := slices.DeleteFunc(cmd.Environ(), func(kv string) bool { return strings.HasPrefix(kv, "GIT_") })
 	cmd.Env = append(env,
 		"GIT_CONFIG_GLOBAL="+os.DevNull,
 		"GIT_CONFIG_NOSYSTEM=1",
@@ -806,16 +806,27 @@ func assertSharesMainList(t *testing.T, main, worktree, startDir, committedID st
 	}
 }
 
-// requireGitDirectory fails the test unless dir's .git is a directory exactly when want
-// is set, so a layout git made is the one the test means.
-func requireGitDirectory(t *testing.T, dir string, want bool) {
+// gitLayout is where a submodule's repository lives.
+type gitLayout int
+
+const (
+	// inPlace is a repository in the submodule's own .git directory.
+	inPlace gitLayout = iota
+	// absorbed is a repository in the superproject's .git/modules, the
+	// submodule's .git a file pointing there.
+	absorbed
+)
+
+// requireGitLayout fails the test unless dir's repository has the layout want,
+// so a layout git made is the one the test means.
+func requireGitLayout(t *testing.T, dir string, want gitLayout) {
 	t.Helper()
 	entry, err := os.Lstat(filepath.Join(dir, ".git"))
 	if err != nil {
 		t.Fatalf("failed to stat %s/.git: %v", dir, err)
 	}
-	if entry.IsDir() != want {
-		t.Fatalf("%s/.git is a directory = %v, want %v", dir, entry.IsDir(), want)
+	if got := entry.IsDir(); got != (want == inPlace) {
+		t.Fatalf("%s/.git is a directory = %v, want %v", dir, got, want == inPlace)
 	}
 }
 
@@ -896,13 +907,13 @@ func TestLinkedWorktreeSharesMainList(t *testing.T) {
 	t.Run("it writes to a submodule's list in the main checkout from the worktree's checkout of it", func(t *testing.T) {
 		skipWithoutGit(t)
 		cases := map[string]struct {
-			absorbed   bool
+			layout     gitLayout
 			gitmodules string // rewrites the main checkout's .gitmodules when set
 		}{
-			"absorbed":                    {absorbed: true},
-			"never absorbed":              {},
-			"never absorbed, quoted path": {gitmodules: "[submodule \"sub\"]\n\tpath = \"sub\"\n"},
-			"never absorbed, commented":   {gitmodules: "# vendored\n[submodule \"sub\"] ; the library\n\tpath = sub # here\n"},
+			"absorbed":                    {layout: absorbed},
+			"never absorbed":              {layout: inPlace},
+			"never absorbed, quoted path": {layout: inPlace, gitmodules: "[submodule \"sub\"]\n\tpath = \"sub\"\n"},
+			"never absorbed, commented":   {layout: inPlace, gitmodules: "# vendored\n[submodule \"sub\"] ; the library\n\tpath = sub # here\n"},
 		}
 		for name, tc := range cases {
 			t.Run(name, func(t *testing.T) {
@@ -912,12 +923,12 @@ func TestLinkedWorktreeSharesMainList(t *testing.T) {
 				libID := commitTickList(t, lib, "Library task")
 				main := filepath.Join(root, "main")
 				newGitProject(t, main)
-				if !tc.absorbed {
+				if tc.layout == inPlace {
 					runGit(t, main, "clone", "--quiet", lib, "sub")
 				}
 				runGit(t, main, "-c", "protocol.file.allow=always", "submodule", "add", "--quiet", lib, "sub")
 				runGit(t, main, "commit", "--quiet", "-m", "Add sub")
-				requireGitDirectory(t, filepath.Join(main, "sub"), !tc.absorbed)
+				requireGitLayout(t, filepath.Join(main, "sub"), tc.layout)
 				worktree := addGitWorktree(t, main)
 				runGit(t, worktree, "-c", "protocol.file.allow=always", "submodule", "update", "--init", "--quiet")
 				if tc.gitmodules != "" {
@@ -932,11 +943,11 @@ func TestLinkedWorktreeSharesMainList(t *testing.T) {
 
 	t.Run("it writes to the list of a submodule added in place inside a submodule from the worktree", func(t *testing.T) {
 		skipWithoutGit(t)
-		cases := map[string]bool{
-			"inside a submodule in place":  false,
-			"inside an absorbed submodule": true,
+		cases := map[string]gitLayout{
+			"inside a submodule in place":  inPlace,
+			"inside an absorbed submodule": absorbed,
 		}
-		for name, deepAbsorbed := range cases {
+		for name, deepLayout := range cases {
 			t.Run(name, func(t *testing.T) {
 				root := realTempDir(t)
 				innerSource := filepath.Join(root, "inner")
@@ -949,15 +960,15 @@ func TestLinkedWorktreeSharesMainList(t *testing.T) {
 				runGit(t, deepSource, "commit", "--quiet", "-m", "Add inner2")
 				main := filepath.Join(root, "main")
 				newGitProject(t, main)
-				if !deepAbsorbed {
+				if deepLayout == inPlace {
 					runGit(t, main, "clone", "--quiet", deepSource, "deep")
 				}
 				runGit(t, main, "-c", "protocol.file.allow=always", "submodule", "add", "--quiet", deepSource, "deep")
 				runGit(t, main, "commit", "--quiet", "-m", "Add deep")
 				deep := filepath.Join(main, "deep")
 				runGit(t, deep, "clone", "--quiet", innerSource, "inner2")
-				requireGitDirectory(t, deep, !deepAbsorbed)
-				requireGitDirectory(t, filepath.Join(deep, "inner2"), true)
+				requireGitLayout(t, deep, deepLayout)
+				requireGitLayout(t, filepath.Join(deep, "inner2"), inPlace)
 				worktree := addGitWorktree(t, main)
 				runGit(t, worktree, "-c", "protocol.file.allow=always", "submodule", "update", "--init", "--recursive", "--quiet")
 

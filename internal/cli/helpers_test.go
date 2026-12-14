@@ -98,7 +98,7 @@ func TestOutputMutationResult(t *testing.T) {
 		fc := FormatConfig{Quiet: true}
 		fmtr := &PrettyFormatter{}
 
-		err = outputMutationResult(store, "tick-aaa111", fc, fmtr, &buf, nil)
+		err = outputMutationResult(Input{Format: fc, Formatter: fmtr, Stdout: &buf}, store, "tick-aaa111", nil)
 		if err != nil {
 			t.Fatalf("outputMutationResult error: %v", err)
 		}
@@ -126,7 +126,7 @@ func TestOutputMutationResult(t *testing.T) {
 		fc := FormatConfig{Quiet: false}
 		fmtr := &PrettyFormatter{}
 
-		err = outputMutationResult(store, "tick-aaa111", fc, fmtr, &buf, nil)
+		err = outputMutationResult(Input{Format: fc, Formatter: fmtr, Stdout: &buf}, store, "tick-aaa111", nil)
 		if err != nil {
 			t.Fatalf("outputMutationResult error: %v", err)
 		}
@@ -159,7 +159,7 @@ func TestOutputMutationResult(t *testing.T) {
 		fc := FormatConfig{Quiet: false}
 		fmtr := &PrettyFormatter{}
 
-		err = outputMutationResult(store, "tick-nonexist", fc, fmtr, &buf, nil)
+		err = outputMutationResult(Input{Format: fc, Formatter: fmtr, Stdout: &buf}, store, "tick-nonexist", nil)
 		if err == nil {
 			t.Fatal("expected error for non-existent task ID")
 		}

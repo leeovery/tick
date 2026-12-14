@@ -1,17 +1,189 @@
+# golangci-lint v2, from the go-quality skill's config
+# (.claude/skills/go-quality/references/golangci.yml).
+#
+# Each linter carries its reason. A new one joins with its reason, once its
+# findings are fixed or excluded here with theirs. Never loosen a setting to get
+# a run green: fix the code, or nolint the one line and say why. The only
+# exclusions to add are those the skill's gates.md prescribes, each narrow,
+# with its reason.
 version: "2"
 
+run:
+  # Exclusion paths below are from the module's root, wherever lint runs from.
+  relative-path-mode: gomod
+
+issues:
+  # Report every finding. By default a repeat past the third, a linter's
+  # findings past fifty, and a second finding on one line are hidden.
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+
+formatters:
+  enable:
+    - gofmt      # one format, reported by `golangci-lint run` as well as `gofmt -l`
+    - goimports  # imports grouped standard library first, none unused
+
 linters:
-  # Standard set: errcheck, govet, ineffassign, staticcheck, unused.
+  # errcheck, govet, ineffassign, staticcheck, unused.
   default: standard
   enable:
-    - modernize
-  exclusions:
-    rules:
-      # Tests routinely ignore cleanup errors (defer store.Close(), etc.).
-      - path: _test\.go
-        linters:
-          - errcheck
+    # Errors
+    - errorlint       # %w, errors.Is and errors.AsType; never == or a type switch
+    - errname         # sentinels are ErrX, types are XError
+    - nilerr          # `if err != nil { return nil }`
+    # Context and concurrency
+    - containedctx    # a context kept in a struct
+    - contextcheck    # a fresh context where the caller's should flow
+    - fatcontext      # contexts nested in a loop or a closure
+    # - noctx         # an outside call made without a context, so without a deadline; slice 5.4 turns it on
+    # Types and interfaces
+    - exhaustive      # a switch on an enum that misses a member
+    - forcetypeassert # x.(T) without ok panics
+    - interfacebloat  # an interface past five methods
+    - iface           # interfaces unused, duplicated, wider than their use, or hiding one implementation
+    - musttag         # a struct marshalled with untagged fields
+    - bodyclose       # an HTTP response body never closed
+    # Package shape
+    - gochecknoinits  # init(): side effects in an order no caller sees
+    - depguard        # banned modules, and imports that point outward
+    - forbidigo       # exits, environment reads and process output outside main
+    # Logging and tests
+    - sloglint        # an injected logger, key-value pairs, constant messages
+    - usetesting      # t.Context, t.TempDir, t.Setenv and t.Chdir over their os versions
+    # - thelper       # a helper calls t.Helper first; slice 5.3 turns it on
+    # Hygiene
+    - revive          # bool flags, long parameter lists, undocumented exports, ctx first
+    - nolintlint      # a nolint names its linter and says why
+    - modernize       # the go fix suite as a lint: the idioms the go line allows
+    - misspell        # typos in comments and strings
+    - unconvert       # a conversion to the type a value already has
+    - usestdlibvars   # http.MethodPost and http.StatusOK over literals
+    - exptostd        # x/exp functions the standard library now has
+
   settings:
+    staticcheck:
+      # The default set, plus ST1000 (a package doc), ST1003 (initialisms,
+      # no underscores), ST1005 (error strings lower case, no closing
+      # punctuation) and ST1016 (one receiver name per type). revive's
+      # exported rule checks a doc comment's form, so ST1020 to ST1022 are off.
+      checks: ["all", "-ST1020", "-ST1021", "-ST1022"]
+
+    iface:
+      # unusedmethod is off: it misfires on a producer-side seam whose
+      # consumers are in other packages, and on an interface whose value is
+      # passed on to another package's narrower one.
+      enable: [identical, unused, opaque]
+
+    sloglint:
+      no-global: all    # take a *slog.Logger: reports a package-level logger and slog.Info-style calls
+      kv-only: true     # "order", id: one style of attribute
+      static-msg: true  # the message is a constant; the values are attributes
+
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+
+    exhaustive:
+      # Every enum is checked, the module's own and any other's. An enum from
+      # outside the module whose other members a switch has nothing to say
+      # about is listed here by its exact name, one entry each, with its
+      # reason; never a pattern over paths, which could switch the check off
+      # for the module's own enums unseen.
+      ignore-types:
+        # testutil.ZeroFields descends into pointers, slices, arrays and
+        # structs; every other kind is a leaf, and naming the rest says nothing.
+        - '^reflect\.Kind$'
+
+    interfacebloat:
+      max: 5
+
+    depguard:
+      rules:
+        modules:
+          deny:
+            - pkg: github.com/stretchr/testify
+              desc: "the testing package: if got != want { t.Errorf(...) }"
+            - pkg: github.com/google/go-cmp
+              desc: "==, slices.Equal, maps.Equal, or reflect.DeepEqual with a printed diff"
+            - pkg: go.uber.org/mock
+              desc: "a hand-written fake of your own interface"
+            - pkg: github.com/golang/mock
+              desc: "a hand-written fake of your own interface"
+            - pkg: github.com/vektra/mockery
+              desc: "a hand-written fake of your own interface"
+            - pkg: github.com/samber/lo
+              desc: "slices, maps and a loop"
+            - pkg: github.com/pkg/errors
+              desc: "errors, and fmt.Errorf with %w"
+        domain:
+          # The domain never sees a transport, a process or a terminal: the
+          # edges import it, never the reverse.
+          files:
+            - "**/internal/task/**"
+            - "!$test"
+          deny:
+            - pkg: net/http
+              desc: "return a domain error; the edge maps it to a status"
+            - pkg: github.com/spf13/cobra
+              desc: "commands live at the edge and call the domain"
+            - pkg: os/exec
+              desc: "run processes behind an interface main supplies"
+            # A terminal UI is an edge. Matched by prefix, so every module under each.
+            - pkg: github.com/charmbracelet
+              desc: "the domain returns values; the terminal UI draws them"
+            - pkg: charm.land
+              desc: "the domain returns values; the terminal UI draws them"
+        tests-only:
+          files: ["$all", "!$test"]
+          deny:
+            - pkg: github.com/leeovery/tick/internal/guard
+              desc: "it reads the module's source for tests; keep it out of every binary"
+        sql:
+          # The cache is storage's alone. The allowance list names the test
+          # files phase 6 moves behind storage's own helpers; it only shrinks.
+          files:
+            - "$all"
+            - "!**/internal/storage/**"
+            - "!**/internal/cli/create_seq_test.go"
+            - "!**/internal/cli/doctor_test.go"
+            - "!**/internal/cli/list_order_test.go"
+            - "!**/internal/cli/rebuild_test.go"
+            - "!**/internal/cli/show_blockers_order_test.go"
+            - "!**/internal/doctor/cache_staleness_test.go"
+          deny:
+            - pkg: database/sql
+              desc: "ask storage: the SQLite cache is its own"
+            - pkg: modernc.org/sqlite
+              desc: "ask storage: the SQLite cache is its own"
+
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^os\.Exit$
+          msg: "return an error; main alone exits (a TestMain returns instead)"
+        # The package-level logger alone: a *log.Logger handed in is fine.
+        - pattern: ^log\.(Print|Fatal|Panic)(f|ln)?$
+          msg: "return an error, or write to the logger or writer you were given; main alone exits"
+        - pattern: ^log\.(SetOutput|SetFlags|SetPrefix|Writer|Output|Default)$
+          msg: "the global logger is main's to configure; take a logger or writer as a parameter"
+        - pattern: ^os\.(Args|Getenv|LookupEnv|Environ|UserHomeDir|UserConfigDir|UserCacheDir)$
+          msg: "read the process in main and pass it in"
+        - pattern: ^fmt\.Print(f|ln)?$
+          msg: "write to an io.Writer you were given"
+        - pattern: ^os\.(Stdin|Stdout|Stderr)$
+          msg: "take the stream as a parameter: an io.Reader or io.Writer, or an *os.File where a terminal is asked about"
+
+    revive:
+      rules:
+        - name: flag-parameter       # Send(m, true) says nothing at the call (gates.md: what it misses)
+        - name: argument-limit       # past five, take a struct
+          arguments: [5]
+        - name: exported             # every exported name documented, and none stutters
+        - name: context-as-argument  # ctx comes first
+
+    # 5.2 removes exclude-functions and the test-file exclusion, discarding
+    # with `_ =` instead.
     errcheck:
       exclude-functions:
         # Best-effort closes (mostly deferred) and writes to stdout/stderr.
@@ -25,19 +197,21 @@ linters:
         - fmt.Fprint
         - fmt.Fprintf
         - fmt.Fprintln
-    staticcheck:
-      checks:
-        - all
-        # Defaults preserved from golangci-lint's standard exclusions.
-        - -ST1000
-        - -ST1003
-        - -ST1016
-        - -ST1020
-        - -ST1021
-        - -ST1022
-        # CLI error messages are deliberate full sentences ("... Run 'tick help' for usage.").
-        - -ST1005
 
-formatters:
-  enable:
-    - gofmt
+  exclusions:
+    rules:
+      # Tests routinely ignore cleanup errors (defer store.Close(), etc.).
+      - path: _test\.go
+        linters:
+          - errcheck
+      # In a test, an unchecked assertion of the wrong type panics the test:
+      # a failure with its stack, as a checked one and t.Fatal would give.
+      - path: _test\.go$
+        linters: [forcetypeassert]
+      # main reads the process and exits.
+      - path: ^cmd/
+        linters: [forbidigo]
+      # An example prints to stdout for its // Output: line.
+      - path: _test\.go$
+        text: 'fmt\.Print'
+        linters: [forbidigo]

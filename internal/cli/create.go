@@ -147,7 +147,7 @@ func RunCreate(in Input) error {
 		return err
 	}
 
-	return outputMutationResult(store, outcome.Task.ID, in.Format, in.Formatter, in.Stdout, statusChangesOf(outcome))
+	return outputMutationResult(in, store, outcome.Task.ID, statusChangesOf(outcome))
 }
 
 // parseIDs reads the IDs o's flags give, as typed, into input: the parent, then

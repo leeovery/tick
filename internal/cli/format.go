@@ -15,13 +15,27 @@ import (
 type Format int
 
 const (
-	// FormatToon is the token-oriented format for agent consumption.
+	// FormatToon is the token-oriented format for agent consumption, and the
+	// default: the zero value.
 	FormatToon Format = iota
 	// FormatPretty is the human-readable table output for terminals.
 	FormatPretty
 	// FormatJSON is the standard JSON output format.
 	FormatJSON
 )
+
+// String names f as its flag does, or Format(n) for a value outside the set.
+func (f Format) String() string {
+	switch f {
+	case FormatToon:
+		return "toon"
+	case FormatPretty:
+		return "pretty"
+	case FormatJSON:
+		return "json"
+	}
+	return fmt.Sprintf("Format(%d)", int(f))
+}
 
 // DetectTTY checks if the given *os.File is connected to a terminal (TTY).
 // Returns false on stat failure (defaulting to non-TTY).
@@ -33,9 +47,9 @@ func DetectTTY(f *os.File) bool {
 	return stat.Mode()&os.ModeCharDevice != 0
 }
 
-// ResolveFormat determines the output format based on flags and TTY detection.
-// Returns an error if more than one format flag is set.
-func ResolveFormat(flags globalFlags, isTTY bool) (Format, error) {
+// ResolveFormat determines the output format: the one a format flag names, or
+// auto when none does. Returns an error if more than one format flag is set.
+func ResolveFormat(flags globalFlags, auto Format) (Format, error) {
 	count := 0
 	if flags.toon {
 		count++
@@ -59,10 +73,7 @@ func ResolveFormat(flags globalFlags, isTTY bool) (Format, error) {
 	if flags.json {
 		return FormatJSON, nil
 	}
-	if isTTY {
-		return FormatPretty, nil
-	}
-	return FormatToon, nil
+	return auto, nil
 }
 
 // FormatConfig holds resolved formatting configuration passed to all command handlers.
@@ -77,9 +88,10 @@ type FormatConfig struct {
 	Warnings io.Writer
 }
 
-// NewFormatConfig builds a FormatConfig from parsed global flags and TTY state.
-func NewFormatConfig(flags globalFlags, isTTY bool) (FormatConfig, error) {
-	f, err := ResolveFormat(flags, isTTY)
+// NewFormatConfig builds a FormatConfig from parsed global flags, with auto as
+// the format when no flag names one.
+func NewFormatConfig(flags globalFlags, auto Format) (FormatConfig, error) {
+	f, err := ResolveFormat(flags, auto)
 	if err != nil {
 		return FormatConfig{}, err
 	}
@@ -258,7 +270,7 @@ type DepTreeResult struct {
 // A method returning an error returns one when the format cannot carry a value it
 // was handed; it never substitutes a document that contradicts the data — a dropped
 // section, or a count that disagrees with the rows behind it.
-type Formatter interface {
+type Formatter interface { //nolint:interfacebloat // a method for each document the CLI renders: its job is completeness, so the compiler fails a format that misses one
 	// FormatTaskList renders a list of tasks.
 	FormatTaskList(tasks []task.Summary) (string, error)
 	// FormatTaskDetail renders a single task with its related context, narrowed
@@ -311,7 +323,9 @@ func NewFormatter(f Format) Formatter {
 		return &PrettyFormatter{}
 	case FormatJSON:
 		return &JSONFormatter{}
-	default:
+	case FormatToon:
 		return &ToonFormatter{}
 	}
+	// Toon is the default, as the zero value is: a value outside the set takes it.
+	return &ToonFormatter{}
 }
