@@ -139,6 +139,8 @@ linters:
           deny:
             - pkg: github.com/leeovery/tick/internal/guard
               desc: "it reads the module's source for tests; keep it out of every binary"
+            - pkg: github.com/leeovery/tick/internal/task/tasktest
+              desc: "it builds tasks for tests; keep it out of every binary"
         sql:
           # The cache is storage's alone. The allowance list names the test
           # files phase 6 moves behind storage's own helpers; it only shrinks.
