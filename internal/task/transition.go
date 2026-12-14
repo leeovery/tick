@@ -22,7 +22,7 @@ type TransitionInput struct {
 // Transition applies in.Action to the task in.ID names, resolved through
 // ResolveID, as ApplyUserTransition applies it, cascades and all, and returns
 // the new tasks and the transition, leaving tasks as they were. A status the
-// action doesn't move from, and a reopen under a cancelled ancestor, are
+// action doesn't move from, and a reopen under a cancelled parent, are
 // refused.
 func Transition(tasks []Task, in TransitionInput) ([]Task, Cascade, error) {
 	id, err := ResolveID(tasks, in.ID)
