@@ -21,9 +21,23 @@ func TestEveryHandlerTakesInputAndReturnsAnError(t *testing.T) {
 }
 
 func TestTheHandlerGuardFindsWhatItGuardsAgainst(t *testing.T) {
-	root := t.TempDir()
-	guard.Write(t, root, "go.mod", "module example.com/fixture\n")
-	guard.Write(t, root, "internal/cli/input.go", `package cli
+	t.Run("it reports a package with no handler, rather than passing over nothing", func(t *testing.T) {
+		root := t.TempDir()
+		guard.Write(t, root, "go.mod", "module example.com/fixture\n")
+		guard.Write(t, root, "internal/cli/cli.go", "package cli\n")
+
+		got := handlerBreaches(t, root)
+
+		want := []string{"found no Run handler in internal/cli: the guard reads the wrong directory"}
+		if !slices.Equal(got, want) {
+			t.Errorf("handlerBreaches(empty) = %q, want %q", got, want)
+		}
+	})
+
+	t.Run("it reports each handler that takes or returns anything else", func(t *testing.T) {
+		root := t.TempDir()
+		guard.Write(t, root, "go.mod", "module example.com/fixture\n")
+		guard.Write(t, root, "internal/cli/input.go", `package cli
 
 type Input struct{}
 
@@ -34,7 +48,7 @@ type ListInput struct {
 
 type Options struct{ Ready bool }
 `)
-	guard.Write(t, root, "internal/cli/handlers.go", `package cli
+		guard.Write(t, root, "internal/cli/handlers.go", `package cli
 
 func RunShow(in Input) error { return nil }
 
@@ -56,22 +70,23 @@ type App struct{}
 
 func (a *App) Run(args []string) int { return 0 }
 `)
-	guard.Write(t, root, "internal/cli/handlers_test.go", `package cli
+		guard.Write(t, root, "internal/cli/handlers_test.go", `package cli
 
 func RunFake(n int) {}
 `)
 
-	got := handlerBreaches(t, root)
+		got := handlerBreaches(t, root)
 
-	want := []string{
-		"internal/cli/handlers.go:7: RunStats breaks the handler signature: take Input, or a struct embedding it, and return error alone",
-		"internal/cli/handlers.go:9: RunReady breaks the handler signature: take Input, or a struct embedding it, and return error alone",
-		"internal/cli/handlers.go:11: RunInit breaks the handler signature: take Input, or a struct embedding it, and return error alone",
-		"internal/cli/handlers.go:13: RunRebuild breaks the handler signature: take Input, or a struct embedding it, and return error alone",
-	}
-	if !slices.Equal(got, want) {
-		t.Errorf("handlerBreaches(fixture) = %q, want %q", got, want)
-	}
+		want := []string{
+			"internal/cli/handlers.go:7: RunStats breaks the handler signature: take Input, or a struct embedding it, and return error alone",
+			"internal/cli/handlers.go:9: RunReady breaks the handler signature: take Input, or a struct embedding it, and return error alone",
+			"internal/cli/handlers.go:11: RunInit breaks the handler signature: take Input, or a struct embedding it, and return error alone",
+			"internal/cli/handlers.go:13: RunRebuild breaks the handler signature: take Input, or a struct embedding it, and return error alone",
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("handlerBreaches(fixture) = %q, want %q", got, want)
+		}
+	})
 }
 
 // handlerName is a command's handler: Run, then the command.
@@ -90,16 +105,21 @@ func handlerBreaches(t *testing.T, root string) []string {
 	}
 	inputs := inputTypes(files)
 	var problems []string
+	handlers := 0
 	for _, f := range files {
 		for _, decl := range f.AST.Decls {
 			fn, ok := decl.(*ast.FuncDecl)
 			if !ok || fn.Recv != nil || !handlerName.MatchString(fn.Name.Name) {
 				continue
 			}
+			handlers++
 			if !takesInput(fn.Type.Params, inputs) || !isIdent(fn.Type.Results, "error") {
 				problems = append(problems, f.At(fn.Pos())+": "+fn.Name.Name+" breaks the handler signature: take Input, or a struct embedding it, and return error alone")
 			}
 		}
+	}
+	if handlers == 0 {
+		return []string{"found no Run handler in internal/cli: the guard reads the wrong directory"}
 	}
 	return problems
 }
@@ -149,9 +169,23 @@ func TestNoErrorMessageCarriesItsFix(t *testing.T) {
 }
 
 func TestTheFixGuardFindsWhatItGuardsAgainst(t *testing.T) {
-	root := t.TempDir()
-	guard.Write(t, root, "go.mod", "module example.com/fixture\n")
-	guard.Write(t, root, "internal/cli/dep.go", `package cli
+	t.Run("it reports a module making no error, rather than passing over nothing", func(t *testing.T) {
+		root := t.TempDir()
+		guard.Write(t, root, "go.mod", "module example.com/fixture\n")
+		guard.Write(t, root, "internal/cli/cli.go", "package cli\n")
+
+		got := fixesInMessages(t, root)
+
+		want := []string{"found no errors.New or fmt.Errorf: the guard reads the wrong directory"}
+		if !slices.Equal(got, want) {
+			t.Errorf("fixesInMessages(empty) = %q, want %q", got, want)
+		}
+	})
+
+	t.Run("it reports each message written with a fix in it", func(t *testing.T) {
+		root := t.TempDir()
+		guard.Write(t, root, "go.mod", "module example.com/fixture\n")
+		guard.Write(t, root, "internal/cli/dep.go", `package cli
 
 import (
 	"errors"
@@ -168,24 +202,25 @@ var (
 	fix        = "Usage: tick dep add <id> <id>"
 )
 `)
-	guard.Write(t, root, "internal/cli/dep_test.go", `package cli
+		guard.Write(t, root, "internal/cli/dep_test.go", `package cli
 
 import "errors"
 
 var errFixture = errors.New("Usage: tick dep")
 `)
 
-	got := fixesInMessages(t, root)
+		got := fixesInMessages(t, root)
 
-	want := []string{
-		"internal/cli/dep.go:9: an error's message carries a line break: give the fix through withFix, on a line of its own",
-		"internal/cli/dep.go:10: an error's message carries \"Usage:\": give the fix through withFix, on a line of its own",
-		"internal/cli/dep.go:11: an error's message carries \"tick help\": give the fix through withFix, on a line of its own",
-		"internal/cli/dep.go:12: an error's message carries a line break: give the fix through withFix, on a line of its own",
-	}
-	if !slices.Equal(got, want) {
-		t.Errorf("fixesInMessages(fixture) = %q, want %q", got, want)
-	}
+		want := []string{
+			"internal/cli/dep.go:9: an error's message carries a line break: give the fix through withFix, on a line of its own",
+			"internal/cli/dep.go:10: an error's message carries \"Usage:\": give the fix through withFix, on a line of its own",
+			"internal/cli/dep.go:11: an error's message carries \"tick help\": give the fix through withFix, on a line of its own",
+			"internal/cli/dep.go:12: an error's message carries a line break: give the fix through withFix, on a line of its own",
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("fixesInMessages(fixture) = %q, want %q", got, want)
+		}
+	})
 }
 
 // fixWords are words only a fix holds: a usage line, or a pointer to help.
@@ -197,6 +232,7 @@ var fixWords = []string{"Usage:", "tick help"}
 func fixesInMessages(t *testing.T, root string) []string {
 	t.Helper()
 	var problems []string
+	messages := 0
 	for _, f := range guard.Files(t, root) {
 		if f.IsTest() {
 			continue
@@ -207,12 +243,18 @@ func fixesInMessages(t *testing.T, root string) []string {
 			if !ok || len(call.Args) == 0 {
 				return true
 			}
-			makesError := guard.IsSelector(call.Fun, errorsPkg, "New") || guard.IsSelector(call.Fun, fmtPkg, "Errorf")
-			if fix := fixIn(call.Args[0]); makesError && fix != "" {
+			if !guard.IsSelector(call.Fun, errorsPkg, "New") && !guard.IsSelector(call.Fun, fmtPkg, "Errorf") {
+				return true
+			}
+			messages++
+			if fix := fixIn(call.Args[0]); fix != "" {
 				problems = append(problems, f.At(call.Pos())+": an error's message carries "+fix+": give the fix through withFix, on a line of its own")
 			}
 			return true
 		})
+	}
+	if messages == 0 {
+		return []string{"found no errors.New or fmt.Errorf: the guard reads the wrong directory"}
 	}
 	return problems
 }

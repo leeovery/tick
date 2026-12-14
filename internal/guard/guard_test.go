@@ -1,9 +1,12 @@
 package guard_test
 
 import (
+	"fmt"
 	"go/ast"
 	"path/filepath"
+	"runtime"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/leeovery/tick/internal/guard"
@@ -107,4 +110,86 @@ func TestIsSelector(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestAllowance(t *testing.T) {
+	t.Run("it covers a breach in an entry, and calls stale each entry no breach needed", func(t *testing.T) {
+		allow := guard.Allow("a.go:F", "b.go:G", "c.go:H")
+
+		covered := []bool{allow.Covers("a.go", "F"), allow.Covers("a.go", "Other"), allow.Covers("c.go", "H")}
+
+		if want := []bool{true, false, true}; !slices.Equal(covered, want) {
+			t.Errorf("Covers(a.go F, a.go Other, c.go H) = %v, want %v", covered, want)
+		}
+		want := []string{"b.go:G: breaks the rule no more; delete it from the allowance"}
+		if got := allow.Stale(); !slices.Equal(got, want) {
+			t.Errorf("Stale() = %q, want %q", got, want)
+		}
+	})
+}
+
+func TestPackages(t *testing.T) {
+	t.Run("it type-checks the files each package's build holds, and no other", func(t *testing.T) {
+		root := t.TempDir()
+		guard.Write(t, root, "go.mod", "module example.com/fixture\n")
+		guard.Write(t, root, "a/a.go", "package a\n\nimport \"example.com/fixture/b\"\n\nvar N = b.N\n")
+		guard.Write(t, root, "a/a_windows.go", "package a\n\nvar N = \"clashes\"\n")
+		guard.Write(t, root, "a/a_tagged.go", "//go:build never\n\npackage a\n\nvar N = 2\n")
+		guard.Write(t, root, "a/a_test.go", "package a\n\nvar N = 3\n")
+		guard.Write(t, root, "b/b.go", "package b\n\nconst N = 1\n")
+
+		var got []string
+		for _, pkg := range guard.Packages(t, root) {
+			for _, f := range pkg.Files {
+				got = append(got, pkg.Path+" "+f.Path+" "+pkg.Types.Name())
+			}
+		}
+
+		want := []string{"example.com/fixture/a a/a.go a", "example.com/fixture/b b/b.go b"}
+		if !slices.Equal(got, want) {
+			t.Errorf("Packages(fixture) = %q, want %q", got, want)
+		}
+	})
+
+	t.Run("it fails with go list's own words when go list fails", func(t *testing.T) {
+		root := t.TempDir()
+		guard.Write(t, root, "go.mod", "module example.com/fixture\n")
+		guard.Write(t, root, "a/a.go", "package a\n\nimport _ \"example.com/fixture/missing\"\n")
+
+		got := fatal(t, func(tb testing.TB) { guard.Packages(tb, root) })
+
+		if !strings.HasPrefix(got, "go list -export in "+root) || !strings.Contains(got, "example.com/fixture/missing") {
+			t.Errorf("Packages(missing import) failed with %q, want go list's stderr naming the missing package", got)
+		}
+	})
+}
+
+// fatalTB records the message a helper fails with, and stops it there as
+// t.Fatal would.
+type fatalTB struct {
+	testing.TB
+	msg string
+}
+
+func (f *fatalTB) Fatal(args ...any) {
+	f.msg = fmt.Sprint(args...)
+	runtime.Goexit()
+}
+
+func (f *fatalTB) Fatalf(format string, args ...any) {
+	f.msg = fmt.Sprintf(format, args...)
+	runtime.Goexit()
+}
+
+// fatal runs fn and returns the message it fails with, "" when it doesn't.
+func fatal(t *testing.T, fn func(tb testing.TB)) string {
+	t.Helper()
+	tb := &fatalTB{TB: t}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		fn(tb)
+	}()
+	<-done
+	return tb.msg
 }
