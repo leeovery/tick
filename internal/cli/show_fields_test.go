@@ -409,21 +409,23 @@ func TestBareFieldValue(t *testing.T) {
 	updated := time.Date(2026, 2, 11, 9, 30, 0, 0, time.UTC)
 	closed := time.Date(2026, 2, 12, 8, 0, 0, 0, time.UTC)
 	detail := TaskDetail{
-		Task: task.Task{
-			ID:          "tick-a1b2c3",
-			Title:       "Add login",
-			Status:      task.StatusDone,
-			Priority:    2,
-			Type:        "feature",
-			Description: "Fix the parser.\n\nSteps:\n  - read the header",
-			Parent:      "tick-ffee00",
-			Created:     created,
-			Updated:     updated,
-			Closed:      &closed,
+		Detail: task.Detail{
+			Task: task.Task{
+				ID:          "tick-a1b2c3",
+				Title:       "Add login",
+				Status:      task.StatusDone,
+				Priority:    2,
+				Type:        "feature",
+				Description: "Fix the parser.\n\nSteps:\n  - read the header",
+				Parent:      "tick-ffee00",
+				Created:     created,
+				Updated:     updated,
+				Closed:      &closed,
+				Tags:        []string{"api", "ui"},
+				Refs:        []string{"https://example.com", "https://example.org"},
+				Notes:       []task.Note{{Text: "looked at it", Created: created}, {Text: "and again", Created: created}},
+			},
 		},
-		Tags:  []string{"api", "ui"},
-		Refs:  []string{"https://example.com", "https://example.org"},
-		Notes: []task.Note{{Text: "looked at it", Created: created}, {Text: "and again", Created: created}},
 	}
 
 	bare := func(t *testing.T, field string) (string, bool) {
@@ -626,12 +628,17 @@ func TestShowListSectionsMatchRegistry(t *testing.T) {
 func TestValidatePositions(t *testing.T) {
 	created := time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
 	detail := TaskDetail{
-		Task:      task.Task{ID: "tick-a1b2c3", Title: "Add login"},
-		Tags:      []string{"api", "ui"},
-		Refs:      []string{"https://example.com"},
-		Notes:     []task.Note{{Text: "looked at it", Created: created}, {Text: "and again", Created: created}},
-		Children:  []RelatedTask{{ID: "tick-c1c1c1", Title: "Child one", Status: "open"}},
-		BlockedBy: []RelatedTask{{ID: "tick-b1b1b1", Title: "Blocker", Status: "open"}},
+		Detail: task.Detail{
+			Task: task.Task{
+				ID:    "tick-a1b2c3",
+				Title: "Add login",
+				Tags:  []string{"api", "ui"},
+				Refs:  []string{"https://example.com"},
+				Notes: []task.Note{{Text: "looked at it", Created: created}, {Text: "and again", Created: created}},
+			},
+			Children: []task.Summary{{ID: "tick-c1c1c1", Title: "Child one", Status: "open"}},
+			Blockers: []task.Summary{{ID: "tick-b1b1b1", Title: "Blocker", Status: "open"}},
+		},
 	}
 
 	validate := func(t *testing.T, field string) error {
@@ -649,7 +656,11 @@ func TestValidatePositions(t *testing.T) {
 	})
 
 	t.Run("it accepts a whole section the task does not carry", func(t *testing.T) {
-		empty := TaskDetail{Task: task.Task{ID: "tick-a1b2c3"}}
+		empty := TaskDetail{
+			Detail: task.Detail{
+				Task: task.Task{ID: "tick-a1b2c3"},
+			},
+		}
 		_, sel := parseSelection(t, "tick-a1b2c3", "--field", "tags,notes,refs")
 		if err := sel.ValidatePositions(empty); err != nil {
 			t.Errorf("ValidatePositions = %v, want nil", err)
@@ -686,7 +697,11 @@ func TestValidatePositions(t *testing.T) {
 	}
 
 	t.Run("it rejects a position on a section the task does not carry", func(t *testing.T) {
-		empty := TaskDetail{Task: task.Task{ID: "tick-a1b2c3"}}
+		empty := TaskDetail{
+			Detail: task.Detail{
+				Task: task.Task{ID: "tick-a1b2c3"},
+			},
+		}
 		_, sel := parseSelection(t, "tick-a1b2c3", "--field", "tags.1")
 		err := sel.ValidatePositions(empty)
 		if err == nil || err.Error() != "tags.1 out of range: task has 0 tag(s)" {
@@ -720,12 +735,17 @@ func TestValidatePositions(t *testing.T) {
 func TestFieldSelectionNilReceiver(t *testing.T) {
 	created := time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
 	detail := TaskDetail{
-		Task:      task.Task{ID: "tick-a1b2c3", Title: "Add login"},
-		Tags:      []string{"api", "ui"},
-		Refs:      []string{"https://example.com"},
-		Notes:     []task.Note{{Text: "looked at it", Created: created}},
-		Children:  []RelatedTask{{ID: "tick-c1c1c1", Title: "Child one", Status: "open"}},
-		BlockedBy: []RelatedTask{{ID: "tick-b1b1b1", Title: "Blocker", Status: "open"}},
+		Detail: task.Detail{
+			Task: task.Task{
+				ID:    "tick-a1b2c3",
+				Title: "Add login",
+				Tags:  []string{"api", "ui"},
+				Refs:  []string{"https://example.com"},
+				Notes: []task.Note{{Text: "looked at it", Created: created}},
+			},
+			Children: []task.Summary{{ID: "tick-c1c1c1", Title: "Child one", Status: "open"}},
+			Blockers: []task.Summary{{ID: "tick-b1b1b1", Title: "Blocker", Status: "open"}},
+		},
 	}
 
 	var sel *FieldSelection
@@ -759,20 +779,22 @@ func TestFieldSelectionNilReceiver(t *testing.T) {
 func TestTaskDetailWithoutFieldSelection(t *testing.T) {
 	created := time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
 	detail := TaskDetail{
-		Task: task.Task{
-			ID:          "tick-a1b2c3",
-			Title:       "Add login",
-			Status:      task.StatusOpen,
-			Type:        "feature",
-			Description: "a login form",
-			Created:     created,
-			Updated:     created,
+		Detail: task.Detail{
+			Task: task.Task{
+				ID:          "tick-a1b2c3",
+				Title:       "Add login",
+				Status:      task.StatusOpen,
+				Type:        "feature",
+				Description: "a login form",
+				Created:     created,
+				Updated:     created,
+				Tags:        []string{"api"},
+				Refs:        []string{"https://example.com"},
+				Notes:       []task.Note{{Text: "looked at it", Created: created}},
+			},
+			Children: []task.Summary{{ID: "tick-c1c1c1", Title: "Child one", Status: "open"}},
+			Blockers: []task.Summary{{ID: "tick-b1b1b1", Title: "Blocker", Status: "open"}},
 		},
-		Tags:      []string{"api"},
-		Refs:      []string{"https://example.com"},
-		Notes:     []task.Note{{Text: "looked at it", Created: created}},
-		Children:  []RelatedTask{{ID: "tick-c1c1c1", Title: "Child one", Status: "open"}},
-		BlockedBy: []RelatedTask{{ID: "tick-b1b1b1", Title: "Blocker", Status: "open"}},
 	}
 	want := []string{
 		"tick-a1b2c3", "Add login", "a login form", "api",

@@ -1,7 +1,6 @@
 package storage
 
 import (
-	"database/sql"
 	"fmt"
 	"slices"
 	"testing"
@@ -211,18 +210,4 @@ func TestReadyAndBlockedAgree(t *testing.T) {
 		}
 	})
 
-	t.Run("it counts as ready what the ready list lists", func(t *testing.T) {
-		var count int
-		err := store.Query(func(db *sql.DB) error {
-			var err error
-			count, err = CountReady(db)
-			return err
-		})
-		if err != nil {
-			t.Fatalf("CountReady returned error: %v", err)
-		}
-		if count != len(ready) {
-			t.Errorf("CountReady = %d, want %d, the ready list's length", count, len(ready))
-		}
-	})
 }

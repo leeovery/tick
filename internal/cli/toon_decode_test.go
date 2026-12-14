@@ -142,16 +142,16 @@ func assertToonNoteRows(t *testing.T, doc map[string]any, want []task.Note) {
 	}
 }
 
-func assertToonRelatedRow(t *testing.T, doc map[string]any, key string, want RelatedTask) {
+func assertToonRelatedRow(t *testing.T, doc map[string]any, key string, want task.Summary) {
 	t.Helper()
 	rows := toonRows(t, doc, key)
 	if len(rows) != 1 {
 		t.Fatalf("key %q has %d rows, want 1", key, len(rows))
 	}
 	assertToonFields(t, rows[0], map[string]any{
-		"id":     want.ID,
+		"id":     string(want.ID),
 		"title":  want.Title,
-		"status": want.Status,
+		"status": string(want.Status),
 	})
 }
 
@@ -233,8 +233,8 @@ func TestToonTaskDetailConformance(t *testing.T) {
 		})
 		assertToonStringList(t, doc, "tags", []string{"backend", "ui"})
 		assertToonStringList(t, doc, "refs", []string{"https://x.dev/issues/3"})
-		assertToonRelatedRow(t, doc, "blocked_by", RelatedTask{ID: "tick-ddd444", Title: "Blocking task", Status: "done"})
-		assertToonRelatedRow(t, doc, "children", RelatedTask{ID: "tick-eee555", Title: "Child task", Status: "open"})
+		assertToonRelatedRow(t, doc, "blocked_by", task.Summary{ID: "tick-ddd444", Title: "Blocking task", Status: "done"})
+		assertToonRelatedRow(t, doc, "children", task.Summary{ID: "tick-eee555", Title: "Child task", Status: "open"})
 		assertToonNoteRows(t, doc, notes)
 	})
 

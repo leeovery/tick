@@ -606,6 +606,47 @@ func TestCacheStalenessCheckReadsAnOldSchemaCacheAsStale(t *testing.T) {
 	}
 }
 
+func TestCacheStalenessCheckJudgesTheHashFirst(t *testing.T) {
+	staleHash := CheckResult{
+		Name:       "Cache",
+		Passed:     false,
+		Severity:   SeverityError,
+		Details:    "cache.db is stale — hash mismatch between tasks.jsonl and cache",
+		Suggestion: "Run tick rebuild to refresh cache",
+	}
+	content := []byte(`{"id":"tick-aaa111","title":"T","status":"open","priority":2,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n")
+
+	t.Run("it reports the hash mismatch when the hash is stale and the schema version old", func(t *testing.T) {
+		tickDir := setupTickDir(t)
+		writeJSONL(t, tickDir, content)
+		createCacheWithHash(t, tickDir, "stale")
+		db, err := sql.Open("sqlite", filepath.Join(tickDir, "cache.db"))
+		if err != nil {
+			t.Fatalf("failed to open cache.db: %v", err)
+		}
+		setCacheSchemaVersion(t, db, storage.CurrentSchemaVersion()-1)
+		_ = db.Close()
+
+		results := (&CacheStalenessCheck{}).Run(tickDir, scanOf(tickDir))
+		if len(results) != 1 || results[0] != staleHash {
+			t.Errorf("Run = %+v, want [%+v]", results, staleHash)
+		}
+	})
+
+	t.Run("it reports the hash mismatch for a cache recording no hash, whatever the read's hash", func(t *testing.T) {
+		tickDir := setupTickDir(t)
+		writeJSONL(t, tickDir, content)
+		createCacheWithoutHash(t, tickDir)
+		scan := scanOf(tickDir)
+		scan.Hash = ""
+
+		results := (&CacheStalenessCheck{}).Run(tickDir, scan)
+		if len(results) != 1 || results[0] != staleHash {
+			t.Errorf("Run with an empty read hash = %+v, want [%+v]", results, staleHash)
+		}
+	})
+}
+
 func TestCacheStalenessCheckWhileALineFailsToLoad(t *testing.T) {
 	const (
 		loadable    = `{"id":"tick-aaa111","title":"T","status":"open","priority":2,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`

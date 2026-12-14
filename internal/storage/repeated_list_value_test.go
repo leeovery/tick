@@ -90,9 +90,9 @@ func TestParseJSONLDropsRepeatedListValues(t *testing.T) {
 			t.Fatalf("ParseJSONL returned error: %v", err)
 		}
 
-		cache, err := OpenCache(t.TempDir() + "/cache.db")
+		cache, err := newCache(t.TempDir() + "/cache.db")
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 

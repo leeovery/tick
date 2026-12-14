@@ -28,16 +28,18 @@ func toonSectionKeys(t *testing.T, doc string) []string {
 func detailWithChanges(changes *StatusChanges) TaskDetail {
 	now := time.Date(2026, 4, 1, 9, 0, 0, 0, time.UTC)
 	return TaskDetail{
-		Task: task.Task{
-			ID:          "tick-aaa111",
-			Title:       "Parent task",
-			Status:      task.StatusInProgress,
-			Priority:    2,
-			Description: "Some description",
-			Created:     now,
-			Updated:     now,
+		Detail: task.Detail{
+			Task: task.Task{
+				ID:          "tick-aaa111",
+				Title:       "Parent task",
+				Status:      task.StatusInProgress,
+				Priority:    2,
+				Description: "Some description",
+				Created:     now,
+				Updated:     now,
+				Notes:       []task.Note{{Text: "A note", Created: now}},
+			},
 		},
-		Notes:   []task.Note{{Text: "A note", Created: now}},
 		Changes: changes,
 	}
 }

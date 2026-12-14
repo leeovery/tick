@@ -1,8 +1,6 @@
 package storage
 
 import (
-	"database/sql"
-	"fmt"
 	"strings"
 
 	"github.com/leeovery/tick/internal/task"
@@ -96,15 +94,4 @@ func blockedConditions() []string {
 		liveStatusCondition(),
 		"(" + strings.Join(parts, "\n\t\t\t\tOR ") + ")",
 	}
-}
-
-// CountReady counts the ready tasks in a cache's database, for stats, which
-// queries the cache inside Store.Query until it asks the store for its figures.
-func CountReady(db *sql.DB) (int, error) {
-	var n int
-	query := "SELECT COUNT(*) FROM tasks t WHERE " + strings.Join(readyConditions(), " AND ")
-	if err := db.QueryRow(query).Scan(&n); err != nil {
-		return 0, fmt.Errorf("could not query ready count: %w", err)
-	}
-	return n, nil
 }

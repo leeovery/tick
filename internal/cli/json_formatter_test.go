@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
 )
 
@@ -63,24 +64,26 @@ func TestJSONFormatter(t *testing.T) {
 		updated := time.Date(2026, 1, 19, 14, 30, 0, 0, time.UTC)
 		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:          "tick-a1b2",
-				Title:       "Setup Sanctum",
-				Status:      task.StatusInProgress,
-				Priority:    1,
-				Description: "Full description here.",
-				Parent:      "tick-e5f6",
-				Created:     now,
-				Updated:     updated,
-				Closed:      &closed,
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:          "tick-a1b2",
+					Title:       "Setup Sanctum",
+					Status:      task.StatusInProgress,
+					Priority:    1,
+					Description: "Full description here.",
+					Parent:      "tick-e5f6",
+					Created:     now,
+					Updated:     updated,
+					Closed:      &closed,
+				},
+				Blockers: []task.Summary{
+					{ID: "tick-c3d4", Title: "Database migrations", Status: "done"},
+				},
+				Children: []task.Summary{
+					{ID: "tick-g7h8", Title: "Sub task", Status: "open"},
+				},
+				ParentTitle: "Auth System",
 			},
-			BlockedBy: []RelatedTask{
-				{ID: "tick-c3d4", Title: "Database migrations", Status: "done"},
-			},
-			Children: []RelatedTask{
-				{ID: "tick-g7h8", Title: "Sub task", Status: "open"},
-			},
-			ParentTitle: "Auth System",
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 
@@ -149,17 +152,19 @@ func TestJSONFormatter(t *testing.T) {
 		f := &JSONFormatter{}
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "Simple task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  now,
-				Updated:  now,
-				// Parent empty, Closed nil
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "Simple task",
+					Status:   task.StatusOpen,
+					Priority: 2,
+					Created:  now,
+					Updated:  now,
+					// Parent empty, Closed nil
+				},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
-			BlockedBy: []RelatedTask{},
-			Children:  []RelatedTask{},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 
@@ -182,16 +187,18 @@ func TestJSONFormatter(t *testing.T) {
 		f := &JSONFormatter{}
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "No deps",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  now,
-				Updated:  now,
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "No deps",
+					Status:   task.StatusOpen,
+					Priority: 2,
+					Created:  now,
+					Updated:  now,
+				},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
-			BlockedBy: []RelatedTask{},
-			Children:  []RelatedTask{},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 
@@ -223,15 +230,17 @@ func TestJSONFormatter(t *testing.T) {
 		f := &JSONFormatter{}
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "Nil deps",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  now,
-				Updated:  now,
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "Nil deps",
+					Status:   task.StatusOpen,
+					Priority: 2,
+					Created:  now,
+					Updated:  now,
+				},
+				// BlockedBy and Children are nil (not initialized)
 			},
-			// BlockedBy and Children are nil (not initialized)
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 
@@ -262,17 +271,19 @@ func TestJSONFormatter(t *testing.T) {
 		f := &JSONFormatter{}
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "No description",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  now,
-				Updated:  now,
-				// Description is empty string (zero value)
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "No description",
+					Status:   task.StatusOpen,
+					Priority: 2,
+					Created:  now,
+					Updated:  now,
+					// Description is empty string (zero value)
+				},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
-			BlockedBy: []RelatedTask{},
-			Children:  []RelatedTask{},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 
@@ -300,22 +311,24 @@ func TestJSONFormatter(t *testing.T) {
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:          "tick-a1b2",
-				Title:       "Test task",
-				Status:      task.StatusDone,
-				Priority:    1,
-				Description: "desc",
-				Parent:      "tick-e5f6",
-				Created:     now,
-				Updated:     now,
-				Closed:      &closed,
-			},
-			BlockedBy: []RelatedTask{
-				{ID: "tick-c3d4", Title: "Blocker", Status: "open"},
-			},
-			Children: []RelatedTask{
-				{ID: "tick-g7h8", Title: "Child", Status: "open"},
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:          "tick-a1b2",
+					Title:       "Test task",
+					Status:      task.StatusDone,
+					Priority:    1,
+					Description: "desc",
+					Parent:      "tick-e5f6",
+					Created:     now,
+					Updated:     now,
+					Closed:      &closed,
+				},
+				Blockers: []task.Summary{
+					{ID: "tick-c3d4", Title: "Blocker", Status: "open"},
+				},
+				Children: []task.Summary{
+					{ID: "tick-g7h8", Title: "Child", Status: "open"},
+				},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -344,7 +357,7 @@ func TestJSONFormatter(t *testing.T) {
 
 	t.Run("it formats stats as structured nested object", func(t *testing.T) {
 		f := &JSONFormatter{}
-		stats := Stats{
+		stats := storage.Stats{
 			Total:      47,
 			Open:       12,
 			InProgress: 3,
@@ -418,7 +431,7 @@ func TestJSONFormatter(t *testing.T) {
 
 	t.Run("it includes 5 priority rows even at zero", func(t *testing.T) {
 		f := &JSONFormatter{}
-		stats := Stats{
+		stats := storage.Stats{
 			Total:      0,
 			ByPriority: [5]int{0, 0, 0, 0, 0},
 		}
@@ -501,18 +514,20 @@ func TestJSONFormatter(t *testing.T) {
 			}))},
 			{"empty list", formatted(t).of(f.FormatTaskList(nil))},
 			{"detail", formatted(t).of(f.FormatTaskDetail(TaskDetail{
-				Task: task.Task{
-					ID: "tick-a1b2", Title: "Full task", Status: task.StatusDone,
-					Priority: 1, Description: "desc", Parent: "tick-e5f6",
-					Created: now, Updated: now, Closed: &closed,
+				Detail: task.Detail{
+					Task: task.Task{
+						ID: "tick-a1b2", Title: "Full task", Status: task.StatusDone,
+						Priority: 1, Description: "desc", Parent: "tick-e5f6",
+						Created: now, Updated: now, Closed: &closed,
+					},
+					Blockers: []task.Summary{{ID: "tick-c3d4", Title: "B", Status: "open"}},
+					Children: []task.Summary{{ID: "tick-g7h8", Title: "C", Status: "done"}},
 				},
-				BlockedBy: []RelatedTask{{ID: "tick-c3d4", Title: "B", Status: "open"}},
-				Children:  []RelatedTask{{ID: "tick-g7h8", Title: "C", Status: "done"}},
 			}))},
 			{"dep add", f.FormatDepChange("added", "tick-c3d4", "tick-a1b2")},
 			{"dep remove", f.FormatDepChange("removed", "tick-c3d4", "tick-a1b2")},
 			{"message", f.FormatMessage("Hello world")},
-			{"stats", formatted(t).of(f.FormatStats(Stats{
+			{"stats", formatted(t).of(f.FormatStats(storage.Stats{
 				Total: 10, Open: 5, InProgress: 2, Done: 2, Cancelled: 1,
 				Ready: 3, Blocked: 2, ByPriority: [5]int{1, 2, 3, 2, 2},
 			}))},
@@ -705,17 +720,19 @@ func TestJSONFormatter(t *testing.T) {
 		f := &JSONFormatter{}
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "Tagged task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  now,
-				Updated:  now,
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "Tagged task",
+					Status:   task.StatusOpen,
+					Priority: 2,
+					Created:  now,
+					Updated:  now,
+					Tags:     []string{"backend", "ui"},
+				},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
-			Tags:      []string{"backend", "ui"},
-			BlockedBy: []RelatedTask{},
-			Children:  []RelatedTask{},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 
@@ -743,16 +760,18 @@ func TestJSONFormatter(t *testing.T) {
 		f := &JSONFormatter{}
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "No tags",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  now,
-				Updated:  now,
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "No tags",
+					Status:   task.StatusOpen,
+					Priority: 2,
+					Created:  now,
+					Updated:  now,
+				},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
-			BlockedBy: []RelatedTask{},
-			Children:  []RelatedTask{},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 
@@ -774,17 +793,19 @@ func TestJSONFormatter(t *testing.T) {
 		f := &JSONFormatter{}
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "Fix login bug",
-				Status:   task.StatusOpen,
-				Priority: 1,
-				Type:     "bug",
-				Created:  now,
-				Updated:  now,
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "Fix login bug",
+					Status:   task.StatusOpen,
+					Priority: 1,
+					Type:     "bug",
+					Created:  now,
+					Updated:  now,
+				},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
-			BlockedBy: []RelatedTask{},
-			Children:  []RelatedTask{},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 
@@ -842,17 +863,19 @@ func TestJSONFormatter(t *testing.T) {
 		f := &JSONFormatter{}
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "Task with refs",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  now,
-				Updated:  now,
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "Task with refs",
+					Status:   task.StatusOpen,
+					Priority: 2,
+					Created:  now,
+					Updated:  now,
+					Refs:     []string{"gh-123", "JIRA-456"},
+				},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
-			Refs:      []string{"gh-123", "JIRA-456"},
-			BlockedBy: []RelatedTask{},
-			Children:  []RelatedTask{},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 
@@ -880,16 +903,18 @@ func TestJSONFormatter(t *testing.T) {
 		f := &JSONFormatter{}
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "No refs",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  now,
-				Updated:  now,
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "No refs",
+					Status:   task.StatusOpen,
+					Priority: 2,
+					Created:  now,
+					Updated:  now,
+				},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
-			BlockedBy: []RelatedTask{},
-			Children:  []RelatedTask{},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 
@@ -911,19 +936,21 @@ func TestJSONFormatter(t *testing.T) {
 		f := &JSONFormatter{}
 		now := time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "Task with notes",
-				Status:   task.StatusInProgress,
-				Priority: 1,
-				Created:  now,
-				Updated:  now,
-			},
-			BlockedBy: []RelatedTask{},
-			Children:  []RelatedTask{},
-			Notes: []task.Note{
-				{Text: "Started investigating the auth flow", Created: time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)},
-				{Text: "Root cause found", Created: time.Date(2026, 2, 27, 14, 30, 0, 0, time.UTC)},
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "Task with notes",
+					Status:   task.StatusInProgress,
+					Priority: 1,
+					Created:  now,
+					Updated:  now,
+					Notes: []task.Note{
+						{Text: "Started investigating the auth flow", Created: time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)},
+						{Text: "Root cause found", Created: time.Date(2026, 2, 27, 14, 30, 0, 0, time.UTC)},
+					},
+				},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -968,16 +995,18 @@ func TestJSONFormatter(t *testing.T) {
 		f := &JSONFormatter{}
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "No notes",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  now,
-				Updated:  now,
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "No notes",
+					Status:   task.StatusOpen,
+					Priority: 2,
+					Created:  now,
+					Updated:  now,
+				},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
-			BlockedBy: []RelatedTask{},
-			Children:  []RelatedTask{},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 

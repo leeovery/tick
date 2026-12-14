@@ -58,11 +58,11 @@ var showFields = map[string]showField{
 	fieldUpdated:     {bare: func(d TaskDetail) string { return task.FormatTimestamp(d.Task.Updated) }},
 	fieldClosed:      {bare: bareClosed},
 	fieldDescription: {bare: func(d TaskDetail) string { return d.Task.Description }},
-	fieldBlockedBy:   {noun: "blocker(s)", length: func(d TaskDetail) int { return len(d.BlockedBy) }},
+	fieldBlockedBy:   {noun: "blocker(s)", length: func(d TaskDetail) int { return len(d.Blockers) }},
 	fieldChildren:    {noun: "child(ren)", length: func(d TaskDetail) int { return len(d.Children) }},
-	fieldTags:        {noun: "tag(s)", length: func(d TaskDetail) int { return len(d.Tags) }, items: func(d TaskDetail) []string { return d.Tags }},
-	fieldRefs:        {noun: "ref(s)", length: func(d TaskDetail) int { return len(d.Refs) }, items: func(d TaskDetail) []string { return d.Refs }},
-	fieldNotes:       {noun: "note(s)", length: func(d TaskDetail) int { return len(d.Notes) }, items: noteTexts},
+	fieldTags:        {noun: "tag(s)", length: func(d TaskDetail) int { return len(d.Task.Tags) }, items: func(d TaskDetail) []string { return d.Task.Tags }},
+	fieldRefs:        {noun: "ref(s)", length: func(d TaskDetail) int { return len(d.Task.Refs) }, items: func(d TaskDetail) []string { return d.Task.Refs }},
+	fieldNotes:       {noun: "note(s)", length: func(d TaskDetail) int { return len(d.Task.Notes) }, items: noteTexts},
 }
 
 // showListSections names the list sections in the order the toon document
@@ -98,8 +98,8 @@ func selectedItems[T any](items []T, positions []int) ([]T, []int) {
 }
 
 func noteTexts(d TaskDetail) []string {
-	texts := make([]string, len(d.Notes))
-	for i, n := range d.Notes {
+	texts := make([]string, len(d.Task.Notes))
+	for i, n := range d.Task.Notes {
 		texts[i] = n.Text
 	}
 	return texts

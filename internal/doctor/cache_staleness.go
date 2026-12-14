@@ -1,15 +1,12 @@
 package doctor
 
 import (
-	"database/sql"
 	"errors"
-	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 
 	"github.com/leeovery/tick/internal/storage"
-	_ "modernc.org/sqlite"
 )
 
 const (
@@ -48,17 +45,13 @@ func (c *CacheStalenessCheck) Run(tickDir string, scan Scan) []CheckResult {
 		return unreadableTasksResult("Cache", scan.Err)
 	}
 
-	db, err := sql.Open("sqlite", fmt.Sprintf("file:%s?mode=ro", cachePath))
-	if err != nil {
+	// A cache that cannot be read, or records no hash, stamps none: stale,
+	// whatever the read's hash.
+	stamp, err := storage.ReadCacheStamp(cachePath)
+	if stamp.Hash == "" || stamp.Hash != scan.Hash {
 		return staleResult(scan, staleHashDetail)
 	}
-	defer db.Close()
-
-	// Corrupted, missing table, missing key — treat as stale.
-	if storedHash, err := queryStoredHash(db); err != nil || storedHash != scan.Hash {
-		return staleResult(scan, staleHashDetail)
-	}
-	if v, err := storage.ReadSchemaVersion(db); err != nil || v != storage.CurrentSchemaVersion() {
+	if err != nil || stamp.SchemaVersion != storage.CurrentSchemaVersion() {
 		return staleResult(scan, staleSchemaDetail)
 	}
 
@@ -97,14 +90,4 @@ func refreshSuggestion(scan Scan) string {
 		return "Fix the seq the Sequence room check names, then run tick doctor again"
 	}
 	return "Run tick rebuild to refresh cache"
-}
-
-// queryStoredHash returns the jsonl_hash value from the cache's metadata
-// table. It returns an error if the metadata table or the key is missing.
-func queryStoredHash(db *sql.DB) (string, error) {
-	var storedHash string
-	if err := db.QueryRow("SELECT value FROM metadata WHERE key = 'jsonl_hash'").Scan(&storedHash); err != nil {
-		return "", fmt.Errorf("query jsonl_hash: %w", err)
-	}
-	return storedHash, nil
 }

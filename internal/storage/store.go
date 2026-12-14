@@ -163,7 +163,7 @@ func (s *Store) recreateCache() error {
 
 // openCache opens cache.db as the store's cache.
 func (s *Store) openCache() error {
-	cache, err := OpenCache(s.cachePath)
+	cache, err := newCache(s.cachePath)
 	if err != nil {
 		return fmt.Errorf("could not open cache.db: %w", err)
 	}
@@ -174,7 +174,7 @@ func (s *Store) openCache() error {
 // openCacheRecovering opens cache.db as the store's cache, deleting and
 // recreating a file that won't open, as a corrupt one won't.
 func (s *Store) openCacheRecovering() error {
-	cache, err := OpenCache(s.cachePath)
+	cache, err := newCache(s.cachePath)
 	if err == nil {
 		s.cache = cache
 		return nil
@@ -302,9 +302,9 @@ func (s *Store) Rebuild() (int, error) {
 	return len(tasks), nil
 }
 
-// Query executes a read query with shared file locking.
+// query executes a read query with shared file locking.
 // The full flow: lock -> read JSONL -> freshness check -> query SQLite -> unlock.
-func (s *Store) Query(fn func(db *sql.DB) error) error {
+func (s *Store) query(fn func(db *sql.DB) error) error {
 	unlock, err := s.acquireShared()
 	if err != nil {
 		return err
@@ -316,7 +316,7 @@ func (s *Store) Query(fn func(db *sql.DB) error) error {
 		return err
 	}
 
-	return fn(s.cache.DB())
+	return fn(s.cache.db)
 }
 
 // ResolveID resolves an ID as typed to the ID of the one task it names: read

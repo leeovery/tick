@@ -1,0 +1,58 @@
+package storage
+
+import (
+	"testing"
+
+	"github.com/leeovery/tick/internal/task"
+)
+
+func TestStoreStats(t *testing.T) {
+	t.Run("it counts the tasks in all, by status, by priority, ready and blocked", func(t *testing.T) {
+		store := openListStore(t, listWorld())
+
+		got, err := store.Stats()
+		if err != nil {
+			t.Fatalf("Stats returned error: %v", err)
+		}
+		want := Stats{
+			Total:      13,
+			Open:       9,
+			InProgress: 2,
+			Done:       1,
+			Cancelled:  1,
+			Ready:      4,
+			Blocked:    7,
+			ByPriority: [task.PriorityMax + 1]int{1, 2, 5, 4, 1},
+		}
+		if got != want {
+			t.Errorf("Stats = %+v, want %+v", got, want)
+		}
+	})
+
+	t.Run("it counts as ready and blocked what the ready and blocked lists list", func(t *testing.T) {
+		store := openListStore(t, listWorld())
+
+		got, err := store.Stats()
+		if err != nil {
+			t.Fatalf("Stats returned error: %v", err)
+		}
+		if ready := listIDs(t, store, ListFilter{View: ListViewReady}); got.Ready != len(ready) {
+			t.Errorf("Ready = %d, want %d, the ready list's length", got.Ready, len(ready))
+		}
+		if blocked := listIDs(t, store, ListFilter{View: ListViewBlocked}); got.Blocked != len(blocked) {
+			t.Errorf("Blocked = %d, want %d, the blocked list's length", got.Blocked, len(blocked))
+		}
+	})
+
+	t.Run("it counts nothing in an empty store", func(t *testing.T) {
+		store := openListStore(t, nil)
+
+		got, err := store.Stats()
+		if err != nil {
+			t.Fatalf("Stats returned error: %v", err)
+		}
+		if got != (Stats{}) {
+			t.Errorf("Stats = %+v, want zero", got)
+		}
+	})
+}

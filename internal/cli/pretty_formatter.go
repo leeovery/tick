@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
 )
 
@@ -143,7 +144,7 @@ func prettyDetailBlock(label string, entries []string) string {
 	return b.String()
 }
 
-func prettyRelatedEntries(related []RelatedTask) []string {
+func prettyRelatedEntries(related []task.Summary) []string {
 	entries := make([]string, len(related))
 	for i, r := range related {
 		entries[i] = fmt.Sprintf("%s  %s (%s)", r.ID, r.Title, r.Status)
@@ -170,7 +171,7 @@ func prettyDetailHeader(detail TaskDetail) []string {
 	add(fieldPriority, "Priority", strconv.Itoa(int(t.Priority)))
 	add(fieldType, "Type", typeOrDash(t.Type))
 
-	if len(detail.Tags) > 0 {
+	if len(detail.Task.Tags) > 0 {
 		add(fieldTags, "Tags", strings.Join(sections.Tags, ", "))
 	}
 
@@ -199,19 +200,19 @@ func prettyDetailBlocks(detail TaskDetail) []string {
 	sections := detail.selectedSections()
 	var blocks []string
 
-	if len(detail.BlockedBy) > 0 && sel.includes(fieldBlockedBy) {
-		blocks = append(blocks, prettyDetailBlock("Blocked by", prettyRelatedEntries(sections.BlockedBy)))
+	if len(detail.Blockers) > 0 && sel.includes(fieldBlockedBy) {
+		blocks = append(blocks, prettyDetailBlock("Blocked by", prettyRelatedEntries(sections.Blockers)))
 	}
 
 	if len(detail.Children) > 0 && sel.includes(fieldChildren) {
 		blocks = append(blocks, prettyDetailBlock("Children", prettyRelatedEntries(sections.Children)))
 	}
 
-	if len(detail.Refs) > 0 && sel.includes(fieldRefs) {
+	if len(detail.Task.Refs) > 0 && sel.includes(fieldRefs) {
 		blocks = append(blocks, prettyDetailBlock("Refs", sections.Refs))
 	}
 
-	if len(detail.Notes) > 0 && sel.includes(fieldNotes) {
+	if len(detail.Task.Notes) > 0 && sel.includes(fieldNotes) {
 		entries := make([]string, len(sections.Notes))
 		for i, note := range sections.Notes {
 			entries[i] = fmt.Sprintf("%s  %s", prettyNoteTime(note.Created), note.Text)
@@ -256,7 +257,7 @@ func (f *PrettyFormatter) FormatTaskDetail(detail TaskDetail) (string, error) {
 // Numbers right-align to a consistent column within each group.
 // Top-level lines align to column 15; indented lines align to column 17
 // (accounting for the 2-space indent).
-func (f *PrettyFormatter) FormatStats(stats Stats) (string, error) {
+func (f *PrettyFormatter) FormatStats(stats storage.Stats) (string, error) {
 	var b strings.Builder
 
 	// Total line: "Total: " (7 chars) + %8d = 15 total width.

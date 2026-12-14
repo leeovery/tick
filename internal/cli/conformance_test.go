@@ -1115,8 +1115,8 @@ func TestToonDetailConformance(t *testing.T) {
 		})
 		assertToonStringList(t, doc, "tags", []string{"backend", "ui"})
 		assertToonStringList(t, doc, "refs", []string{"https://x.dev/issues/3"})
-		assertToonRelatedRow(t, doc, "blocked_by", RelatedTask{ID: "tick-c33333", Title: "Downstream", Status: "open"})
-		assertToonRelatedRow(t, doc, "children", RelatedTask{ID: "tick-f66666", Title: "Child task", Status: "open"})
+		assertToonRelatedRow(t, doc, "blocked_by", task.Summary{ID: "tick-c33333", Title: "Downstream", Status: "open"})
+		assertToonRelatedRow(t, doc, "children", task.Summary{ID: "tick-f66666", Title: "Child task", Status: "open"})
 		assertToonNoteRows(t, doc, conformanceNotes)
 	})
 

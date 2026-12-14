@@ -1,0 +1,106 @@
+package storage
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/leeovery/tick/internal/testutil"
+)
+
+func TestReadCacheStamp(t *testing.T) {
+	cachePath := func(tickDir string) string { return filepath.Join(tickDir, "cache.db") }
+
+	t.Run("it reads the hash of the tasks.jsonl the cache was built from and its schema version", func(t *testing.T) {
+		tickDir := builtCacheStore(t)
+		jsonl, err := os.ReadFile(filepath.Join(tickDir, "tasks.jsonl"))
+		if err != nil {
+			t.Fatalf("read tasks.jsonl: %v", err)
+		}
+
+		got, err := ReadCacheStamp(cachePath(tickDir))
+		if err != nil {
+			t.Fatalf("ReadCacheStamp returned error: %v", err)
+		}
+		want := CacheStamp{Hash: computeHash(jsonl), SchemaVersion: CurrentSchemaVersion()}
+		if got != want {
+			t.Errorf("ReadCacheStamp = %+v, want %+v", got, want)
+		}
+	})
+
+	t.Run("it reads schema version 0 from a cache that records none", func(t *testing.T) {
+		tickDir := builtCacheStore(t, `DELETE FROM metadata WHERE key = 'schema_version'`)
+
+		got, err := ReadCacheStamp(cachePath(tickDir))
+		if err != nil {
+			t.Fatalf("ReadCacheStamp returned error: %v", err)
+		}
+		if got.Hash == "" || got.SchemaVersion != 0 {
+			t.Errorf("ReadCacheStamp = %+v, want the hash and version 0", got)
+		}
+	})
+
+	t.Run("it returns a zero stamp and an error for a cache that records no hash", func(t *testing.T) {
+		tickDir := builtCacheStore(t, `DELETE FROM metadata WHERE key = 'jsonl_hash'`)
+
+		got, err := ReadCacheStamp(cachePath(tickDir))
+		if err == nil || got != (CacheStamp{}) {
+			t.Errorf("ReadCacheStamp = %+v, %v; want a zero stamp and an error", got, err)
+		}
+	})
+
+	t.Run("it returns a zero stamp and an error for a file that is no cache", func(t *testing.T) {
+		tickDir := builtCacheStore(t)
+		corruptCache(t, tickDir)
+
+		got, err := ReadCacheStamp(cachePath(tickDir))
+		if err == nil || got != (CacheStamp{}) {
+			t.Errorf("ReadCacheStamp = %+v, %v; want a zero stamp and an error", got, err)
+		}
+	})
+
+	t.Run("it returns the hash and an error for a schema version it cannot read", func(t *testing.T) {
+		tickDir := builtCacheStore(t, `UPDATE metadata SET value = 'four' WHERE key = 'schema_version'`)
+
+		got, err := ReadCacheStamp(cachePath(tickDir))
+		if err == nil || got.Hash == "" || got.SchemaVersion != 0 {
+			t.Errorf("ReadCacheStamp = %+v, %v; want the hash, no version and an error", got, err)
+		}
+	})
+
+	t.Run("it changes nothing in the cache it reads", func(t *testing.T) {
+		tickDir := builtCacheStore(t)
+		before, err := os.ReadFile(cachePath(tickDir))
+		if err != nil {
+			t.Fatalf("read cache.db: %v", err)
+		}
+		if _, err := ReadCacheStamp(cachePath(tickDir)); err != nil {
+			t.Fatalf("ReadCacheStamp returned error: %v", err)
+		}
+		after, err := os.ReadFile(cachePath(tickDir))
+		if err != nil {
+			t.Fatalf("read cache.db: %v", err)
+		}
+		if string(before) != string(after) {
+			t.Error("ReadCacheStamp changed cache.db")
+		}
+	})
+
+	t.Run("it opens read-only, refusing a missing cache.db rather than creating it", func(t *testing.T) {
+		dir := t.TempDir()
+
+		if _, err := ReadCacheStamp(cachePath(dir)); err == nil {
+			t.Error("ReadCacheStamp on a missing cache.db returned no error")
+		}
+		testutil.AssertDirHolds(t, dir)
+	})
+
+	t.Run("it reads a cache under a path holding a hash, a question mark, a percent and a space", func(t *testing.T) {
+		tickDir := builtCacheStoreAt(t, awkwardDir(t))
+
+		got, err := ReadCacheStamp(cachePath(tickDir))
+		if err != nil || got.SchemaVersion != CurrentSchemaVersion() {
+			t.Errorf("ReadCacheStamp = %+v, %v; want the stamp the store wrote", got, err)
+		}
+	})
+}
