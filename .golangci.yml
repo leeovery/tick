@@ -50,6 +50,7 @@ linters:
     - misspell        # typos in comments and strings
     - unconvert       # a conversion to the type a value already has
     - usestdlibvars   # http.MethodPost and http.StatusOK over literals
+    - exptostd        # x/exp functions the standard library now has
 
   settings:
     staticcheck:
