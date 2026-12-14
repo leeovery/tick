@@ -14,13 +14,14 @@ import (
 // list takes no positional argument; validateCommandLine refuses one before parsing.
 func parseListFlags(flagArgs, _ []string) (f storage.ListFilter, parent string, err error) {
 	var status, taskType string
+	var ready, blocked bool
 	s := newFlagScanner(commandFlags["list"], flagArgs)
 	for s.next() {
 		switch s.name {
 		case "--ready":
-			f.Ready = true
+			ready = true
 		case "--blocked":
-			f.Blocked = true
+			blocked = true
 		case "--status":
 			status = s.value
 		case "--priority":
@@ -57,8 +58,13 @@ func parseListFlags(flagArgs, _ []string) (f storage.ListFilter, parent string, 
 		return f, "", s.err
 	}
 
-	if f.Ready && f.Blocked {
+	switch {
+	case ready && blocked:
 		return f, "", fmt.Errorf("--ready and --blocked are mutually exclusive")
+	case ready:
+		f.View = storage.ListViewReady
+	case blocked:
+		f.View = storage.ListViewBlocked
 	}
 
 	if status != "" {

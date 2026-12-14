@@ -3,19 +3,66 @@ package storage
 import (
 	"database/sql"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/leeovery/tick/internal/task"
 )
 
+// ListView is which of the workflow's views a list shows. It is chosen in
+// memory and never stored.
+type ListView int
+
+// The views: every task, the ready ones, or the blocked ones.
+const (
+	ListViewAll ListView = iota
+	ListViewReady
+	ListViewBlocked
+)
+
+func (v ListView) String() string {
+	switch v {
+	case ListViewAll:
+		return "all"
+	case ListViewReady:
+		return "ready"
+	case ListViewBlocked:
+		return "blocked"
+	}
+	return fmt.Sprintf("ListView(%d)", int(v))
+}
+
+// conditions are the WHERE conditions that keep the view's tasks.
+func (v ListView) conditions() []string {
+	switch v {
+	case ListViewAll:
+		return nil
+	case ListViewReady:
+		return readyConditions()
+	case ListViewBlocked:
+		return blockedConditions()
+	}
+	return nil
+}
+
+// order is the view's ORDER BY: a ready list puts in-progress tasks first,
+// then every view orders by priority, creation time, creation sequence and ID.
+func (v ListView) order() string {
+	const byAge = "t.priority ASC, t.created ASC, t.seq ASC, t.id ASC"
+	switch v {
+	case ListViewReady:
+		return "(t.status = '" + string(task.StatusInProgress) + "') DESC, " + byAge
+	case ListViewAll, ListViewBlocked:
+		return byAge
+	}
+	return byAge
+}
+
 // ListFilter narrows the tasks List returns. A zero field leaves the list
 // unfiltered by it; the fields set combine as AND.
 type ListFilter struct {
-	// Ready keeps only ready tasks, and lists in-progress ones first.
-	Ready bool
-	// Blocked keeps only blocked tasks.
-	Blocked bool
-	Status  task.Status
+	View   ListView
+	Status task.Status
 	// Priority keeps one priority; nil leaves priorities unfiltered.
 	Priority *task.Priority
 	// Parent keeps the task's descendants, at any depth, and not the task itself.
@@ -24,13 +71,17 @@ type ListFilter struct {
 	// TagGroups keeps a task holding every tag of at least one group: AND
 	// within a group, OR across groups.
 	TagGroups [][]string
-	// Count caps how many tasks are listed; nil lists them all.
+	// Count caps how many tasks are listed, at 1 or more; nil lists them all.
 	Count *int
 }
 
 // List returns the tasks f selects, in list order: priority, then creation
 // time, creation sequence and ID; a ready list puts in-progress tasks first.
+// It refuses a Count below 1.
 func (s *Store) List(f ListFilter) ([]task.Summary, error) {
+	if f.Count != nil && *f.Count < 1 {
+		return nil, fmt.Errorf("invalid list count %d: must be 1 or more", *f.Count)
+	}
 	var summaries []task.Summary
 	err := s.Query(func(db *sql.DB) error {
 		var err error
@@ -66,19 +117,13 @@ func querySummaries(db *sql.DB, f ListFilter) ([]task.Summary, error) {
 
 // listQuery composes the SQL query and its arguments for f.
 func listQuery(f ListFilter) (string, []any) {
-	var conditions []string
+	conditions := f.View.conditions()
 	var args []any
 	where := func(condition string, conditionArgs ...any) {
 		conditions = append(conditions, condition)
 		args = append(args, conditionArgs...)
 	}
 
-	if f.Ready {
-		conditions = append(conditions, readyConditions()...)
-	}
-	if f.Blocked {
-		conditions = append(conditions, blockedConditions()...)
-	}
 	if f.Status != "" {
 		where(`t.status = ?`, string(f.Status))
 	}
@@ -100,11 +145,7 @@ func listQuery(f ListFilter) (string, []any) {
 	if len(conditions) > 0 {
 		query += " WHERE " + strings.Join(conditions, " AND ")
 	}
-	query += " ORDER BY "
-	if f.Ready {
-		query += "(t.status = '" + string(task.StatusInProgress) + "') DESC, "
-	}
-	query += "t.priority ASC, t.created ASC, t.seq ASC, t.id ASC"
+	query += " ORDER BY " + f.View.order()
 	if f.Count != nil {
 		query += " LIMIT ?"
 		args = append(args, *f.Count)
@@ -124,17 +165,19 @@ const descendantsCondition = `t.id IN (
 			SELECT id FROM descendants WHERE id != ?
 		)`
 
-// tagGroupsCondition keeps a task holding every tag of at least one group.
+// tagGroupsCondition keeps a task holding every tag of at least one group. A
+// tag repeated in a group counts once.
 func tagGroupsCondition(tagGroups [][]string) (string, []any) {
 	clauses := make([]string, len(tagGroups))
 	var args []any
 	for i, group := range tagGroups {
-		placeholders := strings.TrimSuffix(strings.Repeat("?,", len(group)), ",")
+		tags := slices.Compact(slices.Sorted(slices.Values(group)))
+		placeholders := strings.TrimSuffix(strings.Repeat("?,", len(tags)), ",")
 		clauses[i] = `t.id IN (SELECT task_id FROM task_tags WHERE tag IN (` + placeholders + `) GROUP BY task_id HAVING COUNT(DISTINCT tag) = ?)`
-		for _, tag := range group {
+		for _, tag := range tags {
 			args = append(args, tag)
 		}
-		args = append(args, len(group))
+		args = append(args, len(tags))
 	}
 	if len(clauses) == 1 {
 		return clauses[0], args
