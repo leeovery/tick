@@ -33,7 +33,7 @@ func TestTransitionMovesTheTaskAndTheTasksItCascadesTo(t *testing.T) {
 			if !reflect.DeepEqual(moved, want) {
 				t.Errorf("Transition(%+v) = %+v, want %+v", tt.in, moved, want)
 			}
-			wantTasks := []Task{startedAt(par, true), startedAt(kid, false), oth}
+			wantTasks := []Task{startedBySystem(par), startedByUser(kid), oth}
 			if !reflect.DeepEqual(got, wantTasks) {
 				t.Errorf("Transition(%+v) tasks = %+v, want %+v", tt.in, got, wantTasks)
 			}
@@ -75,10 +75,20 @@ func TestTransitionRefuses(t *testing.T) {
 	}
 }
 
-// startedAt is t as a start at writeAt leaves it, the start automatic when auto.
-func startedAt(t Task, auto bool) Task {
-	t.Transitions = append(t.Transitions, TransitionRecord{From: t.Status, To: StatusInProgress, At: writeAt, Auto: auto})
-	t.Status = StatusInProgress
-	t.Updated = writeAt
+// startedByUser is t as a start the user asked for at writeAt leaves it.
+func startedByUser(t Task) Task {
+	return started(t, TransitionRecord{From: t.Status, To: StatusInProgress, At: writeAt})
+}
+
+// startedBySystem is t as a start the system made at writeAt leaves it.
+func startedBySystem(t Task) Task {
+	return started(t, TransitionRecord{From: t.Status, To: StatusInProgress, At: writeAt, Auto: true})
+}
+
+// started is t as the start start records leaves it.
+func started(t Task, start TransitionRecord) Task {
+	t.Transitions = append(t.Transitions, start)
+	t.Status = start.To
+	t.Updated = start.At
 	return t
 }

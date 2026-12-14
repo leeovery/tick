@@ -8,13 +8,15 @@ import (
 	"github.com/leeovery/tick/internal/task"
 )
 
-func statusChangeBlock(primaryAuto bool, primary StatusChange, cascades ...StatusChange) CascadeResult {
+// statusChangeBlock is the cascade block of primary, automatic when its Auto
+// is set, and the changes it cascaded to.
+func statusChangeBlock(primary StatusChange, cascades ...StatusChange) CascadeResult {
 	cr := CascadeResult{
 		TaskID:      primary.ID,
 		TaskTitle:   primary.Title,
 		OldStatus:   primary.From,
 		NewStatus:   primary.To,
-		PrimaryAuto: primaryAuto,
+		PrimaryAuto: primary.Auto,
 	}
 	for _, c := range cascades {
 		cr.Cascaded = append(cr.Cascaded, CascadeEntry{
@@ -90,8 +92,8 @@ func TestStatusChanges(t *testing.T) {
 	})
 
 	t.Run("it collapses a task moved twice into one row", func(t *testing.T) {
-		b1 := statusChangeBlock(true, StatusChange{ID: "tick-ppp111", Title: "Parent", From: "done", To: "open"})
-		b2 := statusChangeBlock(true, StatusChange{ID: "tick-ppp111", Title: "Parent", From: "open", To: "cancelled"})
+		b1 := statusChangeBlock(StatusChange{ID: "tick-ppp111", Title: "Parent", From: "done", To: "open", Auto: true})
+		b2 := statusChangeBlock(StatusChange{ID: "tick-ppp111", Title: "Parent", From: "open", To: "cancelled", Auto: true})
 
 		got := mergeStatusChanges(b1, b2)
 
@@ -102,8 +104,8 @@ func TestStatusChanges(t *testing.T) {
 	})
 
 	t.Run("it drops a task that ends where it started", func(t *testing.T) {
-		b1 := statusChangeBlock(true, StatusChange{ID: "tick-ppp111", Title: "Parent", From: "done", To: "open"})
-		b2 := statusChangeBlock(true, StatusChange{ID: "tick-ppp111", Title: "Parent", From: "open", To: "done"})
+		b1 := statusChangeBlock(StatusChange{ID: "tick-ppp111", Title: "Parent", From: "done", To: "open", Auto: true})
+		b2 := statusChangeBlock(StatusChange{ID: "tick-ppp111", Title: "Parent", From: "open", To: "done", Auto: true})
 
 		got := mergeStatusChanges(b1, b2)
 
@@ -113,12 +115,12 @@ func TestStatusChanges(t *testing.T) {
 	})
 
 	t.Run("it keeps first-seen order across blocks", func(t *testing.T) {
-		b1 := statusChangeBlock(false,
+		b1 := statusChangeBlock(
 			StatusChange{ID: "tick-ccc111", Title: "Child", From: "open", To: "done"},
 			StatusChange{ID: "tick-ppp111", Title: "Parent", From: "open", To: "done"},
 		)
-		b2 := statusChangeBlock(true,
-			StatusChange{ID: "tick-ggg111", Title: "Grandparent", From: "open", To: "done"},
+		b2 := statusChangeBlock(
+			StatusChange{ID: "tick-ggg111", Title: "Grandparent", From: "open", To: "done", Auto: true},
 			StatusChange{ID: "tick-ppp111", Title: "Parent", From: "done", To: "cancelled"},
 		)
 
@@ -139,8 +141,8 @@ func TestStatusChanges(t *testing.T) {
 	})
 
 	t.Run("it keeps the first non-empty title when a task is seen twice", func(t *testing.T) {
-		b1 := statusChangeBlock(true, StatusChange{ID: "tick-ppp111", Title: "Parent", From: "done", To: "open"})
-		b2 := statusChangeBlock(true, StatusChange{ID: "tick-ppp111", From: "open", To: "cancelled"})
+		b1 := statusChangeBlock(StatusChange{ID: "tick-ppp111", Title: "Parent", From: "done", To: "open", Auto: true})
+		b2 := statusChangeBlock(StatusChange{ID: "tick-ppp111", From: "open", To: "cancelled", Auto: true})
 
 		got := mergeStatusChanges(b1, b2)
 
@@ -161,7 +163,7 @@ func TestStatusChanges(t *testing.T) {
 			t.Errorf("mergeStatusChanges() = %+v, want no rows", got)
 		}
 
-		noop := statusChangeBlock(true, StatusChange{ID: "tick-ppp111", Title: "Parent", From: "done", To: "done"})
+		noop := statusChangeBlock(StatusChange{ID: "tick-ppp111", Title: "Parent", From: "done", To: "done", Auto: true})
 		if noop.Changed() == nil {
 			t.Fatal("rows() = nil, want empty non-nil slice")
 		}
