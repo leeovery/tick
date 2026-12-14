@@ -59,12 +59,12 @@ type TransitionInput struct {
 	Action task.Action
 }
 
-// RemoveInput is the remove command's input: the shared base, the resolved IDs,
-// and the scope the confirmation prompt showed (nil when nothing was shown).
+// RemoveInput is the remove command's input: the shared base, the IDs as
+// typed, and the scope the confirmation prompt showed (nil when nothing was shown).
 type RemoveInput struct {
 	Input
-	IDs       []task.ID
-	Confirmed *removalScope
+	IDs       []task.PartialID
+	Confirmed *task.RemovalScope
 }
 
 // DoctorInput is the doctor command's input: the shared base, the runner

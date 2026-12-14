@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -63,4 +64,66 @@ func ValidateNoteText(text string) error {
 // TrimNoteText removes leading and trailing whitespace from note text.
 func TrimNoteText(text string) string {
 	return strings.TrimSpace(text)
+}
+
+// AddNoteInput is what AddNote adds: the task, as typed, the note's text,
+// checked and trimmed, and the time it is added.
+type AddNoteInput struct {
+	ID   PartialID
+	Text string
+	Now  time.Time
+}
+
+// AddNote adds a note of in.Text, made at in.Now, to the end of the notes of
+// the task in.ID names, resolved through ResolveID, and returns the tasks and
+// the task as it left it.
+func AddNote(tasks []Task, in AddNoteInput) ([]Task, Task, error) {
+	id, err := ResolveID(tasks, in.ID)
+	if err != nil {
+		return nil, Task{}, err
+	}
+
+	i, _ := Find(tasks, id)
+	tasks[i].Notes = append(tasks[i].Notes, Note{Text: in.Text, Created: in.Now})
+	tasks[i].Updated = in.Now
+	return tasks, tasks[i], nil
+}
+
+// RemoveNoteInput is what RemoveNote removes: the task, as typed, the note's
+// position among its notes, counting from 1, and the time it is removed.
+type RemoveNoteInput struct {
+	ID    PartialID
+	Index int
+	Now   time.Time
+}
+
+// RemoveNote removes the note at in.Index from the task in.ID names, resolved
+// through ResolveID, keeping its other notes in order, and returns the tasks
+// and the task as it left it. A task with no notes, and an index past its
+// last, are refused.
+func RemoveNote(tasks []Task, in RemoveNoteInput) ([]Task, Task, error) {
+	id, err := ResolveID(tasks, in.ID)
+	if err != nil {
+		return nil, Task{}, err
+	}
+	i, _ := Find(tasks, id)
+	if err := ensureNoteAt(&tasks[i], in.Index); err != nil {
+		return nil, Task{}, err
+	}
+
+	at := in.Index - 1
+	tasks[i].Notes = slices.Delete(tasks[i].Notes, at, at+1)
+	tasks[i].Updated = in.Now
+	return tasks, tasks[i], nil
+}
+
+// ensureNoteAt checks that t has a note at index, counting from 1.
+func ensureNoteAt(t *Task, index int) error {
+	if len(t.Notes) == 0 {
+		return errors.New("task has no notes to remove")
+	}
+	if index < 1 || index > len(t.Notes) {
+		return fmt.Errorf("index %d out of range: task has %d note(s)", index, len(t.Notes))
+	}
+	return nil
 }

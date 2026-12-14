@@ -5,11 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"maps"
-	"slices"
 	"strings"
 
-	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
 )
 
@@ -17,14 +14,10 @@ import (
 // already said so.
 var errAborted = fmt.Errorf("aborted: %w", errReported)
 
-// errRemovalChanged is returned when the tasks to remove or the dependencies to update,
-// recomputed inside the write, differ from those the confirmation prompt showed.
-var errRemovalChanged = withFix(errors.New("the tasks to remove or update changed after confirmation"), "Run tick remove again.")
-
 // parseRemoveArgs extracts raw task ID arguments and --force flag from remove command arguments.
 // Returns the raw positional args in the order given and whether --force was set.
 // Flags are recognised in flagArgs only; every literal is a task ID.
-// ID resolution, and dropping repeats of one task, happen after the store is opened.
+// ID resolution, and dropping repeats of one task, happen inside the operation.
 func parseRemoveArgs(flagArgs, literals []string) (ids []string, force bool) {
 	for _, arg := range flagArgs {
 		switch arg {
@@ -37,167 +30,28 @@ func parseRemoveArgs(flagArgs, literals []string) (ids []string, force bool) {
 	return append(ids, literals...), force
 }
 
-// resolveRemoveIDs resolves each raw ID to its task's full ID, keeping the first
-// mention of each task, so a prefix and the full ID of one task name it once.
-func resolveRemoveIDs(store *storage.Store, rawIDs []string) ([]task.ID, error) {
-	ids := make([]task.ID, 0, len(rawIDs))
-	for _, raw := range rawIDs {
-		resolved, err := store.ResolveID(raw)
-		if err != nil {
-			return nil, err
-		}
-		if !slices.Contains(ids, resolved) {
-			ids = append(ids, resolved)
-		}
-	}
-	return ids, nil
-}
-
-// blastRadius holds pre-computed cascade and dependency information for the confirmation prompt.
-type blastRadius struct {
-	targetTasks   []RemovedTask
-	cascadedTasks []RemovedTask
-	affectedDeps  []RemovedTask
-	// scope is what the prompt shows the removal will touch.
-	scope removalScope
-}
-
-// removalScope is what a removal touches, by ID: the tasks it deletes (targets
-// and their descendants) and the surviving tasks whose blocked_by it edits.
-type removalScope struct {
-	removed     map[task.ID]bool
-	depsUpdated map[task.ID]bool
-}
-
-// scopeOf returns the scope of removing removeSet from tasks.
-func scopeOf(tasks []task.Task, removeSet map[task.ID]bool) removalScope {
-	depsUpdated := map[task.ID]bool{}
-	for i := range tasks {
-		id := tasks[i].ID
-		if removeSet[id] {
-			continue
-		}
-		if slices.ContainsFunc(tasks[i].BlockedBy, func(dep task.ID) bool { return removeSet[dep] }) {
-			depsUpdated[id] = true
-		}
-	}
-	return removalScope{removed: removeSet, depsUpdated: depsUpdated}
-}
-
-func (s removalScope) equal(other removalScope) bool {
-	return maps.Equal(s.removed, other.removed) && maps.Equal(s.depsUpdated, other.depsUpdated)
-}
-
-// validateAndExpand validates that all IDs exist, builds the target set, and expands
-// it with transitive descendants. Returns the existingIDs index, targetSet, and full removeSet.
-func validateAndExpand(tasks []task.Task, ids []task.ID) (map[task.ID]int, map[task.ID]bool, map[task.ID]bool, error) {
-	existingIDs := make(map[task.ID]int, len(tasks))
-	for i := range tasks {
-		existingIDs[tasks[i].ID] = i
-	}
-
-	// Validate all IDs exist before any mutation (all-or-nothing).
-	for _, id := range ids {
-		if _, ok := existingIDs[id]; !ok {
-			return nil, nil, nil, task.NotFound(id)
-		}
-	}
-
-	targetSet := make(map[task.ID]bool, len(ids))
-	for _, id := range ids {
-		targetSet[id] = true
-	}
-
-	removeSet := collectDescendants(targetSet, tasks)
-
-	return existingIDs, targetSet, removeSet, nil
-}
-
-// removedInOrder lists what a removal deletes in the order the confirmation shows
-// it and the result reports it: the targets in the order given, then their
-// descendants in the store's order.
-func removedInOrder(tasks []task.Task, ids []task.ID, existingIDs map[task.ID]int, targetSet, removeSet map[task.ID]bool) (targets, descendants []RemovedTask) {
-	for _, id := range ids {
-		targets = append(targets, removedTask(tasks[existingIDs[id]]))
-	}
-	for i := range tasks {
-		id := tasks[i].ID
-		if removeSet[id] && !targetSet[id] {
-			descendants = append(descendants, removedTask(tasks[i]))
-		}
-	}
-	return targets, descendants
-}
-
 // removedTask is t as a removal names it.
 func removedTask(t task.Task) RemovedTask {
 	return RemovedTask{ID: string(t.ID), Title: t.Title}
 }
 
-// computeBlastRadius validates IDs, expands descendants, and returns the blast radius
-// (targets, cascaded descendants, affected dependencies) without modifying any data.
-func computeBlastRadius(tasks []task.Task, ids []task.ID) (blastRadius, error) {
-	var br blastRadius
-
-	existingIDs, targetSet, removeSet, err := validateAndExpand(tasks, ids)
-	if err != nil {
-		return br, err
-	}
-	br.scope = scopeOf(tasks, removeSet)
-
-	br.targetTasks, br.cascadedTasks = removedInOrder(tasks, ids, existingIDs, targetSet, removeSet)
-
-	for i := range tasks {
-		if br.scope.depsUpdated[tasks[i].ID] {
-			br.affectedDeps = append(br.affectedDeps, removedTask(tasks[i]))
-		}
-	}
-
-	return br, nil
-}
-
-// applyRemoval validates IDs, expands descendants, filters removed tasks from the slice,
-// cleans up BlockedBy references on surviving tasks, and returns the filtered slice and result.
-// A non-nil confirmed scope must equal the scope recomputed from tasks, or nothing is
-// removed and errRemovalChanged is returned; a nil one removes whatever the expansion finds.
-func applyRemoval(tasks []task.Task, ids []task.ID, confirmed *removalScope) ([]task.Task, RemovalResult, error) {
+// removalResult is r as the formatters render it.
+func removalResult(r task.Removal) RemovalResult {
 	var result RemovalResult
-
-	existingIDs, targetSet, removeSet, err := validateAndExpand(tasks, ids)
-	if err != nil {
-		return nil, result, err
+	for _, t := range r.Removed() {
+		result.Removed = append(result.Removed, removedTask(t))
 	}
-	if confirmed != nil && !confirmed.equal(scopeOf(tasks, removeSet)) {
-		return nil, result, errRemovalChanged
+	for _, t := range r.DepsUpdated {
+		result.DepsUpdated = append(result.DepsUpdated, string(t.ID))
 	}
-
-	targets, descendants := removedInOrder(tasks, ids, existingIDs, targetSet, removeSet)
-	result.Removed = slices.Concat(targets, descendants)
-
-	filtered := make([]task.Task, 0, len(tasks)-len(removeSet))
-	for i := range tasks {
-		if !removeSet[tasks[i].ID] {
-			filtered = append(filtered, tasks[i])
-		}
-	}
-
-	for i := range filtered {
-		cleaned := stripIDsFromBlockedBy(filtered[i].BlockedBy, removeSet)
-		if len(cleaned) != len(filtered[i].BlockedBy) {
-			result.DepsUpdated = append(result.DepsUpdated, string(filtered[i].ID))
-			filtered[i].BlockedBy = cleaned
-		}
-	}
-
-	return filtered, result, nil
+	return result
 }
 
-// runRemoveCommand implements the remove subcommand.
-// It parses args once, resolves partial IDs via store.ResolveID, computes the blast radius
-// for non-force removals using Store.ReadTasks (shared lock, read-only), runs the interactive
-// confirmation prompt on the input's Stdin and Stderr, then delegates to RunRemove for
-// the actual mutation, handing it the confirmed scope so the write changes only what the
-// prompt showed.
+// runRemoveCommand implements the remove subcommand. Unless --force is given,
+// it plans the removal through task.PlanRemoval over one read of the store
+// (shared lock, read-only), runs the interactive confirmation prompt on the
+// input's Stdin and Stderr, and hands RunRemove the confirmed scope, so the
+// write changes only what the prompt showed.
 func runRemoveCommand(in Input) error {
 	rawIDs, force := parseRemoveArgs(in.FlagArgs, in.Literals)
 
@@ -210,27 +64,27 @@ func runRemoveCommand(in Input) error {
 		return err
 	}
 
-	ids, err := resolveRemoveIDs(store, rawIDs)
+	ids, err := task.ParsePartialIDs(rawIDs)
 	if err != nil {
 		store.Close()
 		return err
 	}
 
-	var confirmed *removalScope
+	var confirmed *task.RemovalScope
 	if !force {
 		tasks, readErr := store.ReadTasks()
 		store.Close()
 		if readErr != nil {
 			return readErr
 		}
-		br, brErr := computeBlastRadius(tasks, ids)
-		if brErr != nil {
-			return brErr
+		plan, planErr := task.PlanRemoval(tasks, ids)
+		if planErr != nil {
+			return planErr
 		}
-		if err := confirmRemovalWithCascade(br, in.Stdin, in.Stderr); err != nil {
+		if err := confirmRemovalWithCascade(plan, in.Stdin, in.Stderr); err != nil {
 			return err
 		}
-		confirmed = &br.scope
+		confirmed = new(plan.Scope())
 	} else {
 		store.Close()
 	}
@@ -238,12 +92,12 @@ func runRemoveCommand(in Input) error {
 	return RunRemove(RemoveInput{Input: in, IDs: ids, Confirmed: confirmed})
 }
 
-// RunRemove executes the remove command with pre-parsed, validated task IDs.
-// It opens the store, applies the removal mutation (cascade + dep cleanup),
-// and outputs the result through the formatter.
-// in.Confirmed is the scope the confirmation prompt showed; if the scope recomputed inside
-// the write differs, nothing is removed. A nil confirmed scope (--force, nothing shown)
-// removes what the write finds.
+// RunRemove executes the remove command with the task IDs as typed: it removes
+// them, their descendants and the dependencies on them through task.Remove
+// inside one write, and outputs the result through the formatter.
+// in.Confirmed is the scope the confirmation prompt showed; if the scope worked
+// out inside the write differs, nothing is removed. A nil confirmed scope
+// (--force, nothing shown) removes what the write finds.
 // Argument parsing and confirmation prompts are handled by runRemoveCommand.
 func RunRemove(in RemoveInput) error {
 	store, err := openStore(in.Dir, in.Format)
@@ -252,12 +106,15 @@ func RunRemove(in RemoveInput) error {
 	}
 	defer store.Close()
 
-	var result RemovalResult
+	var removal task.Removal
 	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
-		filtered, r, mutErr := applyRemoval(tasks, in.IDs, in.Confirmed)
-		result = r
-		return filtered, mutErr
+		left, r, err := task.Remove(tasks, task.RemoveInput{IDs: in.IDs, Confirmed: in.Confirmed})
+		removal = r
+		return left, err
 	})
+	if errors.Is(err, task.ErrRemovalChanged) {
+		return withFix(err, "Run tick remove again.")
+	}
 	if err != nil {
 		return err
 	}
@@ -265,42 +122,43 @@ func RunRemove(in RemoveInput) error {
 	if in.Format.Quiet {
 		return nil
 	}
-	return printLine(in.Stdout, in.Formatter.FormatRemoval(result))
+	return printLine(in.Stdout, in.Formatter.FormatRemoval(removalResult(removal)))
 }
 
-// confirmRemovalWithCascade shows the confirmation prompt with full blast radius information.
+// confirmRemovalWithCascade shows the confirmation prompt for plan: its targets, their
+// descendants and the tasks whose dependencies it updates.
 // Returns nil if the user confirms, or errAborted if they decline.
-func confirmRemovalWithCascade(br blastRadius, stdin io.Reader, stderr io.Writer) error {
-	hasCascade := len(br.cascadedTasks) > 0
-	hasDeps := len(br.affectedDeps) > 0
+func confirmRemovalWithCascade(plan task.Removal, stdin io.Reader, stderr io.Writer) error {
+	hasCascade := len(plan.Descendants) > 0
+	hasDeps := len(plan.DepsUpdated) > 0
 
-	if !hasCascade && !hasDeps && len(br.targetTasks) == 1 {
-		fmt.Fprintf(stderr, "Remove task %s %q? [y/N] ", br.targetTasks[0].ID, br.targetTasks[0].Title)
-	} else if len(br.targetTasks) == 1 && !hasCascade && hasDeps {
-		fmt.Fprintf(stderr, "Remove task %s %q?\n", br.targetTasks[0].ID, br.targetTasks[0].Title)
+	if !hasCascade && !hasDeps && len(plan.Targets) == 1 {
+		fmt.Fprintf(stderr, "Remove task %s %q? [y/N] ", plan.Targets[0].ID, plan.Targets[0].Title)
+	} else if len(plan.Targets) == 1 && !hasCascade && hasDeps {
+		fmt.Fprintf(stderr, "Remove task %s %q?\n", plan.Targets[0].ID, plan.Targets[0].Title)
 		fmt.Fprintf(stderr, "Will update dependencies on:\n")
-		for _, d := range br.affectedDeps {
+		for _, d := range plan.DepsUpdated {
 			fmt.Fprintf(stderr, "  %s %q\n", d.ID, d.Title)
 		}
 		fmt.Fprint(stderr, "Proceed? [y/N] ")
 	} else {
-		if len(br.targetTasks) == 1 {
-			fmt.Fprintf(stderr, "Remove task %s %q?\n", br.targetTasks[0].ID, br.targetTasks[0].Title)
+		if len(plan.Targets) == 1 {
+			fmt.Fprintf(stderr, "Remove task %s %q?\n", plan.Targets[0].ID, plan.Targets[0].Title)
 		} else {
-			fmt.Fprintf(stderr, "Remove %d tasks?\n", len(br.targetTasks))
-			for _, t := range br.targetTasks {
+			fmt.Fprintf(stderr, "Remove %d tasks?\n", len(plan.Targets))
+			for _, t := range plan.Targets {
 				fmt.Fprintf(stderr, "  %s %q\n", t.ID, t.Title)
 			}
 		}
 		if hasCascade {
 			fmt.Fprintf(stderr, "Will also remove descendants:\n")
-			for _, c := range br.cascadedTasks {
+			for _, c := range plan.Descendants {
 				fmt.Fprintf(stderr, "  %s %q\n", c.ID, c.Title)
 			}
 		}
 		if hasDeps {
 			fmt.Fprintf(stderr, "Will update dependencies on:\n")
-			for _, d := range br.affectedDeps {
+			for _, d := range plan.DepsUpdated {
 				fmt.Fprintf(stderr, "  %s %q\n", d.ID, d.Title)
 			}
 		}
@@ -316,51 +174,4 @@ func confirmRemovalWithCascade(br blastRadius, stdin io.Reader, stderr io.Writer
 
 	fmt.Fprintln(stderr, "Aborted.")
 	return errAborted
-}
-
-// collectDescendants returns the union of targetIDs and all their transitive descendants
-// found in the given task slice. It builds a parent-to-children index and walks recursively.
-func collectDescendants(targetIDs map[task.ID]bool, tasks []task.Task) map[task.ID]bool {
-	result := make(map[task.ID]bool, len(targetIDs))
-	for id := range targetIDs {
-		result[id] = true
-	}
-
-	if len(targetIDs) == 0 {
-		return result
-	}
-
-	childrenOf := make(map[task.ID][]task.ID)
-	for i := range tasks {
-		if parent := tasks[i].Parent; parent != "" {
-			childrenOf[parent] = append(childrenOf[parent], tasks[i].ID)
-		}
-	}
-
-	var walk func(id task.ID)
-	walk = func(id task.ID) {
-		for _, child := range childrenOf[id] {
-			if !result[child] {
-				result[child] = true
-				walk(child)
-			}
-		}
-	}
-
-	for id := range targetIDs {
-		walk(id)
-	}
-
-	return result
-}
-
-// stripIDsFromBlockedBy returns a new slice with all IDs in removeSet removed.
-func stripIDsFromBlockedBy(blockedBy []task.ID, removeSet map[task.ID]bool) []task.ID {
-	var result []task.ID
-	for _, dep := range blockedBy {
-		if !removeSet[dep] {
-			result = append(result, dep)
-		}
-	}
-	return result
 }

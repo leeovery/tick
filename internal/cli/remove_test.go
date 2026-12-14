@@ -1583,177 +1583,6 @@ func TestBulkCascadeInteraction(t *testing.T) {
 	})
 }
 
-func TestComputeBlastRadius(t *testing.T) {
-	now := time.Now().UTC().Truncate(time.Second)
-
-	t.Run("it returns target tasks for valid IDs", func(t *testing.T) {
-		tasks := []task.Task{
-			{ID: "tick-abc123", Title: "Target", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-def456", Title: "Other", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		}
-
-		br, err := computeBlastRadius(tasks, []task.ID{"tick-abc123"})
-		if err != nil {
-			t.Fatalf("computeBlastRadius returned error: %v", err)
-		}
-		if len(br.targetTasks) != 1 {
-			t.Fatalf("targetTasks length = %d, want 1", len(br.targetTasks))
-		}
-		if br.targetTasks[0].ID != "tick-abc123" {
-			t.Errorf("targetTasks[0].ID = %q, want %q", br.targetTasks[0].ID, "tick-abc123")
-		}
-	})
-
-	t.Run("it returns error for nonexistent ID", func(t *testing.T) {
-		tasks := []task.Task{
-			{ID: "tick-abc123", Title: "Exists", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		}
-
-		_, err := computeBlastRadius(tasks, []task.ID{"tick-nonexist"})
-		if err == nil {
-			t.Fatal("expected error for nonexistent ID")
-		}
-		if !strings.Contains(err.Error(), "task \"tick-nonexist\" not found") {
-			t.Errorf("error = %q, want to contain %q", err.Error(), "task \"tick-nonexist\" not found")
-		}
-	})
-
-	t.Run("it includes cascaded descendants", func(t *testing.T) {
-		tasks := []task.Task{
-			{ID: "tick-parent", Title: "Parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-child1", Title: "Child", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now, Parent: "tick-parent"},
-		}
-
-		br, err := computeBlastRadius(tasks, []task.ID{"tick-parent"})
-		if err != nil {
-			t.Fatalf("computeBlastRadius returned error: %v", err)
-		}
-		if len(br.cascadedTasks) != 1 {
-			t.Fatalf("cascadedTasks length = %d, want 1", len(br.cascadedTasks))
-		}
-		if br.cascadedTasks[0].ID != "tick-child1" {
-			t.Errorf("cascadedTasks[0].ID = %q, want %q", br.cascadedTasks[0].ID, "tick-child1")
-		}
-	})
-
-	t.Run("it identifies affected dependency tasks", func(t *testing.T) {
-		tasks := []task.Task{
-			{ID: "tick-abc123", Title: "Blocker", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-def456", Title: "Blocked", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now,
-				BlockedBy: []task.ID{"tick-abc123"}},
-		}
-
-		br, err := computeBlastRadius(tasks, []task.ID{"tick-abc123"})
-		if err != nil {
-			t.Fatalf("computeBlastRadius returned error: %v", err)
-		}
-		if len(br.affectedDeps) != 1 {
-			t.Fatalf("affectedDeps length = %d, want 1", len(br.affectedDeps))
-		}
-		if br.affectedDeps[0].ID != "tick-def456" {
-			t.Errorf("affectedDeps[0].ID = %q, want %q", br.affectedDeps[0].ID, "tick-def456")
-		}
-	})
-
-	t.Run("it does not modify the input task slice", func(t *testing.T) {
-		tasks := []task.Task{
-			{ID: "tick-abc123", Title: "Target", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		}
-		origLen := len(tasks)
-
-		_, err := computeBlastRadius(tasks, []task.ID{"tick-abc123"})
-		if err != nil {
-			t.Fatalf("computeBlastRadius returned error: %v", err)
-		}
-		if len(tasks) != origLen {
-			t.Errorf("tasks slice length changed from %d to %d", origLen, len(tasks))
-		}
-	})
-}
-
-func TestApplyRemoval(t *testing.T) {
-	now := time.Now().UTC().Truncate(time.Second)
-
-	t.Run("it removes target task and returns filtered slice", func(t *testing.T) {
-		tasks := []task.Task{
-			{ID: "tick-abc123", Title: "Remove me", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-def456", Title: "Keep me", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		}
-
-		filtered, result, err := applyRemoval(tasks, []task.ID{"tick-abc123"}, nil)
-		if err != nil {
-			t.Fatalf("applyRemoval returned error: %v", err)
-		}
-		if len(filtered) != 1 {
-			t.Fatalf("filtered length = %d, want 1", len(filtered))
-		}
-		if filtered[0].ID != "tick-def456" {
-			t.Errorf("filtered[0].ID = %q, want %q", filtered[0].ID, "tick-def456")
-		}
-		if len(result.Removed) != 1 {
-			t.Fatalf("result.Removed length = %d, want 1", len(result.Removed))
-		}
-		if result.Removed[0].ID != "tick-abc123" {
-			t.Errorf("result.Removed[0].ID = %q, want %q", result.Removed[0].ID, "tick-abc123")
-		}
-	})
-
-	t.Run("it cleans BlockedBy references and reports DepsUpdated", func(t *testing.T) {
-		tasks := []task.Task{
-			{ID: "tick-abc123", Title: "Blocker", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-def456", Title: "Blocked", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now,
-				BlockedBy: []task.ID{"tick-abc123"}},
-		}
-
-		filtered, result, err := applyRemoval(tasks, []task.ID{"tick-abc123"}, nil)
-		if err != nil {
-			t.Fatalf("applyRemoval returned error: %v", err)
-		}
-		if len(filtered) != 1 {
-			t.Fatalf("filtered length = %d, want 1", len(filtered))
-		}
-		if len(filtered[0].BlockedBy) != 0 {
-			t.Errorf("filtered[0].BlockedBy = %v, want empty", filtered[0].BlockedBy)
-		}
-		if len(result.DepsUpdated) != 1 || result.DepsUpdated[0] != "tick-def456" {
-			t.Errorf("result.DepsUpdated = %v, want [tick-def456]", result.DepsUpdated)
-		}
-	})
-
-	t.Run("it returns error for nonexistent ID", func(t *testing.T) {
-		tasks := []task.Task{
-			{ID: "tick-abc123", Title: "Exists", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		}
-
-		_, _, err := applyRemoval(tasks, []task.ID{"tick-nonexist"}, nil)
-		if err == nil {
-			t.Fatal("expected error for nonexistent ID")
-		}
-	})
-
-	t.Run("it cascades to descendants", func(t *testing.T) {
-		tasks := []task.Task{
-			{ID: "tick-parent", Title: "Parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-child1", Title: "Child", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now, Parent: "tick-parent"},
-			{ID: "tick-surviv", Title: "Survivor", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		}
-
-		filtered, result, err := applyRemoval(tasks, []task.ID{"tick-parent"}, nil)
-		if err != nil {
-			t.Fatalf("applyRemoval returned error: %v", err)
-		}
-		if len(filtered) != 1 {
-			t.Fatalf("filtered length = %d, want 1", len(filtered))
-		}
-		if filtered[0].ID != "tick-surviv" {
-			t.Errorf("filtered[0].ID = %q, want %q", filtered[0].ID, "tick-surviv")
-		}
-		if len(result.Removed) != 2 {
-			t.Errorf("result.Removed length = %d, want 2", len(result.Removed))
-		}
-	})
-}
-
 func TestParseRemoveArgs(t *testing.T) {
 	t.Run("single ID returns slice of length 1", func(t *testing.T) {
 		ids, force := parseRemoveArgs([]string{"tick-abc123"}, nil)
@@ -1945,7 +1774,7 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 			t.Errorf("%s blocked_by after removal = %v, want %v", dependent.ID, got, want)
 		}
 	}
-	ids := []task.ID{"tick-abc123"}
+	ids := []task.PartialID{"tick-abc123"}
 	wantErr := "the tasks to remove or update changed after confirmation"
 	wantFix := "Run tick remove again."
 	addTask := func(added task.Task) func(tasks []task.Task) ([]task.Task, error) {
@@ -1954,15 +1783,15 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 		}
 	}
 
-	confirmedSet := func(t *testing.T, tickDir string) *removalScope {
+	confirmedSet := func(t *testing.T, tickDir string) *task.RemovalScope {
 		t.Helper()
-		br, err := computeBlastRadius(readPersistedTasks(t, tickDir), ids)
+		plan, err := task.PlanRemoval(readPersistedTasks(t, tickDir), ids)
 		if err != nil {
-			t.Fatalf("computeBlastRadius returned error: %v", err)
+			t.Fatalf("PlanRemoval returned error: %v", err)
 		}
-		return &br.scope
+		return new(plan.Scope())
 	}
-	runRemoveConfirmed := func(dir string, confirmed *removalScope) (string, error) {
+	runRemoveConfirmed := func(dir string, confirmed *task.RemovalScope) (string, error) {
 		var buf bytes.Buffer
 		err := RunRemove(RemoveInput{
 			Input:     Input{Dir: dir, Format: FormatConfig{Format: FormatPretty}, Formatter: NewFormatter(FormatPretty), Stdout: &buf},
@@ -1980,8 +1809,8 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 
 		_, err := runRemoveConfirmed(dir, confirmed)
 
-		if !errors.Is(err, errRemovalChanged) {
-			t.Fatalf("RunRemove error = %v, want %v", err, errRemovalChanged)
+		if !errors.Is(err, task.ErrRemovalChanged) {
+			t.Fatalf("RunRemove error = %v, want %v", err, task.ErrRemovalChanged)
 		}
 		assertFix(t, err, wantErr, wantFix)
 		if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, before) {
@@ -1999,8 +1828,8 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 
 		_, err := runRemoveConfirmed(dir, confirmed)
 
-		if !errors.Is(err, errRemovalChanged) {
-			t.Fatalf("RunRemove error = %v, want %v", err, errRemovalChanged)
+		if !errors.Is(err, task.ErrRemovalChanged) {
+			t.Fatalf("RunRemove error = %v, want %v", err, task.ErrRemovalChanged)
 		}
 		if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, before) {
 			t.Errorf("tasks.jsonl changed after refusal:\ngot  %s\nwant %s", after, before)
@@ -2015,8 +1844,8 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 
 		_, err := runRemoveConfirmed(dir, confirmed)
 
-		if !errors.Is(err, errRemovalChanged) {
-			t.Fatalf("RunRemove error = %v, want %v", err, errRemovalChanged)
+		if !errors.Is(err, task.ErrRemovalChanged) {
+			t.Fatalf("RunRemove error = %v, want %v", err, task.ErrRemovalChanged)
 		}
 		if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, before) {
 			t.Errorf("tasks.jsonl changed after refusal:\ngot  %s\nwant %s", after, before)
@@ -2036,8 +1865,8 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 
 		_, err := runRemoveConfirmed(dir, confirmed)
 
-		if !errors.Is(err, errRemovalChanged) {
-			t.Fatalf("RunRemove error = %v, want %v", err, errRemovalChanged)
+		if !errors.Is(err, task.ErrRemovalChanged) {
+			t.Fatalf("RunRemove error = %v, want %v", err, task.ErrRemovalChanged)
 		}
 		if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, before) {
 			t.Errorf("tasks.jsonl changed after refusal:\ngot  %s\nwant %s", after, before)
@@ -2122,167 +1951,6 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 			}
 		})
 	}
-}
-
-func TestCollectDescendants(t *testing.T) {
-	// Helper to build a task with just ID and Parent set (other fields irrelevant for this function).
-	mkTask := func(id, parent string) task.Task {
-		return task.Task{ID: task.ID(id), Parent: task.ID(parent)}
-	}
-
-	t.Run("target with no children returns only target", func(t *testing.T) {
-		tasks := []task.Task{
-			mkTask("tick-aaa111", ""),
-			mkTask("tick-bbb222", ""),
-		}
-		targets := map[task.ID]bool{"tick-aaa111": true}
-
-		got := collectDescendants(targets, tasks)
-
-		if len(got) != 1 {
-			t.Fatalf("len(got) = %d, want 1", len(got))
-		}
-		if !got["tick-aaa111"] {
-			t.Errorf("expected tick-aaa111 in result, got %v", got)
-		}
-	})
-
-	t.Run("target with direct children collects them", func(t *testing.T) {
-		tasks := []task.Task{
-			mkTask("tick-parent", ""),
-			mkTask("tick-child1", "tick-parent"),
-			mkTask("tick-child2", "tick-parent"),
-			mkTask("tick-other", ""),
-		}
-		targets := map[task.ID]bool{"tick-parent": true}
-
-		got := collectDescendants(targets, tasks)
-
-		if len(got) != 3 {
-			t.Fatalf("len(got) = %d, want 3", len(got))
-		}
-		for _, id := range []string{"tick-parent", "tick-child1", "tick-child2"} {
-			if !got[task.ID(id)] {
-				t.Errorf("expected %s in result, got %v", id, got)
-			}
-		}
-		if got["tick-other"] {
-			t.Errorf("tick-other should not be in result, got %v", got)
-		}
-	})
-
-	t.Run("deep hierarchy collects all levels", func(t *testing.T) {
-		// A -> B -> C -> D
-		tasks := []task.Task{
-			mkTask("tick-a", ""),
-			mkTask("tick-b", "tick-a"),
-			mkTask("tick-c", "tick-b"),
-			mkTask("tick-d", "tick-c"),
-			mkTask("tick-unrelated", ""),
-		}
-		targets := map[task.ID]bool{"tick-a": true}
-
-		got := collectDescendants(targets, tasks)
-
-		if len(got) != 4 {
-			t.Fatalf("len(got) = %d, want 4", len(got))
-		}
-		for _, id := range []string{"tick-a", "tick-b", "tick-c", "tick-d"} {
-			if !got[task.ID(id)] {
-				t.Errorf("expected %s in result, got %v", id, got)
-			}
-		}
-		if got["tick-unrelated"] {
-			t.Errorf("tick-unrelated should not be in result")
-		}
-	})
-
-	t.Run("child removal does not cascade upward", func(t *testing.T) {
-		tasks := []task.Task{
-			mkTask("tick-parent", ""),
-			mkTask("tick-child1", "tick-parent"),
-			mkTask("tick-child2", "tick-parent"),
-		}
-		targets := map[task.ID]bool{"tick-child1": true}
-
-		got := collectDescendants(targets, tasks)
-
-		if len(got) != 1 {
-			t.Fatalf("len(got) = %d, want 1", len(got))
-		}
-		if !got["tick-child1"] {
-			t.Errorf("expected tick-child1 in result, got %v", got)
-		}
-		if got["tick-parent"] {
-			t.Errorf("tick-parent should not be in result (no upward cascade)")
-		}
-		if got["tick-child2"] {
-			t.Errorf("tick-child2 should not be in result (sibling)")
-		}
-	})
-
-	t.Run("target already includes descendant deduplicates", func(t *testing.T) {
-		tasks := []task.Task{
-			mkTask("tick-parent", ""),
-			mkTask("tick-child", "tick-parent"),
-		}
-		// Both parent and child explicitly targeted.
-		targets := map[task.ID]bool{"tick-parent": true, "tick-child": true}
-
-		got := collectDescendants(targets, tasks)
-
-		if len(got) != 2 {
-			t.Fatalf("len(got) = %d, want 2", len(got))
-		}
-		if !got["tick-parent"] {
-			t.Errorf("expected tick-parent in result")
-		}
-		if !got["tick-child"] {
-			t.Errorf("expected tick-child in result")
-		}
-	})
-
-	t.Run("multiple targets with overlapping descendants", func(t *testing.T) {
-		// Tree: A -> B -> D, A -> C
-		// Also target B explicitly (overlaps with A's descendants)
-		tasks := []task.Task{
-			mkTask("tick-a", ""),
-			mkTask("tick-b", "tick-a"),
-			mkTask("tick-c", "tick-a"),
-			mkTask("tick-d", "tick-b"),
-			mkTask("tick-other", ""),
-		}
-		targets := map[task.ID]bool{"tick-a": true, "tick-b": true}
-
-		got := collectDescendants(targets, tasks)
-
-		if len(got) != 4 {
-			t.Fatalf("len(got) = %d, want 4", len(got))
-		}
-		for _, id := range []string{"tick-a", "tick-b", "tick-c", "tick-d"} {
-			if !got[task.ID(id)] {
-				t.Errorf("expected %s in result, got %v", id, got)
-			}
-		}
-		if got["tick-other"] {
-			t.Errorf("tick-other should not be in result")
-		}
-	})
-
-	t.Run("empty target set returns empty result", func(t *testing.T) {
-		tasks := []task.Task{
-			mkTask("tick-aaa111", ""),
-			mkTask("tick-bbb222", "tick-aaa111"),
-		}
-		targets := map[task.ID]bool{}
-
-		got := collectDescendants(targets, tasks)
-
-		if len(got) != 0 {
-			t.Fatalf("len(got) = %d, want 0", len(got))
-		}
-	})
-
 }
 
 // childrenOutOfIDOrder is a parent whose three children are stored in an order
