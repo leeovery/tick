@@ -102,11 +102,11 @@ func (t *Task) UnmarshalJSON(data []byte) error {
 
 	created, err := ParseTimestamp(jt.Created)
 	if err != nil {
-		return timestampError("", "created")
+		return timestampError("created", jt.Created)
 	}
 	updated, err := ParseTimestamp(jt.Updated)
 	if err != nil {
-		return timestampError("", "updated")
+		return timestampError("updated", jt.Updated)
 	}
 
 	t.ID = ParseID(jt.ID)
@@ -128,7 +128,7 @@ func (t *Task) UnmarshalJSON(data []byte) error {
 	if jt.Closed != "" {
 		closed, err := ParseTimestamp(jt.Closed)
 		if err != nil {
-			return timestampError("", "closed")
+			return timestampError("closed", jt.Closed)
 		}
 		t.Closed = &closed
 	}
@@ -187,7 +187,7 @@ func GenerateID(exists func(id ID) bool) (ID, error) {
 		}
 	}
 
-	return "", errors.New("could not generate a unique ID after 5 attempts: the task list may be too large")
+	return "", errors.New("could not generate a unique ID after 5 attempts - task list may be too large")
 }
 
 // Find returns the index of the first task in tasks whose ID is id, and
@@ -264,10 +264,16 @@ func ValidateDescription(desc string) error {
 	return nil
 }
 
-// overLimitError refuses a value, named what, of n characters, past its limit
-// of limit characters, saying the refusal saved nothing.
+// overLimitError refuses a value a write was given, named what, of n
+// characters, past its limit of limit characters, saying nothing was saved.
 func overLimitError(what string, n, limit int) error {
-	return fmt.Errorf("%s is %d characters, over the %d-character limit; nothing was saved", what, n, limit)
+	return fmt.Errorf("%w; nothing was saved", overLimit(what, n, limit))
+}
+
+// overLimit refuses a value, named what, of n characters, past its limit of
+// limit characters.
+func overLimit(what string, n, limit int) error {
+	return fmt.Errorf("%s is %d characters, over the %d-character limit", what, n, limit)
 }
 
 // ValidateDescriptionUpdate checks that a description update is not empty or whitespace-only.

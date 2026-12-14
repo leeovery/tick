@@ -41,7 +41,7 @@ func (n *Note) UnmarshalJSON(data []byte) error {
 
 	created, err := ParseTimestamp(nj.Created)
 	if err != nil {
-		return timestampError("note", "created")
+		return timestampError(storedField("note", "created"), nj.Created)
 	}
 
 	n.Text = nj.Text

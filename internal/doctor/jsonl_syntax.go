@@ -44,15 +44,29 @@ func loadFailures(lines []JSONLine) []CheckResult {
 	return failures
 }
 
-// loadFailure reports a line that does not load as the store reports it: by
-// number, by task ID where the line names one, and the loader's reason.
+// loadFailure reports a line that does not load as the store reports it, by
+// number, by task ID where the line names one, and the loader's reason, then
+// the start of the line itself, the only sight of what it holds.
 func loadFailure(line JSONLine) CheckResult {
 	loaded := jsonl.Line{Num: line.LineNum, Text: []byte(line.Raw)}
 	return CheckResult{
 		Name:       "JSONL syntax",
 		Passed:     false,
 		Severity:   SeverityError,
-		Details:    storage.LineError(loaded, line.LoadErr).Error(),
+		Details:    storage.LineError(loaded, line.LoadErr).Error() + ": " + preview(line.Raw),
 		Suggestion: "Manual fix required",
 	}
+}
+
+// previewLength is how many characters of a line preview shows.
+const previewLength = 80
+
+// preview returns the first previewLength characters of raw, marked "..." when
+// it holds more.
+func preview(raw string) string {
+	runes := []rune(raw)
+	if len(runes) <= previewLength {
+		return raw
+	}
+	return string(runes[:previewLength]) + "..."
 }

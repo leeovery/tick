@@ -59,5 +59,5 @@ func RunShow(ctx context.Context, in Input) error {
 	if err == nil && document == "" {
 		return nil
 	}
-	return printDocument(in.Stdout, document, err)
+	return printDocument(in.Stdout, document, refusalFix(err, "tick show "+string(detail.Task.ID)+" --json"))
 }

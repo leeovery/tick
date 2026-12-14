@@ -380,41 +380,41 @@ func bareField(t *testing.T, dir, id, field string) string {
 
 // refusedCarrier is one free-text field carrying a value TOON cannot encode.
 type refusedCarrier struct {
-	name   string
-	field  string
-	value  string
-	part   string
-	seed   func(t *testing.T, dir string) string
-	stored func(task.Task) string
+	name    string
+	field   string
+	value   string
+	subject string // the refusal's subject, before the task ID
+	seed    func(t *testing.T, dir string) string
+	stored  func(task.Task) string
 }
 
 func refusedCarriers() []refusedCarrier {
 	return []refusedCarrier{
 		{
-			name:   "title",
-			field:  "title",
-			value:  refusedTitle,
-			part:   "title",
-			seed:   func(t *testing.T, dir string) string { return createCarryingValue(t, dir, "title", refusedTitle) },
-			stored: func(tk task.Task) string { return tk.Title },
+			name:    "title",
+			field:   "title",
+			value:   refusedTitle,
+			subject: "the title of task",
+			seed:    func(t *testing.T, dir string) string { return createCarryingValue(t, dir, "title", refusedTitle) },
+			stored:  func(tk task.Task) string { return tk.Title },
 		},
 		{
-			name:  "description",
-			field: "description",
-			value: refusedDescription,
-			part:  "description",
+			name:    "description",
+			field:   "description",
+			value:   refusedDescription,
+			subject: "the description of task",
 			seed: func(t *testing.T, dir string) string {
 				return createCarryingValue(t, dir, "description", refusedDescription)
 			},
 			stored: func(tk task.Task) string { return tk.Description },
 		},
 		{
-			name:   "note text",
-			field:  "notes.1",
-			value:  refusedNoteText,
-			part:   "notes",
-			seed:   createTaskWithRefusedNote,
-			stored: func(tk task.Task) string { return tk.Notes[0].Text },
+			name:    "note text",
+			field:   "notes.1",
+			value:   refusedNoteText,
+			subject: "a note of task",
+			seed:    createTaskWithRefusedNote,
+			stored:  func(tk task.Task) string { return tk.Notes[0].Text },
 		},
 	}
 }
@@ -452,7 +452,7 @@ func TestRefusedCharacterRoundTrip(t *testing.T) {
 			dir, _ := setupTickProject(t)
 			id := carrier.seed(t, dir)
 
-			assertRefused(t, dir, refusal(carrier.part, id), "show", id)
+			assertRefused(t, dir, refusal(carrier.subject+" "+id, "tick show "+id+" --json"), "show", id)
 		})
 	}
 }

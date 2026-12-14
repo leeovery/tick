@@ -83,9 +83,9 @@ func TestRepeatedListValues(t *testing.T) {
 			t.Fatalf("doctor exit code = %d, want 0; stdout = %q", code, stdout)
 		}
 		const suggestion = "  → Tick reads the first and drops the repeat; the next command that writes removes it from tasks.jsonl\n"
-		want := `✗ Repeated list values: tick-ccc333 (line 3) repeats "x" in tags` + "\n" + suggestion +
-			`✗ Repeated list values: tick-ccc333 (line 3) repeats "gh-1" in refs` + "\n" + suggestion +
-			`✗ Repeated list values: tick-ccc333 (line 3) repeats "tick-aaa111" in blocked_by` + "\n" + suggestion
+		want := `✗ Repeated list values: line 3 (tick-ccc333) repeats "x" in tags` + "\n" + suggestion +
+			`✗ Repeated list values: line 3 (tick-ccc333) repeats "gh-1" in refs` + "\n" + suggestion +
+			`✗ Repeated list values: line 3 (tick-ccc333) repeats "tick-aaa111" in blocked_by` + "\n" + suggestion
 		if !strings.Contains(stdout, want) {
 			t.Errorf("doctor stdout = %q, want it to contain %q", stdout, want)
 		}

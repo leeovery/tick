@@ -648,7 +648,7 @@ func TestParseJSONL(t *testing.T) {
 
 	t.Run("it names the line and task of an unparseable created timestamp", func(t *testing.T) {
 		bad := `{"id":"tick-a1b2c3","title":"T","status":"open","priority":2,"created":"yesterday","updated":"2026-01-19T10:00:00Z"}`
-		assertParseError(t, bad+"\n", "line 1 (tick-a1b2c3): created must be a timestamp such as 2026-01-15T10:30:00Z")
+		assertParseError(t, bad+"\n", `line 1 (tick-a1b2c3): created "yesterday" must be a timestamp such as 2026-01-15T10:30:00Z`)
 	})
 
 	t.Run("it names a failing line with no string id by number alone", func(t *testing.T) {
@@ -656,7 +656,7 @@ func TestParseJSONL(t *testing.T) {
 			{`{"title":"T"}`, "created must be a timestamp such as 2026-01-15T10:30:00Z"},
 			{`{"id":42,"title":"T","status":"open","priority":2,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`, "id must be a string"},
 			{`{"id":null,"title":"T"}`, "created must be a timestamp such as 2026-01-15T10:30:00Z"},
-			{`null`, "created must be a timestamp such as 2026-01-15T10:30:00Z"},
+			{`null`, "not a JSON object"},
 			{`[]`, "not a JSON object"},
 			{`"tick-a1b2c3"`, "not a JSON object"},
 			{`{"id":"tick-a1b2c3","title":`, "not valid JSON"},

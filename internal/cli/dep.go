@@ -14,18 +14,19 @@ func runDepCommand(ctx context.Context, in Input) error {
 	}
 
 	subCmd := in.FlagArgs[0]
-	rest := in.withFlagArgs(in.FlagArgs[1:])
-
-	switch subCmd {
-	case "add":
-		return RunDepAdd(ctx, rest)
-	case "remove":
-		return RunDepRemove(ctx, rest)
-	case "tree":
-		return RunDepTree(ctx, rest)
-	default:
+	run, ok := depRunners[subCmd]
+	if !ok {
 		return usageWithFix(fmt.Errorf("unknown dep sub-command %q", subCmd), usageFix("dep"))
 	}
+	return run(ctx, in.withFlagArgs(in.FlagArgs[1:]))
+}
+
+// depRunners runs each of dep's sub-commands, keyed by the names help's
+// subcommands list gives them.
+var depRunners = map[string]func(context.Context, Input) error{
+	"add":    RunDepAdd,
+	"remove": RunDepRemove,
+	"tree":   RunDepTree,
 }
 
 // parseDepArgs extracts the two task IDs, as typed, from the args, refusing

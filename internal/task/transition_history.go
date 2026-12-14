@@ -42,7 +42,7 @@ func (tr *TransitionRecord) UnmarshalJSON(data []byte) error {
 
 	at, err := ParseTimestamp(jt.At)
 	if err != nil {
-		return timestampError("transition", "at")
+		return timestampError(storedField("transition", "at"), jt.At)
 	}
 
 	tr.From = Status(jt.From)

@@ -210,11 +210,18 @@ func (l *IDLines) Shared() error {
 // LineError names a line that failed to load with err by number and, when the
 // line names an ID, by that task ID, as every reader of tasks.jsonl reports it.
 func LineError(line jsonl.Line, err error) error {
-	id, ok := LineID(line.Text)
-	if !ok {
-		return fmt.Errorf("line %d: %w", line.Num, err)
+	id, _ := LineID(line.Text)
+	return fmt.Errorf("%s: %w", LineLabel(line.Num, id), err)
+}
+
+// LineLabel names the tasks.jsonl line numbered num, and the task ID it names
+// when it names one, as every message about a line names it: "line 2
+// (tick-a1b2c3)", or "line 2" alone.
+func LineLabel(num int, id string) string {
+	if id == "" {
+		return fmt.Sprintf("line %d", num)
 	}
-	return fmt.Errorf("line %d (%s): %w", line.Num, id, err)
+	return fmt.Sprintf("line %d (%s)", num, id)
 }
 
 // LineID returns the ID a tasks.jsonl line names, and whether it names one:

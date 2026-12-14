@@ -55,7 +55,7 @@ func TestGenerateID(t *testing.T) {
 			t.Fatal("GenerateID(exists) error = nil, want an error")
 		}
 
-		expectedMsg := "could not generate a unique ID after 5 attempts: the task list may be too large"
+		expectedMsg := "could not generate a unique ID after 5 attempts - task list may be too large"
 		if err.Error() != expectedMsg {
 			t.Errorf("GenerateID(exists) error = %q, want %q", err.Error(), expectedMsg)
 		}

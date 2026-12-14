@@ -50,11 +50,11 @@ func TestRepeatedListValueCheck(t *testing.T) {
 		)
 
 		want := []CheckResult{
-			warning(`tick-bbb222 (line 2) repeats "ui" in tags`),
-			warning(`tick-bbb222 (line 2) repeats "api" in tags`),
-			warning(`tick-bbb222 (line 2) repeats "gh-1" in refs`),
-			warning(`tick-bbb222 (line 2) repeats "tick-aaa111" in blocked_by`),
-			warning(`tick-ccc333 (line 3) repeats "x" in tags`),
+			warning(`line 2 (tick-bbb222) repeats "ui" in tags`),
+			warning(`line 2 (tick-bbb222) repeats "api" in tags`),
+			warning(`line 2 (tick-bbb222) repeats "gh-1" in refs`),
+			warning(`line 2 (tick-bbb222) repeats "tick-aaa111" in blocked_by`),
+			warning(`line 3 (tick-ccc333) repeats "x" in tags`),
 		}
 		if !slices.Equal(results, want) {
 			t.Errorf("results = %+v, want %+v", results, want)
@@ -76,7 +76,7 @@ func TestRepeatedListValueCheck(t *testing.T) {
 			withFields("tick-bbb222", `"blocked_by":["tick-aaa111","TICK-AAA111","Tick-Aaa111"]`),
 		)
 
-		want := []CheckResult{warning(`tick-bbb222 (line 2) repeats "TICK-AAA111" in blocked_by`)}
+		want := []CheckResult{warning(`line 2 (tick-bbb222) repeats "TICK-AAA111" in blocked_by`)}
 		if !slices.Equal(results, want) {
 			t.Errorf("results = %+v, want %+v", results, want)
 		}
@@ -86,8 +86,8 @@ func TestRepeatedListValueCheck(t *testing.T) {
 		results := runCheck(t, withFields("tick-aaa111", `"tags":["a","b","b","a"]`))
 
 		want := []CheckResult{
-			warning(`tick-aaa111 (line 1) repeats "a" in tags`),
-			warning(`tick-aaa111 (line 1) repeats "b" in tags`),
+			warning(`line 1 (tick-aaa111) repeats "a" in tags`),
+			warning(`line 1 (tick-aaa111) repeats "b" in tags`),
 		}
 		if !slices.Equal(results, want) {
 			t.Errorf("results = %+v, want %+v", results, want)
@@ -113,9 +113,9 @@ func TestRepeatedListValueCheck(t *testing.T) {
 				name: "lists and ID keyed in another case are read",
 				line: `{"ID":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","Tags":["x","x"],"REFS":["r","r"],"Blocked_By":["tick-bbb222","tick-bbb222"]}`,
 				want: []CheckResult{
-					warning(`tick-aaa111 (line 1) repeats "x" in tags`),
-					warning(`tick-aaa111 (line 1) repeats "r" in refs`),
-					warning(`tick-aaa111 (line 1) repeats "tick-bbb222" in blocked_by`),
+					warning(`line 1 (tick-aaa111) repeats "x" in tags`),
+					warning(`line 1 (tick-aaa111) repeats "r" in refs`),
+					warning(`line 1 (tick-aaa111) repeats "tick-bbb222" in blocked_by`),
 				},
 			},
 			{
@@ -126,7 +126,7 @@ func TestRepeatedListValueCheck(t *testing.T) {
 			{
 				name: "the last of two spellings wins with a repeat of its own",
 				line: `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","tags":["y"],"Tags":["x","x"]}`,
-				want: []CheckResult{warning(`tick-aaa111 (line 1) repeats "x" in tags`)},
+				want: []CheckResult{warning(`line 1 (tick-aaa111) repeats "x" in tags`)},
 			},
 		}
 		for _, tt := range tests {

@@ -51,9 +51,14 @@ func missingArgument(message, command string) error {
 }
 
 // usageFix is the fix giving command's usage as help gives it: a sub-command
-// such as "dep add" its own line, dep and note one line per sub-command.
+// such as "dep add" its own line, dep and note one line per sub-command. A
+// command help doesn't know points at help instead.
 func usageFix(command string) string {
-	return usageBlock(usageOf(command))
+	usage, ok := usageOf(command)
+	if !ok {
+		return helpFix(command)
+	}
+	return usageBlock(usage)
 }
 
 // helpFix is the fix pointing at command's help, or at the top-level help when

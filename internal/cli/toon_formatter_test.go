@@ -831,8 +831,15 @@ func TestToonFormatter(t *testing.T) {
 		if got != "" {
 			t.Errorf("encodeToonFields = %q, want empty string", got)
 		}
-		if want := "can't show the description as TOON, which can't carry the control character U+001B"; err.Error() != want {
+		if want := "the description can't be shown as TOON: it holds the control character U+001B"; err.Error() != want {
 			t.Errorf("encodeToonFields(…) error = %q, want %q", err, want)
+		}
+	})
+
+	t.Run("it names the first character TOON refuses, past a tab, newline and carriage return it carries", func(t *testing.T) {
+		_, err := encodeToonFields(toon.Field{Key: "description", Value: "a\tb\nc\rd\x07e" + refusedChar})
+		if want := "the description can't be shown as TOON: it holds the control character U+0007"; err == nil || err.Error() != want {
+			t.Errorf("encodeToonFields(…) error = %v, want %q", err, want)
 		}
 	})
 
@@ -844,7 +851,7 @@ func TestToonFormatter(t *testing.T) {
 		if got != "" {
 			t.Errorf("encodeToonSection = %q, want empty string", got)
 		}
-		if want := "can't show the notes as TOON, which can't carry the control character U+001B"; err.Error() != want {
+		if want := "a note can't be shown as TOON: it holds the control character U+001B"; err.Error() != want {
 			t.Errorf("encodeToonSection(…) error = %q, want %q", err, want)
 		}
 	})
@@ -855,7 +862,7 @@ func TestToonFormatter(t *testing.T) {
 
 		got := sectionRefusal("tasks", rows, func(r toonTaskRow) string { return r.ID }, errors.Unwrap(refused))
 
-		if want := "can't show the tasks as TOON: toon: unsupported control character U+001B in string"; got.Error() != want {
+		if want := "the tasks can't be shown as TOON: unsupported control character U+001B in string"; got.Error() != want {
 			t.Errorf("error = %q, want the section-only message %q", got, want)
 		}
 	})

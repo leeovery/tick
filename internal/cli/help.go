@@ -38,42 +38,63 @@ type subcommand struct {
 	args string
 }
 
-// The sub-commands of dep and note, in the order their usage lists them.
-var (
-	depSubcommands = []subcommand{
+// usage is the sub-command's usage line under parent.
+func (s subcommand) usage(parent string) string {
+	return fmt.Sprintf("tick %s %s %s", parent, s.name, s.args)
+}
+
+// subcommands holds the sub-commands of dep and note, each in the order its
+// usage lists them: the one list of their names, which help, the usage errors
+// and qualifyCommand read, and the dispatch's runners are checked against.
+var subcommands = map[string][]subcommand{
+	"dep": {
 		{"add", "<id> <blocked-by-id>"},
 		{"remove", "<id> <blocked-by-id>"},
 		{"tree", "[<id>]"},
-	}
-	noteSubcommands = []subcommand{
+	},
+	"note": {
 		{"add", "<id> <text>"},
 		{"remove", "<id> <index>"},
+	},
+}
+
+// findSubcommand returns parent's sub-command named name, and whether parent
+// has one.
+func findSubcommand(parent, name string) (subcommand, bool) {
+	for _, sub := range subcommands[parent] {
+		if sub.name == name {
+			return sub, true
+		}
 	}
-)
+	return subcommand{}, false
+}
 
 // subcommandUsage is the usage of parent, one line per sub-command.
-func subcommandUsage(parent string, subs []subcommand) string {
+func subcommandUsage(parent string) string {
+	subs := subcommands[parent]
 	lines := make([]string, len(subs))
 	for i, sub := range subs {
-		lines[i] = fmt.Sprintf("tick %s %s %s", parent, sub.name, sub.args)
+		lines[i] = sub.usage(parent)
 	}
 	return strings.Join(lines, "\n")
 }
 
 // usageOf returns the usage help gives command, or a sub-command such as "dep
-// add" its own line of its parent's usage.
-func usageOf(command string) string {
-	parent, _, isSub := strings.Cut(command, " ")
-	usage := findCommand(parent).Usage
+// add" its own line of its parent's usage, and whether help gives any.
+func usageOf(command string) (string, bool) {
+	parent, name, isSub := strings.Cut(command, " ")
+	cmd := findCommand(parent)
+	if cmd == nil {
+		return "", false
+	}
 	if !isSub {
-		return usage
+		return cmd.Usage, true
 	}
-	for line := range strings.Lines(usage) {
-		if strings.HasPrefix(line, "tick "+command+" ") {
-			return strings.TrimSuffix(line, "\n")
-		}
+	sub, ok := findSubcommand(parent, name)
+	if !ok {
+		return "", false
 	}
-	return usage
+	return sub.usage(parent), true
 }
 
 // usageBlock lays usage out after "Usage: ", each later line aligned beneath
@@ -234,7 +255,7 @@ var commands = []commandInfo{
 	{
 		Name:    "note",
 		Summary: "Add or remove task notes",
-		Usage:   subcommandUsage("note", noteSubcommands),
+		Usage:   subcommandUsage("note"),
 		Description: "Adds or removes timestamped notes on a task.\n" +
 			"'add' appends a new note with the given text.\n" +
 			"'remove' deletes the note at the given 1-based index.\n" +
@@ -244,7 +265,7 @@ var commands = []commandInfo{
 	{
 		Name:    "dep",
 		Summary: "Manage task dependencies",
-		Usage:   subcommandUsage("dep", depSubcommands),
+		Usage:   subcommandUsage("dep"),
 		Description: "Adds or removes a dependency between two tasks, the first blocked by\n" +
 			"the second, or displays the dependency tree: of one task, or with no\n" +
 			"ID of every task.\n" +

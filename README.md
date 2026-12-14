@@ -531,11 +531,11 @@ notes[1]{index,text,created}:
 description: "Full task description here.\nCan be multiple lines."
 ```
 
-TOON cannot carry a C0 control character other than tab, newline and carriage return — an ANSI escape pasted in from terminal output is the usual way one arrives. A command whose TOON document would carry such a value fails, naming the field it could not show and the task carrying the refused value — the offending row, where the document is a task list — rather than printing a document without it, and gives the command that shows the task another way. A command that saved before its document was refused says the write happened, so a script does not make it again:
+TOON cannot carry a C0 control character other than tab, newline and carriage return — an ANSI escape pasted in from terminal output is the usual way one arrives. A command whose TOON document would carry such a value fails, naming the field it could not show and the task carrying the refused value — the offending row, where the document is a task list — rather than printing a document without it, and gives the command that shows the same answer as JSON. A command that saved before its document was refused says the write happened, so a script does not make it again:
 
 ```
-Error: task tick-a1b2 was saved, but can't show its title as TOON, which can't carry the control character U+001B
-Run tick show tick-a1b2 --json to see it.
+Error: task tick-a1b2c3 was saved, but its title can't be shown as TOON: it holds the control character U+001B
+Run tick show tick-a1b2c3 --json to see it.
 ```
 
 The value is stored and read back intact either way: `--json` returns it, and so does `tick show <id> --field <name>`.

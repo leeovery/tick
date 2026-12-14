@@ -139,7 +139,7 @@ func TestValidateTag(t *testing.T) {
 		if err == nil {
 			t.Fatalf("ValidateTag(tag) error = nil, want an error for tag exceeding 30 chars")
 		}
-		if want := "tag \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" is 31 characters, over the 30-character limit; nothing was saved"; err.Error() != want {
+		if want := "tag \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" is 31 characters, over the 30-character limit"; err.Error() != want {
 			t.Errorf("ValidateTag(tag) error = %q, want %q", err, want)
 		}
 	})
@@ -241,6 +241,13 @@ func TestDeduplicateTags(t *testing.T) {
 }
 
 func TestValidateTags(t *testing.T) {
+	t.Run("it refuses a tag too long for a write, saying nothing was saved", func(t *testing.T) {
+		err := ValidateTags([]string{strings.Repeat("a", 31)})
+		if want := "tag \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" is 31 characters, over the 30-character limit; nothing was saved"; err == nil || err.Error() != want {
+			t.Errorf("ValidateTags(<31 characters>) error = %v, want %q", err, want)
+		}
+	})
+
 	t.Run("it accepts 11 tags deduped to 10", func(t *testing.T) {
 		tags := []string{"t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10", "t1"}
 		err := ValidateTags(tags)

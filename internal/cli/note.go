@@ -15,16 +15,18 @@ func runNoteCommand(ctx context.Context, in Input) error {
 	}
 
 	subCmd := in.FlagArgs[0]
-	rest := in.withFlagArgs(in.FlagArgs[1:])
-
-	switch subCmd {
-	case "add":
-		return RunNoteAdd(ctx, rest)
-	case "remove":
-		return RunNoteRemove(ctx, rest)
-	default:
+	run, ok := noteRunners[subCmd]
+	if !ok {
 		return usageWithFix(fmt.Errorf("unknown note sub-command %q", subCmd), usageFix("note"))
 	}
+	return run(ctx, in.withFlagArgs(in.FlagArgs[1:]))
+}
+
+// noteRunners runs each of note's sub-commands, keyed by the names help's
+// subcommands list gives them.
+var noteRunners = map[string]func(context.Context, Input) error{
+	"add":    RunNoteAdd,
+	"remove": RunNoteRemove,
 }
 
 // RunNoteAdd executes the note add command: it checks the text, adds the note

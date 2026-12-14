@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
 )
 
@@ -38,7 +39,7 @@ func (c *RepeatedListValueCheck) Run(_ context.Context, _ string, scan Scan) []C
 
 	var failures []CheckResult
 	for line := range scan.loaded() {
-		where := lineLabel(line.Task.ID, line.LineNum)
+		where := storage.LineLabel(line.LineNum, string(line.Task.ID))
 		for _, list := range listsOf(line.Raw) {
 			for _, value := range repeatedValues(list.values, list.key) {
 				failures = append(failures, CheckResult{

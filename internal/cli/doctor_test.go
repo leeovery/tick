@@ -232,13 +232,13 @@ func TestDoctorReportsEachCheckAndExits(t *testing.T) {
 		orphanAndDoneParent = doneParent + "\n" + `{"id":"tick-ccc333","title":"Orphan","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-ffffff"}`
 		orphanTaskLines     = "✗ Orphaned parents: tick-aaa111 references non-existent parent tick-ffffff\n  → Manual fix required\n"
 		depCycleLines       = "✗ Dependency cycles: tick-aaa111 → tick-bbb222 → tick-aaa111\n  → Manual fix required\n"
-		syntaxLines         = "✗ JSONL syntax: line 1: not valid JSON\n  → Manual fix required\n"
+		syntaxLines         = "✗ JSONL syntax: line 1: not valid JSON: not valid json\n  → Manual fix required\n"
 	)
 	mixed := "not valid json\n" + badID + "\n" + duplicates
 	mixedLines := map[string]string{
 		"JSONL syntax":  syntaxLines,
 		"ID format":     "✗ ID format: line 2: ID \"bad-id\" is not tick- and 6 hex characters\n  → Manual fix required\n",
-		"ID uniqueness": "✗ ID uniqueness: Duplicate ID tick-bbb222: tick-bbb222 (line 3), tick-bbb222 (line 4)\n  → Manual fix required\n",
+		"ID uniqueness": "✗ ID uniqueness: Duplicate ID tick-bbb222: line 3 (tick-bbb222), line 4 (tick-bbb222)\n  → Manual fix required\n",
 	}
 	withStaleCache := func(lines map[string]string, suggestion string) map[string]string {
 		all := maps.Clone(lines)
@@ -260,7 +260,7 @@ func TestDoctorReportsEachCheckAndExits(t *testing.T) {
 			doctorReport("1 issue found.", map[string]string{"ID format": badIDLines}), 1},
 		{"it fails only the ID uniqueness check on a shared ID", setupDoctorProjectWithContent, `{"id":"tick-aaa111","title":"Test1","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}
 {"id":"tick-aaa111","title":"Test2","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`,
-			doctorReport("1 issue found.", map[string]string{"ID uniqueness": "✗ ID uniqueness: Duplicate ID tick-aaa111: tick-aaa111 (line 1), tick-aaa111 (line 2)\n  → Manual fix required\n"}), 1},
+			doctorReport("1 issue found.", map[string]string{"ID uniqueness": "✗ ID uniqueness: Duplicate ID tick-aaa111: line 1 (tick-aaa111), line 2 (tick-aaa111)\n  → Manual fix required\n"}), 1},
 		{"it fails the syntax, ID format and ID uniqueness checks together, counting each", setupDoctorProjectWithContent, mixed,
 			doctorReport("3 issues found.", mixedLines), 1},
 		{"it fails the cache check beside the syntax, ID format and ID uniqueness checks", setupDoctorProjectWithContentStale, mixed,
@@ -295,7 +295,7 @@ func TestDoctorReportsEachCheckAndExits(t *testing.T) {
 		{"it fails the cache check beside the orphaned parents check", setupDoctorProjectWithContentStale, orphan,
 			doctorReport("2 issues found.", map[string]string{"Cache": staleCacheLines, "Orphaned parents": orphanTaskLines}), 1},
 		{"it fails the ID uniqueness check beside the dependency cycles check", setupDoctorProjectWithContent, depCycle + "\n" + `{"id":"tick-aaa111","title":"Dup","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`,
-			doctorReport("2 issues found.", map[string]string{"ID uniqueness": "✗ ID uniqueness: Duplicate ID tick-aaa111: tick-aaa111 (line 1), tick-aaa111 (line 3)\n  → Manual fix required\n", "Dependency cycles": depCycleLines}), 1},
+			doctorReport("2 issues found.", map[string]string{"ID uniqueness": "✗ ID uniqueness: Duplicate ID tick-aaa111: line 1 (tick-aaa111), line 3 (tick-aaa111)\n  → Manual fix required\n", "Dependency cycles": depCycleLines}), 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -379,7 +379,7 @@ func TestDoctorDuplicateSequence(t *testing.T) {
 			t.Errorf("doctor exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 		want := doctorReport("1 issue found.", map[string]string{
-			"Sequence uniqueness": "✗ Sequence uniqueness: Duplicate sequence 3: tick-aaa111 (line 1), tick-bbb222 (line 2)\n" +
+			"Sequence uniqueness": "✗ Sequence uniqueness: Duplicate sequence 3: line 1 (tick-aaa111), line 2 (tick-bbb222)\n" +
 				"  → Edit the seq values in tasks.jsonl so they differ\n",
 		})
 		if stdout != want {

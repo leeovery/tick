@@ -1,14 +1,13 @@
 package task
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"reflect"
 	"strings"
 )
-
-// timestampWant is what a stored timestamp must be, as a load error says it.
-const timestampWant = "a timestamp such as 2026-01-15T10:30:00Z"
 
 // decodeStored decodes data, part of a stored task, into v, a pointer to one
 // of the package's JSON forms, saying a value of the wrong JSON type in Tick's
@@ -16,16 +15,24 @@ const timestampWant = "a timestamp such as 2026-01-15T10:30:00Z"
 // with the toolchain. part names what data is ("" for the task itself, "note"
 // or "transition"), so the error can say where the value sits.
 func decodeStored(data []byte, v any, part string) error {
+	if bytes.Equal(bytes.TrimSpace(data), []byte("null")) {
+		return notAnObject(part)
+	}
 	err := json.Unmarshal(data, v)
 	typeErr, ok := errors.AsType[*json.UnmarshalTypeError](err)
 	if !ok {
 		return err
 	}
-	field, _, _ := strings.Cut(typeErr.Field, ".")
-	if field == "" {
+	key, _, inList := strings.Cut(typeErr.Field, ".")
+	if key == "" {
 		return notAnObject(part)
 	}
-	return &storedValueError{field: storedField(part, field), want: jsonKind(fieldType(v, field))}
+	typ := typeErr.Type
+	if inList {
+		typ = reflect.SliceOf(typ)
+	}
+	key = storedKey(v, key)
+	return fmt.Errorf("%s must be %s", storedField(part, key), jsonKind(typ, key))
 }
 
 // notAnObject is the error for a stored task, or a part of one, that isn't a
@@ -34,53 +41,48 @@ func notAnObject(part string) error {
 	if part == "" {
 		return errors.New("not a JSON object")
 	}
-	return &storedValueError{field: "a " + part, want: "a JSON object"}
+	return fmt.Errorf("a %s must be a JSON object", part)
 }
 
-// timestampError is the error for a stored timestamp, key in part, that
-// doesn't parse.
-func timestampError(part, key string) error {
-	return &storedValueError{field: storedField(part, key), want: timestampWant}
+// timestampError is the error for a stored timestamp, named label, holding
+// value, which doesn't parse. An absent or empty timestamp is named alone.
+func timestampError(label, value string) error {
+	if value != "" {
+		label += fmt.Sprintf(" %q", value)
+	}
+	return fmt.Errorf("%s must be a timestamp such as 2026-01-15T10:30:00Z", label)
 }
 
 // storedField names key, a key of part, as a load error says it: bare for the
-// task's own keys, "a note's text" for a part's.
+// task's own keys, "a note's text" for a part's, and a transition's at by what
+// it holds, its time.
 func storedField(part, key string) string {
-	if part == "" {
+	switch {
+	case part == "":
 		return key
+	case key == "at":
+		return "a " + part + "'s time"
+	default:
+		return "a " + part + "'s " + key
 	}
-	return "a " + part + "'s " + key
 }
 
-// storedValueError is a stored value that doesn't load: field, as storedField
-// names it, isn't want.
-type storedValueError struct {
-	field string
-	want  string
-}
-
-func (e *storedValueError) Error() string {
-	return e.field + " must be " + e.want
-}
-
-// fieldType returns the type of the field of *v whose JSON key is key, or nil
-// when none has it.
-func fieldType(v any, key string) reflect.Type {
-	t := reflect.TypeOf(v).Elem()
-	for field := range t.Fields() {
+// storedKey returns the key of *v's JSON form that key, as a line spells it,
+// loads into: encoding/json matches keys ignoring case, so "Priority" loads
+// into priority.
+func storedKey(v any, key string) string {
+	for field := range reflect.TypeOf(v).Elem().Fields() {
 		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
-		if name == key {
-			return field.Type
+		if strings.EqualFold(name, key) {
+			return name
 		}
 	}
-	return nil
+	return key
 }
 
-// jsonKind says what JSON value a field of type t holds.
-func jsonKind(t reflect.Type) string {
-	if t == nil {
-		return "a value of another type"
-	}
+// jsonKind says what JSON value a field of type t, keyed key, holds: a list of
+// notes or transitions is named for its key.
+func jsonKind(t reflect.Type, key string) string {
 	switch t.Kind() {
 	case reflect.String:
 		return "a string"
@@ -92,7 +94,7 @@ func jsonKind(t reflect.Type) string {
 		if t.Elem().Kind() == reflect.String {
 			return "a list of strings"
 		}
-		return "a list"
+		return "a list of " + key
 	default:
 		return "a JSON object"
 	}

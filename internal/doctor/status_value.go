@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
 )
 
@@ -62,7 +63,7 @@ func fieldValueResults(scan Scan, rule fieldValueRule) []CheckResult {
 			Name:       rule.checkName,
 			Passed:     false,
 			Severity:   SeverityError,
-			Details:    lineLabel(line.Task.ID, line.LineNum) + " " + problem,
+			Details:    storage.LineLabel(line.LineNum, string(line.Task.ID)) + " " + problem,
 			Suggestion: rule.suggestion,
 		})
 	}

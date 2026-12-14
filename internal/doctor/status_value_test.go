@@ -52,9 +52,9 @@ func TestStatusValueCheck(t *testing.T) {
 		)
 
 		want := []CheckResult{
-			failure(`tick-aaa111 (line 1) has status "Done"`),
-			failure(`tick-ccc333 (line 3) has status "closed"`),
-			failure("tick-ddd444 (line 4) has no status"),
+			failure(`line 1 (tick-aaa111) has status "Done"`),
+			failure(`line 3 (tick-ccc333) has status "closed"`),
+			failure("line 4 (tick-ddd444) has no status"),
 		}
 		if !slices.Equal(results, want) {
 			t.Errorf("results = %+v, want %+v", results, want)
@@ -66,8 +66,8 @@ func TestStatusValueCheck(t *testing.T) {
 		results := runCheck(t, missing, withStatus("tick-bbb222", "null"))
 
 		want := []CheckResult{
-			failure("tick-aaa111 (line 1) has no status"),
-			failure("tick-bbb222 (line 2) has no status"),
+			failure("line 1 (tick-aaa111) has no status"),
+			failure("line 2 (tick-bbb222) has no status"),
 		}
 		if !slices.Equal(results, want) {
 			t.Errorf("results = %+v, want %+v", results, want)
@@ -82,8 +82,8 @@ func TestStatusValueCheck(t *testing.T) {
 		)
 
 		want := []CheckResult{
-			failure(`tick-bbb222 (line 2) has status "bogus"`),
-			failure(`tick-ccc333 (line 3) has status "zzz"`),
+			failure(`line 2 (tick-bbb222) has status "bogus"`),
+			failure(`line 3 (tick-ccc333) has status "zzz"`),
 		}
 		if !slices.Equal(results, want) {
 			t.Errorf("results = %+v, want %+v", results, want)

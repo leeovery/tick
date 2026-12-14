@@ -46,6 +46,16 @@ func TestValidateRef(t *testing.T) {
 		}
 	})
 
+	t.Run("it counts a ref in characters, not bytes", func(t *testing.T) {
+		if err := ValidateRef(strings.Repeat("é", 200)); err != nil {
+			t.Errorf("ValidateRef(<200 two-byte characters>) error = %v, want nil", err)
+		}
+		err := ValidateRef(strings.Repeat("é", 201))
+		if want := "ref is 201 characters, over the 200-character limit; nothing was saved"; err == nil || err.Error() != want {
+			t.Errorf("ValidateRef(<201 two-byte characters>) error = %v, want %q", err, want)
+		}
+	})
+
 	t.Run("it rejects empty ref", func(t *testing.T) {
 		err := ValidateRef("")
 		if err == nil {

@@ -1,7 +1,9 @@
 package cli
 
 import (
+	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -202,7 +204,13 @@ Flags:
 			{[]string{"create"}, "create", []string{"tick create <title> [flags]"}},
 			{[]string{"show"}, "show", []string{"tick show <id> [flags]"}},
 			{[]string{"update"}, "update", []string{"tick update <id> [flags]"}},
+			{[]string{"note", "remove"}, "note", []string{noteRemove}},
+			{[]string{"dep", "bogus"}, "dep", []string{depAdd, depRemove, depTree}},
+			{[]string{"note", "bogus"}, "note", []string{noteAdd, noteRemove}},
 			{[]string{"start"}, "start", []string{"tick start <id>"}},
+			{[]string{"done"}, "done", []string{"tick done <id>"}},
+			{[]string{"cancel"}, "cancel", []string{"tick cancel <id>"}},
+			{[]string{"reopen"}, "reopen", []string{"tick reopen <id>"}},
 			{[]string{"remove"}, "remove", []string{"tick remove <id> [<id>...] [flags]"}},
 		} {
 			t.Run(strings.Join(tc.args, " "), func(t *testing.T) {
@@ -217,6 +225,26 @@ Flags:
 					}
 				}
 			})
+		}
+	})
+
+	t.Run("it runs exactly the sub-commands help lists for dep and note", func(t *testing.T) {
+		for parent, runners := range map[string]map[string]func(context.Context, Input) error{"dep": depRunners, "note": noteRunners} {
+			var listed []string
+			for _, sub := range subcommands[parent] {
+				listed = append(listed, sub.name)
+			}
+			if run := slices.Sorted(maps.Keys(runners)); !slices.Equal(run, slices.Sorted(slices.Values(listed))) {
+				t.Errorf("%s runs %v, want the sub-commands help lists, %v", parent, run, listed)
+			}
+		}
+	})
+
+	t.Run("it points at help for a command help has no usage of", func(t *testing.T) {
+		for _, command := range []string{"bogus", "dep bogus"} {
+			if got, want := usageFix(command), helpFix(command); got != want {
+				t.Errorf("usageFix(%q) = %q, want %q", command, got, want)
+			}
 		}
 	})
 

@@ -69,7 +69,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		if len(results) != 2 {
 			t.Fatalf("JsonlSyntaxCheck.Run over tasks.jsonl %q: len(results) = %d, want 2 results", content, len(results))
 		}
-		for i, want := range []string{"line 1: not valid JSON", "line 3: not valid JSON"} {
+		for i, want := range []string{"line 1: not valid JSON:    ", "line 3: not valid JSON:   \t  "} {
 			if results[i].Passed || results[i].Details != want {
 				t.Errorf("results[%d] = %t, %q, want false, %q", i, results[i].Passed, results[i].Details, want)
 			}
@@ -90,7 +90,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for malformed line", results[0].Details)
 		}
-		if want := "line 2: not valid JSON"; results[0].Details != want {
+		if want := "line 2: not valid JSON: not json"; results[0].Details != want {
 			t.Errorf("Details = %q, want %q", results[0].Details, want)
 		}
 	})
@@ -148,7 +148,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 			t.Errorf("results[0].Passed = true with details %q, want false", results[0].Details)
 		}
 		// Line 3 is the malformed one (blank line at 2 is skipped but still counts)
-		if want := "line 3: not valid JSON"; results[0].Details != want {
+		if want := "line 3: not valid JSON: not json"; results[0].Details != want {
 			t.Errorf("Details = %q, want %q", results[0].Details, want)
 		}
 	})
@@ -313,15 +313,14 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		if len(results) != 1 {
 			t.Fatalf("JsonlSyntaxCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
-		if want := "line 4: not valid JSON"; results[0].Details != want {
+		if want := "line 4: not valid JSON: not json"; results[0].Details != want {
 			t.Errorf("Details = %q, want %q", results[0].Details, want)
 		}
 	})
 
-	t.Run("it names the line without repeating its text, however long", func(t *testing.T) {
+	t.Run("it shows the first 80 characters of a long line after the reason", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		longLine := strings.Repeat("x", 200)
-		content := longLine + "\n"
+		content := strings.Repeat("é", 200) + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &JsonlSyntaxCheck{}
@@ -330,7 +329,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		if len(results) != 1 {
 			t.Fatalf("JsonlSyntaxCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
-		if want := "line 1: not valid JSON"; results[0].Details != want {
+		if want := "line 1: not valid JSON: " + strings.Repeat("é", 80) + "..."; results[0].Details != want {
 			t.Errorf("Details = %q, want %q", results[0].Details, want)
 		}
 	})
@@ -341,20 +340,20 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 			line        string
 			wantDetails string
 		}{
-			{"whitespace-only", "  \t ", "line 3: not valid JSON"},
-			{"null", "null", "line 3: created must be a timestamp such as 2026-01-15T10:30:00Z"},
-			{"array", "[]", "line 3: not a JSON object"},
-			{"empty object", "{}", "line 3: created must be a timestamp such as 2026-01-15T10:30:00Z"},
-			{"malformed JSON", "{\"id\":", "line 3: not valid JSON"},
+			{"whitespace-only", "  \t ", "line 3: not valid JSON:   \t "},
+			{"null", "null", "line 3: not a JSON object: null"},
+			{"array", "[]", "line 3: not a JSON object: []"},
+			{"empty object", "{}", "line 3: created must be a timestamp such as 2026-01-15T10:30:00Z: {}"},
+			{"malformed JSON", "{\"id\":", "line 3: not valid JSON: {\"id\":"},
 			{
 				"wrong-typed field",
 				`{"id":"tick-ccc333","title":"T","priority":"high"}`,
-				"line 3 (tick-ccc333): priority must be a whole number",
+				`line 3 (tick-ccc333): priority must be a whole number: {"id":"tick-ccc333","title":"T","priority":"high"}`,
 			},
 			{
 				"unparseable created timestamp",
 				`{"id":"tick-ccc333","title":"T","created":"yesterday"}`,
-				"line 3 (tick-ccc333): created must be a timestamp such as 2026-01-15T10:30:00Z",
+				`line 3 (tick-ccc333): created "yesterday" must be a timestamp such as 2026-01-15T10:30:00Z: {"id":"tick-ccc333","title":"T","created":"yesterday"}`,
 			},
 		}
 

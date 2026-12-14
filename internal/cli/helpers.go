@@ -51,10 +51,10 @@ func ordinalError(what, s string) error {
 }
 
 // printDocument writes a rendered document to stdout, or returns the error that
-// refused it, with the fix a TOON refusal carries, and leaves stdout untouched.
+// refused it and leaves stdout untouched.
 func printDocument(stdout io.Writer, document string, err error) error {
 	if err != nil {
-		return refusalFix(err)
+		return err
 	}
 	return printLine(stdout, document)
 }

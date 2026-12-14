@@ -158,7 +158,7 @@ func TestDoctorLineReading(t *testing.T) {
 		assertDoctorNoIssues(t, dir)
 	})
 
-	t.Run("it fails a line list cannot load, naming the line and giving the reason as list does", func(t *testing.T) {
+	t.Run("it fails a line list cannot load, naming the line and giving the reason as list does, then the line", func(t *testing.T) {
 		tests := []struct {
 			name string
 			line string
@@ -180,7 +180,7 @@ func TestDoctorLineReading(t *testing.T) {
 				assertDoctorAgreesWithList(t, dir, 3)
 
 				stdout, _, _ := runTick(t, dir, "doctor")
-				want := "✗ JSONL syntax: " + listLineFailureOf(t, dir) + "\n  → Manual fix required\n"
+				want := "✗ JSONL syntax: " + listLineFailureOf(t, dir) + ": " + tc.line + "\n  → Manual fix required\n"
 				if !strings.Contains(stdout, want) {
 					t.Errorf("doctor stdout = %q, want it to contain %q", stdout, want)
 				}
@@ -217,12 +217,12 @@ func TestDoctorLineReading(t *testing.T) {
 			{
 				"unknown type",
 				strings.Replace(plainTaskLine("tick-ccc333"), `"priority":2`, `"priority":2,"type":"weird"`, 1),
-				`✗ Type values: tick-ccc333 (line 3) has type "weird"`,
+				`✗ Type values: line 3 (tick-ccc333) has type "weird"`,
 			},
 			{
 				"priority out of range",
 				strings.Replace(plainTaskLine("tick-ccc333"), `"priority":2`, `"priority":9`, 1),
-				"✗ Priority values: tick-ccc333 (line 3) has priority 9",
+				"✗ Priority values: line 3 (tick-ccc333) has priority 9",
 			},
 		}
 

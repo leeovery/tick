@@ -277,7 +277,7 @@ func TestCaseOnlyDuplicateID(t *testing.T) {
 
 		stdout, _, exitCode := runTick(t, dir, "doctor")
 
-		const want = "Duplicate ID tick-aaa111: tick-aaa111 (line 1), TICK-AAA111 (line 2)"
+		const want = "Duplicate ID tick-aaa111: line 1 (tick-aaa111), line 2 (TICK-AAA111)"
 		if exitCode != 1 || !strings.Contains(stdout, want) {
 			t.Errorf("doctor = (exit %d, stdout %q), want exit 1 reporting %q", exitCode, stdout, want)
 		}

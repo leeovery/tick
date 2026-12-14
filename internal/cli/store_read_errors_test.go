@@ -35,7 +35,7 @@ func TestStoreReadErrors(t *testing.T) {
 		dir, _ := setupRawProject(t, jsonlOf(plainTaskLine("tick-aaa111"),
 			`{"id":"tick-a1b2c3","title":"T","status":"open","priority":2,"created":"yesterday","updated":"2026-01-19T10:00:00Z"}`))
 		assertStoreReadError(t, dir,
-			"line 2 (tick-a1b2c3): created must be a timestamp such as 2026-01-15T10:30:00Z",
+			`line 2 (tick-a1b2c3): created "yesterday" must be a timestamp such as 2026-01-15T10:30:00Z`,
 			"list")
 	})
 
@@ -57,7 +57,7 @@ func TestStoreReadErrors(t *testing.T) {
 		for bad, reason := range map[string]string{
 			`{"title":"T"}`: emptyCreated,
 			`{"id":42,"title":"T","status":"open","priority":2,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`: "id must be a string",
-			`null`: emptyCreated,
+			`null`: "not a JSON object",
 			`[]`:   "not a JSON object",
 		} {
 			t.Run(bad, func(t *testing.T) {

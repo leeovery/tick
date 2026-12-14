@@ -56,6 +56,7 @@ func (a *App) run(ctx context.Context, args []string) error {
 		Stderr:   a.Stderr,
 		Stdin:    a.Stdin,
 		Clock:    a.Clock,
+		Args:     args[1:],
 		FlagArgs: flagArgs,
 		Literals: literals,
 	}
@@ -326,24 +327,13 @@ func parseArgs(args []string) (globalFlags, string, []string, error) {
 // the top-level command and full flagArgs (the handler will produce its own error
 // for unknown sub-subcommands).
 func qualifyCommand(subcmd string, flagArgs []string) (string, []string) {
-	if subcmd != "dep" && subcmd != "note" {
-		return subcmd, flagArgs
-	}
 	if len(flagArgs) == 0 {
 		return subcmd, flagArgs
 	}
-	sub := flagArgs[0]
-	switch sub {
-	case "add", "remove":
-		return subcmd + " " + sub, flagArgs[1:]
-	case "tree":
-		if subcmd == "dep" {
-			return subcmd + " " + sub, flagArgs[1:]
-		}
-		return subcmd, flagArgs
-	default:
-		return subcmd, flagArgs
+	if _, ok := findSubcommand(subcmd, flagArgs[0]); ok {
+		return subcmd + " " + flagArgs[0], flagArgs[1:]
 	}
+	return subcmd, flagArgs
 }
 
 // applyGlobalFlag checks if arg is a known global flag and applies it to flags.
