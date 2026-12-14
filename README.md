@@ -8,7 +8,7 @@ A Go CLI that gives AI agents deterministic, token-efficient task tracking,
 <br>without the complexity of full project management tools.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Go](https://img.shields.io/badge/Go-1.25+-00ADD8.svg)](https://go.dev)
+[![Go](https://img.shields.io/badge/Go-1.26+-00ADD8.svg)](https://go.dev)
 
 [Install](#install) · [Set up with Claude](#set-up-with-claude) · [Quick Start](#quick-start) · [Commands](#commands) · [Output Formats](#output-formats) · [Why Tick?](#why-tick)
 
@@ -651,7 +651,7 @@ tick dep add a1b c3d                 # both IDs resolved
 
 Tick stores data in a `.tick/` directory at your project root:
 
-- `tasks.jsonl` — append-only source of truth (one JSON object per line, human-editable, git-friendly)
+- `tasks.jsonl` — the source of truth (one JSON object per line, human-editable, git-friendly), rewritten whole and atomically on each change
 - `cache.db` — SQLite cache (auto-rebuilt when JSONL changes, do not commit)
 - `lock` — file lock for safe concurrent access
 
@@ -674,7 +674,7 @@ Every git worktree of a repository reads and writes one list: the main checkout'
 
 ```
 --help, -h        Show help (tick --help or tick <command> --help)
---version         Print version and exit (equivalent to `tick version`)
+--version, -V     Print version and exit (equivalent to `tick version`)
 --quiet, -q       Minimal output (IDs only where applicable)
 --verbose, -v     Debug logging to stderr
 --toon            Force TOON format
@@ -701,7 +701,7 @@ Errors go to stderr as plain text, whatever the output format: one line saying w
 |---|---|
 | 0 | It worked. |
 | 1 | The command failed: a task that isn't there, a change the rules refuse, a store that can't be read, or `tick doctor` finding errors. |
-| 2 | It was called wrongly: an unknown command or flag, a missing or malformed argument, or a flag value that doesn't parse. |
+| 2 | It was called wrongly: an unknown command or flag, a missing, extra or malformed argument, or a flag value that doesn't parse. |
 | 130 | An interrupt (Ctrl-C) ended it. Tick ends by the signal itself, which a shell reports as 130; a caller that isn't a shell sees a death by SIGINT rather than an exit code. A write already under way finishes, and Tick prints its result before it ends; a second interrupt ends it at once, even before that result prints. So after an interrupt, check the store with `tick show` or `tick list` before running a `create` again. |
 
 ## License
