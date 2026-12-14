@@ -45,6 +45,7 @@ linters:
     # Package shape
     - gochecknoinits  # init(): side effects in an order no caller sees
     # Logging and tests
+    - sloglint        # an injected logger, key-value pairs, constant messages
     - usetesting      # t.Context, t.TempDir, t.Setenv and t.Chdir over their os versions
     # - thelper       # a helper calls t.Helper first; slice 5.3 turns it on
     # Hygiene
@@ -67,6 +68,11 @@ linters:
       # consumers are in other packages, and on an interface whose value is
       # passed on to another package's narrower one.
       enable: [identical, unused, opaque]
+
+    sloglint:
+      no-global: all    # take a *slog.Logger: reports a package-level logger and slog.Info-style calls
+      kv-only: true     # "order", id: one style of attribute
+      static-msg: true  # the message is a constant; the values are attributes
 
     # 5.2 removes exclude-functions and the test-file exclusion, discarding
     # with `_ =` instead.
