@@ -9,7 +9,7 @@ import (
 func TestChildBlockedByParentCheck(t *testing.T) {
 	t.Run("it returns passing result when no child tasks are blocked by their parent", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.ChildOf("tick-bbb222"), tasktest.BlockedBy("tick-ccc333")),
 			tasktest.New("tick-bbb222"),
 			tasktest.New("tick-ccc333"),
@@ -44,7 +44,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 	t.Run("it returns passing result when tasks have parents and blocked_by but no overlap", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.ChildOf("tick-bbb222"), tasktest.BlockedBy("tick-ccc333", "tick-ddd444")),
 			tasktest.New("tick-bbb222"),
 			tasktest.New("tick-ccc333"),
@@ -82,7 +82,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 	t.Run("it returns passing result when task has blocked_by but no parent (root task)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-bbb222")),
 			tasktest.New("tick-bbb222"),
 		)
@@ -101,7 +101,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 	t.Run("it returns failing result when a child has its direct parent in blocked_by", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.ChildOf("tick-bbb222"), tasktest.BlockedBy("tick-bbb222")),
 			tasktest.New("tick-bbb222"),
 		)
@@ -120,7 +120,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 	t.Run("it returns failing result when child is blocked by parent among other valid deps", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.ChildOf("tick-bbb222"), tasktest.BlockedBy("tick-ccc333", "tick-bbb222", "tick-ddd444")),
 			tasktest.New("tick-bbb222"),
 			tasktest.New("tick-ccc333"),
@@ -141,7 +141,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 	t.Run("it returns one failing result per child when multiple children are blocked by the same parent", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.ChildOf("tick-ccc333"), tasktest.BlockedBy("tick-ccc333")),
 			tasktest.New("tick-bbb222", tasktest.ChildOf("tick-ccc333"), tasktest.BlockedBy("tick-ccc333")),
 			tasktest.New("tick-ccc333"),
@@ -165,7 +165,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 		tickDir := setupTickDir(t)
 		// tick-aaa111's parent is tick-bbb222, grandparent is tick-ccc333
 		// tick-aaa111 is blocked by tick-ccc333 (grandparent) — should NOT be flagged
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.ChildOf("tick-bbb222"), tasktest.BlockedBy("tick-ccc333")),
 			tasktest.New("tick-bbb222", tasktest.ChildOf("tick-ccc333")),
 			tasktest.New("tick-ccc333"),
@@ -185,7 +185,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 	t.Run("it includes child ID and parent ID in error details", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-abc123", tasktest.ChildOf("tick-def456"), tasktest.BlockedBy("tick-def456")),
 			tasktest.New("tick-def456"),
 		)
@@ -205,7 +205,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 	t.Run("it follows wording 'tick-{child} is blocked by its parent tick-{parent}' in details", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-111aaa", tasktest.ChildOf("tick-222bbb"), tasktest.BlockedBy("tick-222bbb")),
 			tasktest.New("tick-222bbb"),
 		)
@@ -242,9 +242,9 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 	t.Run("it skips unparseable lines - does not report them as child-blocked-by-parent", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t, tasktest.New("tick-aaa111", tasktest.ChildOf("tick-bbb222"), tasktest.BlockedBy("tick-ccc333"))) +
+		content := storedJSONL(t, tasktest.New("tick-aaa111", tasktest.ChildOf("tick-bbb222"), tasktest.BlockedBy("tick-ccc333"))) +
 			"not json\n" +
-			jsonlOf(t,
+			storedJSONL(t,
 				tasktest.New("tick-bbb222"),
 				tasktest.New("tick-ccc333"),
 			)
@@ -283,7 +283,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 	t.Run("it suggests fix mentioning deadlock with leaf-only ready rule", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.ChildOf("tick-bbb222"), tasktest.BlockedBy("tick-bbb222")),
 			tasktest.New("tick-bbb222"),
 		)
@@ -310,7 +310,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 				name: "passing",
 				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					writeJSONL(t, tickDir, []byte(jsonlOf(t, tasktest.New("tick-aaa111"))))
+					writeJSONL(t, tickDir, []byte(storedJSONL(t, tasktest.New("tick-aaa111"))))
 					return tickDir
 				},
 			},
@@ -318,7 +318,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 				name: "child blocked by parent",
 				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					content := jsonlOf(t,
+					content := storedJSONL(t,
 						tasktest.New("tick-aaa111", tasktest.ChildOf("tick-bbb222"), tasktest.BlockedBy("tick-bbb222")),
 						tasktest.New("tick-bbb222"),
 					)
@@ -358,7 +358,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 				name: "child blocked by parent",
 				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					content := jsonlOf(t,
+					content := storedJSONL(t,
 						tasktest.New("tick-aaa111", tasktest.ChildOf("tick-bbb222"), tasktest.BlockedBy("tick-bbb222")),
 						tasktest.New("tick-bbb222"),
 					)
@@ -411,7 +411,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 	t.Run("it does not modify tasks.jsonl (read-only verification)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := []byte(jsonlOf(t,
+		content := []byte(storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.ChildOf("tick-bbb222"), tasktest.BlockedBy("tick-bbb222")),
 			tasktest.New("tick-bbb222"),
 		))

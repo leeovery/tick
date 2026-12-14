@@ -1,7 +1,6 @@
 package main_test
 
 import (
-	"fmt"
 	"os"
 	"strconv"
 	"syscall"
@@ -17,17 +16,11 @@ func openPTY() (*os.File, string, error) {
 	}
 	var unlock int32
 	var n uint32
-	for _, req := range []struct {
-		op  uintptr
-		arg uintptr
-	}{
-		{syscall.TIOCSPTLCK, uintptr(unsafe.Pointer(&unlock))},
-		{syscall.TIOCGPTN, uintptr(unsafe.Pointer(&n))},
-	} {
-		if _, _, errno := syscall.Syscall(syscall.SYS_IOCTL, ptm.Fd(), req.op, req.arg); errno != 0 {
-			_ = ptm.Close()
-			return nil, "", fmt.Errorf("ioctl %#x on /dev/ptmx: %w", req.op, errno)
-		}
+	if err := ioctls(ptm,
+		ioctl{syscall.TIOCSPTLCK, uintptr(unsafe.Pointer(&unlock))},
+		ioctl{syscall.TIOCGPTN, uintptr(unsafe.Pointer(&n))},
+	); err != nil {
+		return nil, "", err
 	}
 	return ptm, "/dev/pts/" + strconv.FormatUint(uint64(n), 10), nil
 }

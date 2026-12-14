@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"io"
 	"os"
-	"os/exec"
 	"strings"
 	"syscall"
 	"testing"
@@ -15,27 +14,28 @@ import (
 
 // onTerminal runs the binary in dir with args, its standard output a
 // terminal, and returns what it wrote there with the terminal's line endings
-// made plain.
+// made plain. It skips the test where no pseudo-terminal can be opened, and
+// kills the process with its group once runBound has passed.
 func onTerminal(t *testing.T, binary, dir string, args ...string) string {
 	t.Helper()
 	ptm, ttyPath, err := openPTY()
 	if err != nil {
-		t.Fatalf("open a pseudo-terminal: %v", err)
+		t.Skipf("no pseudo-terminal to run tick on: %v", err)
 	}
 	defer func() { _ = ptm.Close() }()
 	tty, err := os.OpenFile(ttyPath, os.O_RDWR|syscall.O_NOCTTY, 0)
 	if err != nil {
 		t.Fatalf("open %s: %v", ttyPath, err)
 	}
-	cmd := exec.CommandContext(t.Context(), binary, args...)
-	cmd.Dir = dir
+	cmd := boundedCommand(t, binary, dir, args...)
 	cmd.Stdout = tty
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
-	if err := cmd.Start(); err != nil {
+	err = cmd.Start()
+	_ = tty.Close()
+	if err != nil {
 		t.Fatalf("start tick %s: %v", strings.Join(args, " "), err)
 	}
-	_ = tty.Close()
 	out, _ := io.ReadAll(ptm)
 	if err := cmd.Wait(); err != nil {
 		t.Fatalf("tick %s on a terminal: %v; stderr %q", strings.Join(args, " "), err, stderr.String())

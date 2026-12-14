@@ -2,7 +2,6 @@ package main_test
 
 import (
 	"bytes"
-	"fmt"
 	"os"
 	"syscall"
 	"unsafe"
@@ -16,18 +15,12 @@ func openPTY() (*os.File, string, error) {
 		return nil, "", err
 	}
 	var name [128]byte
-	for _, req := range []struct {
-		op  uintptr
-		arg uintptr
-	}{
-		{syscall.TIOCPTYGRANT, 0},
-		{syscall.TIOCPTYUNLK, 0},
-		{syscall.TIOCPTYGNAME, uintptr(unsafe.Pointer(&name[0]))},
-	} {
-		if _, _, errno := syscall.Syscall(syscall.SYS_IOCTL, ptm.Fd(), req.op, req.arg); errno != 0 {
-			_ = ptm.Close()
-			return nil, "", fmt.Errorf("ioctl %#x on /dev/ptmx: %w", req.op, errno)
-		}
+	if err := ioctls(ptm,
+		ioctl{syscall.TIOCPTYGRANT, 0},
+		ioctl{syscall.TIOCPTYUNLK, 0},
+		ioctl{syscall.TIOCPTYGNAME, uintptr(unsafe.Pointer(&name[0]))},
+	); err != nil {
+		return nil, "", err
 	}
 	return ptm, string(name[:bytes.IndexByte(name[:], 0)]), nil
 }

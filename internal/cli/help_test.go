@@ -74,7 +74,7 @@ func TestHelp(t *testing.T) {
 	t.Run("tick with no args shows help", func(t *testing.T) {
 		stdout, _, code := runTick(t, t.TempDir())
 		if code != 0 {
-			t.Fatalf("tick  exit code = %d, want 0", code)
+			t.Fatalf("tick with no arguments exit code = %d, want 0", code)
 		}
 		if !strings.Contains(stdout, "Commands:") {
 			t.Error("no-args output missing 'Commands:'")

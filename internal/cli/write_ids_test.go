@@ -65,7 +65,7 @@ func TestCreateStoresATaskGivenTwiceOnce(t *testing.T) {
 	_, stderr, code := runTick(t, dir, "create", "T", "--blocked-by", "eee001,EEE,tick-eee001", "--quiet")
 
 	if code != 0 {
-		t.Fatalf("tick create exit code = %d, want 0; stderr = %q", code, stderr)
+		t.Fatalf("tick create T --blocked-by eee001,EEE,tick-eee001 --quiet exit code = %d, want 0; stderr = %q", code, stderr)
 	}
 	created := readPersistedTasks(t, tickDir)[1]
 	if want := []task.ID{"tick-eee001"}; !slices.Equal(created.BlockedBy, want) {

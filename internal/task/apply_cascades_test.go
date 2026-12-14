@@ -563,12 +563,12 @@ func doneChainBeside(kin []Task) []Task {
 }
 
 // assertChainReopened checks that tick-kid001, tick-par001 and tick-gpa001
-// are open in tasks.
-func assertChainReopened(t *testing.T, tasks []Task) {
+// are open in tasks, which call returned.
+func assertChainReopened(t *testing.T, call string, tasks []Task) {
 	t.Helper()
 	for _, id := range []ID{"tick-kid001", "tick-par001", "tick-gpa001"} {
 		if got := findTask(t, tasks, id).Status; got != StatusOpen {
-			t.Errorf("%s status = %q, want open", id, got)
+			t.Errorf("%s left %s %q, want open", call, id, got)
 		}
 	}
 }
@@ -584,7 +584,7 @@ func TestACancelledTaskOffTheChainBlocksNoReopen(t *testing.T) {
 				t.Fatalf("ApplyUserTransition(reopen tick-kid001) error = %v", err)
 			}
 
-			assertChainReopened(t, tasks)
+			assertChainReopened(t, "ApplyUserTransition(reopen tick-kid001)", tasks)
 		})
 	}
 }

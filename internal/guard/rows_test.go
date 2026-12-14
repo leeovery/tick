@@ -174,6 +174,20 @@ var checkTotals = func(t *testing.T) {
 		}
 	}
 }
+
+func TestInline(t *testing.T) {
+	for _, tt := range []struct{ in, want int }{{1, 1}} {
+		if tt.in != tt.want {
+			t.Errorf("Total(%d) = %d, want %d", tt.in, tt.in, tt.want)
+		}
+	}
+	for _, tt := range []struct{ name string }{{"empty"}} {
+		t.Run(tt.name, func(t *testing.T) {})
+	}
+	for _, n := range []int{1, 2} {
+		_ = n
+	}
+}
 	`)
 		want := []string{
 			"order/order_test.go:14: a table's rows run outside t.Run: run each as t.Run(tt.name, …)",
@@ -183,6 +197,7 @@ var checkTotals = func(t *testing.T) {
 			"order/order_test.go:67: a table's rows run outside t.Run: run each as t.Run(tt.name, …)",
 			"order/order_test.go:76: a table's rows run outside t.Run: run each as t.Run(tt.name, …)",
 			"order/order_test.go:132: a table's rows run outside t.Run: run each as t.Run(tt.name, …)",
+			"order/order_test.go:140: a table's rows run outside t.Run: run each as t.Run(tt.name, …)",
 		}
 		if got := rowsOutsideRun(t, root); !slices.Equal(got, want) {
 			t.Errorf("rowsOutsideRun(fixture) = %q, want %q", got, want)
@@ -191,11 +206,11 @@ var checkTotals = func(t *testing.T) {
 }
 
 // rowsOutsideRun are the loops in the test files under root that range over a
-// table, a variable named tests or cases, running neither a subtest of their
-// own nor one of their package's runners in their body, or a problem of its
-// own when it finds no table at all. Each function is read with its own
-// testing parameters: a FuncDecl, or a function literal outside one, as a
-// package-level var's.
+// table, a variable named tests or cases or a slice of structs written in
+// place, running neither a subtest of their own nor one of their package's
+// runners in their body, or a problem of its own when it finds no table at
+// all. Each function is read with its own testing parameters: a FuncDecl, or
+// a function literal outside one, as a package-level var's.
 func rowsOutsideRun(t *testing.T, root string) []string {
 	t.Helper()
 	var testFiles []guard.File
@@ -257,9 +272,21 @@ func functionsIn(d ast.Decl) []function {
 	return fns
 }
 
+// isTable reports whether x is a table: a variable named tests or cases, or
+// a slice of structs written in place.
 func isTable(x ast.Expr) bool {
-	id, ok := x.(*ast.Ident)
-	return ok && (id.Name == "tests" || id.Name == "cases")
+	switch x := x.(type) {
+	case *ast.Ident:
+		return x.Name == "tests" || x.Name == "cases"
+	case *ast.CompositeLit:
+		slice, ok := x.Type.(*ast.ArrayType)
+		if !ok {
+			return false
+		}
+		_, ok = slice.Elt.(*ast.StructType)
+		return ok
+	}
+	return false
 }
 
 // runsSubtests reports whether body calls Run on one of the testing

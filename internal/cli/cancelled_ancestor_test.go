@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -63,7 +64,7 @@ func TestNothingReopensUnderACancelledAncestor(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			dir, tickDir := setupTickProjectWithTasks(t, tt.tasks)
-			before := readJSONLBytes(t, tickDir)
+			before := readFileBytes(t, filepath.Join(tickDir, "tasks.jsonl"))
 
 			stdout, stderr, code := runTick(t, dir, tt.args...)
 
@@ -77,7 +78,7 @@ func TestNothingReopensUnderACancelledAncestor(t *testing.T) {
 			if stderr != tt.want {
 				t.Errorf("tick %s stderr = %q, want %q", line, stderr, tt.want)
 			}
-			if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, before) {
+			if after := readFileBytes(t, filepath.Join(tickDir, "tasks.jsonl")); !bytes.Equal(after, before) {
 				t.Errorf("tick %s left tasks.jsonl\n%s\nwant it as it was\n%s", line, after, before)
 			}
 		})

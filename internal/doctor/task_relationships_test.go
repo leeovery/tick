@@ -49,7 +49,7 @@ func TestParseTaskRelationships(t *testing.T) {
 
 	t.Run("it extracts id, parent, blocked_by, and status correctly", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t, tasktest.New("tick-aaa111", tasktest.ChildOf("tick-bbb222"), tasktest.BlockedBy("tick-ccc333")))
+		content := storedJSONL(t, tasktest.New("tick-aaa111", tasktest.ChildOf("tick-bbb222"), tasktest.BlockedBy("tick-ccc333")))
 		writeJSONL(t, tickDir, []byte(content))
 
 		data, err := parseTaskRelationships(tickDir)
@@ -94,7 +94,7 @@ func TestParseTaskRelationships(t *testing.T) {
 
 	t.Run("it sets parent to empty string when parent is absent", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t, tasktest.New("tick-aaa111"))
+		content := storedJSONL(t, tasktest.New("tick-aaa111"))
 		writeJSONL(t, tickDir, []byte(content))
 
 		data, err := parseTaskRelationships(tickDir)
@@ -133,7 +133,7 @@ func TestParseTaskRelationships(t *testing.T) {
 
 	t.Run("it sets blocked_by to empty slice when blocked_by is absent", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t, tasktest.New("tick-aaa111"))
+		content := storedJSONL(t, tasktest.New("tick-aaa111"))
 		writeJSONL(t, tickDir, []byte(content))
 
 		data, err := parseTaskRelationships(tickDir)
@@ -154,7 +154,7 @@ func TestParseTaskRelationships(t *testing.T) {
 
 	t.Run("it skips blank lines, unparseable JSON, and missing or non-string id", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t, tasktest.New("tick-aaa111")) +
+		content := storedJSONL(t, tasktest.New("tick-aaa111")) +
 			"\n" +
 			"   \n" +
 			"not json\n" +
@@ -182,10 +182,10 @@ func TestParseTaskRelationships(t *testing.T) {
 
 	t.Run("it reports correct 1-based line numbers including blank lines", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t, tasktest.New("tick-aaa111")) +
+		content := storedJSONL(t, tasktest.New("tick-aaa111")) +
 			"\n" +
 			"\n" +
-			jsonlOf(t, tasktest.New("tick-bbb222"))
+			storedJSONL(t, tasktest.New("tick-bbb222"))
 		writeJSONL(t, tickDir, []byte(content))
 
 		data, err := parseTaskRelationships(tickDir)
@@ -206,7 +206,7 @@ func TestParseTaskRelationships(t *testing.T) {
 
 	t.Run("it handles trailing newline", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t, tasktest.New("tick-aaa111"))
+		content := storedJSONL(t, tasktest.New("tick-aaa111"))
 		writeJSONL(t, tickDir, []byte(content))
 
 		data, err := parseTaskRelationships(tickDir)
@@ -221,7 +221,7 @@ func TestParseTaskRelationships(t *testing.T) {
 
 	t.Run("it extracts multiple blocked_by IDs correctly", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t, tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-bbb222", "tick-ccc333", "tick-ddd444")))
+		content := storedJSONL(t, tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-bbb222", "tick-ccc333", "tick-ddd444")))
 		writeJSONL(t, tickDir, []byte(content))
 
 		data, err := parseTaskRelationships(tickDir)
@@ -245,7 +245,7 @@ func TestParseTaskRelationships(t *testing.T) {
 
 	t.Run("it does not modify tasks.jsonl (read-only verification)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := []byte(jsonlOf(t, tasktest.New("tick-aaa111", tasktest.ChildOf("tick-bbb222"))))
+		content := []byte(storedJSONL(t, tasktest.New("tick-aaa111", tasktest.ChildOf("tick-bbb222"))))
 		assertReadOnly(t, tickDir, content, func() {
 			_, _ = parseTaskRelationships(tickDir)
 		})

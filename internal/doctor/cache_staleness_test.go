@@ -14,7 +14,6 @@ import (
 
 	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/storage/storagetest"
-	"github.com/leeovery/tick/internal/task"
 )
 
 // setupTickDir creates a temp .tick directory and returns its path.
@@ -34,16 +33,6 @@ func writeJSONL(t *testing.T, tickDir string, content []byte) {
 	if err := os.WriteFile(filepath.Join(tickDir, "tasks.jsonl"), content, 0644); err != nil {
 		t.Fatalf("failed to write tasks.jsonl: %v", err)
 	}
-}
-
-// jsonlOf is tasks as the store writes them to tasks.jsonl, a line each.
-func jsonlOf(t *testing.T, tasks ...task.Task) string {
-	t.Helper()
-	data, err := storage.MarshalJSONL(tasks)
-	if err != nil {
-		t.Fatalf("marshal tasks: %v", err)
-	}
-	return string(data)
 }
 
 // writeCacheStamp writes the tick directory's cache.db, recording stamp.

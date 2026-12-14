@@ -50,7 +50,7 @@ func TestDuplicateSeqCheck(t *testing.T) {
 	})
 
 	t.Run("it warns once naming both tasks and their lines when two records share a sequence", func(t *testing.T) {
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.Sequenced(1)),
 			tasktest.New("tick-bbb222", tasktest.Sequenced(2)),
 			tasktest.New("tick-ccc333", tasktest.Sequenced(3)),
@@ -70,7 +70,7 @@ func TestDuplicateSeqCheck(t *testing.T) {
 	})
 
 	t.Run("it reports three records sharing a sequence in a single result", func(t *testing.T) {
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.Sequenced(5)),
 			tasktest.New("tick-bbb222", tasktest.Sequenced(5)),
 			tasktest.New("tick-ccc333", tasktest.Sequenced(6)),
@@ -89,7 +89,7 @@ func TestDuplicateSeqCheck(t *testing.T) {
 	})
 
 	t.Run("it reports each shared sequence as its own warning with only its members' lines", func(t *testing.T) {
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.Sequenced(3)),
 			tasktest.New("tick-bbb222", tasktest.Sequenced(7)),
 			tasktest.New("tick-ccc333", tasktest.Sequenced(3)),
@@ -114,7 +114,7 @@ func TestDuplicateSeqCheck(t *testing.T) {
 	})
 
 	t.Run("it returns a single passing result when every sequence is distinct", func(t *testing.T) {
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.Sequenced(1)),
 			tasktest.New("tick-bbb222", tasktest.Sequenced(2)),
 			tasktest.New("tick-ccc333", tasktest.Sequenced(3)),
@@ -124,7 +124,7 @@ func TestDuplicateSeqCheck(t *testing.T) {
 	})
 
 	t.Run("it returns a single passing result when no record carries a sequence", func(t *testing.T) {
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111"),
 			tasktest.New("tick-bbb222"),
 			tasktest.New("tick-ccc333"),
@@ -134,14 +134,17 @@ func TestDuplicateSeqCheck(t *testing.T) {
 	})
 
 	t.Run("it does not compare records carrying a zero or absent sequence", func(t *testing.T) {
-		content := jsonlOf(t,
-			tasktest.New("tick-aaa111", tasktest.Sequenced(0)),
-			tasktest.New("tick-bbb222", tasktest.Sequenced(1)),
-			tasktest.New("tick-ccc333"),
-			tasktest.New("tick-ddd444", tasktest.Sequenced(0)),
-			tasktest.New("tick-eee555", tasktest.Sequenced(2)),
-			tasktest.New("tick-fff666"),
-		)
+		// A zero sequence written out is the point, which the store never writes.
+		content := "{\"id\":\"tick-aaa111\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":0}\n" +
+			storedJSONL(t,
+				tasktest.New("tick-bbb222", tasktest.Sequenced(1)),
+				tasktest.New("tick-ccc333"),
+			) +
+			"{\"id\":\"tick-ddd444\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":0}\n" +
+			storedJSONL(t,
+				tasktest.New("tick-eee555", tasktest.Sequenced(2)),
+				tasktest.New("tick-fff666"),
+			)
 
 		assertSinglePass(t, runSeqCheck(t, content))
 	})
@@ -151,11 +154,11 @@ func TestDuplicateSeqCheck(t *testing.T) {
 	})
 
 	t.Run("it skips lines with invalid JSON", func(t *testing.T) {
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.Sequenced(1)),
 		) +
 			"not json {\"seq\":1}\n" +
-			jsonlOf(t,
+			storedJSONL(t,
 				tasktest.New("tick-bbb222", tasktest.Sequenced(2)),
 			)
 
@@ -184,7 +187,7 @@ func TestDuplicateSeqCheck(t *testing.T) {
 
 	t.Run("it does not modify tasks.jsonl (read-only verification)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := []byte(jsonlOf(t,
+		content := []byte(storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.Sequenced(4)),
 			tasktest.New("tick-bbb222", tasktest.Sequenced(4)),
 		))

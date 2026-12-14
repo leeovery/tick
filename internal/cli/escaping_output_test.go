@@ -140,7 +140,7 @@ func TestStoreWarningsReachAppStderr(t *testing.T) {
 	stdout, stderr, code := runTick(t, dir, "list")
 
 	if code != 0 {
-		t.Fatalf("tick list with a corrupt cache exited %d, want 0; stderr %q", code, stderr)
+		t.Fatalf("tick list, over a corrupt cache.db, exit code = %d, want 0; stderr = %q", code, stderr)
 	}
 	if !strings.Contains(stdout, "tick-aaa111") {
 		t.Errorf("stdout = %q, want the task listed", stdout)

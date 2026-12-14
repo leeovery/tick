@@ -9,7 +9,7 @@ import (
 func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 	t.Run("it returns passing result when no parent is done with open children", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111"),
 			tasktest.New("tick-bbb222", tasktest.ChildOf("tick-aaa111")),
 		)
@@ -43,7 +43,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it returns passing result when parent is done and all children are done", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.Done()),
 			tasktest.New("tick-bbb222", tasktest.Done(), tasktest.ChildOf("tick-aaa111")),
 			tasktest.New("tick-ccc333", tasktest.Done(), tasktest.ChildOf("tick-aaa111")),
@@ -63,7 +63,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it returns passing result when parent is done and all children are cancelled", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.Done()),
 			tasktest.New("tick-bbb222", tasktest.Cancelled(), tasktest.ChildOf("tick-aaa111")),
 			tasktest.New("tick-ccc333", tasktest.Cancelled(), tasktest.ChildOf("tick-aaa111")),
@@ -83,7 +83,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it returns passing result when parent is done with mix of done and cancelled children (no open)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.Done()),
 			tasktest.New("tick-bbb222", tasktest.Done(), tasktest.ChildOf("tick-aaa111")),
 			tasktest.New("tick-ccc333", tasktest.Cancelled(), tasktest.ChildOf("tick-aaa111")),
@@ -103,7 +103,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it returns passing result when parent is open with open children (not flagged)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111"),
 			tasktest.New("tick-bbb222", tasktest.ChildOf("tick-aaa111")),
 		)
@@ -122,7 +122,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it returns passing result when parent is in_progress with open children (not flagged)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.InProgress()),
 			tasktest.New("tick-bbb222", tasktest.ChildOf("tick-aaa111")),
 		)
@@ -141,7 +141,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it returns passing result when parent is cancelled with open children (not flagged)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.Cancelled()),
 			tasktest.New("tick-bbb222", tasktest.ChildOf("tick-aaa111")),
 		)
@@ -178,7 +178,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it returns warning result when parent is done with one open child (status open)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.Done()),
 			tasktest.New("tick-bbb222", tasktest.ChildOf("tick-aaa111")),
 		)
@@ -200,7 +200,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it returns warning result when parent is done with one in_progress child", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.Done()),
 			tasktest.New("tick-bbb222", tasktest.InProgress(), tasktest.ChildOf("tick-aaa111")),
 		)
@@ -222,7 +222,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it returns one warning per open child when parent is done with multiple open children", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.Done()),
 			tasktest.New("tick-bbb222", tasktest.ChildOf("tick-aaa111")),
 			tasktest.New("tick-ccc333", tasktest.InProgress(), tasktest.ChildOf("tick-aaa111")),
@@ -247,7 +247,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it returns warnings only for open children - done and cancelled children of same parent not flagged", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.Done()),
 			tasktest.New("tick-bbb222", tasktest.ChildOf("tick-aaa111")),
 			tasktest.New("tick-ccc333", tasktest.Done(), tasktest.ChildOf("tick-aaa111")),
@@ -271,7 +271,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it returns warnings across multiple parents - each done parent with open children produces own warnings", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.Done()),
 			tasktest.New("tick-bbb222", tasktest.ChildOf("tick-aaa111")),
 			tasktest.New("tick-ccc333", tasktest.Done()),
@@ -294,7 +294,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it uses SeverityWarning for parent-done-with-open-children findings", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.Done()),
 			tasktest.New("tick-bbb222", tasktest.ChildOf("tick-aaa111")),
 		)
@@ -330,7 +330,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it includes parent ID and child ID in warning details", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-parent1", tasktest.Done()),
 			tasktest.New("tick-child1", tasktest.ChildOf("tick-parent1")),
 		)
@@ -350,7 +350,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it follows wording 'tick-{parent} is done but has open child tick-{child}' in details", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.Done()),
 			tasktest.New("tick-bbb222", tasktest.InProgress(), tasktest.ChildOf("tick-aaa111")),
 		)
@@ -370,7 +370,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it suggests 'Review whether parent was completed prematurely' for warnings", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.Done()),
 			tasktest.New("tick-bbb222", tasktest.ChildOf("tick-aaa111")),
 		)
@@ -397,7 +397,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 				name: "passing",
 				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					writeJSONL(t, tickDir, []byte(jsonlOf(t, tasktest.New("tick-aaa111"))))
+					writeJSONL(t, tickDir, []byte(storedJSONL(t, tasktest.New("tick-aaa111"))))
 					return tickDir
 				},
 			},
@@ -405,7 +405,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 				name: "warning",
 				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					content := jsonlOf(t,
+					content := storedJSONL(t,
 						tasktest.New("tick-aaa111", tasktest.Done()),
 						tasktest.New("tick-bbb222", tasktest.ChildOf("tick-aaa111")),
 					)
@@ -440,7 +440,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 		tickDir := setupTickDir(t)
 		// tick-bbb222 references parent tick-missing which doesn't exist in data
 		// The check should skip tick-missing as a parent since it's not in the status map
-		content := jsonlOf(t, tasktest.New("tick-bbb222", tasktest.ChildOf("tick-missing")))
+		content := storedJSONL(t, tasktest.New("tick-bbb222", tasktest.ChildOf("tick-missing")))
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
@@ -456,9 +456,9 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it skips unparseable lines - does not report them in parent-child analysis", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t, tasktest.New("tick-aaa111", tasktest.Done())) +
+		content := storedJSONL(t, tasktest.New("tick-aaa111", tasktest.Done())) +
 			"not json\n" +
-			jsonlOf(t, tasktest.New("tick-bbb222", tasktest.Done(), tasktest.ChildOf("tick-aaa111")))
+			storedJSONL(t, tasktest.New("tick-bbb222", tasktest.Done(), tasktest.ChildOf("tick-aaa111")))
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &ParentDoneWithOpenChildrenCheck{}
@@ -511,7 +511,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("it does not modify tasks.jsonl (read-only verification)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := []byte(jsonlOf(t,
+		content := []byte(storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.Done()),
 			tasktest.New("tick-bbb222", tasktest.ChildOf("tick-aaa111")),
 		))
@@ -523,7 +523,7 @@ func TestParentDoneWithOpenChildrenCheck(t *testing.T) {
 
 	t.Run("warnings-only report produces exit code 0 when combined with DiagnosticRunner (integration)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.Done()),
 			tasktest.New("tick-bbb222", tasktest.ChildOf("tick-aaa111")),
 		)

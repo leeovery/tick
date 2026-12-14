@@ -9,7 +9,7 @@ import (
 func TestDependencyCycleCheck(t *testing.T) {
 	t.Run("it returns passing result when no dependency cycles exist", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-bbb222")),
 			tasktest.New("tick-bbb222"),
 		)
@@ -43,7 +43,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 
 	t.Run("it returns passing result when tasks have dependencies but no cycles (valid DAG)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111"),
 			tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-aaa111")),
 			tasktest.New("tick-ccc333", tasktest.BlockedBy("tick-bbb222")),
@@ -80,7 +80,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 
 	t.Run("it detects a simple 2-node cycle (A depends on B, B depends on A)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-bbb222")),
 			tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-aaa111")),
 		)
@@ -103,7 +103,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 
 	t.Run("it detects a 3-node cycle (A\u2192B\u2192C\u2192A)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-bbb222")),
 			tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-ccc333")),
 			tasktest.New("tick-ccc333", tasktest.BlockedBy("tick-aaa111")),
@@ -127,7 +127,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 
 	t.Run("it detects a longer cycle (4+ nodes)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-bbb222")),
 			tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-ccc333")),
 			tasktest.New("tick-ccc333", tasktest.BlockedBy("tick-ddd444")),
@@ -152,7 +152,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 
 	t.Run("it detects multiple independent cycles in the same graph", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-bbb222")),
 			tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-aaa111")),
 			tasktest.New("tick-ccc333", tasktest.BlockedBy("tick-ddd444")),
@@ -175,7 +175,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 
 	t.Run("it does not report a chain that is not a cycle (A\u2192B\u2192C with no back-edge)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-bbb222")),
 			tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-ccc333")),
 			tasktest.New("tick-ccc333"),
@@ -195,7 +195,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 
 	t.Run("it does not report self-references (handled by task 3-3)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t, tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-aaa111")))
+		content := storedJSONL(t, tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-aaa111")))
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &DependencyCycleCheck{}
@@ -212,7 +212,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 	t.Run("it excludes self-references from adjacency list to avoid false cycle detection", func(t *testing.T) {
 		tickDir := setupTickDir(t)
 		// A has self-ref and depends on B, B depends on A — only A→B→A is a real cycle
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-aaa111", "tick-bbb222")),
 			tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-aaa111")),
 		)
@@ -236,7 +236,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 	t.Run("it excludes orphaned dependency references from adjacency list (non-existent targets)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
 		// A depends on non-existent tick-missing — should not affect cycle detection
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-missing")),
 			tasktest.New("tick-bbb222"),
 		)
@@ -258,7 +258,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		// Cycle: aaa→bbb→ccc→aaa
 		// Valid chain: ddd→eee→fff (no cycle)
 		// Another cycle: ggg→hhh→ggg
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-bbb222")),
 			tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-ccc333")),
 			tasktest.New("tick-ccc333", tasktest.BlockedBy("tick-aaa111")),
@@ -285,7 +285,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 
 	t.Run("it reports each unique cycle as a separate failing CheckResult", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-bbb222")),
 			tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-aaa111")),
 			tasktest.New("tick-ccc333", tasktest.BlockedBy("tick-ddd444")),
@@ -312,7 +312,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 	t.Run("it deduplicates cycles found from different starting nodes", func(t *testing.T) {
 		tickDir := setupTickDir(t)
 		// A→B→A is the same cycle whether discovered starting from A or B
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-bbb222")),
 			tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-aaa111")),
 		)
@@ -331,7 +331,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 
 	t.Run("it formats cycle details as 'Dependency cycle: tick-A \u2192 tick-B \u2192 tick-C \u2192 tick-A'", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-bbb222")),
 			tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-ccc333")),
 			tasktest.New("tick-ccc333", tasktest.BlockedBy("tick-aaa111")),
@@ -353,7 +353,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 	t.Run("it uses deterministic ordering in cycle output (lexicographically smallest ID first)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
 		// Write tasks in non-alphabetical order, cycle should still normalize to tick-aaa111 first
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-ccc333", tasktest.BlockedBy("tick-aaa111")),
 			tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-bbb222")),
 			tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-ccc333")),
@@ -388,9 +388,9 @@ func TestDependencyCycleCheck(t *testing.T) {
 
 	t.Run("it skips unparseable lines - does not include them in dependency graph", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t, tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-bbb222"))) +
+		content := storedJSONL(t, tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-bbb222"))) +
 			"not json\n" +
-			jsonlOf(t, tasktest.New("tick-bbb222"))
+			storedJSONL(t, tasktest.New("tick-bbb222"))
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &DependencyCycleCheck{}
@@ -426,7 +426,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 
 	t.Run("it suggests 'Manual fix required' for cycle errors", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := jsonlOf(t,
+		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-bbb222")),
 			tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-aaa111")),
 		)
@@ -452,7 +452,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 				name: "passing",
 				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					writeJSONL(t, tickDir, []byte(jsonlOf(t, tasktest.New("tick-aaa111"))))
+					writeJSONL(t, tickDir, []byte(storedJSONL(t, tasktest.New("tick-aaa111"))))
 					return tickDir
 				},
 			},
@@ -460,7 +460,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 				name: "cycle",
 				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					content := jsonlOf(t,
+					content := storedJSONL(t,
 						tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-bbb222")),
 						tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-aaa111")),
 					)
@@ -500,7 +500,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 				name: "cycle",
 				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					content := jsonlOf(t,
+					content := storedJSONL(t,
 						tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-bbb222")),
 						tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-aaa111")),
 					)
@@ -536,7 +536,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 
 	t.Run("it does not modify tasks.jsonl (read-only verification)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := []byte(jsonlOf(t,
+		content := []byte(storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-bbb222")),
 			tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-aaa111")),
 		))

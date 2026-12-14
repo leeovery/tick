@@ -939,7 +939,7 @@ func TestConformanceDecodeFailureReporting(t *testing.T) {
 		if err == nil {
 			t.Fatal("decode of a malformed document succeeded, want an error")
 		}
-		want := fmt.Sprintf("list on a populated project: decode failed: %v\ndocument:\n%s", errors.Unwrap(err), malformed)
+		want := "list on a populated project: decode failed: line 2: tabular row width mismatch\ndocument:\n" + malformed
 		if err.Error() != want {
 			t.Errorf("decodeConformanceDoc(%q) error = %q, want %q, naming the entry and carrying the document", malformed, err, want)
 		}

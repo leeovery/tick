@@ -119,7 +119,7 @@ func TestCommandsTakingManyArgumentsKeepThem(t *testing.T) {
 		dir := errorKindsProject(t)
 
 		if _, stderr, code := runTick(t, dir, "remove", "tick-aaa111", "tick-bbb222", "--force"); code != 0 {
-			t.Fatalf("tick remove exit code = %d, want 0; stderr = %q", code, stderr)
+			t.Fatalf("tick remove tick-aaa111 tick-bbb222 --force exit code = %d, want 0; stderr = %q", code, stderr)
 		}
 		if tasks := readPersistedTasks(t, filepath.Join(dir, ".tick")); len(tasks) != 0 {
 			t.Errorf("tasks after removing both = %+v, want none", tasks)
@@ -130,7 +130,7 @@ func TestCommandsTakingManyArgumentsKeepThem(t *testing.T) {
 		dir := errorKindsProject(t)
 
 		if _, stderr, code := runTick(t, dir, "note", "add", "tick-aaa111", "three", "word", "note"); code != 0 {
-			t.Fatalf("tick note add exit code = %d, want 0; stderr = %q", code, stderr)
+			t.Fatalf("tick note add tick-aaa111 three word note exit code = %d, want 0; stderr = %q", code, stderr)
 		}
 		tasks := readPersistedTasks(t, filepath.Join(dir, ".tick"))
 		if len(tasks[0].Notes) != 1 || tasks[0].Notes[0].Text != "three word note" {

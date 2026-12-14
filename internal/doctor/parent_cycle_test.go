@@ -29,7 +29,7 @@ func parentLinks(tasks []task.Task) []string {
 func runParentCycleCheck(t *testing.T, tasks ...task.Task) []CheckResult {
 	t.Helper()
 	tickDir := setupTickDir(t)
-	writeJSONL(t, tickDir, []byte(jsonlOf(t, tasks...)))
+	writeJSONL(t, tickDir, []byte(storedJSONL(t, tasks...)))
 	return (&ParentCycleCheck{}).Run(t.Context(), tickDir, scanOf(tickDir))
 }
 
