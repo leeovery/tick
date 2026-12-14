@@ -57,6 +57,41 @@ func extractTmpDir(t *testing.T, output string) string {
 	return ""
 }
 
+// noBrewMessage is what install.sh prints when macOS has no brew.
+const noBrewMessage = "Please install via Homebrew:\nbrew install leeovery/tools/tick\n"
+
+// unsupportedOS is install.sh's refusal of the operating system uname names.
+func unsupportedOS(uname string) string {
+	return "Error: Unsupported operating system: " + uname + ". This installer supports Linux and macOS only.\n"
+}
+
+// lastLine returns output's last line, its line break kept.
+func lastLine(output string) string {
+	trimmed := strings.TrimSuffix(output, "\n")
+	return trimmed[strings.LastIndex(trimmed, "\n")+1:] + "\n"
+}
+
+// assertRefused checks that the script, run as call, failed and printed want.
+func assertRefused(t *testing.T, call, output string, err error, want string) {
+	t.Helper()
+	if err == nil {
+		t.Errorf("%s succeeded, want a refusal; output: %q", call, output)
+	}
+	if output != want {
+		t.Errorf("%s output = %q, want %q", call, output, want)
+	}
+}
+
+// assertVersionUnresolved checks that resolve_version failed with its own
+// message last on stderr: curl's complaint, if any, comes before it.
+func assertVersionUnresolved(t *testing.T, stdout, stderr string, err error) {
+	t.Helper()
+	assertRefused(t, "resolve_version()", lastLine(stderr), err, "Error: could not resolve latest version from GitHub API.\n")
+	if stdout != "" {
+		t.Errorf("resolve_version() stdout = %q, want empty", stdout)
+	}
+}
+
 func TestInstallScript(t *testing.T) {
 	t.Run("script file exists", func(t *testing.T) {
 		path := scriptPath(t)
@@ -65,7 +100,7 @@ func TestInstallScript(t *testing.T) {
 			t.Fatalf("install.sh not found: %v", err)
 		}
 		if info.IsDir() {
-			t.Fatal("install.sh is a directory, expected a file")
+			t.Fatalf("os.Stat(%q) is a directory, want a file", path)
 		}
 	})
 
@@ -84,7 +119,7 @@ func TestInstallScript(t *testing.T) {
 		content := loadScript(t)
 		firstLine, _, _ := strings.Cut(content, "\n")
 		if firstLine != "#!/usr/bin/env bash" {
-			t.Errorf("expected shebang '#!/usr/bin/env bash', got %q", firstLine)
+			t.Errorf("install.sh's first line = %q, want %q", firstLine, "#!/usr/bin/env bash")
 		}
 	})
 
@@ -103,10 +138,10 @@ func TestOSDetection(t *testing.T) {
 			"TICK_TEST_MODE":    "detect_os",
 		})
 		if err != nil {
-			t.Fatalf("expected success for Darwin, got error: %v\noutput: %s", err, out)
+			t.Fatalf("detect_os(Darwin) error = %v; output: %s", err, out)
 		}
-		if strings.TrimSpace(out) != "darwin" {
-			t.Errorf("expected output 'darwin', got: %q", strings.TrimSpace(out))
+		if out != "darwin\n" {
+			t.Errorf("detect_os(Darwin) = %q, want %q", out, "darwin\n")
 		}
 	})
 
@@ -115,12 +150,7 @@ func TestOSDetection(t *testing.T) {
 			"TICK_TEST_UNAME_S": "Windows_NT",
 			"TICK_TEST_MODE":    "detect_os",
 		})
-		if err == nil {
-			t.Fatal("expected non-zero exit for Windows_NT, got success")
-		}
-		if !strings.Contains(out, "Windows_NT") {
-			t.Errorf("expected error message mentioning Windows_NT, got: %q", out)
-		}
+		assertRefused(t, "detect_os(Windows_NT)", out, err, unsupportedOS("Windows_NT"))
 	})
 
 	t.Run("accepts Linux OS", func(t *testing.T) {
@@ -129,10 +159,10 @@ func TestOSDetection(t *testing.T) {
 			"TICK_TEST_MODE":    "detect_os",
 		})
 		if err != nil {
-			t.Fatalf("expected success for Linux, got error: %v\noutput: %s", err, out)
+			t.Fatalf("detect_os(Linux) error = %v; output: %s", err, out)
 		}
-		if strings.TrimSpace(out) != "linux" {
-			t.Errorf("expected output 'linux', got: %q", strings.TrimSpace(out))
+		if out != "linux\n" {
+			t.Errorf("detect_os(Linux) = %q, want %q", out, "linux\n")
 		}
 	})
 
@@ -141,51 +171,59 @@ func TestOSDetection(t *testing.T) {
 			"TICK_TEST_UNAME_S": "FreeBSD",
 			"TICK_TEST_MODE":    "detect_os",
 		})
-		if err == nil {
-			t.Fatal("expected non-zero exit for FreeBSD, got success")
-		}
-		if !strings.Contains(out, "FreeBSD") {
-			t.Errorf("expected error message mentioning FreeBSD, got: %q", out)
-		}
+		assertRefused(t, "detect_os(FreeBSD)", out, err, unsupportedOS("FreeBSD"))
+	})
+}
+
+// detectArch runs install.sh's detect_arch on Linux with uname -m giving unameM.
+func detectArch(t *testing.T, unameM string) (string, error) {
+	t.Helper()
+	return runScript(t, map[string]string{
+		"TICK_TEST_UNAME_S": "Linux",
+		"TICK_TEST_UNAME_M": unameM,
+		"TICK_TEST_MODE":    "detect_arch",
 	})
 }
 
 func TestArchDetection(t *testing.T) {
 	tests := []struct {
-		name     string
-		unameM   string
-		expected string
-		wantErr  bool
+		name   string
+		unameM string
+		want   string
 	}{
-		{"maps x86_64 to amd64", "x86_64", "amd64", false},
-		{"maps aarch64 to arm64", "aarch64", "arm64", false},
-		{"maps arm64 to arm64", "arm64", "arm64", false},
-		{"rejects i686 with error", "i686", "", true},
-		{"rejects ppc64le with error", "ppc64le", "", true},
+		{"maps x86_64 to amd64", "x86_64", "amd64\n"},
+		{"maps aarch64 to arm64", "aarch64", "arm64\n"},
+		{"maps arm64 to arm64", "arm64", "arm64\n"},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			out, err := runScript(t, map[string]string{
-				"TICK_TEST_UNAME_S": "Linux",
-				"TICK_TEST_UNAME_M": tt.unameM,
-				"TICK_TEST_MODE":    "detect_arch",
-			})
-			if tt.wantErr {
-				if err == nil {
-					t.Fatalf("expected error for arch %q, got success", tt.unameM)
-				}
-				if !strings.Contains(out, tt.unameM) {
-					t.Errorf("expected error message mentioning %q, got: %q", tt.unameM, out)
-				}
-			} else {
-				if err != nil {
-					t.Fatalf("expected success for arch %q, got error: %v\noutput: %s", tt.unameM, err, out)
-				}
-				if !strings.Contains(out, tt.expected) {
-					t.Errorf("expected output containing %q, got: %q", tt.expected, out)
-				}
+			got, err := detectArch(t, tt.unameM)
+			if err != nil {
+				t.Fatalf("detect_arch(%s) error = %v; output: %s", tt.unameM, err, got)
 			}
+			if got != tt.want {
+				t.Errorf("detect_arch(%s) = %q, want %q", tt.unameM, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestArchDetectionRefusesAnUnsupportedArch(t *testing.T) {
+	tests := []struct {
+		name   string
+		unameM string
+	}{
+		{"rejects i686 with error", "i686"},
+		{"rejects ppc64le with error", "ppc64le"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			out, err := detectArch(t, tt.unameM)
+
+			want := "Error: unsupported architecture '" + tt.unameM + "'. Supported: x86_64, aarch64, arm64.\n"
+			assertRefused(t, "detect_arch("+tt.unameM+")", out, err, want)
 		})
 	}
 }
@@ -199,11 +237,11 @@ func TestURLConstruction(t *testing.T) {
 			"TICK_TEST_VERSION": "v1.2.3",
 		})
 		if err != nil {
-			t.Fatalf("expected success, got error: %v\noutput: %s", err, out)
+			t.Fatalf("construct_url(v1.2.3, linux, amd64) error = %v; output: %s", err, out)
 		}
-		expected := "https://github.com/leeovery/tick/releases/download/v1.2.3/tick_1.2.3_linux_amd64.tar.gz"
-		if strings.TrimSpace(out) != expected {
-			t.Errorf("expected URL %q, got: %q", expected, strings.TrimSpace(out))
+		want := "https://github.com/leeovery/tick/releases/download/v1.2.3/tick_1.2.3_linux_amd64.tar.gz\n"
+		if out != want {
+			t.Errorf("construct_url(v1.2.3, linux, amd64) = %q, want %q", out, want)
 		}
 	})
 
@@ -215,11 +253,11 @@ func TestURLConstruction(t *testing.T) {
 			"TICK_TEST_VERSION": "v0.5.0",
 		})
 		if err != nil {
-			t.Fatalf("expected success, got error: %v\noutput: %s", err, out)
+			t.Fatalf("construct_url(v0.5.0, linux, arm64) error = %v; output: %s", err, out)
 		}
-		expected := "https://github.com/leeovery/tick/releases/download/v0.5.0/tick_0.5.0_linux_arm64.tar.gz"
-		if strings.TrimSpace(out) != expected {
-			t.Errorf("expected URL %q, got: %q", expected, strings.TrimSpace(out))
+		want := "https://github.com/leeovery/tick/releases/download/v0.5.0/tick_0.5.0_linux_arm64.tar.gz\n"
+		if out != want {
+			t.Errorf("construct_url(v0.5.0, linux, arm64) = %q, want %q", out, want)
 		}
 	})
 
@@ -231,32 +269,32 @@ func TestURLConstruction(t *testing.T) {
 			"TICK_TEST_VERSION": "v10.20.30",
 		})
 		if err != nil {
-			t.Fatalf("expected success, got error: %v\noutput: %s", err, out)
+			t.Fatalf("construct_url(v10.20.30, linux, amd64) error = %v; output: %s", err, out)
 		}
-		// The filename should NOT have 'v' prefix on version.
-		if strings.Contains(out, "tick_v10.20.30") {
-			t.Error("filename should not contain 'v' prefix on version")
-		}
-		if !strings.Contains(out, "tick_10.20.30_linux_amd64.tar.gz") {
-			t.Errorf("expected 'tick_10.20.30_linux_amd64.tar.gz' in output, got: %q", out)
+		want := "https://github.com/leeovery/tick/releases/download/v10.20.30/tick_10.20.30_linux_amd64.tar.gz\n"
+		if out != want {
+			t.Errorf("construct_url(v10.20.30, linux, amd64) = %q, want %q", out, want)
 		}
 	})
 }
 
 func TestVersionResolution(t *testing.T) {
 	t.Run("fails with error when GitHub API is unreachable", func(t *testing.T) {
-		out, err := runScript(t, map[string]string{
+		stdout, stderr, err := runScriptSeparateOutputs(t, map[string]string{
 			"TICK_TEST_MODE": "resolve_version",
 			"GITHUB_API":     "file:///nonexistent",
 		})
-		if err == nil {
-			t.Fatal("expected failure when GitHub API is unreachable, got success")
-		}
-		if !strings.Contains(strings.ToLower(out), "error") && !strings.Contains(strings.ToLower(out), "could not") {
-			// curl should fail with a non-zero exit, which set -e will catch.
-			// The script may not reach the custom error message, but it must exit non-zero.
-			_ = out // exit code check above is sufficient
-		}
+
+		assertVersionUnresolved(t, stdout, stderr, err)
+	})
+
+	t.Run("fails with error when the GitHub API names no release", func(t *testing.T) {
+		stdout, stderr, err := runScriptSeparateOutputs(t, map[string]string{
+			"TICK_TEST_MODE": "resolve_version",
+			"GITHUB_API":     "file:///dev/null",
+		})
+
+		assertVersionUnresolved(t, stdout, stderr, err)
 	})
 }
 
@@ -276,10 +314,10 @@ func TestInstallDirectorySelection(t *testing.T) {
 			"TICK_FALLBACK_DIR": filepath.Join(tmpDir, "fallback"),
 		})
 		if err != nil {
-			t.Fatalf("expected success, got error: %v\noutput: %s", err, out)
+			t.Fatalf("select_install_dir() error = %v; output: %s", err, out)
 		}
-		if !strings.Contains(out, installDir) {
-			t.Errorf("expected output to mention install dir %q, got: %q", installDir, out)
+		if out != installDir+"\n" {
+			t.Errorf("select_install_dir() = %q, want %q", out, installDir+"\n")
 		}
 	})
 
@@ -301,10 +339,10 @@ func TestInstallDirectorySelection(t *testing.T) {
 			"TICK_FALLBACK_DIR": fallbackDir,
 		})
 		if err != nil {
-			t.Fatalf("expected success, got error: %v\noutput: %s", err, out)
+			t.Fatalf("select_install_dir() error = %v; output: %s", err, out)
 		}
-		if !strings.Contains(out, fallbackDir) {
-			t.Errorf("expected output to mention fallback dir %q, got: %q", fallbackDir, out)
+		if !strings.HasPrefix(out, fallbackDir+"\n") {
+			t.Errorf("select_install_dir() = %q, want it to start with %q", out, fallbackDir+"\n")
 		}
 	})
 
@@ -325,7 +363,7 @@ func TestInstallDirectorySelection(t *testing.T) {
 			"TICK_FALLBACK_DIR": fallbackDir,
 		})
 		if err != nil {
-			t.Fatalf("expected success, got error: %v", err)
+			t.Fatalf("select_install_dir() error = %v", err)
 		}
 
 		info, err := os.Stat(fallbackDir)
@@ -351,10 +389,10 @@ func TestPATHWarning(t *testing.T) {
 			"TICK_INSTALL_DIR": installDir,
 		})
 		if err != nil {
-			t.Fatalf("expected success, got error: %v\noutput: %s", err, out)
+			t.Fatalf("select_install_dir() error = %v; output: %s", err, out)
 		}
-		if strings.Contains(out, "WARNING") || strings.Contains(out, "is not in your PATH") {
-			t.Errorf("expected no WARNING or PATH warning when primary dir is writable, got: %q", out)
+		if out != installDir+"\n" {
+			t.Errorf("select_install_dir() = %q, want %q and no PATH warning", out, installDir+"\n")
 		}
 	})
 
@@ -376,10 +414,14 @@ func TestPATHWarning(t *testing.T) {
 			"TICK_TEST_PATH":    "/usr/bin:/usr/local/bin",
 		})
 		if err != nil {
-			t.Fatalf("expected success, got error: %v\noutput: %s", err, out)
+			t.Fatalf("select_install_dir() error = %v; output: %s", err, out)
 		}
-		if !strings.Contains(out, "PATH") {
-			t.Errorf("expected PATH warning in output, got: %q", out)
+		want := fallbackDir + "\n\n" +
+			"WARNING: " + fallbackDir + " is not in your PATH.\n" +
+			"Add it to your PATH by adding this to your shell profile:\n" +
+			"  export PATH=\"" + fallbackDir + ":$PATH\"\n"
+		if out != want {
+			t.Errorf("select_install_dir() = %q, want %q", out, want)
 		}
 	})
 
@@ -401,11 +443,10 @@ func TestPATHWarning(t *testing.T) {
 			"TICK_TEST_PATH":    "/usr/bin:" + fallbackDir,
 		})
 		if err != nil {
-			t.Fatalf("expected success, got error: %v\noutput: %s", err, out)
+			t.Fatalf("select_install_dir() error = %v; output: %s", err, out)
 		}
-		// Should not contain a PATH warning since fallbackDir is in PATH.
-		if strings.Contains(strings.ToLower(out), "add") && strings.Contains(out, "PATH") {
-			t.Errorf("expected no PATH warning when fallback dir is in PATH, got: %q", out)
+		if out != fallbackDir+"\n" {
+			t.Errorf("select_install_dir() = %q, want %q and no PATH warning", out, fallbackDir+"\n")
 		}
 	})
 }
@@ -599,7 +640,7 @@ func TestFullInstallFlow(t *testing.T) {
 			"TICK_TEST_ECHO_TMPDIR": "1",
 		})
 		if err == nil {
-			t.Fatal("expected failure with nonexistent tarball, got success")
+			t.Fatalf("install with a missing tarball succeeded, want a failure; output: %s", out)
 		}
 
 		tmpDirPath := extractTmpDir(t, out)
@@ -646,7 +687,7 @@ func TestMacOSInstall(t *testing.T) {
 	t.Run("it runs brew install leeovery/tools/tick when brew is available on macOS", func(t *testing.T) {
 		out, logFile, err := runScriptWithFakeBrew(t, "success", nil)
 		if err != nil {
-			t.Fatalf("expected success, got error: %v\noutput: %s", err, out)
+			t.Fatalf("install_macos() error = %v; output: %s", err, out)
 		}
 
 		logData, readErr := os.ReadFile(logFile)
@@ -654,63 +695,59 @@ func TestMacOSInstall(t *testing.T) {
 			t.Fatalf("cannot read brew log: %v", readErr)
 		}
 		log := string(logData)
-		if !strings.Contains(log, "install leeovery/tools/tick") {
-			t.Errorf("expected brew install leeovery/tools/tick in log, got: %q", log)
+		if log != "install leeovery/tools/tick\n" {
+			t.Errorf("brew's calls = %q, want %q", log, "install leeovery/tools/tick\n")
 		}
 	})
 
 	t.Run("it exits 0 on successful Homebrew install", func(t *testing.T) {
 		_, _, err := runScriptWithFakeBrew(t, "success", nil)
 		if err != nil {
-			t.Fatalf("expected exit 0 on successful brew install, got error: %v", err)
+			t.Fatalf("install_macos() error = %v, want exit 0", err)
 		}
 	})
 
 	t.Run("it prints a success message after Homebrew install", func(t *testing.T) {
 		out, _, err := runScriptWithFakeBrew(t, "success", nil)
 		if err != nil {
-			t.Fatalf("expected success, got error: %v\noutput: %s", err, out)
+			t.Fatalf("install_macos() error = %v; output: %s", err, out)
 		}
-		if !strings.Contains(strings.ToLower(out), "success") || !strings.Contains(strings.ToLower(out), "homebrew") {
-			t.Errorf("expected success message mentioning Homebrew, got: %q", out)
+		want := "brew install leeovery/tools/tick\nSuccessfully installed tick via Homebrew.\n"
+		if out != want {
+			t.Errorf("install_macos() = %q, want %q", out, want)
 		}
 	})
 
 	t.Run("it propagates exit code when brew install fails", func(t *testing.T) {
 		out, _, err := runScriptWithFakeBrew(t, "install-fail", nil)
-		if err == nil {
-			t.Fatal("expected non-zero exit when brew install fails, got success")
-		}
-		if !strings.Contains(out, "install failed") && !strings.Contains(strings.ToLower(out), "error") {
-			t.Errorf("expected error output when brew install fails, got: %q", out)
-		}
+		assertRefused(t, "install_macos() with a failing brew", out, err, "Error: install failed\n")
 	})
 
 	t.Run("it does not run Linux download logic on macOS", func(t *testing.T) {
 		out, _, err := runScriptWithFakeBrew(t, "success", nil)
 		if err != nil {
-			t.Fatalf("expected success, got error: %v\noutput: %s", err, out)
+			t.Fatalf("install_macos() error = %v; output: %s", err, out)
 		}
 		// Linux flow prints "Downloading" — macOS should not.
 		if strings.Contains(out, "Downloading") {
-			t.Errorf("macOS path should not run Linux download logic, but output contains 'Downloading': %q", out)
+			t.Errorf("install_macos() = %q, want no Linux download", out)
 		}
 	})
 
 	t.Run("it does not suppress brew output", func(t *testing.T) {
 		out, _, err := runScriptWithFakeBrew(t, "success", nil)
 		if err != nil {
-			t.Fatalf("expected success, got error: %v\noutput: %s", err, out)
+			t.Fatalf("install_macos() error = %v; output: %s", err, out)
 		}
-		if !strings.Contains(out, "brew install leeovery/tools/tick") {
-			t.Errorf("expected brew install output to be visible, got: %q", out)
+		if !strings.HasPrefix(out, "brew install leeovery/tools/tick\n") {
+			t.Errorf("install_macos() = %q, want brew's own output first", out)
 		}
 	})
 
 	t.Run("it handles tick already installed via Homebrew (idempotent)", func(t *testing.T) {
 		out, _, err := runScriptWithFakeBrew(t, "already-installed", nil)
 		if err != nil {
-			t.Fatalf("expected success when tick already installed, got error: %v\noutput: %s", err, out)
+			t.Fatalf("install_macos() with tick already installed error = %v; output: %s", err, out)
 		}
 	})
 }
@@ -743,77 +780,53 @@ func TestMacOSNoBrewError(t *testing.T) {
 
 	t.Run("it exits with code 1 on macOS when brew is not found", func(t *testing.T) {
 		_, err := runScript(t, noBrew)
-		if err == nil {
-			t.Fatal("expected non-zero exit when brew is not found, got success")
-		}
 		exitErr, ok := errors.AsType[*exec.ExitError](err)
 		if !ok {
-			t.Fatalf("expected *exec.ExitError, got %T: %v", err, err)
+			t.Fatalf("install_macos() without brew error = %T %v, want an *exec.ExitError", err, err)
 		}
 		if exitErr.ExitCode() != 1 {
-			t.Errorf("expected exit code 1, got %d", exitErr.ExitCode())
+			t.Errorf("install_macos() without brew exit code = %d, want 1", exitErr.ExitCode())
 		}
 	})
 
 	t.Run("it prints the Homebrew install instructions on macOS without brew", func(t *testing.T) {
 		out, err := runScript(t, noBrew)
-		if err == nil {
-			t.Fatal("expected error, got success")
-		}
-		if !strings.Contains(out, "brew install leeovery/tools/tick") {
-			t.Errorf("expected Homebrew install instructions, got: %q", out)
-		}
+
+		assertRefused(t, "install_macos() without brew", out, err, noBrewMessage)
 	})
 
 	t.Run("it prints the Please install via Homebrew message", func(t *testing.T) {
 		out, err := runScript(t, noBrew)
-		if err == nil {
-			t.Fatal("expected error, got success")
-		}
-		if !strings.Contains(out, "Please install via Homebrew:") {
-			t.Errorf("expected 'Please install via Homebrew:' in output, got: %q", out)
-		}
+
+		assertRefused(t, "install_macos() without brew", out, err, noBrewMessage)
 	})
 
 	t.Run("it does not attempt a binary download on macOS without brew", func(t *testing.T) {
 		out, err := runScript(t, noBrew)
 		if err == nil {
-			t.Fatal("expected error, got success")
+			t.Fatalf("install_macos() without brew succeeded, want a refusal; output: %s", out)
 		}
-		if strings.Contains(out, "Downloading") {
-			t.Errorf("should not attempt download on macOS without brew, got: %q", out)
-		}
-		if strings.Contains(out, "curl") {
-			t.Errorf("should not invoke curl on macOS without brew, got: %q", out)
+		if strings.Contains(out, "Downloading") || strings.Contains(out, "curl") {
+			t.Errorf("install_macos() without brew = %q, want no download", out)
 		}
 	})
 
 	t.Run("it does not create a temporary directory on macOS without brew", func(t *testing.T) {
 		out, err := runScript(t, noBrew)
 		if err == nil {
-			t.Fatal("expected error, got success")
+			t.Fatalf("install_macos() without brew succeeded, want a refusal; output: %s", out)
 		}
-		if strings.Contains(out, "TICK_TMPDIR=") {
-			t.Errorf("should not create temp dir on macOS without brew, got: %q", out)
-		}
-		if strings.Contains(out, "mktemp") {
-			t.Errorf("should not invoke mktemp on macOS without brew, got: %q", out)
+		if strings.Contains(out, "TICK_TMPDIR=") || strings.Contains(out, "mktemp") {
+			t.Errorf("install_macos() without brew = %q, want no temporary directory", out)
 		}
 	})
 
 	t.Run("it outputs the error message to stderr not stdout", func(t *testing.T) {
 		stdout, stderr, err := runScriptSeparateOutputs(t, noBrew)
-		if err == nil {
-			t.Fatal("expected error, got success")
-		}
-		if !strings.Contains(stderr, "Please install via Homebrew:") {
-			t.Errorf("expected error message on stderr, got stderr: %q", stderr)
-		}
-		if !strings.Contains(stderr, "brew install leeovery/tools/tick") {
-			t.Errorf("expected install instructions on stderr, got stderr: %q", stderr)
-		}
-		if strings.Contains(stdout, "Please install via Homebrew:") {
-			t.Errorf("error message should not appear on stdout, got stdout: %q", stdout)
+
+		assertRefused(t, "install_macos() without brew", stderr, err, noBrewMessage)
+		if stdout != "" {
+			t.Errorf("install_macos() without brew stdout = %q, want empty", stdout)
 		}
 	})
 }
@@ -833,7 +846,7 @@ func TestErrorHandlingHardening(t *testing.T) {
 		lines := strings.Split(strings.TrimRight(content, "\n"), "\n")
 		lastLine := strings.TrimSpace(lines[len(lines)-1])
 		if lastLine != `main "$@"` {
-			t.Errorf("expected last line to be 'main \"$@\"', got: %q", lastLine)
+			t.Errorf("install.sh's last line = %q, want %q", lastLine, `main "$@"`)
 		}
 	})
 
@@ -879,7 +892,7 @@ func TestErrorHandlingHardening(t *testing.T) {
 			t.Fatalf("cannot create empty tarball: %v", err)
 		}
 
-		out, err := runScript(t, map[string]string{
+		_, stderr, err := runScriptSeparateOutputs(t, map[string]string{
 			"TICK_TEST_UNAME_S": "Linux",
 			"TICK_TEST_UNAME_M": "x86_64",
 			"TICK_TEST_MODE":    "full_install",
@@ -888,12 +901,8 @@ func TestErrorHandlingHardening(t *testing.T) {
 			"TICK_INSTALL_DIR":  installDir,
 			"TICK_FALLBACK_DIR": filepath.Join(tmpDir, "fallback"),
 		})
-		if err == nil {
-			t.Fatal("expected failure with empty tarball, got success")
-		}
-		if !strings.Contains(out, "empty or missing") {
-			t.Errorf("expected 'empty or missing' in error output, got: %q", out)
-		}
+
+		assertRefused(t, "install with an empty archive", stderr, err, "Error: Downloaded archive is empty or missing.\n")
 	})
 
 	t.Run("script exits with error for corrupt archive", func(t *testing.T) {
@@ -909,7 +918,7 @@ func TestErrorHandlingHardening(t *testing.T) {
 			t.Fatalf("cannot create corrupt tarball: %v", err)
 		}
 
-		out, err := runScript(t, map[string]string{
+		_, stderr, err := runScriptSeparateOutputs(t, map[string]string{
 			"TICK_TEST_UNAME_S": "Linux",
 			"TICK_TEST_UNAME_M": "x86_64",
 			"TICK_TEST_MODE":    "full_install",
@@ -918,12 +927,9 @@ func TestErrorHandlingHardening(t *testing.T) {
 			"TICK_INSTALL_DIR":  installDir,
 			"TICK_FALLBACK_DIR": filepath.Join(tmpDir, "fallback"),
 		})
-		if err == nil {
-			t.Fatal("expected failure with corrupt tarball, got success")
-		}
-		if !strings.Contains(out, "Failed to extract") {
-			t.Errorf("expected 'Failed to extract' in error output, got: %q", out)
-		}
+
+		// tar's own complaint, whose wording varies by platform, comes first.
+		assertRefused(t, "install with a corrupt archive", lastLine(stderr), err, "Error: Failed to extract archive. The download may be corrupt.\n")
 	})
 
 	t.Run("script exits with error when binary not found in archive", func(t *testing.T) {
@@ -947,7 +953,7 @@ func TestErrorHandlingHardening(t *testing.T) {
 			t.Fatalf("cannot create tarball: %v\n%s", err, out)
 		}
 
-		out, err := runScript(t, map[string]string{
+		_, stderr, err := runScriptSeparateOutputs(t, map[string]string{
 			"TICK_TEST_UNAME_S": "Linux",
 			"TICK_TEST_UNAME_M": "x86_64",
 			"TICK_TEST_MODE":    "full_install",
@@ -956,12 +962,8 @@ func TestErrorHandlingHardening(t *testing.T) {
 			"TICK_INSTALL_DIR":  installDir,
 			"TICK_FALLBACK_DIR": filepath.Join(tmpDir, "fallback"),
 		})
-		if err == nil {
-			t.Fatal("expected failure when binary not in archive, got success")
-		}
-		if !strings.Contains(out, "not found in archive") {
-			t.Errorf("expected 'not found in archive' in error output, got: %q", out)
-		}
+
+		assertRefused(t, "install with no tick in the archive", stderr, err, "Error: Binary 'tick' not found in archive.\n")
 	})
 
 	t.Run("script exits with error for FreeBSD", func(t *testing.T) {
@@ -969,12 +971,7 @@ func TestErrorHandlingHardening(t *testing.T) {
 			"TICK_TEST_UNAME_S": "FreeBSD",
 			"TICK_TEST_MODE":    "detect_os",
 		})
-		if err == nil {
-			t.Fatal("expected non-zero exit for FreeBSD, got success")
-		}
-		if !strings.Contains(out, "FreeBSD") {
-			t.Errorf("expected error mentioning FreeBSD, got: %q", out)
-		}
+		assertRefused(t, "detect_os(FreeBSD)", out, err, unsupportedOS("FreeBSD"))
 	})
 
 	t.Run("script exits with error for CYGWIN", func(t *testing.T) {
@@ -982,12 +979,7 @@ func TestErrorHandlingHardening(t *testing.T) {
 			"TICK_TEST_UNAME_S": "CYGWIN_NT-10.0",
 			"TICK_TEST_MODE":    "detect_os",
 		})
-		if err == nil {
-			t.Fatal("expected non-zero exit for CYGWIN, got success")
-		}
-		if !strings.Contains(out, "CYGWIN") {
-			t.Errorf("expected error mentioning CYGWIN, got: %q", out)
-		}
+		assertRefused(t, "detect_os(CYGWIN_NT-10.0)", out, err, unsupportedOS("CYGWIN_NT-10.0"))
 	})
 
 	t.Run("script exits with error for unknown OS", func(t *testing.T) {
@@ -995,12 +987,7 @@ func TestErrorHandlingHardening(t *testing.T) {
 			"TICK_TEST_UNAME_S": "SomeFutureOS",
 			"TICK_TEST_MODE":    "detect_os",
 		})
-		if err == nil {
-			t.Fatal("expected non-zero exit for unknown OS, got success")
-		}
-		if !strings.Contains(out, "SomeFutureOS") {
-			t.Errorf("expected error mentioning SomeFutureOS, got: %q", out)
-		}
+		assertRefused(t, "detect_os(SomeFutureOS)", out, err, unsupportedOS("SomeFutureOS"))
 	})
 
 	t.Run("unsupported OS error message includes the detected OS name", func(t *testing.T) {
@@ -1008,18 +995,8 @@ func TestErrorHandlingHardening(t *testing.T) {
 			"TICK_TEST_UNAME_S": "HaikuOS",
 			"TICK_TEST_MODE":    "detect_os",
 		})
-		if err == nil {
-			t.Fatal("expected non-zero exit for HaikuOS, got success")
-		}
-		if !strings.Contains(out, "Unsupported operating system") {
-			t.Errorf("expected 'Unsupported operating system' in error, got: %q", out)
-		}
-		if !strings.Contains(out, "HaikuOS") {
-			t.Errorf("expected 'HaikuOS' in error, got: %q", out)
-		}
-		if !strings.Contains(out, "Linux") || !strings.Contains(out, "macOS") {
-			t.Errorf("expected error to mention supported OSes (Linux and macOS), got: %q", out)
-		}
+		want := "Error: Unsupported operating system: HaikuOS. This installer supports Linux and macOS only.\n"
+		assertRefused(t, "detect_os(HaikuOS)", out, err, want)
 	})
 
 	t.Run("script does not contain read or select commands", func(t *testing.T) {
