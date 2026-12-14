@@ -40,10 +40,10 @@ func TestGenerateID(t *testing.T) {
 			t.Fatalf("GenerateID returned error: %v", err)
 		}
 		if id == "" {
-			t.Error("expected non-empty ID")
+			t.Error(`GenerateID(exists) = "", want an ID`)
 		}
 		if attempts != 5 {
-			t.Errorf("expected 5 attempts, got %d", attempts)
+			t.Errorf("attempts = %d, want 5 attempts", attempts)
 		}
 	})
 
@@ -52,12 +52,12 @@ func TestGenerateID(t *testing.T) {
 
 		_, err := GenerateID(exists)
 		if err == nil {
-			t.Fatal("expected error, got nil")
+			t.Fatal("GenerateID(exists) error = nil, want an error")
 		}
 
 		expectedMsg := "could not generate a unique ID after 5 attempts - task list may be too large"
 		if err.Error() != expectedMsg {
-			t.Errorf("expected error %q, got %q", expectedMsg, err.Error())
+			t.Errorf("GenerateID(exists) error = %q, want %q", err.Error(), expectedMsg)
 		}
 	})
 
@@ -67,7 +67,7 @@ func TestValidateTitle(t *testing.T) {
 	t.Run("it rejects empty title", func(t *testing.T) {
 		err := ValidateTitle("")
 		if err == nil {
-			t.Fatal("expected error for empty title, got nil")
+			t.Fatal(`ValidateTitle("") error = nil, want an error for empty title`)
 		}
 	})
 
@@ -75,14 +75,17 @@ func TestValidateTitle(t *testing.T) {
 		longTitle := strings.Repeat("a", 501)
 		err := ValidateTitle(longTitle)
 		if err == nil {
-			t.Fatal("expected error for title exceeding 500 chars, got nil")
+			t.Fatal("ValidateTitle(longTitle) error = nil, want an error for title exceeding 500 chars")
 		}
 	})
 
 	t.Run("it rejects title with newlines", func(t *testing.T) {
 		err := ValidateTitle("line one\nline two")
 		if err == nil {
-			t.Fatal("expected error for title with newlines, got nil")
+			t.Fatal(`ValidateTitle("line one\nline two") error = nil, want an error for title with newlines`)
+		}
+		if want := "title must be a single line (no newlines)"; err.Error() != want {
+			t.Errorf(`ValidateTitle("line one\nline two") error = %q, want %q`, err, want)
 		}
 	})
 
@@ -97,7 +100,10 @@ func TestValidateTitle(t *testing.T) {
 	t.Run("it rejects whitespace-only title", func(t *testing.T) {
 		err := ValidateTitle("   ")
 		if err == nil {
-			t.Fatal("expected error for whitespace-only title, got nil")
+			t.Fatal(`ValidateTitle("   ") error = nil, want an error for whitespace-only title`)
+		}
+		if want := "title is required"; err.Error() != want {
+			t.Errorf(`ValidateTitle("   ") error = %q, want %q`, err, want)
 		}
 	})
 
@@ -105,7 +111,7 @@ func TestValidateTitle(t *testing.T) {
 		title := strings.Repeat("a", 500)
 		err := ValidateTitle(title)
 		if err != nil {
-			t.Errorf("expected no error for 500-char title, got: %v", err)
+			t.Errorf("ValidateTitle(title) error = %v", err)
 		}
 	})
 
@@ -114,14 +120,17 @@ func TestValidateTitle(t *testing.T) {
 		title500 := strings.Repeat("\u4e16", 500)
 		err := ValidateTitle(title500)
 		if err != nil {
-			t.Errorf("expected no error for 500 multi-byte chars (1500 bytes), got: %v", err)
+			t.Errorf("ValidateTitle(title500) error = %v", err)
 		}
 
 		// 501 Chinese characters should be rejected
 		title501 := strings.Repeat("\u4e16", 501)
 		err = ValidateTitle(title501)
 		if err == nil {
-			t.Fatal("expected error for 501 multi-byte chars, got nil")
+			t.Fatal("ValidateTitle(title501) error = nil, want an error for 501 multi-byte chars")
+		}
+		if want := "title exceeds maximum length of 500 characters"; err.Error() != want {
+			t.Errorf("ValidateTitle(title501) error = %q, want %q", err, want)
 		}
 	})
 }
@@ -154,27 +163,27 @@ func TestValidateDescriptionUpdate(t *testing.T) {
 	t.Run("it rejects empty description", func(t *testing.T) {
 		err := ValidateDescriptionUpdate("")
 		if err == nil {
-			t.Fatal("expected error for empty description, got nil")
+			t.Fatal(`ValidateDescriptionUpdate("") error = nil, want an error for empty description`)
 		}
 		if want := "--description cannot be empty"; err.Error() != want {
-			t.Errorf("error = %q, want %q", err.Error(), want)
+			t.Errorf(`ValidateDescriptionUpdate("") error = %q, want %q`, err.Error(), want)
 		}
 	})
 
 	t.Run("it rejects whitespace-only description", func(t *testing.T) {
 		err := ValidateDescriptionUpdate("   ")
 		if err == nil {
-			t.Fatal("expected error for whitespace-only description, got nil")
+			t.Fatal(`ValidateDescriptionUpdate("   ") error = nil, want an error for whitespace-only description`)
 		}
 		if want := "--description cannot be empty"; err.Error() != want {
-			t.Errorf("error = %q, want %q", err.Error(), want)
+			t.Errorf(`ValidateDescriptionUpdate("   ") error = %q, want %q`, err.Error(), want)
 		}
 	})
 
 	t.Run("it accepts valid description", func(t *testing.T) {
 		err := ValidateDescriptionUpdate("A valid description")
 		if err != nil {
-			t.Errorf("expected no error, got: %v", err)
+			t.Errorf(`ValidateDescriptionUpdate("A valid description") error = %v`, err)
 		}
 	})
 }
@@ -188,17 +197,21 @@ func TestPriority(t *testing.T) {
 
 	t.Run("it reports each priority from 0 to 4 as valid", func(t *testing.T) {
 		for p := PriorityMin; p <= PriorityMax; p++ {
-			if !p.Valid() {
-				t.Errorf("Priority(%d).Valid() = false, want true", p)
-			}
+			t.Run(fmt.Sprint(p), func(t *testing.T) {
+				if !p.Valid() {
+					t.Errorf("Priority(%d).Valid() = false, want true", p)
+				}
+			})
 		}
 	})
 
 	t.Run("it reports a priority outside 0-4 as invalid", func(t *testing.T) {
 		for _, p := range []Priority{-1, 5, 100} {
-			if p.Valid() {
-				t.Errorf("Priority(%d).Valid() = true, want false", p)
-			}
+			t.Run(fmt.Sprint(p), func(t *testing.T) {
+				if p.Valid() {
+					t.Errorf("Priority(%d).Valid() = true, want false", p)
+				}
+			})
 		}
 	})
 }
@@ -206,20 +219,24 @@ func TestPriority(t *testing.T) {
 func TestParsePriority(t *testing.T) {
 	t.Run("it reads each priority from 0 to 4", func(t *testing.T) {
 		for p := PriorityMin; p <= PriorityMax; p++ {
-			got, err := ParsePriority(fmt.Sprint(int(p)))
-			if err != nil || got != p {
-				t.Errorf("ParsePriority(%q) = %d, %v, want %d, nil", fmt.Sprint(int(p)), got, err, p)
-			}
+			t.Run(fmt.Sprint(p), func(t *testing.T) {
+				got, err := ParsePriority(fmt.Sprint(int(p)))
+				if err != nil || got != p {
+					t.Errorf("ParsePriority(%q) = %d, %v, want %d, nil", fmt.Sprint(int(p)), got, err, p)
+				}
+			})
 		}
 	})
 
 	t.Run("it refuses a value outside 0-4 or not an integer, in one wording", func(t *testing.T) {
 		for _, s := range []string{"-1", "5", "100", "abc", "", "2.5"} {
-			got, err := ParsePriority(s)
-			want := fmt.Sprintf("invalid priority %q: must be an integer from 0 to 4", s)
-			if err == nil || err.Error() != want || got != 0 {
-				t.Errorf("ParsePriority(%q) = %d, %v, want 0, %q", s, got, err, want)
-			}
+			t.Run(fmt.Sprintf("%q", s), func(t *testing.T) {
+				got, err := ParsePriority(s)
+				want := fmt.Sprintf("invalid priority %q: must be an integer from 0 to 4", s)
+				if err == nil || err.Error() != want || got != 0 {
+					t.Errorf("ParsePriority(%q) = %d, %v, want 0, %q", s, got, err, want)
+				}
+			})
 		}
 	})
 }
@@ -256,54 +273,66 @@ func TestStatus(t *testing.T) {
 
 	t.Run("it reports each of the four as valid", func(t *testing.T) {
 		for _, s := range Statuses() {
-			if !s.Valid() {
-				t.Errorf("Status(%q).Valid() = false, want true", s)
-			}
+			t.Run(fmt.Sprintf("%q", s), func(t *testing.T) {
+				if !s.Valid() {
+					t.Errorf("Status(%q).Valid() = false, want true", s)
+				}
+			})
 		}
 	})
 
 	t.Run("it reports any other value as invalid", func(t *testing.T) {
 		for _, s := range []Status{"", "Done", "OPEN", "closed", "in-progress", " open"} {
-			if s.Valid() {
-				t.Errorf("Status(%q).Valid() = true, want false", s)
-			}
+			t.Run(fmt.Sprintf("%q", s), func(t *testing.T) {
+				if s.Valid() {
+					t.Errorf("Status(%q).Valid() = true, want false", s)
+				}
+			})
 		}
 	})
 
 	t.Run("it parses each status from its stored form", func(t *testing.T) {
 		for _, s := range Statuses() {
-			got, err := ParseStatus(string(s))
-			if err != nil || got != s {
-				t.Errorf("ParseStatus(%q) = %q, %v, want %q, nil", s, got, err, s)
-			}
+			t.Run(fmt.Sprintf("%q", s), func(t *testing.T) {
+				got, err := ParseStatus(string(s))
+				if err != nil || got != s {
+					t.Errorf("ParseStatus(%q) = %q, %v, want %q, nil", s, got, err, s)
+				}
+			})
 		}
 	})
 
 	t.Run("it refuses any other string, naming the four", func(t *testing.T) {
 		for _, s := range []string{"", "Done", "closed", "in-progress"} {
-			got, err := ParseStatus(s)
-			want := fmt.Sprintf("invalid status %q: must be one of open, in_progress, done, cancelled", s)
-			if err == nil || err.Error() != want || got != "" {
-				t.Errorf("ParseStatus(%q) = %q, %v, want \"\", %q", s, got, err, want)
-			}
+			t.Run(fmt.Sprintf("%q", s), func(t *testing.T) {
+				got, err := ParseStatus(s)
+				want := fmt.Sprintf("invalid status %q: must be one of open, in_progress, done, cancelled", s)
+				if err == nil || err.Error() != want || got != "" {
+					t.Errorf("ParseStatus(%q) = %q, %v, want \"\", %q", s, got, err, want)
+				}
+			})
 		}
 	})
 
 	t.Run("it reads done and cancelled as terminal and nothing else", func(t *testing.T) {
 		terminal := map[Status]bool{StatusDone: true, StatusCancelled: true}
 		for _, s := range []Status{StatusOpen, StatusInProgress, StatusDone, StatusCancelled, "", "closed"} {
-			if got := s.IsTerminal(); got != terminal[s] {
-				t.Errorf("Status(%q).IsTerminal() = %v, want %v", s, got, terminal[s])
-			}
+			t.Run(fmt.Sprintf("%q", s), func(t *testing.T) {
+				if got := s.IsTerminal(); got != terminal[s] {
+					t.Errorf("Status(%q).IsTerminal() = %v, want %v", s, got, terminal[s])
+				}
+			})
 		}
 	})
 
 	t.Run("it reads open and in_progress as live and nothing else", func(t *testing.T) {
 		live := map[Status]bool{StatusOpen: true, StatusInProgress: true}
 		for _, s := range []Status{StatusOpen, StatusInProgress, StatusDone, StatusCancelled, "", "closed"} {
-			if got := s.IsLive(); got != live[s] {
-				t.Errorf("Status(%q).IsLive() = %v, want %v", s, got, live[s])
-			}
+			t.Run(fmt.Sprintf("%q", s), func(t *testing.T) {
+				if got := s.IsLive(); got != live[s] {
+					t.Errorf("Status(%q).IsLive() = %v, want %v", s, got, live[s])
+				}
+			})
 		}
 	})
 }
@@ -335,18 +364,22 @@ func TestAction(t *testing.T) {
 
 	t.Run("it parses each action from its command name", func(t *testing.T) {
 		for _, a := range actions {
-			got, err := ParseAction(string(a))
-			if err != nil || got != a {
-				t.Errorf("ParseAction(%q) = %q, %v, want %q, nil", a, got, err, a)
-			}
+			t.Run(fmt.Sprintf("%q", a), func(t *testing.T) {
+				got, err := ParseAction(string(a))
+				if err != nil || got != a {
+					t.Errorf("ParseAction(%q) = %q, %v, want %q, nil", a, got, err, a)
+				}
+			})
 		}
 	})
 
 	t.Run("it refuses any other string", func(t *testing.T) {
 		for _, s := range []string{"", "Start", "close", "list"} {
-			if got, err := ParseAction(s); err == nil || got != "" {
-				t.Errorf("ParseAction(%q) = %q, %v, want an error", s, got, err)
-			}
+			t.Run(fmt.Sprintf("%q", s), func(t *testing.T) {
+				if got, err := ParseAction(s); err == nil || got != "" {
+					t.Errorf("ParseAction(%q) = %q, %v, want an error", s, got, err)
+				}
+			})
 		}
 	})
 
@@ -556,10 +589,10 @@ func TestTaskMarshalJSON(t *testing.T) {
 
 		s := string(data)
 		if !strings.Contains(s, `"created":"2026-01-19T10:00:00Z"`) {
-			t.Errorf("JSON should contain ISO 8601 created timestamp, got: %s", s)
+			t.Errorf(`json.Marshal(task) = %s, want "created":"2026-01-19T10:00:00Z"`, s)
 		}
 		if !strings.Contains(s, `"updated":"2026-01-19T10:00:00Z"`) {
-			t.Errorf("JSON should contain ISO 8601 updated timestamp, got: %s", s)
+			t.Errorf(`json.Marshal(task) = %s, want "updated":"2026-01-19T10:00:00Z"`, s)
 		}
 	})
 
@@ -582,7 +615,7 @@ func TestTaskMarshalJSON(t *testing.T) {
 		s := string(data)
 		for _, field := range []string{"description", "blocked_by", "parent", "closed", "type"} {
 			if strings.Contains(s, `"`+field+`"`) {
-				t.Errorf("optional field %q should be omitted, got: %s", field, s)
+				t.Errorf("json.Marshal(task) = %s, want no %q key", s, field)
 			}
 		}
 	})
@@ -610,7 +643,7 @@ func TestTaskMarshalJSON(t *testing.T) {
 		}
 		typ, ok := raw["type"]
 		if !ok {
-			t.Fatal("expected 'type' key in JSON output, not found")
+			t.Fatalf("json.Marshal(task) = %s, want a type key", data)
 		}
 		if typ != "bug" {
 			t.Errorf("type = %q, want %q", typ, "bug")
@@ -635,7 +668,7 @@ func TestTaskMarshalJSON(t *testing.T) {
 
 		s := string(data)
 		if strings.Contains(s, `"type"`) {
-			t.Errorf("type field should be omitted when empty, got: %s", s)
+			t.Errorf("json.Marshal(task) = %s, want no type key", s)
 		}
 	})
 
@@ -672,26 +705,34 @@ func TestParseType(t *testing.T) {
 
 	t.Run("it parses each type from its stored form", func(t *testing.T) {
 		for _, typ := range Types() {
-			got, err := ParseType(string(typ))
-			if err != nil || got != typ {
-				t.Errorf("ParseType(%q) = %q, %v, want %q, nil", typ, got, err, typ)
-			}
+			t.Run(fmt.Sprintf("%q", typ), func(t *testing.T) {
+				got, err := ParseType(string(typ))
+				if err != nil || got != typ {
+					t.Errorf("ParseType(%q) = %q, %v, want %q, nil", typ, got, err, typ)
+				}
+			})
 		}
 	})
 
 	t.Run("it refuses any other string, naming the four", func(t *testing.T) {
 		for _, s := range []string{"enhancement", "", "Bug", " bug"} {
-			got, err := ParseType(s)
-			want := fmt.Sprintf("invalid type %q: must be one of bug, feature, task, chore", s)
-			if err == nil || err.Error() != want || got != "" {
-				t.Errorf("ParseType(%q) = %q, %v, want \"\", %q", s, got, err, want)
-			}
+			t.Run(fmt.Sprintf("%q", s), func(t *testing.T) {
+				got, err := ParseType(s)
+				want := fmt.Sprintf("invalid type %q: must be one of bug, feature, task, chore", s)
+				if err == nil || err.Error() != want || got != "" {
+					t.Errorf("ParseType(%q) = %q, %v, want \"\", %q", s, got, err, want)
+				}
+			})
 		}
 	})
 
 	t.Run("it refuses a mixed-case invalid type after normalization", func(t *testing.T) {
-		if _, err := ParseType(NormalizeType("Enhancement")); err == nil {
-			t.Fatal("expected error for invalid type 'enhancement' (normalized from 'Enhancement'), got nil")
+		_, err := ParseType(NormalizeType("Enhancement"))
+		if err == nil {
+			t.Fatal(`ParseType(NormalizeType("Enhancement")) error = nil, want an error for invalid type 'enhancement' (normalized from 'Enhancement')`)
+		}
+		if want := "invalid type \"enhancement\": must be one of bug, feature, task, chore"; err.Error() != want {
+			t.Errorf(`ParseType(NormalizeType("Enhancement")) error = %q, want %q`, err, want)
 		}
 	})
 }
@@ -724,10 +765,10 @@ func TestValidateTypeNotEmpty(t *testing.T) {
 	t.Run("it rejects empty string on --type flag context", func(t *testing.T) {
 		err := ValidateTypeNotEmpty("")
 		if err == nil {
-			t.Fatal("expected error for empty type on --type flag, got nil")
+			t.Fatal(`ValidateTypeNotEmpty("") error = nil, want an error for empty type on --type flag`)
 		}
 		if want := "--type cannot be empty"; err.Error() != want {
-			t.Errorf("error = %q, want %q", err.Error(), want)
+			t.Errorf(`ValidateTypeNotEmpty("") error = %q, want %q`, err.Error(), want)
 		}
 	})
 
@@ -735,10 +776,10 @@ func TestValidateTypeNotEmpty(t *testing.T) {
 		normalized := NormalizeType("   ")
 		err := ValidateTypeNotEmpty(normalized)
 		if err == nil {
-			t.Fatal("expected error for whitespace-only type on --type flag, got nil")
+			t.Fatal("ValidateTypeNotEmpty(normalized) error = nil, want an error for whitespace-only type on --type flag")
 		}
 		if want := "--type cannot be empty"; err.Error() != want {
-			t.Errorf("error = %q, want %q", err.Error(), want)
+			t.Errorf("ValidateTypeNotEmpty(normalized) error = %q, want %q", err.Error(), want)
 		}
 	})
 }
@@ -889,49 +930,53 @@ func seqsOf(tasks []Task) []int {
 func TestValidateDescription(t *testing.T) {
 	t.Run("it accepts description at 50000 characters", func(t *testing.T) {
 		if err := ValidateDescription(strings.Repeat("a", 50000)); err != nil {
-			t.Errorf("expected no error for 50000-char description, got: %v", err)
+			t.Errorf(`ValidateDescription(strings.Repeat("a", 50000)) error = %v`, err)
 		}
 	})
 
 	t.Run("it rejects description of 50001 characters naming field, limit, length and that nothing was saved", func(t *testing.T) {
 		err := ValidateDescription(strings.Repeat("a", 50001))
 		if err == nil {
-			t.Fatal("expected error for 50001-char description, got nil")
+			t.Fatal(`ValidateDescription(strings.Repeat("a", 50001)) error = nil, want an error for 50001-char description`)
 		}
 		want := "description is 50001 characters, over the 50000-character limit; nothing was saved"
 		if err.Error() != want {
-			t.Errorf("error = %q, want %q", err.Error(), want)
+			t.Errorf(`ValidateDescription(strings.Repeat("a", 50001)) error = %q, want %q`, err.Error(), want)
 		}
 	})
 
 	t.Run("it counts multi-byte Unicode characters as single characters", func(t *testing.T) {
 		if err := ValidateDescription(strings.Repeat("\U0001F600", 50000)); err != nil {
-			t.Errorf("expected no error for 50000 multi-byte chars, got: %v", err)
+			t.Errorf(`ValidateDescription(strings.Repeat("\U0001F600", 50000)) error = %v`, err)
 		}
-		if err := ValidateDescription(strings.Repeat("\U0001F600", 50001)); err == nil {
-			t.Fatal("expected error for 50001 multi-byte chars, got nil")
+		err := ValidateDescription(strings.Repeat("\U0001F600", 50001))
+		if err == nil {
+			t.Fatal(`ValidateDescription(strings.Repeat("\U0001F600", 50001)) error = nil, want an error for 50001 multi-byte chars`)
+		}
+		if want := "description is 50001 characters, over the 50000-character limit; nothing was saved"; err.Error() != want {
+			t.Errorf(`ValidateDescription(strings.Repeat("\U0001F600", 50001)) error = %q, want %q`, err, want)
 		}
 	})
 
 	t.Run("it does not count surrounding whitespace toward the cap", func(t *testing.T) {
 		if err := ValidateDescription(" \t\n" + strings.Repeat("a", 50000) + "\n\t "); err != nil {
-			t.Errorf("expected no error for 50000 chars wrapped in whitespace, got: %v", err)
+			t.Errorf(`ValidateDescription(" \t\n" + strings.Repeat("a", 50000) + "\n\t ") error = %v`, err)
 		}
 	})
 
 	t.Run("it reports the trimmed length of a padded over-cap description", func(t *testing.T) {
 		err := ValidateDescription("  \n" + strings.Repeat("世", 50001) + "\t\n ")
 		if err == nil {
-			t.Fatal("expected error for 50001 padded multi-byte chars, got nil")
+			t.Fatal(`ValidateDescription("  \n" + strings.Repeat("世", 50001) + "\t\n ") error = nil, want an error for 50001 padded multi-byte chars`)
 		}
 		if !strings.HasPrefix(err.Error(), "description is 50001 characters,") {
-			t.Errorf("error = %q, want the trimmed character count 50001", err.Error())
+			t.Errorf(`ValidateDescription("  \n" + strings.Repeat("世", 50001) + "\t\n ") error = %q, want the trimmed character count 50001`, err.Error())
 		}
 	})
 
 	t.Run("it accepts an empty description", func(t *testing.T) {
 		if err := ValidateDescription(""); err != nil {
-			t.Errorf("expected no error for empty description, got: %v", err)
+			t.Errorf(`ValidateDescription("") error = %v`, err)
 		}
 	})
 }

@@ -2,6 +2,7 @@ package task
 
 import (
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -196,8 +197,13 @@ func TestCreateRefusesATaskBlockedByItsParent(t *testing.T) {
 
 	_, _, err := Create(tasks, in)
 
-	if err == nil || !strings.Contains(err.Error(), "cannot be blocked by its parent tick-par001") {
-		t.Errorf("Create(%+v) error = %v, want a refusal of a task blocked by its parent", in, err)
+	if err == nil {
+		t.Fatalf("Create(%+v) error = nil, want a refusal of a task blocked by its parent", in)
+	}
+	// The new task's ID is random, so the message is matched whole with it left open.
+	want := regexp.MustCompile(`^cannot add dependency - tick-[0-9a-f]{6} cannot be blocked by its parent tick-par001 \(would create unworkable task due to leaf-only ready rule\)$`)
+	if !want.MatchString(err.Error()) {
+		t.Errorf("Create(%+v) error = %q, want a match for %s", in, err, want)
 	}
 }
 

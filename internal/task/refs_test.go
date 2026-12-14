@@ -13,14 +13,17 @@ func TestValidateRef(t *testing.T) {
 	t.Run("it validates ref with comma is rejected", func(t *testing.T) {
 		err := ValidateRef("gh-123,456")
 		if err == nil {
-			t.Fatal("expected error for ref with comma, got nil")
+			t.Fatal(`ValidateRef("gh-123,456") error = nil, want an error for ref with comma`)
 		}
 	})
 
 	t.Run("it validates ref with whitespace is rejected", func(t *testing.T) {
 		err := ValidateRef("gh 123")
 		if err == nil {
-			t.Fatal("expected error for ref with whitespace, got nil")
+			t.Fatal(`ValidateRef("gh 123") error = nil, want an error for ref with whitespace`)
+		}
+		if want := "ref \"gh 123\" must not contain whitespace"; err.Error() != want {
+			t.Errorf(`ValidateRef("gh 123") error = %q, want %q`, err, want)
 		}
 	})
 
@@ -36,21 +39,24 @@ func TestValidateRef(t *testing.T) {
 		ref := strings.Repeat("a", 201)
 		err := ValidateRef(ref)
 		if err == nil {
-			t.Fatal("expected error for 201-char ref, got nil")
+			t.Fatal("ValidateRef(ref) error = nil, want an error for 201-char ref")
 		}
 	})
 
 	t.Run("it rejects empty ref", func(t *testing.T) {
 		err := ValidateRef("")
 		if err == nil {
-			t.Fatal("expected error for empty ref, got nil")
+			t.Fatal(`ValidateRef("") error = nil, want an error for empty ref`)
 		}
 	})
 
 	t.Run("it rejects whitespace-only ref", func(t *testing.T) {
 		err := ValidateRef("   ")
 		if err == nil {
-			t.Fatal("expected error for whitespace-only ref, got nil")
+			t.Fatal(`ValidateRef("   ") error = nil, want an error for whitespace-only ref`)
+		}
+		if want := "ref cannot be empty"; err.Error() != want {
+			t.Errorf(`ValidateRef("   ") error = %q, want %q`, err, want)
 		}
 	})
 
@@ -89,7 +95,10 @@ func TestValidateRefs(t *testing.T) {
 		}
 		err := ValidateRefs(refs)
 		if err == nil {
-			t.Fatal("expected error for 11 unique refs, got nil")
+			t.Fatal("ValidateRefs(refs) error = nil, want an error for 11 unique refs")
+		}
+		if want := "too many refs: 11 exceeds maximum of 10 per task"; err.Error() != want {
+			t.Errorf("ValidateRefs(refs) error = %q, want %q", err, want)
 		}
 	})
 
@@ -105,7 +114,10 @@ func TestValidateRefs(t *testing.T) {
 		refs := []string{"valid-ref", "has space"}
 		err := ValidateRefs(refs)
 		if err == nil {
-			t.Fatal("expected error for invalid ref in list, got nil")
+			t.Fatal("ValidateRefs(refs) error = nil, want an error for invalid ref in list")
+		}
+		if want := "ref \"has space\" must not contain whitespace"; err.Error() != want {
+			t.Errorf("ValidateRefs(refs) error = %q, want %q", err, want)
 		}
 	})
 
@@ -165,7 +177,7 @@ func TestRefMarshalJSON(t *testing.T) {
 		}
 
 		if len(got.Refs) != 2 {
-			t.Fatalf("expected 2 refs, got %d", len(got.Refs))
+			t.Fatalf("len(got.Refs) = %d, want 2 refs", len(got.Refs))
 		}
 		if got.Refs[0] != "gh-123" {
 			t.Errorf("Refs[0] = %q, want %q", got.Refs[0], "gh-123")
@@ -193,7 +205,7 @@ func TestRefMarshalJSON(t *testing.T) {
 
 		s := string(data)
 		if strings.Contains(s, `"refs"`) {
-			t.Errorf("refs field should be omitted when nil/empty, got: %s", s)
+			t.Errorf("json.Marshal(task) = %s, want no refs key", s)
 		}
 	})
 
@@ -204,7 +216,7 @@ func TestRefMarshalJSON(t *testing.T) {
 			t.Fatalf("Unmarshal error: %v", err)
 		}
 		if len(tk.Refs) != 2 {
-			t.Fatalf("expected 2 refs, got %d", len(tk.Refs))
+			t.Fatalf("len(tk.Refs) = %d, want 2 refs", len(tk.Refs))
 		}
 		if tk.Refs[0] != "gh-123" {
 			t.Errorf("Refs[0] = %q, want %q", tk.Refs[0], "gh-123")

@@ -12,21 +12,24 @@ func TestValidateNoteText(t *testing.T) {
 	t.Run("it validates non-empty note text", func(t *testing.T) {
 		err := ValidateNoteText("This is a valid note")
 		if err != nil {
-			t.Errorf("expected no error for valid note text, got: %v", err)
+			t.Errorf(`ValidateNoteText("This is a valid note") error = %v`, err)
 		}
 	})
 
 	t.Run("it rejects empty note text", func(t *testing.T) {
 		err := ValidateNoteText("")
 		if err == nil {
-			t.Fatal("expected error for empty note text, got nil")
+			t.Fatal(`ValidateNoteText("") error = nil, want an error for empty note text`)
 		}
 	})
 
 	t.Run("it rejects whitespace-only note text", func(t *testing.T) {
 		err := ValidateNoteText("   ")
 		if err == nil {
-			t.Fatal("expected error for whitespace-only note text, got nil")
+			t.Fatal(`ValidateNoteText("   ") error = nil, want an error for whitespace-only note text`)
+		}
+		if want := "note text is required and cannot be empty"; err.Error() != want {
+			t.Errorf(`ValidateNoteText("   ") error = %q, want %q`, err, want)
 		}
 	})
 
@@ -34,7 +37,7 @@ func TestValidateNoteText(t *testing.T) {
 		text := strings.Repeat("a", 2000)
 		err := ValidateNoteText(text)
 		if err != nil {
-			t.Errorf("expected no error for 2000-char note text, got: %v", err)
+			t.Errorf("ValidateNoteText(text) error = %v", err)
 		}
 	})
 
@@ -42,7 +45,10 @@ func TestValidateNoteText(t *testing.T) {
 		text := strings.Repeat("a", 2001)
 		err := ValidateNoteText(text)
 		if err == nil {
-			t.Fatal("expected error for 2001-char note text, got nil")
+			t.Fatal("ValidateNoteText(text) error = nil, want an error for 2001-char note text")
+		}
+		if want := "note text exceeds maximum length of 2000 characters"; err.Error() != want {
+			t.Errorf("ValidateNoteText(text) error = %q, want %q", err, want)
 		}
 	})
 
@@ -75,7 +81,7 @@ func TestNoteMarshalJSON(t *testing.T) {
 
 		text, ok := raw["text"]
 		if !ok {
-			t.Fatal("expected 'text' key in JSON output, not found")
+			t.Fatalf("json.Marshal(note) = %s, want a text key", data)
 		}
 		if text != "Decided to use approach B" {
 			t.Errorf("text = %q, want %q", text, "Decided to use approach B")
@@ -83,7 +89,7 @@ func TestNoteMarshalJSON(t *testing.T) {
 
 		createdStr, ok := raw["created"]
 		if !ok {
-			t.Fatal("expected 'created' key in JSON output, not found")
+			t.Fatalf("json.Marshal(note) = %s, want a created key", data)
 		}
 		if createdStr != "2026-02-27T10:00:00Z" {
 			t.Errorf("created = %q, want %q", createdStr, "2026-02-27T10:00:00Z")
@@ -138,7 +144,7 @@ func TestNoteTaskJSON(t *testing.T) {
 		}
 
 		if len(got.Notes) != 2 {
-			t.Fatalf("expected 2 notes, got %d", len(got.Notes))
+			t.Fatalf("len(got.Notes) = %d, want 2 notes", len(got.Notes))
 		}
 		if got.Notes[0].Text != "First note" {
 			t.Errorf("Notes[0].Text = %q, want %q", got.Notes[0].Text, "First note")
@@ -172,7 +178,7 @@ func TestNoteTaskJSON(t *testing.T) {
 
 		s := string(data)
 		if strings.Contains(s, `"notes"`) {
-			t.Errorf("notes field should be omitted when nil/empty, got: %s", s)
+			t.Errorf("json.Marshal(task) = %s, want no notes key", s)
 		}
 	})
 }
