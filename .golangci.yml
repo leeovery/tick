@@ -192,7 +192,7 @@ linters:
         - (*database/sql.DB).Close
         - (*database/sql.Rows).Close
         - (*database/sql.Stmt).Close
-        - (*github.com/leeovery/tick/internal/storage.Cache).Close
+        - (*github.com/leeovery/tick/internal/storage.cache).close
         - (*github.com/leeovery/tick/internal/storage.Store).Close
         - fmt.Fprint
         - fmt.Fprintf

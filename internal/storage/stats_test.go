@@ -15,14 +15,14 @@ func TestStoreStats(t *testing.T) {
 			t.Fatalf("Stats returned error: %v", err)
 		}
 		want := Stats{
-			Total:      13,
-			Open:       9,
-			InProgress: 2,
-			Done:       1,
-			Cancelled:  1,
-			Ready:      4,
-			Blocked:    7,
-			ByPriority: [task.PriorityMax + 1]int{1, 2, 5, 4, 1},
+			Total:      25,
+			Open:       15,
+			InProgress: 4,
+			Done:       4,
+			Cancelled:  2,
+			Ready:      9,
+			Blocked:    10,
+			ByPriority: [task.PriorityMax + 1]int{1, 2, 5, 4, 13},
 		}
 		if got != want {
 			t.Errorf("Stats = %+v, want %+v", got, want)

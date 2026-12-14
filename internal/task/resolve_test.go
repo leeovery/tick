@@ -132,6 +132,19 @@ func TestResolveIDRefuses(t *testing.T) {
 	}
 }
 
+func TestIDPartial(t *testing.T) {
+	t.Run("it resolves a whole ID back to it over the longer IDs it starts", func(t *testing.T) {
+		tasks := []Task{seeded("tick-c0ffee", StatusOpen), seeded("tick-c0ffee1", StatusOpen)}
+		var id ID = "tick-c0ffee"
+
+		got, err := ResolveID(tasks, id.Partial())
+
+		if err != nil || got != id {
+			t.Errorf("ResolveID(%q.Partial()) = %q, %v, want %q", id, got, err, id)
+		}
+	})
+}
+
 func TestResolveIDs(t *testing.T) {
 	tasks := []Task{seeded("tick-a3f1b2", StatusOpen), seeded("tick-b12345", StatusOpen)}
 	parse := func(t *testing.T, inputs ...string) []PartialID {

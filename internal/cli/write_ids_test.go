@@ -14,6 +14,9 @@ import (
 func TestATooShortIDWinsOverAnUnreadableStore(t *testing.T) {
 	tests := [][]string{
 		{"show", "ab"},
+		{"list", "--parent", "ab"},
+		{"ready", "--parent", "ab"},
+		{"blocked", "--parent=ab"},
 		{"update", "ab", "--title", "x"},
 		{"update", "tick-aaa111", "--parent", "ab"},
 		{"update", "tick-aaa111", "--blocks", "ab"},

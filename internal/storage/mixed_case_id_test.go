@@ -86,12 +86,12 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 		_, store := setupMixedCaseStore(t)
 
 		for _, input := range []string{"tick-aaa111", "TICK-AAA111", "aaa"} {
-			got, err := store.ResolveID(input)
+			p, err := task.ParsePartialID(input)
 			if err != nil {
-				t.Fatalf("ResolveID(%q) returned error: %v", input, err)
+				t.Fatalf("ParsePartialID(%q) returned error: %v", input, err)
 			}
-			if got != "tick-aaa111" {
-				t.Errorf("ResolveID(%q) = %q, want %q", input, got, "tick-aaa111")
+			if got := detailOf(t, store, p).Task.ID; got != "tick-aaa111" {
+				t.Errorf("Detail(%q) = %q, want %q", input, got, "tick-aaa111")
 			}
 		}
 	})
@@ -140,12 +140,8 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 		}
 		defer reopened.Close()
 
-		got, err := reopened.ResolveID("aaa111")
-		if err != nil {
-			t.Fatalf("ResolveID returned error: %v", err)
-		}
-		if got != "tick-aaa111" {
-			t.Errorf("ResolveID(%q) = %q, want %q", "aaa111", got, "tick-aaa111")
+		if got := detailOf(t, reopened, "aaa111").Task.ID; got != "tick-aaa111" {
+			t.Errorf("Detail(%q) = %q, want %q", "aaa111", got, "tick-aaa111")
 		}
 	})
 }

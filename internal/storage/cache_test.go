@@ -21,7 +21,7 @@ func TestCacheSchema(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		db := cache.db
 
@@ -87,7 +87,7 @@ func TestCacheSchema(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		db := cache.db
 
@@ -118,7 +118,7 @@ func TestCacheSchema(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		db := cache.db
 
@@ -149,7 +149,7 @@ func TestCacheSchema(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		db := cache.db
 
@@ -216,15 +216,15 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
 			{ID: "tick-bbb222", Title: "Second", Status: task.StatusOpen, Priority: 2, Seq: 2, Created: created, Updated: created},
 			{ID: "tick-aaa111", Title: "First", Status: task.StatusOpen, Priority: 2, Seq: 9, Created: created, Updated: created},
 		}
-		if err := cache.Rebuild(tasks, []byte("seq")); err != nil {
-			t.Fatalf("Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasks, []byte("seq")); err != nil {
+			t.Fatalf("rebuild returned error: %v", err)
 		}
 
 		for _, want := range tasks {
@@ -246,7 +246,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		updated := time.Date(2026, 1, 19, 14, 0, 0, 0, time.UTC)
@@ -270,8 +270,8 @@ func TestCacheRebuild(t *testing.T) {
 
 		rawJSONL := []byte(`{"id":"tick-a1b2c3","title":"Full task"}`)
 
-		if err := cache.Rebuild(tasks, rawJSONL); err != nil {
-			t.Fatalf("Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasks, rawJSONL); err != nil {
+			t.Fatalf("rebuild returned error: %v", err)
 		}
 
 		db := cache.db
@@ -327,7 +327,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
@@ -342,8 +342,8 @@ func TestCacheRebuild(t *testing.T) {
 			},
 		}
 
-		if err := cache.Rebuild(tasks, []byte("raw")); err != nil {
-			t.Fatalf("Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasks, []byte("raw")); err != nil {
+			t.Fatalf("rebuild returned error: %v", err)
 		}
 
 		db := cache.db
@@ -385,7 +385,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
@@ -400,8 +400,8 @@ func TestCacheRebuild(t *testing.T) {
 			},
 		}
 
-		if err := cache.Rebuild(tasks, []byte("raw")); err != nil {
-			t.Fatalf("Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasks, []byte("raw")); err != nil {
+			t.Fatalf("rebuild returned error: %v", err)
 		}
 
 		var typeVal sql.NullString
@@ -422,7 +422,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
@@ -436,8 +436,8 @@ func TestCacheRebuild(t *testing.T) {
 			},
 		}
 
-		if err := cache.Rebuild(tasks, []byte("raw")); err != nil {
-			t.Fatalf("Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasks, []byte("raw")); err != nil {
+			t.Fatalf("rebuild returned error: %v", err)
 		}
 
 		var typeVal sql.NullString
@@ -458,13 +458,13 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		rawJSONL := []byte(`{"id":"tick-a1b2c3","title":"Test task"}`)
 		expectedHash := computeTestHash(rawJSONL)
 
-		if err := cache.Rebuild(nil, rawJSONL); err != nil {
-			t.Fatalf("Rebuild returned error: %v", err)
+		if err := cache.rebuild(nil, rawJSONL); err != nil {
+			t.Fatalf("rebuild returned error: %v", err)
 		}
 
 		var storedHash string
@@ -486,7 +486,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
@@ -501,8 +501,8 @@ func TestCacheRebuild(t *testing.T) {
 			},
 		}
 
-		if err := cache.Rebuild(tasks, []byte("raw")); err != nil {
-			t.Fatalf("Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasks, []byte("raw")); err != nil {
+			t.Fatalf("rebuild returned error: %v", err)
 		}
 
 		db := cache.db
@@ -547,7 +547,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
@@ -561,8 +561,8 @@ func TestCacheRebuild(t *testing.T) {
 			},
 		}
 
-		if err := cache.Rebuild(tasks, []byte("raw")); err != nil {
-			t.Fatalf("Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasks, []byte("raw")); err != nil {
+			t.Fatalf("rebuild returned error: %v", err)
 		}
 
 		var count int
@@ -583,7 +583,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
@@ -599,8 +599,8 @@ func TestCacheRebuild(t *testing.T) {
 				Updated:  created,
 			},
 		}
-		if err := cache.Rebuild(tasksV1, []byte("v1")); err != nil {
-			t.Fatalf("first Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasksV1, []byte("v1")); err != nil {
+			t.Fatalf("first rebuild returned error: %v", err)
 		}
 
 		// Second rebuild with different tags (old ones should be gone)
@@ -615,8 +615,8 @@ func TestCacheRebuild(t *testing.T) {
 				Updated:  created,
 			},
 		}
-		if err := cache.Rebuild(tasksV2, []byte("v2")); err != nil {
-			t.Fatalf("second Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasksV2, []byte("v2")); err != nil {
+			t.Fatalf("second rebuild returned error: %v", err)
 		}
 
 		var count int
@@ -646,7 +646,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
@@ -661,8 +661,8 @@ func TestCacheRebuild(t *testing.T) {
 			},
 		}
 
-		if err := cache.Rebuild(tasks, []byte("raw")); err != nil {
-			t.Fatalf("Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasks, []byte("raw")); err != nil {
+			t.Fatalf("rebuild returned error: %v", err)
 		}
 
 		db := cache.db
@@ -707,7 +707,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
@@ -721,8 +721,8 @@ func TestCacheRebuild(t *testing.T) {
 			},
 		}
 
-		if err := cache.Rebuild(tasks, []byte("raw")); err != nil {
-			t.Fatalf("Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasks, []byte("raw")); err != nil {
+			t.Fatalf("rebuild returned error: %v", err)
 		}
 
 		var count int
@@ -743,7 +743,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
@@ -759,8 +759,8 @@ func TestCacheRebuild(t *testing.T) {
 				Updated:  created,
 			},
 		}
-		if err := cache.Rebuild(tasksV1, []byte("v1")); err != nil {
-			t.Fatalf("first Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasksV1, []byte("v1")); err != nil {
+			t.Fatalf("first rebuild returned error: %v", err)
 		}
 
 		// Second rebuild with different refs (old ones should be gone)
@@ -775,8 +775,8 @@ func TestCacheRebuild(t *testing.T) {
 				Updated:  created,
 			},
 		}
-		if err := cache.Rebuild(tasksV2, []byte("v2")); err != nil {
-			t.Fatalf("second Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasksV2, []byte("v2")); err != nil {
+			t.Fatalf("second rebuild returned error: %v", err)
 		}
 
 		var count int
@@ -806,7 +806,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		note1Time := time.Date(2026, 1, 20, 9, 0, 0, 0, time.UTC)
@@ -826,8 +826,8 @@ func TestCacheRebuild(t *testing.T) {
 			},
 		}
 
-		if err := cache.Rebuild(tasks, []byte("raw")); err != nil {
-			t.Fatalf("Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasks, []byte("raw")); err != nil {
+			t.Fatalf("rebuild returned error: %v", err)
 		}
 
 		db := cache.db
@@ -882,7 +882,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
@@ -896,8 +896,8 @@ func TestCacheRebuild(t *testing.T) {
 			},
 		}
 
-		if err := cache.Rebuild(tasks, []byte("raw")); err != nil {
-			t.Fatalf("Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasks, []byte("raw")); err != nil {
+			t.Fatalf("rebuild returned error: %v", err)
 		}
 
 		var count int
@@ -918,7 +918,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		noteTime := time.Date(2026, 1, 20, 9, 0, 0, 0, time.UTC)
@@ -938,8 +938,8 @@ func TestCacheRebuild(t *testing.T) {
 				Updated: created,
 			},
 		}
-		if err := cache.Rebuild(tasksV1, []byte("v1")); err != nil {
-			t.Fatalf("first Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasksV1, []byte("v1")); err != nil {
+			t.Fatalf("first rebuild returned error: %v", err)
 		}
 
 		// Second rebuild with different note (old ones should be gone)
@@ -956,8 +956,8 @@ func TestCacheRebuild(t *testing.T) {
 				Updated: created,
 			},
 		}
-		if err := cache.Rebuild(tasksV2, []byte("v2")); err != nil {
-			t.Fatalf("second Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasksV2, []byte("v2")); err != nil {
+			t.Fatalf("second rebuild returned error: %v", err)
 		}
 
 		var count int
@@ -987,7 +987,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		// Notes with timestamps out of insertion order to verify slice order is preserved
@@ -1010,8 +1010,8 @@ func TestCacheRebuild(t *testing.T) {
 			},
 		}
 
-		if err := cache.Rebuild(tasks, []byte("raw")); err != nil {
-			t.Fatalf("Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasks, []byte("raw")); err != nil {
+			t.Fatalf("rebuild returned error: %v", err)
 		}
 
 		db := cache.db
@@ -1049,7 +1049,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
@@ -1081,8 +1081,8 @@ func TestCacheRebuild(t *testing.T) {
 			},
 		}
 
-		if err := cache.Rebuild(tasks, []byte("raw")); err != nil {
-			t.Fatalf("Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasks, []byte("raw")); err != nil {
+			t.Fatalf("rebuild returned error: %v", err)
 		}
 
 		db := cache.db
@@ -1127,9 +1127,9 @@ func TestCacheRebuild(t *testing.T) {
 			t.Errorf("expected 0 tags for task C, got %d", countC)
 		}
 
-		// Rebuild again with same data — idempotent
-		if err := cache.Rebuild(tasks, []byte("raw")); err != nil {
-			t.Fatalf("second Rebuild returned error: %v", err)
+		// rebuild again with same data — idempotent
+		if err := cache.rebuild(tasks, []byte("raw")); err != nil {
+			t.Fatalf("second rebuild returned error: %v", err)
 		}
 
 		var totalCountAfter int
@@ -1152,10 +1152,10 @@ func TestSchemaVersion(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
-		if err := cache.Rebuild(nil, []byte("")); err != nil {
-			t.Fatalf("Rebuild returned error: %v", err)
+		if err := cache.rebuild(nil, []byte("")); err != nil {
+			t.Fatalf("rebuild returned error: %v", err)
 		}
 
 		var value string
@@ -1168,7 +1168,7 @@ func TestSchemaVersion(t *testing.T) {
 		}
 	})
 
-	t.Run("it returns current schema version via SchemaVersion()", func(t *testing.T) {
+	t.Run("it returns current schema version via schemaVersion()", func(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
@@ -1176,18 +1176,18 @@ func TestSchemaVersion(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
-		if err := cache.Rebuild(nil, []byte("")); err != nil {
-			t.Fatalf("Rebuild returned error: %v", err)
+		if err := cache.rebuild(nil, []byte("")); err != nil {
+			t.Fatalf("rebuild returned error: %v", err)
 		}
 
-		version, err := cache.SchemaVersion()
+		version, err := cache.schemaVersion()
 		if err != nil {
 			t.Fatalf("SchemaVersion returned error: %v", err)
 		}
 		if version != 4 {
-			t.Errorf("SchemaVersion() = %d, want %d", version, 4)
+			t.Errorf("schemaVersion() = %d, want %d", version, 4)
 		}
 	})
 
@@ -1199,15 +1199,15 @@ func TestSchemaVersion(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		// No Rebuild() called — metadata table exists but has no schema_version row.
-		version, err := cache.SchemaVersion()
+		version, err := cache.schemaVersion()
 		if err != nil {
 			t.Fatalf("SchemaVersion returned error: %v", err)
 		}
 		if version != 0 {
-			t.Errorf("SchemaVersion() = %d, want %d", version, 0)
+			t.Errorf("schemaVersion() = %d, want %d", version, 0)
 		}
 	})
 
@@ -1219,7 +1219,7 @@ func TestSchemaVersion(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
@@ -1234,7 +1234,7 @@ func TestSchemaVersion(t *testing.T) {
 				Updated:  created,
 			},
 		}
-		if err := cache.Rebuild(validTasks, []byte("valid")); err != nil {
+		if err := cache.rebuild(validTasks, []byte("valid")); err != nil {
 			t.Fatalf("valid Rebuild returned error: %v", err)
 		}
 
@@ -1257,18 +1257,18 @@ func TestSchemaVersion(t *testing.T) {
 				Updated:  created,
 			},
 		}
-		err = cache.Rebuild(duplicateTasks, []byte("dup"))
+		err = cache.rebuild(duplicateTasks, []byte("dup"))
 		if err == nil {
 			t.Fatal("expected error for duplicate task IDs, got nil")
 		}
 
 		// Verify schema_version was NOT updated (still from valid rebuild).
-		version, err := cache.SchemaVersion()
+		version, err := cache.schemaVersion()
 		if err != nil {
 			t.Fatalf("SchemaVersion returned error: %v", err)
 		}
 		if version != 4 {
-			t.Errorf("SchemaVersion() = %d, want %d (original should be preserved)", version, 4)
+			t.Errorf("schemaVersion() = %d, want %d (original should be preserved)", version, 4)
 		}
 
 		// Verify jsonl_hash was also NOT updated (still from valid rebuild).
@@ -1302,17 +1302,17 @@ func TestCacheFreshness(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		// Rebuild to set the hash.
-		if err := cache.Rebuild(nil, rawJSONL); err != nil {
-			t.Fatalf("Rebuild returned error: %v", err)
+		if err := cache.rebuild(nil, rawJSONL); err != nil {
+			t.Fatalf("rebuild returned error: %v", err)
 		}
 
 		// Check freshness with same content.
-		fresh, err := cache.IsFresh(rawJSONL)
+		fresh, err := cache.isFresh(rawJSONL)
 		if err != nil {
-			t.Fatalf("IsFresh returned error: %v", err)
+			t.Fatalf("isFresh returned error: %v", err)
 		}
 		if !fresh {
 			t.Error("expected cache to be fresh, got stale")
@@ -1330,17 +1330,17 @@ func TestCacheFreshness(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		// Rebuild with original content.
-		if err := cache.Rebuild(nil, originalJSONL); err != nil {
-			t.Fatalf("Rebuild returned error: %v", err)
+		if err := cache.rebuild(nil, originalJSONL); err != nil {
+			t.Fatalf("rebuild returned error: %v", err)
 		}
 
 		// Check freshness with modified content.
-		fresh, err := cache.IsFresh(modifiedJSONL)
+		fresh, err := cache.isFresh(modifiedJSONL)
 		if err != nil {
-			t.Fatalf("IsFresh returned error: %v", err)
+			t.Fatalf("isFresh returned error: %v", err)
 		}
 		if fresh {
 			t.Error("expected cache to be stale, got fresh")
@@ -1357,13 +1357,13 @@ func TestCacheEdgeCases(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		rawJSONL := []byte("")
 		expectedHash := computeTestHash(rawJSONL)
 
-		if err := cache.Rebuild(nil, rawJSONL); err != nil {
-			t.Fatalf("Rebuild returned error: %v", err)
+		if err := cache.rebuild(nil, rawJSONL); err != nil {
+			t.Fatalf("rebuild returned error: %v", err)
 		}
 
 		db := cache.db
@@ -1405,7 +1405,7 @@ func TestCacheEdgeCases(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
@@ -1421,8 +1421,8 @@ func TestCacheEdgeCases(t *testing.T) {
 				Updated:   created,
 			},
 		}
-		if err := cache.Rebuild(tasksV1, []byte("v1")); err != nil {
-			t.Fatalf("first Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasksV1, []byte("v1")); err != nil {
+			t.Fatalf("first rebuild returned error: %v", err)
 		}
 
 		// Second rebuild with task B (task A should be gone).
@@ -1436,8 +1436,8 @@ func TestCacheEdgeCases(t *testing.T) {
 				Updated:  created,
 			},
 		}
-		if err := cache.Rebuild(tasksV2, []byte("v2")); err != nil {
-			t.Fatalf("second Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasksV2, []byte("v2")); err != nil {
+			t.Fatalf("second rebuild returned error: %v", err)
 		}
 
 		db := cache.db
@@ -1477,7 +1477,7 @@ func TestCacheEdgeCases(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
@@ -1492,7 +1492,7 @@ func TestCacheEdgeCases(t *testing.T) {
 				Updated:  created,
 			},
 		}
-		if err := cache.Rebuild(validTasks, []byte("valid")); err != nil {
+		if err := cache.rebuild(validTasks, []byte("valid")); err != nil {
 			t.Fatalf("valid Rebuild returned error: %v", err)
 		}
 
@@ -1515,7 +1515,7 @@ func TestCacheEdgeCases(t *testing.T) {
 				Updated:  created,
 			},
 		}
-		err = cache.Rebuild(duplicateTasks, []byte("dup"))
+		err = cache.rebuild(duplicateTasks, []byte("dup"))
 		if err == nil {
 			t.Fatal("expected error for duplicate task IDs, got nil")
 		}
@@ -1548,7 +1548,7 @@ func TestTaskTransitionsSchema(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		db := cache.db
 
@@ -1585,7 +1585,7 @@ func TestTaskTransitionsSchema(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		transAt := time.Date(2026, 1, 19, 12, 0, 0, 0, time.UTC)
@@ -1609,8 +1609,8 @@ func TestTaskTransitionsSchema(t *testing.T) {
 			},
 		}
 
-		if err := cache.Rebuild(tasks, []byte("test")); err != nil {
-			t.Fatalf("Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasks, []byte("test")); err != nil {
+			t.Fatalf("rebuild returned error: %v", err)
 		}
 
 		db := cache.db
@@ -1646,7 +1646,7 @@ func TestTaskTransitionsSchema(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		transAt := time.Date(2026, 1, 19, 14, 0, 0, 0, time.UTC)
@@ -1670,8 +1670,8 @@ func TestTaskTransitionsSchema(t *testing.T) {
 			},
 		}
 
-		if err := cache.Rebuild(tasks, []byte("auto-test")); err != nil {
-			t.Fatalf("Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasks, []byte("auto-test")); err != nil {
+			t.Fatalf("rebuild returned error: %v", err)
 		}
 
 		var auto int
@@ -1692,7 +1692,7 @@ func TestTaskTransitionsSchema(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
@@ -1707,8 +1707,8 @@ func TestTaskTransitionsSchema(t *testing.T) {
 			},
 		}
 
-		if err := cache.Rebuild(tasks, []byte("no-trans")); err != nil {
-			t.Fatalf("Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasks, []byte("no-trans")); err != nil {
+			t.Fatalf("rebuild returned error: %v", err)
 		}
 
 		var count int
@@ -1729,7 +1729,7 @@ func TestTaskTransitionsSchema(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.Close()
+		defer cache.close()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		transAt := time.Date(2026, 1, 19, 12, 0, 0, 0, time.UTC)
@@ -1747,8 +1747,8 @@ func TestTaskTransitionsSchema(t *testing.T) {
 				},
 			},
 		}
-		if err := cache.Rebuild(tasksV1, []byte("v1")); err != nil {
-			t.Fatalf("first Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasksV1, []byte("v1")); err != nil {
+			t.Fatalf("first rebuild returned error: %v", err)
 		}
 
 		// Second rebuild with different task — old transitions should be gone.
@@ -1762,8 +1762,8 @@ func TestTaskTransitionsSchema(t *testing.T) {
 				Updated:  created,
 			},
 		}
-		if err := cache.Rebuild(tasksV2, []byte("v2")); err != nil {
-			t.Fatalf("second Rebuild returned error: %v", err)
+		if err := cache.rebuild(tasksV2, []byte("v2")); err != nil {
+			t.Fatalf("second rebuild returned error: %v", err)
 		}
 
 		var count int

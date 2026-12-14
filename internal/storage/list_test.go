@@ -24,6 +24,18 @@ import (
 //	a00011 Deep        open p3         under a00012                             blocked: grandparent's blocker
 //	a00012 Middle      open p3         under a00007, child a00011               blocked
 //	a00013 Started     in_progress p1  blocked by a00006                        blocked: open blocker
+//	a00014 Done held   done p4         blocked by a00006                        closed
+//	a00015 Dropped held cancelled p4   blocked by a00006                        closed
+//	a00016 Done gated  done p4         under a00007                             closed
+//	a00017 Closed epic done p4         child a00018                             closed
+//	a00018 Live child  open p4         under a00017                             ready
+//	a00019 Past dropped open p4        blocked by a00009 (cancelled)            ready
+//	a00020 Dropped gate open p4        blocked by a00009, child a00021          blocked: live child
+//	a00021 Under dropped open p4       under a00020                             ready
+//	a00022 Done gate   open p4         blocked by a00004 (done), child a00023   blocked: live child
+//	a00023 Under done  open p4         under a00022                             ready
+//	a00024 Busy epic   in_progress p4  child a00025                             blocked: in-progress child
+//	a00025 Busy child  in_progress p4  under a00024                             ready
 func listWorld() []task.Task {
 	at := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 	sec := func(n int) time.Time { return at.Add(time.Duration(n) * time.Second) }
@@ -41,6 +53,18 @@ func listWorld() []task.Task {
 		{ID: "tick-a00011", Title: "Deep", Status: task.StatusOpen, Priority: 3, Parent: "tick-a00012", Created: sec(10), Updated: sec(10)},
 		{ID: "tick-a00012", Title: "Middle", Status: task.StatusOpen, Priority: 3, Parent: "tick-a00007", Created: sec(11), Updated: sec(11)},
 		{ID: "tick-a00013", Title: "Started", Status: task.StatusInProgress, Priority: 1, BlockedBy: []task.ID{"tick-a00006"}, Created: sec(12), Updated: sec(12)},
+		{ID: "tick-a00014", Title: "Done held", Status: task.StatusDone, Priority: 4, BlockedBy: []task.ID{"tick-a00006"}, Created: sec(13), Updated: sec(13), Closed: new(sec(13))},
+		{ID: "tick-a00015", Title: "Dropped held", Status: task.StatusCancelled, Priority: 4, BlockedBy: []task.ID{"tick-a00006"}, Created: sec(14), Updated: sec(14), Closed: new(sec(14))},
+		{ID: "tick-a00016", Title: "Done gated", Status: task.StatusDone, Priority: 4, Parent: "tick-a00007", Created: sec(15), Updated: sec(15), Closed: new(sec(15))},
+		{ID: "tick-a00017", Title: "Closed epic", Status: task.StatusDone, Priority: 4, Created: sec(16), Updated: sec(16), Closed: new(sec(16))},
+		{ID: "tick-a00018", Title: "Live child", Status: task.StatusOpen, Priority: 4, Parent: "tick-a00017", Created: sec(17), Updated: sec(17)},
+		{ID: "tick-a00019", Title: "Past dropped", Status: task.StatusOpen, Priority: 4, BlockedBy: []task.ID{"tick-a00009"}, Created: sec(18), Updated: sec(18)},
+		{ID: "tick-a00020", Title: "Dropped gate", Status: task.StatusOpen, Priority: 4, BlockedBy: []task.ID{"tick-a00009"}, Created: sec(19), Updated: sec(19)},
+		{ID: "tick-a00021", Title: "Under dropped", Status: task.StatusOpen, Priority: 4, Parent: "tick-a00020", Created: sec(20), Updated: sec(20)},
+		{ID: "tick-a00022", Title: "Done gate", Status: task.StatusOpen, Priority: 4, BlockedBy: []task.ID{"tick-a00004"}, Created: sec(21), Updated: sec(21)},
+		{ID: "tick-a00023", Title: "Under done", Status: task.StatusOpen, Priority: 4, Parent: "tick-a00022", Created: sec(22), Updated: sec(22)},
+		{ID: "tick-a00024", Title: "Busy epic", Status: task.StatusInProgress, Priority: 4, Created: sec(23), Updated: sec(23)},
+		{ID: "tick-a00025", Title: "Busy child", Status: task.StatusInProgress, Priority: 4, Parent: "tick-a00024", Created: sec(24), Updated: sec(24)},
 	}
 }
 
@@ -78,19 +102,25 @@ func TestStoreList(t *testing.T) {
 		want   []task.ID
 	}{
 		{"it lists every task by priority then creation time with no filter", ListFilter{},
-			[]task.ID{"tick-a00005", "tick-a00001", "tick-a00013", "tick-a00002", "tick-a00003", "tick-a00006", "tick-a00007", "tick-a00008", "tick-a00004", "tick-a00010", "tick-a00011", "tick-a00012", "tick-a00009"}},
-		{"it keeps ready tasks, in-progress first", ListFilter{View: ListViewReady},
-			[]task.ID{"tick-a00003", "tick-a00002", "tick-a00006", "tick-a00010"}},
-		{"it keeps blocked tasks: open blocker, live child, ancestor's blocker", ListFilter{View: ListViewBlocked},
-			[]task.ID{"tick-a00005", "tick-a00001", "tick-a00013", "tick-a00007", "tick-a00008", "tick-a00011", "tick-a00012"}},
-		{"it keeps an in-progress task with an open blocker as blocked", ListFilter{View: ListViewBlocked, Status: task.StatusInProgress},
-			[]task.ID{"tick-a00013"}},
+			[]task.ID{"tick-a00005", "tick-a00001", "tick-a00013", "tick-a00002", "tick-a00003", "tick-a00006", "tick-a00007", "tick-a00008", "tick-a00004", "tick-a00010", "tick-a00011", "tick-a00012",
+				"tick-a00009", "tick-a00014", "tick-a00015", "tick-a00016", "tick-a00017", "tick-a00018", "tick-a00019", "tick-a00020", "tick-a00021", "tick-a00022", "tick-a00023", "tick-a00024", "tick-a00025"}},
+		{"it keeps ready tasks, in-progress first: a closed or cancelled blocker, a closed parent and an ancestor's closed or cancelled blocker hold none", ListFilter{View: ListViewReady},
+			[]task.ID{"tick-a00003", "tick-a00025", "tick-a00002", "tick-a00006", "tick-a00010", "tick-a00018", "tick-a00019", "tick-a00021", "tick-a00023"}},
+		{"it keeps live blocked tasks: open blocker, open or in-progress child, ancestor's blocker", ListFilter{View: ListViewBlocked},
+			[]task.ID{"tick-a00005", "tick-a00001", "tick-a00013", "tick-a00007", "tick-a00008", "tick-a00011", "tick-a00012", "tick-a00020", "tick-a00022", "tick-a00024"}},
+		{"it keeps an in-progress task with an open blocker or an in-progress child as blocked", ListFilter{View: ListViewBlocked, Status: task.StatusInProgress},
+			[]task.ID{"tick-a00013", "tick-a00024"}},
 		{"it keeps only unblocked in-progress tasks as ready", ListFilter{View: ListViewReady, Status: task.StatusInProgress},
-			[]task.ID{"tick-a00003"}},
+			[]task.ID{"tick-a00003", "tick-a00025"}},
+		{"it lists no closed task as blocked, whatever holds it", ListFilter{View: ListViewBlocked, Status: task.StatusDone},
+			nil},
+		{"it lists no cancelled task as blocked, whatever holds it", ListFilter{View: ListViewBlocked, Status: task.StatusCancelled},
+			nil},
 		{"it holds back every descendant of a task with an open blocker", ListFilter{View: ListViewReady, Parent: "tick-a00007"},
 			nil},
 		{"it keeps one status", ListFilter{Status: task.StatusOpen},
-			[]task.ID{"tick-a00005", "tick-a00001", "tick-a00002", "tick-a00006", "tick-a00007", "tick-a00008", "tick-a00010", "tick-a00011", "tick-a00012"}},
+			[]task.ID{"tick-a00005", "tick-a00001", "tick-a00002", "tick-a00006", "tick-a00007", "tick-a00008", "tick-a00010", "tick-a00011", "tick-a00012",
+				"tick-a00018", "tick-a00019", "tick-a00020", "tick-a00021", "tick-a00022", "tick-a00023"}},
 		{"it keeps one priority", ListFilter{Priority: new(task.Priority(2))},
 			[]task.ID{"tick-a00002", "tick-a00003", "tick-a00006", "tick-a00007", "tick-a00008"}},
 		{"it keeps priority zero apart from no priority filter", ListFilter{Priority: new(task.Priority(0))},
@@ -137,6 +167,18 @@ func TestStoreListRefusesACountBelowOne(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestStoreListRefusesAnUnknownView(t *testing.T) {
+	t.Run("it refuses a view it doesn't know rather than list every task", func(t *testing.T) {
+		store := openListStore(t, listWorld())
+
+		got, err := store.List(ListFilter{View: ListViewBlocked + 1})
+
+		if want := "invalid list view ListView(3)"; err == nil || err.Error() != want {
+			t.Errorf("List(View: 3) = %v, %v; want error %q", got, err, want)
+		}
+	})
 }
 
 func TestStoreListSummaries(t *testing.T) {

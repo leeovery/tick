@@ -8,14 +8,18 @@ import (
 	"github.com/leeovery/tick/internal/task"
 )
 
-// Detail returns the task id names, whole, with what show presents beside it:
-// its parent's title, its blockers and its children. The task's tags and refs
-// come sorted, as the detail document lists them. A task the store doesn't
-// hold is refused as task.NotFound.
-func (s *Store) Detail(id task.ID) (task.Detail, error) {
+// Detail returns the task p names, whole, with what show presents beside it:
+// its parent's title, its blockers and its children. p resolves through
+// task.ResolveID over the tasks of the same read the detail comes from, and
+// its refusal is Detail's. The task's tags and refs come sorted, as the detail
+// document lists them.
+func (s *Store) Detail(p task.PartialID) (task.Detail, error) {
 	var d task.Detail
-	err := s.query(func(db *sql.DB) error {
-		var err error
+	err := s.queryWithTasks(func(db *sql.DB, tasks []task.Task) error {
+		id, err := task.ResolveID(tasks, p)
+		if err != nil {
+			return err
+		}
 		d, err = queryDetail(db, id)
 		return err
 	})

@@ -1,79 +1,80 @@
 package storage
 
 import (
-	"errors"
-	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
-	"github.com/gofrs/flock"
 	"github.com/leeovery/tick/internal/task"
 )
 
 // The resolution rules are task.ResolveID's, and its tests pin them; these pin
-// that the store hands them its tasks.jsonl, and refuses a too-short ID first.
-func TestResolveID(t *testing.T) {
+// that Detail and List hand it the tasks of the read they answer from, and
+// return its refusal.
+func TestStoreResolvesIDsAsTyped(t *testing.T) {
 	created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-	stored := func(id task.ID) task.Task {
-		return task.Task{ID: id, Title: "Task", Status: task.StatusOpen, Priority: 2, Created: created, Updated: created}
+	stored := func(id task.ID, parent task.ID) task.Task {
+		return task.Task{ID: id, Title: "Task", Status: task.StatusOpen, Priority: 2, Parent: parent, Created: created, Updated: created}
 	}
+	world := []task.Task{stored("tick-a3f1b2", ""), stored("tick-abc111", ""), stored("tick-abc222", "tick-a3f1b2")}
 
-	t.Run("it resolves an ID as typed over tasks.jsonl as it stands", func(t *testing.T) {
-		tickDir := setupTickDirWithTasks(t, []task.Task{stored("tick-a3f1b2")})
+	t.Run("it resolves Detail's ID over tasks.jsonl as it stands", func(t *testing.T) {
+		tickDir := setupTickDirWithTasks(t, world)
 		store, err := NewStore(tickDir)
 		if err != nil {
 			t.Fatalf("NewStore returned error: %v", err)
 		}
 		defer store.Close()
-		if _, err := store.ResolveID("a3f"); err != nil {
-			t.Fatalf("ResolveID(%q) returned error: %v", "a3f", err)
+		if got := detailOf(t, store, "a3f").Task.ID; got != "tick-a3f1b2" {
+			t.Fatalf("Detail(%q) = %s, want tick-a3f1b2", "a3f", got)
 		}
-		if err := WriteJSONL(filepath.Join(tickDir, "tasks.jsonl"), []task.Task{stored("tick-a3f1b2"), stored("tick-b12345")}); err != nil {
+		if err := WriteJSONL(filepath.Join(tickDir, "tasks.jsonl"), append(world, stored("tick-b12345", ""))); err != nil {
 			t.Fatalf("WriteJSONL returned error: %v", err)
 		}
 
-		got, err := store.ResolveID("B12")
-
-		if err != nil || got != "tick-b12345" {
-			t.Errorf("ResolveID(%q) = %q, %v, want %q", "B12", got, err, "tick-b12345")
+		if got := detailOf(t, store, "b12").Task.ID; got != "tick-b12345" {
+			t.Errorf("Detail(%q) = %s, want tick-b12345", "b12", got)
 		}
 	})
 
-	t.Run("it returns task.ResolveID's refusal", func(t *testing.T) {
-		store, err := NewStore(setupTickDirWithTasks(t, []task.Task{stored("tick-a3f1b2")}))
-		if err != nil {
-			t.Fatalf("NewStore returned error: %v", err)
-		}
-		defer store.Close()
+	t.Run("it resolves List's parent as typed", func(t *testing.T) {
+		store := openListStore(t, world)
 
-		_, err = store.ResolveID("FFF")
+		got := listIDs(t, store, ListFilter{Parent: "a3f"})
 
-		if want := `task "fff" not found`; err == nil || err.Error() != want {
-			t.Errorf("ResolveID(%q) error = %v, want %q", "FFF", err, want)
+		if want := []task.ID{"tick-abc222"}; !slices.Equal(got, want) {
+			t.Errorf("List(Parent: a3f) = %v, want %v", got, want)
 		}
 	})
 
-	t.Run("it refuses a too-short ID before reading or locking the store", func(t *testing.T) {
-		tickDir := setupTickDir(t)
-		if err := os.WriteFile(filepath.Join(tickDir, "tasks.jsonl"), []byte("not json\n"), 0644); err != nil {
-			t.Fatalf("failed to write tasks.jsonl: %v", err)
-		}
-		held := flock.New(filepath.Join(tickDir, "lock"))
-		if err := held.Lock(); err != nil {
-			t.Fatalf("failed to hold the lock: %v", err)
-		}
-		defer func() { _ = held.Unlock() }()
-		store, err := NewStore(tickDir, WithLockTimeout(100*time.Millisecond))
-		if err != nil {
-			t.Fatalf("NewStore returned error: %v", err)
-		}
-		defer store.Close()
+	refusals := []struct {
+		name string
+		id   task.PartialID
+		want string
+	}{
+		{"an ID naming no task", "fff", `task "fff" not found`},
+		{"an ID naming several tasks", "abc", `ambiguous ID "abc" matches: tick-abc111, tick-abc222`},
+	}
+	for _, tt := range refusals {
+		t.Run("it returns task.ResolveID's refusal of "+tt.name+" from Detail", func(t *testing.T) {
+			store := openListStore(t, world)
 
-		_, err = store.ResolveID("ab")
+			_, err := store.Detail(tt.id)
 
-		if !errors.Is(err, task.ErrIDTooShort) {
-			t.Errorf("ResolveID(%q) error = %v, want %v", "ab", err, task.ErrIDTooShort)
-		}
-	})
+			if err == nil || err.Error() != tt.want {
+				t.Errorf("Detail(%q) error = %v, want %q", tt.id, err, tt.want)
+			}
+		})
+
+		t.Run("it returns task.ResolveID's refusal of "+tt.name+" from List's parent", func(t *testing.T) {
+			store := openListStore(t, world)
+
+			got, err := store.List(ListFilter{Parent: tt.id})
+
+			if err == nil || err.Error() != tt.want {
+				t.Errorf("List(Parent: %q) = %v, %v, want error %q", tt.id, got, err, tt.want)
+			}
+		})
+	}
 }

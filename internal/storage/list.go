@@ -32,6 +32,15 @@ func (v ListView) String() string {
 	return fmt.Sprintf("ListView(%d)", int(v))
 }
 
+// known reports whether v is one of the views.
+func (v ListView) known() bool {
+	switch v {
+	case ListViewAll, ListViewReady, ListViewBlocked:
+		return true
+	}
+	return false
+}
+
 // conditions are the WHERE conditions that keep the view's tasks.
 func (v ListView) conditions() []string {
 	switch v {
@@ -65,8 +74,9 @@ type ListFilter struct {
 	Status task.Status
 	// Priority keeps one priority; nil leaves priorities unfiltered.
 	Priority *task.Priority
-	// Parent keeps the task's descendants, at any depth, and not the task itself.
-	Parent task.ID
+	// Parent keeps the descendants, at any depth, of the task it names, and
+	// not the task itself; it resolves as Detail's ID does.
+	Parent task.PartialID
 	Type   task.Type
 	// TagGroups keeps a task holding every tag of at least one group: AND
 	// within a group, OR across groups.
@@ -77,23 +87,39 @@ type ListFilter struct {
 
 // List returns the tasks f selects, in list order: priority, then creation
 // time, creation sequence and ID; a ready list puts in-progress tasks first.
-// It refuses a Count below 1.
+// It refuses a view it doesn't know and a Count below 1, and gives
+// task.ResolveID's refusal of a Parent that names no task or several.
 func (s *Store) List(f ListFilter) ([]task.Summary, error) {
+	if !f.View.known() {
+		return nil, fmt.Errorf("invalid list view %s", f.View)
+	}
 	if f.Count != nil && *f.Count < 1 {
 		return nil, fmt.Errorf("invalid list count %d: must be 1 or more", *f.Count)
 	}
 	var summaries []task.Summary
-	err := s.query(func(db *sql.DB) error {
-		var err error
-		summaries, err = querySummaries(db, f)
+	err := s.queryWithTasks(func(db *sql.DB, tasks []task.Task) error {
+		parent, err := resolveParent(tasks, f.Parent)
+		if err != nil {
+			return err
+		}
+		summaries, err = querySummaries(db, f, parent)
 		return err
 	})
 	return summaries, err
 }
 
-// querySummaries runs f's query and reads each row into a Summary.
-func querySummaries(db *sql.DB, f ListFilter) ([]task.Summary, error) {
-	query, args := listQuery(f)
+// resolveParent resolves p over tasks; no p names no parent.
+func resolveParent(tasks []task.Task, p task.PartialID) (task.ID, error) {
+	if p == "" {
+		return "", nil
+	}
+	return task.ResolveID(tasks, p)
+}
+
+// querySummaries runs f's query, under the parent f.Parent resolved to, and
+// reads each row into a Summary.
+func querySummaries(db *sql.DB, f ListFilter, parent task.ID) ([]task.Summary, error) {
+	query, args := listQuery(f, parent)
 	summaries, err := queryRows(db, scanSummary, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("could not query tasks: %w", err)
@@ -118,8 +144,9 @@ func scanSummary(rows *sql.Rows) (task.Summary, error) {
 	return s, nil
 }
 
-// listQuery composes the SQL query and its arguments for f.
-func listQuery(f ListFilter) (string, []any) {
+// listQuery composes the SQL query and its arguments for f, keeping parent's
+// descendants when parent is set.
+func listQuery(f ListFilter, parent task.ID) (string, []any) {
 	conditions := f.View.conditions()
 	var args []any
 	where := func(condition string, conditionArgs ...any) {
@@ -140,8 +167,8 @@ func listQuery(f ListFilter) (string, []any) {
 		condition, tagArgs := tagGroupsCondition(f.TagGroups)
 		where(condition, tagArgs...)
 	}
-	if f.Parent != "" {
-		where(descendantsCondition, string(f.Parent), string(f.Parent))
+	if parent != "" {
+		where(descendantsCondition, string(parent), string(parent))
 	}
 
 	query := `SELECT ` + summaryColumns + ` FROM tasks t`
