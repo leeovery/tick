@@ -102,13 +102,14 @@ func applyWithCascades(tasks []Task, target *Task, action Action, auto bool, now
 	return result, results, nil
 }
 
-// ensureReopenable refuses to reopen t under a cancelled parent (Rule 9).
+// ensureReopenable refuses to reopen t under a cancelled ancestor at any
+// depth (Rule 9), naming the nearest. Rule 5's cascade reopens only tasks up
+// t's chain, so no task the reopen reaches is left under a cancelled one.
 func ensureReopenable(tasks []Task, t *Task) error {
-	if t.Parent == "" {
-		return nil
-	}
-	if i, found := Find(tasks, t.Parent); found && tasks[i].Status == StatusCancelled {
-		return cancelledTask("cannot reopen task under cancelled parent", tasks[i].ID)
+	for ancestor := range ancestors(tasks, t) {
+		if ancestor.Status == StatusCancelled {
+			return cancelledTask("cannot reopen task under cancelled parent", ancestor.ID)
+		}
 	}
 	return nil
 }

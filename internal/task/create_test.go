@@ -235,16 +235,40 @@ func TestCreateResolvesTheTasksItNamesAsTyped(t *testing.T) {
 }
 
 func TestCreateRefusesADoneParentUnderACancelledOne(t *testing.T) {
-	tasks := []Task{
-		newTask("tick-gpa001", cancelled()),
-		newTask("tick-par001", done(), childOf("tick-gpa001")),
-		newTask("tick-can001", cancelled()),
+	tests := []struct {
+		name  string
+		tasks []Task
+		want  ID
+	}{
+		{
+			"it refuses a done parent under a cancelled one",
+			[]Task{
+				newTask("tick-gpa001", cancelled()),
+				newTask("tick-par001", done(), childOf("tick-gpa001")),
+				newTask("tick-can001", cancelled()),
+			},
+			"tick-gpa001",
+		},
+		{
+			"it refuses one whose reopen would reopen a done grandparent under a cancelled task",
+			[]Task{
+				newTask("tick-top001", cancelled()),
+				newTask("tick-gpa001", done(), childOf("tick-top001")),
+				newTask("tick-par001", done(), childOf("tick-gpa001")),
+				newTask("tick-can001", cancelled()),
+			},
+			"tick-top001",
+		},
 	}
-	in := CreateInput{Title: "T", Parent: "tick-par001", BlockedBy: []PartialID{"tick-can001"}, Now: writeAt}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			in := CreateInput{Title: "T", Parent: "tick-par001", BlockedBy: []PartialID{"tick-can001"}, Now: writeAt}
 
-	_, _, err := Create(tasks, in)
+			_, _, err := Create(tt.tasks, in)
 
-	assertCancelledTask(t, err, "cannot reopen task under cancelled parent", "tick-gpa001")
+			assertCancelledTask(t, err, "cannot reopen task under cancelled parent", tt.want)
+		})
+	}
 }
 
 func TestCreateLeavesTheTasksItWasGivenAsTheyWereWhenItRefuses(t *testing.T) {
@@ -261,5 +285,15 @@ func TestCreateLeavesTheTasksItWasGivenAsTheyWereWhenItRefuses(t *testing.T) {
 
 	if !reflect.DeepEqual(tasks, before) {
 		t.Errorf("Create left tasks %+v after refusing, want %+v", tasks, before)
+	}
+}
+
+func TestCreateReopensADoneParentWithATaskOffItsChainCancelled(t *testing.T) {
+	for _, tt := range cancelledKin() {
+		t.Run("it reopens the chain with "+tt.name+" cancelled", func(t *testing.T) {
+			got, _ := mustCreate(t, doneChainBeside(tt.kin), CreateInput{Title: "T", Parent: "tick-kid001", Now: writeAt})
+
+			assertChainReopened(t, got)
+		})
 	}
 }

@@ -1,7 +1,5 @@
 package task
 
-import "iter"
-
 // CascadeChange describes a single cascaded status change computed by Cascades.
 // It is pure data — Cascades does not mutate any tasks.
 type CascadeChange struct {
@@ -187,24 +185,6 @@ func buildTaskMap(tasks []Task) map[ID]*Task {
 		m[tasks[i].ID] = &tasks[i]
 	}
 	return m
-}
-
-// ancestors yields each task up t's parent chain, nearest first. It ends at a
-// parent no task holds, or at one it has already passed or t itself, so a
-// stored parent cycle ends it.
-func ancestors(tasks []Task, t *Task) iter.Seq[*Task] {
-	return func(yield func(*Task) bool) {
-		byID := buildTaskMap(tasks)
-		seen := map[ID]bool{t.ID: true}
-		for id := t.Parent; id != "" && !seen[id]; {
-			parent, ok := byID[id]
-			if !ok || !yield(parent) {
-				return
-			}
-			seen[id] = true
-			id = parent.Parent
-		}
-	}
 }
 
 // buildChildrenMap creates a map from parent ID to child task pointers.

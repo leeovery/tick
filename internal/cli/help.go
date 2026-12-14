@@ -164,7 +164,8 @@ var commands = []commandInfo{
 		Summary: "Reopen a task (done/cancelled → open)",
 		Usage:   "tick reopen <task-id>",
 		Description: "Transitions a done or cancelled task back to open.\n" +
-			"Cascades: reopens any done ancestors. Blocked if parent is cancelled.",
+			"Cascades: reopens any done ancestors.\n" +
+			"Blocked while any ancestor, at any depth, is cancelled.",
 	},
 	{
 		Name:    "remove",
@@ -255,7 +256,8 @@ var commands = []commandInfo{
 			"no room left, a value repeated in one task's tags, refs or blocked_by,\n" +
 			"unknown status values, priorities outside 0–4, types outside the four,\n" +
 			"orphaned references, self-referential dependencies, dependency cycles,\n" +
-			"parent cycles, parent/child constraint violations, and cache staleness.",
+			"parent cycles, a task open or in progress under a cancelled ancestor,\n" +
+			"parent/child constraint violations, and cache staleness.",
 	},
 	{
 		Name:        "version",

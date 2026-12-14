@@ -274,6 +274,7 @@ func TestDoctorLineReading(t *testing.T) {
 		for _, name := range []string{
 			"Orphaned parents", "Parent cycles", "Orphaned dependencies", "Self-referential dependencies",
 			"Dependency cycles", "Child blocked by parent", "Parent done with open children",
+			"Open under cancelled ancestor",
 		} {
 			if !strings.Contains(stdout, "✓ "+name+": OK\n") {
 				t.Errorf("doctor stdout = %q, want %s passing", stdout, name)

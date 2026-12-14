@@ -74,7 +74,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
   - done or cancel on a parent carries to its unfinished children (D403);
   - reopening a child under a done parent reopens it, up the chain (D404, D405);
   - adding an unfinished child to a done parent reopens it (D410).
-- Cancelled is a hard stop and done can be revisited: nothing is added under or made to depend on a cancelled task, and nothing reopens under one at any depth, a reopen whose cascade would reopen a task under a cancelled ancestor refused too; each refusal names the cancelled task to reopen first (D421, D422, D423, D425, D853, D854).
+- Cancelled is a hard stop and done can be revisited: nothing is added under or made to depend on a cancelled task, and nothing reopens under one at any depth, a reopen whose cascade would reopen a task under a cancelled ancestor refused too; each refusal names the cancelled task to reopen first (D421, D422, D423, D425, D854, D855).
 - Dependencies stay advisory and gate no status change (D427).
 - The eleven rules live together in internal/task as plain functions, not a struct's methods; cascades run from a work queue and persist in one atomic write (D428, D839, D435, D440).
 - Each task keeps its transitions, each with from, to, at and auto (D413). A user's command records auto=false, through ApplyUserTransition; a side effect auto=true, through ApplySystemTransition (D474, D477, D478).
