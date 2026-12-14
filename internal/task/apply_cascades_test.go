@@ -310,7 +310,7 @@ func TestApplyUserTransition(t *testing.T) {
 			t.Fatal(`ApplyUserTransition(tasks, &tasks[1], "reopen", writeAt) error = nil, want an error for reopen under cancelled parent`)
 		}
 
-		assertCancelledTask(t, err, "cannot reopen task under cancelled ancestor", "tick-parent1")
+		assertCancelledTask(t, err, "cannot reopen task under cancelled parent", "tick-parent1")
 
 		// Task should not be mutated
 		if tasks[1].Status != StatusCancelled {
@@ -501,7 +501,7 @@ func TestReopenIsRefusedUnderACancelledAncestorAtAnyDepth(t *testing.T) {
 
 			_, _, err := ApplyUserTransition(given, &given[i], ActionReopen, writeAt)
 
-			assertCancelledTask(t, err, "cannot reopen task under cancelled ancestor", tt.want)
+			assertCancelledTask(t, err, "cannot reopen task under cancelled parent", tt.want)
 			if !reflect.DeepEqual(given, tt.tasks) {
 				t.Errorf("ApplyUserTransition(reopen tick-kid001) left tasks %+v after refusing, want %+v", given, tt.tasks)
 			}

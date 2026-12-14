@@ -25,7 +25,7 @@ func TestNothingReopensUnderACancelledAncestor(t *testing.T) {
 				tasktest.New("tick-ddd444", tasktest.Titled("Child"), tasktest.Done(), tasktest.ChildOf("tick-ccc333")),
 			},
 			[]string{"reopen", "tick-ddd444"},
-			"Error: cannot reopen task under cancelled ancestor\nReopen tick-bbb222 first.\n",
+			"Error: cannot reopen task under cancelled parent\nReopen tick-bbb222 first.\n",
 		},
 		{
 			"reopen refuses one whose cascade would climb to a cancelled task further up",
@@ -36,7 +36,7 @@ func TestNothingReopensUnderACancelledAncestor(t *testing.T) {
 				tasktest.New("tick-ddd444", tasktest.Titled("Child"), tasktest.Done(), tasktest.ChildOf("tick-ccc333")),
 			},
 			[]string{"reopen", "tick-ddd444"},
-			"Error: cannot reopen task under cancelled ancestor\nReopen tick-aaa111 first.\n",
+			"Error: cannot reopen task under cancelled parent\nReopen tick-aaa111 first.\n",
 		},
 		{
 			"create refuses a done parent whose reopen would reopen its parent under a cancelled task",
@@ -46,7 +46,7 @@ func TestNothingReopensUnderACancelledAncestor(t *testing.T) {
 				tasktest.New("tick-ccc333", tasktest.Titled("Parent"), tasktest.Done(), tasktest.ChildOf("tick-bbb222")),
 			},
 			[]string{"create", "New child", "--parent", "tick-ccc333"},
-			"Error: cannot reopen task under cancelled ancestor\nReopen tick-aaa111 first.\n",
+			"Error: cannot reopen task under cancelled parent\nReopen tick-aaa111 first.\n",
 		},
 		{
 			"update refuses a done parent whose reopen would reopen its parent under a cancelled task",
@@ -57,7 +57,7 @@ func TestNothingReopensUnderACancelledAncestor(t *testing.T) {
 				tasktest.New("tick-eee555", tasktest.Titled("Loose")),
 			},
 			[]string{"update", "tick-eee555", "--parent", "tick-ccc333"},
-			"Error: cannot reopen task under cancelled ancestor\nReopen tick-aaa111 first.\n",
+			"Error: cannot reopen task under cancelled parent\nReopen tick-aaa111 first.\n",
 		},
 	}
 	for _, tt := range tests {

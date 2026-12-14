@@ -56,7 +56,7 @@ func TestTransitionRefuses(t *testing.T) {
 		{"it refuses a task that names none", TransitionInput{ID: "tick-fff999", Action: ActionStart}, `task "tick-fff999" not found`},
 		{"it refuses an ambiguous task", TransitionInput{ID: "tick-dup", Action: ActionStart}, `ambiguous ID "tick-dup" matches: tick-dup001, tick-dup002`},
 		{"it refuses a status the action doesn't move from", TransitionInput{ID: "tick-kid001", Action: ActionDone}, "cannot complete task tick-kid001 — status is 'done'"},
-		{"it refuses a reopen under a cancelled parent", TransitionInput{ID: "tick-kid001", Action: ActionReopen}, "cannot reopen task under cancelled ancestor"},
+		{"it refuses a reopen under a cancelled parent", TransitionInput{ID: "tick-kid001", Action: ActionReopen}, "cannot reopen task under cancelled parent"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

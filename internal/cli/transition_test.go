@@ -207,7 +207,7 @@ func TestTransitionCommands(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		want := "Error: cannot reopen task under cancelled ancestor\nReopen tick-ppp111 first.\n"
+		want := "Error: cannot reopen task under cancelled parent\nReopen tick-ppp111 first.\n"
 		if stderr != want {
 			t.Errorf("tick reopen tick-ccc111 stderr = %q, want %q", stderr, want)
 		}
