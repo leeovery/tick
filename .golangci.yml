@@ -35,6 +35,7 @@ linters:
     # Context and concurrency
     - containedctx    # a context kept in a struct
     - contextcheck    # a fresh context where the caller's should flow
+    - fatcontext      # contexts nested in a loop or a closure
     # - noctx         # an outside call made without a context, so without a deadline; slice 5.4 turns it on
     # Logging and tests
     # - thelper       # a helper calls t.Helper first; slice 5.3 turns it on
