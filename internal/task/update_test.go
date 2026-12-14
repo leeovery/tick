@@ -324,7 +324,7 @@ func TestUpdateRefusesADoneParentUnderACancelledOne(t *testing.T) {
 
 			_, _, err := Update(tt.tasks, in)
 
-			assertCancelledTask(t, err, "cannot reopen task under cancelled parent", tt.want)
+			assertCancelledTask(t, err, "cannot reopen task under cancelled ancestor", tt.want)
 		})
 	}
 }
