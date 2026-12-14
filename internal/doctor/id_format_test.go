@@ -14,10 +14,10 @@ func TestIDFormatCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if !results[0].Passed {
-			t.Errorf("expected Passed true, got false; details: %s", results[0].Details)
+			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
 		}
 	})
 
@@ -29,10 +29,10 @@ func TestIDFormatCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if !results[0].Passed {
-			t.Errorf("expected Passed true for empty file; details: %s", results[0].Details)
+			t.Errorf("results[0].Passed = false with details %q, want true for empty file", results[0].Details)
 		}
 	})
 
@@ -44,13 +44,13 @@ func TestIDFormatCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Passed {
-			t.Error("expected Passed false for empty ID")
+			t.Errorf("results[0].Passed = true with details %q, want false for empty ID", results[0].Details)
 		}
-		if results[0].Details != "Line 1: invalid ID '' — expected format tick-{6 hex}" {
-			t.Errorf("unexpected Details: %s", results[0].Details)
+		if want := "Line 1: invalid ID '' — expected format tick-{6 hex}"; results[0].Details != want {
+			t.Errorf("results[0].Details = %q, want %q", results[0].Details, want)
 		}
 	})
 
@@ -62,26 +62,28 @@ func TestIDFormatCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Passed {
-			t.Error("expected Passed false for missing id key")
+			t.Errorf("results[0].Passed = true with details %q, want false for missing id key", results[0].Details)
 		}
-		if results[0].Details != "Line 1: missing id field" {
-			t.Errorf("unexpected Details: %s", results[0].Details)
+		if want := "Line 1: missing id field"; results[0].Details != want {
+			t.Errorf("results[0].Details = %q, want %q", results[0].Details, want)
 		}
 	})
 
 	t.Run("it passes an ID written in another case, judging it as loading reads it", func(t *testing.T) {
 		for _, id := range []string{"tick-A1B2C3", "tick-a1B2c3", "TICK-A1B2C3"} {
-			tickDir := setupTickDir(t)
-			writeJSONL(t, tickDir, []byte(`{"id":"`+id+`","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`+"\n"))
+			t.Run(id, func(t *testing.T) {
+				tickDir := setupTickDir(t)
+				writeJSONL(t, tickDir, []byte(`{"id":"`+id+`","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`+"\n"))
 
-			results := (&IDFormatCheck{}).Run(t.Context(), tickDir, scanOf(tickDir))
+				results := (&IDFormatCheck{}).Run(t.Context(), tickDir, scanOf(tickDir))
 
-			if len(results) != 1 || !results[0].Passed {
-				t.Errorf("ID %s: results = %+v, want one passing result", id, results)
-			}
+				if len(results) != 1 || !results[0].Passed {
+					t.Errorf("ID %s: results = %+v, want one passing result", id, results)
+				}
+			})
 		}
 	})
 
@@ -93,13 +95,13 @@ func TestIDFormatCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Passed {
-			t.Error("expected Passed false for extra hex chars")
+			t.Errorf("results[0].Passed = true with details %q, want false for extra hex chars", results[0].Details)
 		}
-		if results[0].Details != "Line 1: invalid ID 'tick-a1b2c3d4' — expected format tick-{6 hex}" {
-			t.Errorf("unexpected Details: %s", results[0].Details)
+		if want := "Line 1: invalid ID 'tick-a1b2c3d4' — expected format tick-{6 hex}"; results[0].Details != want {
+			t.Errorf("results[0].Details = %q, want %q", results[0].Details, want)
 		}
 	})
 
@@ -111,13 +113,13 @@ func TestIDFormatCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Passed {
-			t.Error("expected Passed false for fewer hex chars")
+			t.Errorf("results[0].Passed = true with details %q, want false for fewer hex chars", results[0].Details)
 		}
-		if results[0].Details != "Line 1: invalid ID 'tick-a1b' — expected format tick-{6 hex}" {
-			t.Errorf("unexpected Details: %s", results[0].Details)
+		if want := "Line 1: invalid ID 'tick-a1b' — expected format tick-{6 hex}"; results[0].Details != want {
+			t.Errorf("results[0].Details = %q, want %q", results[0].Details, want)
 		}
 	})
 
@@ -129,13 +131,13 @@ func TestIDFormatCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Passed {
-			t.Error("expected Passed false for wrong prefix")
+			t.Errorf("results[0].Passed = true with details %q, want false for wrong prefix", results[0].Details)
 		}
-		if results[0].Details != "Line 1: invalid ID 'task-a1b2c3' — expected format tick-{6 hex}" {
-			t.Errorf("unexpected Details: %s", results[0].Details)
+		if want := "Line 1: invalid ID 'task-a1b2c3' — expected format tick-{6 hex}"; results[0].Details != want {
+			t.Errorf("results[0].Details = %q, want %q", results[0].Details, want)
 		}
 	})
 
@@ -147,13 +149,13 @@ func TestIDFormatCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Passed {
-			t.Error("expected Passed false for missing prefix")
+			t.Errorf("results[0].Passed = true with details %q, want false for missing prefix", results[0].Details)
 		}
-		if results[0].Details != "Line 1: invalid ID 'a1b2c3' — expected format tick-{6 hex}" {
-			t.Errorf("unexpected Details: %s", results[0].Details)
+		if want := "Line 1: invalid ID 'a1b2c3' — expected format tick-{6 hex}"; results[0].Details != want {
+			t.Errorf("results[0].Details = %q, want %q", results[0].Details, want)
 		}
 	})
 
@@ -165,10 +167,10 @@ func TestIDFormatCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if !results[0].Passed {
-			t.Errorf("expected Passed true for numeric-only hex; details: %s", results[0].Details)
+			t.Errorf("results[0].Passed = false with details %q, want true for numeric-only hex", results[0].Details)
 		}
 	})
 
@@ -181,11 +183,11 @@ func TestIDFormatCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
-			t.Fatalf("expected 2 failing results, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 2 failing results", len(results))
 		}
 		for _, r := range results {
 			if r.Passed {
-				t.Error("expected all results to be failures")
+				t.Errorf("r.Passed = true with details %q, want false", r.Details)
 			}
 		}
 	})
@@ -199,7 +201,7 @@ func TestIDFormatCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 3 {
-			t.Fatalf("expected 3 results (one per invalid ID), got %d", len(results))
+			t.Fatalf("len(results) = %d, want 3 results (one per invalid ID)", len(results))
 		}
 	})
 
@@ -212,10 +214,10 @@ func TestIDFormatCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if !results[0].Passed {
-			t.Errorf("expected Passed true (unparseable lines should be skipped); details: %s", results[0].Details)
+			t.Errorf("results[0].Passed = false with details %q, want true (unparseable lines should be skipped)", results[0].Details)
 		}
 	})
 
@@ -228,10 +230,10 @@ func TestIDFormatCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if !results[0].Passed {
-			t.Errorf("expected Passed true; details: %s", results[0].Details)
+			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
 		}
 	})
 
@@ -243,16 +245,16 @@ func TestIDFormatCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Passed {
-			t.Error("expected Passed false when tasks.jsonl missing")
+			t.Errorf("results[0].Passed = true with details %q, want false when tasks.jsonl is missing", results[0].Details)
 		}
 		if results[0].Details != "tasks.jsonl not found" {
-			t.Errorf("expected Details %q, got %q", "tasks.jsonl not found", results[0].Details)
+			t.Errorf("Details = %q, want %q", results[0].Details, "tasks.jsonl not found")
 		}
 		if results[0].Suggestion != "Run tick init or verify .tick directory" {
-			t.Errorf("expected Suggestion %q, got %q", "Run tick init or verify .tick directory", results[0].Suggestion)
+			t.Errorf("Suggestion = %q, want %q", results[0].Suggestion, "Run tick init or verify .tick directory")
 		}
 	})
 
@@ -264,7 +266,7 @@ func TestIDFormatCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if want := "Line 1: invalid ID 'WRONG-FORMAT' — expected format tick-{6 hex}"; results[0].Details != want {
 			t.Errorf("Details = %q, want %q, the ID as the line writes it", results[0].Details, want)
@@ -281,7 +283,7 @@ func TestIDFormatCheck(t *testing.T) {
 
 		for i, r := range results {
 			if r.Suggestion != "Manual fix required" {
-				t.Errorf("result %d: expected Suggestion %q, got %q", i, "Manual fix required", r.Suggestion)
+				t.Errorf("result %d: Suggestion = %q, want %q", i, r.Suggestion, "Manual fix required")
 			}
 		}
 	})
@@ -323,7 +325,7 @@ func TestIDFormatCheck(t *testing.T) {
 
 				for i, r := range results {
 					if r.Name != "ID format" {
-						t.Errorf("result %d: expected Name %q, got %q", i, "ID format", r.Name)
+						t.Errorf("result %d: Name = %q, want %q", i, r.Name, "ID format")
 					}
 				}
 			})
@@ -367,10 +369,10 @@ func TestIDFormatCheck(t *testing.T) {
 
 				for i, r := range results {
 					if r.Passed {
-						t.Errorf("result %d: expected Passed false", i)
+						t.Errorf("results[%d].Passed = true, want false", i)
 					}
 					if r.Severity != SeverityError {
-						t.Errorf("result %d: expected Severity %q, got %q", i, SeverityError, r.Severity)
+						t.Errorf("result %d: Severity = %q, want %q", i, r.Severity, SeverityError)
 					}
 				}
 			})

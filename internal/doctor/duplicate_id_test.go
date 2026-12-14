@@ -2,7 +2,6 @@ package doctor
 
 import (
 	"slices"
-	"strings"
 	"testing"
 )
 
@@ -46,10 +45,10 @@ func TestDuplicateIDCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if !results[0].Passed {
-			t.Errorf("expected Passed true, got false; details: %s", results[0].Details)
+			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
 		}
 	})
 
@@ -61,10 +60,10 @@ func TestDuplicateIDCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if !results[0].Passed {
-			t.Errorf("expected Passed true for single task; details: %s", results[0].Details)
+			t.Errorf("results[0].Passed = false with details %q, want true for single task", results[0].Details)
 		}
 	})
 
@@ -76,10 +75,10 @@ func TestDuplicateIDCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if !results[0].Passed {
-			t.Errorf("expected Passed true for empty file; details: %s", results[0].Details)
+			t.Errorf("results[0].Passed = false with details %q, want true for empty file", results[0].Details)
 		}
 	})
 
@@ -91,10 +90,10 @@ func TestDuplicateIDCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Passed {
-			t.Error("expected Passed false for exact-case duplicates")
+			t.Errorf("results[0].Passed = true with details %q, want false for exact-case duplicates", results[0].Details)
 		}
 	})
 
@@ -106,10 +105,10 @@ func TestDuplicateIDCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Passed {
-			t.Error("expected Passed false for mixed-case duplicates")
+			t.Errorf("results[0].Passed = true with details %q, want false for mixed-case duplicates", results[0].Details)
 		}
 	})
 
@@ -122,20 +121,14 @@ func TestDuplicateIDCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result for single duplicate group, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result for single duplicate group", len(results))
 		}
 		if results[0].Passed {
-			t.Error("expected Passed false for triple duplicate")
+			t.Errorf("results[0].Passed = true with details %q, want false for triple duplicate", results[0].Details)
 		}
 		// All three occurrences should be listed
-		if !strings.Contains(results[0].Details, "line 1") {
-			t.Errorf("expected Details to mention line 1, got: %s", results[0].Details)
-		}
-		if !strings.Contains(results[0].Details, "line 2") {
-			t.Errorf("expected Details to mention line 2, got: %s", results[0].Details)
-		}
-		if !strings.Contains(results[0].Details, "line 3") {
-			t.Errorf("expected Details to mention line 3, got: %s", results[0].Details)
+		if want := "Duplicate ID tick-abc123: tick-abc123 (line 1), tick-abc123 (line 2), tick-abc123 (line 3)"; results[0].Details != want {
+			t.Errorf("Details = %q, want %q", results[0].Details, want)
 		}
 	})
 
@@ -148,11 +141,11 @@ func TestDuplicateIDCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
-			t.Fatalf("expected 2 results (one per duplicate group), got %d", len(results))
+			t.Fatalf("len(results) = %d, want 2 results (one per duplicate group)", len(results))
 		}
 		for i, r := range results {
 			if r.Passed {
-				t.Errorf("result %d: expected Passed false", i)
+				t.Errorf("results[%d].Passed = true, want false", i)
 			}
 		}
 	})
@@ -165,13 +158,10 @@ func TestDuplicateIDCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
-		if !strings.Contains(results[0].Details, "line 1") {
-			t.Errorf("expected Details to contain 'line 1', got: %s", results[0].Details)
-		}
-		if !strings.Contains(results[0].Details, "line 3") {
-			t.Errorf("expected Details to contain 'line 3', got: %s", results[0].Details)
+		if want := "Duplicate ID tick-abc123: tick-abc123 (line 1), tick-abc123 (line 3)"; results[0].Details != want {
+			t.Errorf("Details = %q, want %q", results[0].Details, want)
 		}
 	})
 
@@ -183,13 +173,10 @@ func TestDuplicateIDCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
-		if !strings.Contains(results[0].Details, "tick-ABC123") {
-			t.Errorf("expected Details to contain original-case 'tick-ABC123', got: %s", results[0].Details)
-		}
-		if !strings.Contains(results[0].Details, "tick-abc123") {
-			t.Errorf("expected Details to contain original-case 'tick-abc123', got: %s", results[0].Details)
+		if want := "Duplicate ID tick-abc123: tick-ABC123 (line 1), tick-abc123 (line 2)"; results[0].Details != want {
+			t.Errorf("Details = %q, want %q", results[0].Details, want)
 		}
 	})
 
@@ -202,10 +189,10 @@ func TestDuplicateIDCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if !results[0].Passed {
-			t.Errorf("expected Passed true; details: %s", results[0].Details)
+			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
 		}
 	})
 
@@ -218,10 +205,10 @@ func TestDuplicateIDCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if !results[0].Passed {
-			t.Errorf("expected Passed true (invalid JSON skipped); details: %s", results[0].Details)
+			t.Errorf("results[0].Passed = false with details %q, want true (invalid JSON skipped)", results[0].Details)
 		}
 	})
 
@@ -234,10 +221,10 @@ func TestDuplicateIDCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if !results[0].Passed {
-			t.Errorf("expected Passed true (missing/empty id skipped); details: %s", results[0].Details)
+			t.Errorf("results[0].Passed = false with details %q, want true (missing/empty id skipped)", results[0].Details)
 		}
 	})
 
@@ -249,16 +236,16 @@ func TestDuplicateIDCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Passed {
-			t.Error("expected Passed false when tasks.jsonl missing")
+			t.Errorf("results[0].Passed = true with details %q, want false when tasks.jsonl is missing", results[0].Details)
 		}
 		if results[0].Details != "tasks.jsonl not found" {
-			t.Errorf("expected Details %q, got %q", "tasks.jsonl not found", results[0].Details)
+			t.Errorf("Details = %q, want %q", results[0].Details, "tasks.jsonl not found")
 		}
 		if results[0].Suggestion != "Run tick init or verify .tick directory" {
-			t.Errorf("expected Suggestion %q, got %q", "Run tick init or verify .tick directory", results[0].Suggestion)
+			t.Errorf("Suggestion = %q, want %q", results[0].Suggestion, "Run tick init or verify .tick directory")
 		}
 	})
 
@@ -270,10 +257,10 @@ func TestDuplicateIDCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Suggestion != "Manual fix required" {
-			t.Errorf("expected Suggestion %q, got %q", "Manual fix required", results[0].Suggestion)
+			t.Errorf("Suggestion = %q, want %q", results[0].Suggestion, "Manual fix required")
 		}
 	})
 
@@ -314,7 +301,7 @@ func TestDuplicateIDCheck(t *testing.T) {
 
 				for i, r := range results {
 					if r.Name != "ID uniqueness" {
-						t.Errorf("result %d: expected Name %q, got %q", i, "ID uniqueness", r.Name)
+						t.Errorf("result %d: Name = %q, want %q", i, r.Name, "ID uniqueness")
 					}
 				}
 			})
@@ -350,10 +337,10 @@ func TestDuplicateIDCheck(t *testing.T) {
 
 				for i, r := range results {
 					if r.Passed {
-						t.Errorf("result %d: expected Passed false", i)
+						t.Errorf("results[%d].Passed = true, want false", i)
 					}
 					if r.Severity != SeverityError {
-						t.Errorf("result %d: expected Severity %q, got %q", i, SeverityError, r.Severity)
+						t.Errorf("result %d: Severity = %q, want %q", i, r.Severity, SeverityError)
 					}
 				}
 			})
@@ -370,13 +357,10 @@ func TestDuplicateIDCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
-		if !strings.Contains(results[0].Details, "line 1") {
-			t.Errorf("expected Details to reference line 1, got: %s", results[0].Details)
-		}
-		if !strings.Contains(results[0].Details, "line 4") {
-			t.Errorf("expected Details to reference line 4, got: %s", results[0].Details)
+		if want := "Duplicate ID tick-abc123: tick-abc123 (line 1), tick-abc123 (line 4)"; results[0].Details != want {
+			t.Errorf("Details = %q, want %q", results[0].Details, want)
 		}
 	})
 

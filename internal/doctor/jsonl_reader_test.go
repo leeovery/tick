@@ -25,7 +25,7 @@ func TestScanJSONLines(t *testing.T) {
 		err := ScanJSONLines(tickDir, nil).Err
 
 		if err == nil {
-			t.Fatal("expected error for missing file, got nil")
+			t.Fatal("ScanJSONLines(tickDir, nil).Err = nil, want an error for a missing file")
 		}
 	})
 
@@ -37,10 +37,10 @@ func TestScanJSONLines(t *testing.T) {
 		lines, err := scan.Lines, scan.Err
 
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf("ScanJSONLines(tickDir, nil) error = %v", err)
 		}
 		if len(lines) != 0 {
-			t.Errorf("expected 0 lines, got %d", len(lines))
+			t.Errorf("len(lines) = %d, want 0 lines", len(lines))
 		}
 	})
 
@@ -53,16 +53,16 @@ func TestScanJSONLines(t *testing.T) {
 		lines, err := scan.Lines, scan.Err
 
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf("ScanJSONLines(tickDir, nil) error = %v", err)
 		}
 		if len(lines) != 2 {
-			t.Fatalf("expected 2 lines, got %d", len(lines))
+			t.Fatalf("len(lines) = %d, want 2 lines", len(lines))
 		}
 		if lines[0].LineNum != 1 {
-			t.Errorf("expected first line number 1, got %d", lines[0].LineNum)
+			t.Errorf("lines[0].LineNum = %d, want 1", lines[0].LineNum)
 		}
 		if lines[1].LineNum != 4 {
-			t.Errorf("expected second line number 4, got %d", lines[1].LineNum)
+			t.Errorf("lines[1].LineNum = %d, want 4", lines[1].LineNum)
 		}
 	})
 
@@ -97,10 +97,10 @@ func TestScanJSONLines(t *testing.T) {
 		lines, err := scan.Lines, scan.Err
 
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf("ScanJSONLines(tickDir, nil) error = %v", err)
 		}
 		if len(lines) != 1 {
-			t.Fatalf("expected 1 line, got %d", len(lines))
+			t.Fatalf("len(lines) = %d, want 1 line", len(lines))
 		}
 		_, wantErr := storage.DecodeTaskLine([]byte("not json"))
 		if lines[0].LoadErr == nil || lines[0].LoadErr.Error() != wantErr.Error() {
@@ -110,10 +110,10 @@ func TestScanJSONLines(t *testing.T) {
 			t.Errorf("Task = %+v, want the zero Task", lines[0].Task)
 		}
 		if lines[0].Raw != "not json" {
-			t.Errorf("expected Raw = %q, got %q", "not json", lines[0].Raw)
+			t.Errorf("Raw = %q, want %q", lines[0].Raw, "not json")
 		}
 		if lines[0].LineNum != 1 {
-			t.Errorf("expected LineNum = 1, got %d", lines[0].LineNum)
+			t.Errorf("lines[0].LineNum = %d, want 1", lines[0].LineNum)
 		}
 	})
 
@@ -125,13 +125,13 @@ func TestScanJSONLines(t *testing.T) {
 		lines, err := scan.Lines, scan.Err
 
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf("ScanJSONLines(tickDir, nil) error = %v", err)
 		}
 		if len(lines) != 1 {
-			t.Fatalf("expected 1 line, got %d", len(lines))
+			t.Fatalf("len(lines) = %d, want 1 line", len(lines))
 		}
 		if lines[0].Raw != "{\"id\":\"abc\"}" {
-			t.Errorf("expected Raw = %q, got %q", "{\"id\":\"abc\"}", lines[0].Raw)
+			t.Errorf("Raw = %q, want %q", lines[0].Raw, "{\"id\":\"abc\"}")
 		}
 	})
 
@@ -143,7 +143,7 @@ func TestScanJSONLines(t *testing.T) {
 		lines, err := scan.Lines, scan.Err
 
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf("ScanJSONLines(tickDir, nil) error = %v", err)
 		}
 		want := []testutil.NumberedLine{{Num: 1, Text: "   "}, {Num: 2, Text: "\t"}, {Num: 3, Text: loadableLine("tick-aaa111")}}
 		assertNumberedLines(t, lines, want)
@@ -162,10 +162,10 @@ func TestScanJSONLines(t *testing.T) {
 		lines, err := scan.Lines, scan.Err
 
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf("ScanJSONLines(tickDir, nil) error = %v", err)
 		}
 		if len(lines) != 2 {
-			t.Fatalf("expected 2 lines, got %d", len(lines))
+			t.Fatalf("len(lines) = %d, want 2 lines", len(lines))
 		}
 		if lines[0].Raw != long || lines[0].Task.Description != description {
 			t.Errorf("long line not read whole: len(Raw) = %d, len(Description) = %d, LoadErr = %v", len(lines[0].Raw), len(lines[0].Task.Description), lines[0].LoadErr)
@@ -183,7 +183,7 @@ func TestScanJSONLines(t *testing.T) {
 		lines, err := scan.Lines, scan.Err
 
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf("ScanJSONLines(tickDir, nil) error = %v", err)
 		}
 		want := []testutil.NumberedLine{{Num: 1, Text: `{"id":"abc"}`}, {Num: 3, Text: `{"id":"def"}`}}
 		assertNumberedLines(t, lines, want)
@@ -198,7 +198,7 @@ func TestScanJSONLines(t *testing.T) {
 		lines, err := scan.Lines, scan.Err
 
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf("ScanJSONLines(tickDir, nil) error = %v", err)
 		}
 		var want []JSONLine
 		for line, err := range jsonl.Lines(bytes.NewReader(content)) {
@@ -294,7 +294,7 @@ func TestDiagnosticRunnerSharesOneScan(t *testing.T) {
 		}
 		for i, r := range []*scanRecorder{first, second} {
 			if len(r.scans) != 1 || r.scans[0].Err != nil || len(r.scans[0].Lines) != 1 || r.scans[0].Lines[0].Task.ID != "tick-aaa111" {
-				t.Errorf("check %d got scans %+v, want one scan of the opener's line", i, r.scans)
+				t.Errorf("check %d scans = %+v, want one scan of the opener's line", i, r.scans)
 			}
 		}
 	})
@@ -309,7 +309,7 @@ func TestDiagnosticRunnerSharesOneScan(t *testing.T) {
 		runner.RunAll(t.Context(), "tick")
 
 		if len(check.scans) != 1 || !errors.Is(check.scans[0].Err, boom) || check.scans[0].Lines != nil {
-			t.Errorf("check got scans %+v, want one scan carrying %v", check.scans, boom)
+			t.Errorf("check scans = %+v, want one scan carrying %v", check.scans, boom)
 		}
 	})
 }
