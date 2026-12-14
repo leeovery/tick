@@ -275,12 +275,50 @@ func encodeToonFields(fields ...toon.Field) (string, error) {
 // fieldRefusal names the first field the encoder rejects on its own; the
 // library error names none.
 func fieldRefusal(fields []toon.Field, err error) error {
+	refused, ok := firstRefused(fields)
+	if !ok {
+		return &toonEncodeError{field: "fields", char: -1, err: err}
+	}
+	return &toonEncodeError{field: refused.Key, char: controlChar(refused.Value), err: err}
+}
+
+// firstRefused returns the first of fields the encoder refuses on its own, and
+// whether it refuses any.
+func firstRefused(fields []toon.Field) (toon.Field, bool) {
 	for _, f := range fields {
-		if _, single := toon.MarshalString(toon.NewObject(f)); single != nil {
-			return &toonEncodeError{part: "field " + f.Key, err: err}
+		if _, err := toon.MarshalString(toon.NewObject(f)); err != nil {
+			return f, true
 		}
 	}
-	return &toonEncodeError{part: "the named fields", err: err}
+	return toon.Field{}, false
+}
+
+// rowFields returns a section row's values as fields keyed by their toon tags.
+// A row that is not a struct, such as a tag, is one field keyed "".
+func rowFields(row any) []toon.Field {
+	v := reflect.ValueOf(row)
+	if v.Kind() != reflect.Struct {
+		return []toon.Field{{Value: row}}
+	}
+	fields := make([]toon.Field, v.NumField())
+	for i := range fields {
+		key, _, _ := strings.Cut(v.Type().Field(i).Tag.Get("toon"), ",")
+		fields[i] = toon.Field{Key: key, Value: v.Field(i).Interface()}
+	}
+	return fields
+}
+
+// controlChar returns the first character of value TOON can't carry: a C0
+// control character other than tab, newline and carriage return. It returns -1
+// when value is no string or holds none.
+func controlChar(value any) rune {
+	s, _ := value.(string)
+	for _, r := range s {
+		if r < 0x20 && r != '\t' && r != '\n' && r != '\r' {
+			return r
+		}
+	}
+	return -1
 }
 
 // joinToonSections joins non-empty sections with a blank line between them.
@@ -352,36 +390,77 @@ func encodeToonSectionIdentified[T any](name string, rows []T, identity func(T) 
 	return s, nil
 }
 
-// sectionRefusal names the first row the encoder rejects on its own; the
-// library error names none. Without an identity, or with no row refused alone,
-// the section name stands by itself.
+// sectionRefusal names the first row the encoder rejects on its own and the
+// value in it; the library error names neither. With an identity, the row's
+// task and its refused field are named; without one, the section is, as one of
+// its items. With no row refused alone, the section stands as a whole.
 func sectionRefusal[T any](name string, rows []T, identity func(T) string, err error) error {
-	refusal := &toonEncodeError{part: "section " + name, err: err}
-	if identity == nil {
+	for _, row := range rows {
+		refused, ok := firstRefused(rowFields(row))
+		if !ok {
+			continue
+		}
+		refusal := &toonEncodeError{section: name, char: controlChar(refused.Value), err: err}
+		if identity != nil {
+			refusal.field, refusal.taskID = refused.Key, identity(row)
+		}
 		return refusal
 	}
-	for _, row := range rows {
-		if _, single := toon.MarshalString(toon.NewObject(toon.Field{Key: name, Value: []T{row}})); single != nil {
-			refusal.taskID = identity(row)
-			break
-		}
-	}
-	return refusal
+	return &toonEncodeError{field: name, char: -1, err: err}
 }
 
-// toonEncodeError reports a value TOON cannot carry, naming the field or
-// section that holds it and the task carrying it when one is identified.
+// toonEncodeError reports a value TOON can't carry: the field of a task
+// holding it, or the section one of whose items holds it when no field is
+// named; the task carrying it when one is identified; the control character in
+// it when one is found (-1 otherwise); and the task the command saved before
+// its document was refused, when it wrote one.
 type toonEncodeError struct {
-	part   string
-	taskID string
-	err    error
+	field   string
+	section string
+	taskID  string
+	char    rune
+	saved   string
+	err     error
 }
 
 func (e *toonEncodeError) Error() string {
-	if e.taskID == "" {
-		return fmt.Sprintf("cannot encode %s as TOON: %v", e.part, e.err)
+	shown := e.subject() + " can't be shown as TOON: " + e.cause()
+	if e.saved == "" {
+		return shown
 	}
-	return fmt.Sprintf("cannot encode %s of task %s as TOON: %v", e.part, e.taskID, e.err)
+	return fmt.Sprintf("task %s was saved, but %s", e.saved, shown)
+}
+
+// subject names what can't be shown, and the task it belongs to.
+func (e *toonEncodeError) subject() string {
+	if e.field != "" {
+		switch e.taskID {
+		case "":
+			return "the " + e.field
+		case e.saved:
+			return "its " + e.field
+		default:
+			return fmt.Sprintf("the %s of task %s", e.field, e.taskID)
+		}
+	}
+	item := strings.TrimSuffix(e.section, "s")
+	switch e.taskID {
+	case "":
+		return "a " + item
+	case e.saved:
+		return "one of its " + e.section
+	default:
+		return fmt.Sprintf("a %s of task %s", item, e.taskID)
+	}
+}
+
+// cause says why the value can't be shown: the character it holds, or the
+// encoder's reason without its package's prefix where no character was found.
+func (e *toonEncodeError) cause() string {
+	if e.char >= 0 {
+		return fmt.Sprintf("it holds the control character U+%04X", e.char)
+	}
+	return strings.TrimPrefix(e.err.Error(), "toon: ")
 }
 
 func (e *toonEncodeError) Unwrap() error { return e.err }
@@ -393,7 +472,44 @@ func refusalForTask(err error, taskID string) error {
 	if taskID == "" || !ok || refusal.taskID != "" {
 		return err
 	}
-	return &toonEncodeError{part: refusal.part, taskID: taskID, err: refusal.err}
+	named := *refusal
+	named.taskID = taskID
+	return &named
+}
+
+// refusalAfterSave returns err saying task saved was saved before the document
+// confirming it was refused, when err is a TOON refusal: a caller that took
+// the refusal for a failed write would make the write again.
+func refusalAfterSave(err error, saved string) error {
+	refusal, ok := errors.AsType[*toonEncodeError](err)
+	if !ok {
+		return err
+	}
+	written := *refusal
+	written.saved = saved
+	return &written
+}
+
+// refusedTaskFix gives a TOON refusal the fix showing, as JSON, the task
+// carrying the refused value: the one fix for a command that can't be run
+// again, such as a transition, whose cascade may reach a task the target's own
+// detail doesn't hold.
+func refusedTaskFix(err error) error {
+	refusal, ok := errors.AsType[*toonEncodeError](err)
+	if !ok || refusal.taskID == "" {
+		return err
+	}
+	return refusalFix(err, "tick show "+refusal.taskID+" --json")
+}
+
+// refusalFix gives a TOON refusal the fix that shows what the command produced
+// another way: run commandLine, which asks for JSON. Any other err is returned
+// as it is.
+func refusalFix(err error, commandLine string) error {
+	if _, ok := errors.AsType[*toonEncodeError](err); !ok {
+		return err
+	}
+	return withFix(err, "Run "+commandLine+" to see it.")
 }
 
 // toonDoc collects a document's sections, keeping the first refusal instead.

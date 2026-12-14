@@ -54,7 +54,7 @@ func TestDoctorReportsAStoredParentCycle(t *testing.T) {
 	if code != 1 {
 		t.Errorf("tick doctor exit code = %d, want 1", code)
 	}
-	if want := "✗ Parent cycles: Parent cycle: tick-cy1001 → tick-cy2001 → tick-cy1001"; !strings.Contains(stdout, want) {
+	if want := "✗ Parent cycles: tick-cy1001 → tick-cy2001 → tick-cy1001"; !strings.Contains(stdout, want) {
 		t.Errorf("tick doctor stdout = %q, want it to contain %q", stdout, want)
 	}
 }

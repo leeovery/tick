@@ -45,9 +45,20 @@ func usageWithFix(err error, fix string) error {
 }
 
 // missingArgument is the usage error for a command line short of an argument
-// it needs, with the command's usage line as its fix.
-func missingArgument(message, usageLine string) error {
-	return usageWithFix(errors.New(message), "Usage: "+usageLine)
+// it needs, with command's usage as its fix.
+func missingArgument(message, command string) error {
+	return usageWithFix(errors.New(message), usageFix(command))
+}
+
+// usageFix is the fix giving command's usage as help gives it: a sub-command
+// such as "dep add" its own line, dep and note one line per sub-command. A
+// command help doesn't know points at help instead.
+func usageFix(command string) string {
+	usage, ok := usageOf(command)
+	if !ok {
+		return helpFix(command)
+	}
+	return usageBlock(usage)
 }
 
 // helpFix is the fix pointing at command's help, or at the top-level help when

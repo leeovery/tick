@@ -8,27 +8,25 @@ import (
 	"github.com/leeovery/tick/internal/task"
 )
 
-// noteUsage is the note command's usage line, the fix for a note command line
-// with no sub-command or an unknown one.
-const noteUsage = "tick note <add|remove> <task_id> <text>"
-
 // runNoteCommand implements the note subcommand, routing to add and remove sub-subcommands.
 func runNoteCommand(ctx context.Context, in Input) error {
 	if len(in.FlagArgs) == 0 {
-		return missingArgument("sub-command is required", noteUsage)
+		return missingArgument("sub-command is required", "note")
 	}
 
 	subCmd := in.FlagArgs[0]
-	rest := in.withFlagArgs(in.FlagArgs[1:])
-
-	switch subCmd {
-	case "add":
-		return RunNoteAdd(ctx, rest)
-	case "remove":
-		return RunNoteRemove(ctx, rest)
-	default:
-		return usageWithFix(fmt.Errorf("unknown note sub-command %q", subCmd), "Usage: "+noteUsage)
+	run, ok := noteRunners[subCmd]
+	if !ok {
+		return usageWithFix(fmt.Errorf("unknown note sub-command %q", subCmd), usageFix("note"))
 	}
+	return run(ctx, in.withFlagArgs(in.FlagArgs[1:]))
+}
+
+// noteRunners runs each of note's sub-commands, keyed by the names help's
+// subcommands list gives them.
+var noteRunners = map[string]func(context.Context, Input) error{
+	"add":    RunNoteAdd,
+	"remove": RunNoteRemove,
 }
 
 // RunNoteAdd executes the note add command: it checks the text, adds the note
@@ -37,7 +35,7 @@ func runNoteCommand(ctx context.Context, in Input) error {
 func RunNoteAdd(ctx context.Context, in Input) error {
 	positional := in.positional()
 	if len(positional) == 0 {
-		return missingArgument("task ID is required", "tick note add <task_id> <text>")
+		return missingArgument("task ID is required", "note add")
 	}
 
 	text := task.TrimNoteText(strings.Join(positional[1:], " "))
@@ -77,10 +75,10 @@ func RunNoteAdd(ctx context.Context, in Input) error {
 func RunNoteRemove(ctx context.Context, in Input) error {
 	args := in.positional()
 	if len(args) < 1 {
-		return missingArgument("task ID is required", "tick note remove <task_id> <index>")
+		return missingArgument("task ID is required", "note remove")
 	}
 	if len(args) < 2 {
-		return missingArgument("index is required", "tick note remove <task_id> <index>")
+		return missingArgument("index is required", "note remove")
 	}
 
 	index, err := parseOrdinal("index", args[1])

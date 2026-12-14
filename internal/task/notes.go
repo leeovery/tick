@@ -35,13 +35,13 @@ func (n Note) MarshalJSON() ([]byte, error) {
 // UnmarshalJSON deserializes a Note, parsing the Created timestamp from ISO 8601.
 func (n *Note) UnmarshalJSON(data []byte) error {
 	var nj noteJSON
-	if err := json.Unmarshal(data, &nj); err != nil {
+	if err := decodeStored(data, &nj, "note"); err != nil {
 		return err
 	}
 
 	created, err := ParseTimestamp(nj.Created)
 	if err != nil {
-		return fmt.Errorf("invalid note created timestamp %q: %w", nj.Created, err)
+		return timestampError(storedField("note", "created"), nj.Created)
 	}
 
 	n.Text = nj.Text
@@ -55,8 +55,8 @@ func ValidateNoteText(text string) error {
 	if trimmed == "" {
 		return errors.New("note text is required and cannot be empty")
 	}
-	if utf8.RuneCountInString(trimmed) > maxNoteTextLen {
-		return fmt.Errorf("note text exceeds maximum length of %d characters", maxNoteTextLen)
+	if n := utf8.RuneCountInString(trimmed); n > maxNoteTextLen {
+		return overLimitError("note text", n, maxNoteTextLen)
 	}
 	return nil
 }
@@ -125,7 +125,7 @@ func ensureNoteAt(t *Task, index int) error {
 		return errors.New("task has no notes to remove")
 	}
 	if index < 1 || index > len(t.Notes) {
-		return fmt.Errorf("index %d out of range: task has %d note(s)", index, len(t.Notes))
+		return fmt.Errorf("index %d out of range: task has %s", index, CountOf(len(t.Notes), "note", "notes"))
 	}
 	return nil
 }

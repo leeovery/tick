@@ -7,36 +7,33 @@ import (
 	"github.com/leeovery/tick/internal/task"
 )
 
-// depUsage is the dep command's usage line, the fix for a dep command line
-// with no sub-command or an unknown one.
-const depUsage = "tick dep <add|remove|tree> <task_id> <blocked_by_id>"
-
 // runDepCommand implements the dep subcommand, routing to add/remove sub-subcommands.
 func runDepCommand(ctx context.Context, in Input) error {
 	if len(in.FlagArgs) == 0 {
-		return missingArgument("sub-command is required", depUsage)
+		return missingArgument("sub-command is required", "dep")
 	}
 
 	subCmd := in.FlagArgs[0]
-	rest := in.withFlagArgs(in.FlagArgs[1:])
-
-	switch subCmd {
-	case "add":
-		return RunDepAdd(ctx, rest)
-	case "remove":
-		return RunDepRemove(ctx, rest)
-	case "tree":
-		return RunDepTree(ctx, rest)
-	default:
-		return usageWithFix(fmt.Errorf("unknown dep sub-command %q", subCmd), "Usage: "+depUsage)
+	run, ok := depRunners[subCmd]
+	if !ok {
+		return usageWithFix(fmt.Errorf("unknown dep sub-command %q", subCmd), usageFix("dep"))
 	}
+	return run(ctx, in.withFlagArgs(in.FlagArgs[1:]))
+}
+
+// depRunners runs each of dep's sub-commands, keyed by the names help's
+// subcommands list gives them.
+var depRunners = map[string]func(context.Context, Input) error{
+	"add":    RunDepAdd,
+	"remove": RunDepRemove,
+	"tree":   RunDepTree,
 }
 
 // parseDepArgs extracts the two task IDs, as typed, from the args, refusing
 // fewer than two.
 func parseDepArgs(args []string, subCmd string) (taskInput, blockedByInput string, err error) {
 	if len(args) < 2 {
-		return "", "", missingArgument("two task IDs are required", fmt.Sprintf("tick dep %s <task_id> <blocked_by_id>", subCmd))
+		return "", "", missingArgument("two task IDs are required", "dep "+subCmd)
 	}
 	return args[0], args[1], nil
 }

@@ -53,8 +53,8 @@ func TestTypeValueCheck(t *testing.T) {
 		)
 
 		want := []CheckResult{
-			failure(`tick-aaa111 (line 1) has type "Bug"`),
-			failure(`tick-ccc333 (line 3) has type "epic"`),
+			failure(`line 1 (tick-aaa111) has type "Bug"`),
+			failure(`line 3 (tick-ccc333) has type "epic"`),
 		}
 		if !slices.Equal(results, want) {
 			t.Errorf("results = %+v, want %+v", results, want)

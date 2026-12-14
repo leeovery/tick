@@ -98,7 +98,7 @@ func RunUpdate(ctx context.Context, in Input) error {
 	}
 
 	if opts.id == "" {
-		return missingArgument("task ID is required", "tick update <id> [options]")
+		return missingArgument("task ID is required", "update")
 	}
 
 	if !opts.hasChanges() {

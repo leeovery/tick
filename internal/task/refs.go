@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 const (
@@ -27,8 +28,8 @@ func ValidateRef(ref string) error {
 			return fmt.Errorf("ref %q must not contain whitespace", trimmed)
 		}
 	}
-	if len(trimmed) > maxRefLength {
-		return fmt.Errorf("ref exceeds maximum length of %d characters", maxRefLength)
+	if n := utf8.RuneCountInString(trimmed); n > maxRefLength {
+		return overLimitError("ref", n, maxRefLength)
 	}
 	return nil
 }

@@ -38,7 +38,7 @@ func RunDepTree(ctx context.Context, in Input) error {
 		return err
 	}
 	document, err := in.Formatter.FormatDepTree(result)
-	return printDocument(in.Stdout, document, err)
+	return printDocument(in.Stdout, document, refusalFix(err, in.asJSON()))
 }
 
 // buildDepTree builds the tree focused on the task focus names, or the full

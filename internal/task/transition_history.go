@@ -2,7 +2,6 @@ package task
 
 import (
 	"encoding/json"
-	"fmt"
 	"time"
 )
 
@@ -37,13 +36,13 @@ func (tr TransitionRecord) MarshalJSON() ([]byte, error) {
 // UnmarshalJSON deserializes a TransitionRecord, parsing the At timestamp from ISO 8601.
 func (tr *TransitionRecord) UnmarshalJSON(data []byte) error {
 	var jt transitionRecordJSON
-	if err := json.Unmarshal(data, &jt); err != nil {
+	if err := decodeStored(data, &jt, "transition"); err != nil {
 		return err
 	}
 
 	at, err := ParseTimestamp(jt.At)
 	if err != nil {
-		return fmt.Errorf("invalid transition at timestamp %q: %w", jt.At, err)
+		return timestampError(storedField("transition", "at"), jt.At)
 	}
 
 	tr.From = Status(jt.From)

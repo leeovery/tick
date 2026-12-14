@@ -27,7 +27,7 @@ func TestStatusValues(t *testing.T) {
 		if code != 1 {
 			t.Fatalf("doctor exit code = %d, want 1; stdout = %q", code, stdout)
 		}
-		want := `✗ Status values: tick-bbb222 (line 2) has status "closed"` + "\n" +
+		want := `✗ Status values: line 2 (tick-bbb222) has status "closed"` + "\n" +
 			"  → Correct the status to open, in_progress, done or cancelled\n"
 		if !strings.Contains(stdout, want) {
 			t.Errorf("doctor stdout = %q, want it to contain %q", stdout, want)

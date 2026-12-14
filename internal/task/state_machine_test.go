@@ -93,55 +93,55 @@ func TestChangeStatus_InvalidTransitions(t *testing.T) {
 			name:       "it rejects start on in_progress task",
 			command:    "start",
 			fromStatus: StatusInProgress,
-			want:       "cannot start task tick-a1b2c3 — status is 'in_progress'",
+			want:       "cannot start task tick-a1b2c3: its status is in_progress",
 		},
 		{
 			name:       "it rejects start on done task",
 			command:    "start",
 			fromStatus: StatusDone,
-			want:       "cannot start task tick-a1b2c3 — status is 'done'",
+			want:       "cannot start task tick-a1b2c3: its status is done",
 		},
 		{
 			name:       "it rejects start on cancelled task",
 			command:    "start",
 			fromStatus: StatusCancelled,
-			want:       "cannot start task tick-a1b2c3 — status is 'cancelled'",
+			want:       "cannot start task tick-a1b2c3: its status is cancelled",
 		},
 		{
 			name:       "it rejects done on done task",
 			command:    "done",
 			fromStatus: StatusDone,
-			want:       "cannot complete task tick-a1b2c3 — status is 'done'",
+			want:       "cannot complete task tick-a1b2c3: its status is done",
 		},
 		{
 			name:       "it rejects done on cancelled task",
 			command:    "done",
 			fromStatus: StatusCancelled,
-			want:       "cannot complete task tick-a1b2c3 — status is 'cancelled'",
+			want:       "cannot complete task tick-a1b2c3: its status is cancelled",
 		},
 		{
 			name:       "it rejects cancel on done task",
 			command:    "cancel",
 			fromStatus: StatusDone,
-			want:       "cannot cancel task tick-a1b2c3 — status is 'done'",
+			want:       "cannot cancel task tick-a1b2c3: its status is done",
 		},
 		{
 			name:       "it rejects cancel on cancelled task",
 			command:    "cancel",
 			fromStatus: StatusCancelled,
-			want:       "cannot cancel task tick-a1b2c3 — status is 'cancelled'",
+			want:       "cannot cancel task tick-a1b2c3: its status is cancelled",
 		},
 		{
 			name:       "it rejects reopen on open task",
 			command:    "reopen",
 			fromStatus: StatusOpen,
-			want:       "cannot reopen task tick-a1b2c3 — status is 'open'",
+			want:       "cannot reopen task tick-a1b2c3: its status is open",
 		},
 		{
 			name:       "it rejects reopen on in_progress task",
 			command:    "reopen",
 			fromStatus: StatusInProgress,
-			want:       "cannot reopen task tick-a1b2c3 — status is 'in_progress'",
+			want:       "cannot reopen task tick-a1b2c3: its status is in_progress",
 		},
 	}
 
@@ -172,7 +172,7 @@ func TestChangeStatus_NoModificationOnError(t *testing.T) {
 		if err == nil {
 			t.Fatal(`changeStatus(original, "start", writeAt) error = nil, want an error`)
 		}
-		if want := "cannot start task tick-a1b2c3 — status is 'done'"; err.Error() != want {
+		if want := "cannot start task tick-a1b2c3: its status is done"; err.Error() != want {
 			t.Errorf(`changeStatus(original, "start", writeAt) error = %q, want %q`, err, want)
 		}
 
@@ -282,7 +282,7 @@ func TestValidateAddDepOverAStoreHeldInMixedCase(t *testing.T) {
 	t.Run("it finds a cycle through mixed-case references and prints it lower-cased", func(t *testing.T) {
 		err := ValidateAddDep(tasks, ParseID("TICK-CCC333"), ParseID("tick-BBB222"))
 
-		want := "cannot add dependency - creates cycle: tick-ccc333 → tick-bbb222 → tick-aaa111 → tick-ccc333"
+		want := "cannot add dependency: it would make the cycle tick-ccc333 → tick-bbb222 → tick-aaa111 → tick-ccc333"
 		if err == nil || err.Error() != want {
 			t.Errorf("ValidateAddDep() = %v, want %q", err, want)
 		}
@@ -291,7 +291,7 @@ func TestValidateAddDepOverAStoreHeldInMixedCase(t *testing.T) {
 	t.Run("it refuses a child blocked by its mixed-case parent", func(t *testing.T) {
 		err := ValidateAddDep(tasks, "tick-ccc333", "tick-ppp000")
 
-		want := "cannot add dependency - tick-ccc333 cannot be blocked by its parent tick-ppp000 (would create unworkable task due to leaf-only ready rule)"
+		want := "cannot add dependency: tick-ppp000 is the parent of tick-ccc333, and a parent is ready only once its children are done, so neither could start"
 		if err == nil || err.Error() != want {
 			t.Errorf("ValidateAddDep() = %v, want %q", err, want)
 		}
@@ -327,7 +327,7 @@ func TestValidateAddDep(t *testing.T) {
 			t.Fatal(`ValidateAddDep(tasks, "tick-aaa", "tick-aaa") error = nil, want an error for self-reference`)
 		}
 
-		expected := "cannot add dependency - creates cycle: tick-aaa → tick-aaa"
+		expected := "cannot add dependency: it would make the cycle tick-aaa → tick-aaa"
 		if err.Error() != expected {
 			t.Errorf(`ValidateAddDep(tasks, "tick-aaa", "tick-aaa") error = %q, want %q`, err.Error(), expected)
 		}
@@ -344,7 +344,7 @@ func TestValidateAddDep(t *testing.T) {
 			t.Fatal(`ValidateAddDep(tasks, "tick-bbb", "tick-aaa") error = nil, want an error for 2-node cycle`)
 		}
 
-		expected := "cannot add dependency - creates cycle: tick-bbb → tick-aaa → tick-bbb"
+		expected := "cannot add dependency: it would make the cycle tick-bbb → tick-aaa → tick-bbb"
 		if err.Error() != expected {
 			t.Errorf(`ValidateAddDep(tasks, "tick-bbb", "tick-aaa") error = %q, want %q`, err.Error(), expected)
 		}
@@ -362,7 +362,7 @@ func TestValidateAddDep(t *testing.T) {
 			t.Fatal(`ValidateAddDep(tasks, "tick-ccc", "tick-aaa") error = nil, want an error for 3+ node cycle`)
 		}
 
-		expected := "cannot add dependency - creates cycle: tick-ccc → tick-aaa → tick-bbb → tick-ccc"
+		expected := "cannot add dependency: it would make the cycle tick-ccc → tick-aaa → tick-bbb → tick-ccc"
 		if err.Error() != expected {
 			t.Errorf(`ValidateAddDep(tasks, "tick-ccc", "tick-aaa") error = %q, want %q`, err.Error(), expected)
 		}
@@ -379,7 +379,7 @@ func TestValidateAddDep(t *testing.T) {
 			t.Fatal(`ValidateAddDep(tasks, "tick-child", "tick-parent") error = nil, want an error for child blocked by parent`)
 		}
 
-		expected := "cannot add dependency - tick-child cannot be blocked by its parent tick-parent (would create unworkable task due to leaf-only ready rule)"
+		expected := "cannot add dependency: tick-parent is the parent of tick-child, and a parent is ready only once its children are done, so neither could start"
 		if err.Error() != expected {
 			t.Errorf(`ValidateAddDep(tasks, "tick-child", "tick-parent") error = %q, want %q`, err.Error(), expected)
 		}
@@ -439,7 +439,7 @@ func TestValidateAddDep(t *testing.T) {
 			t.Fatal(`ValidateAddDep(tasks, "tick-d", "tick-a") error = nil, want an error for multi-hop cycle`)
 		}
 
-		expected := "cannot add dependency - creates cycle: tick-d \u2192 tick-a \u2192 tick-b \u2192 tick-c \u2192 tick-d"
+		expected := "cannot add dependency: it would make the cycle tick-d \u2192 tick-a \u2192 tick-b \u2192 tick-c \u2192 tick-d"
 		if err.Error() != expected {
 			t.Errorf(`ValidateAddDep(tasks, "tick-d", "tick-a") error = %q, want %q`, err.Error(), expected)
 		}
@@ -505,7 +505,7 @@ func TestValidateAddDep(t *testing.T) {
 		if err == nil {
 			t.Fatal(`ValidateAddDep(tasks, "tick-bbb", "tick-aaa") error = nil, want an error`)
 		}
-		if want := "cannot add dependency - creates cycle: tick-bbb → tick-aaa → tick-bbb"; err.Error() != want {
+		if want := "cannot add dependency: it would make the cycle tick-bbb → tick-aaa → tick-bbb"; err.Error() != want {
 			t.Errorf(`ValidateAddDep(tasks, "tick-bbb", "tick-aaa") error = %q, want %q`, err, want)
 		}
 	})

@@ -204,8 +204,8 @@ tick blocked --tag backend
 Display full detail for a single task, including type, tags, refs, notes, blockers, children, and description.
 
 ```bash
-tick show <task-id>
-tick show <task-id> --field <name,...>
+tick show <id>
+tick show <id> --field <name,...>
 ```
 
 | Flag | Type | Description |
@@ -250,7 +250,7 @@ A request that returns a bare value ignores `--toon`, `--pretty` and `--json`; a
 Modify one or more fields on an existing task. At least one flag is required. Returns the full task detail, with a `changed` section for any task whose status moved as a result: moving a task under a done parent reopens it, and moving the last unfinished child away from a parent auto-completes it.
 
 ```bash
-tick update <task-id> [flags]
+tick update <id> [flags]
 ```
 
 | Flag | Type | Description |
@@ -279,10 +279,10 @@ tick update tick-a1b2 --parent tick-c3d4
 Transition a task between statuses.
 
 ```bash
-tick start  <task-id>               # open → in_progress
-tick done   <task-id>               # open/in_progress → done
-tick cancel <task-id>               # open/in_progress → cancelled
-tick reopen <task-id>               # done/cancelled → open
+tick start  <id>                    # open → in_progress
+tick done   <id>                    # open/in_progress → done
+tick cancel <id>                    # open/in_progress → cancelled
+tick reopen <id>                    # done/cancelled → open
 ```
 
 `done` and `cancel` set a closed timestamp. `reopen` clears it.
@@ -321,8 +321,8 @@ Since `tasks.jsonl` is tracked in git, accidental removals can be recovered from
 Add or remove timestamped notes on a task.
 
 ```bash
-tick note add <task-id> <text>
-tick note remove <task-id> <index>
+tick note add <id> <text>
+tick note remove <id> <index>
 ```
 
 ```bash
@@ -336,9 +336,9 @@ tick note add tick-a1b2 -- "--json output was wrong here"
 Manage and visualize task dependencies. Tick validates all dependency changes and prevents cycles, self-references, children blocked by their own parent, and dependencies on cancelled tasks.
 
 ```bash
-tick dep add    <task-id> <blocked-by-id>
-tick dep remove <task-id> <blocked-by-id>
-tick dep tree   [task-id]
+tick dep add    <id> <blocked-by-id>
+tick dep remove <id> <blocked-by-id>
+tick dep tree   [<id>]
 ```
 
 ```bash
@@ -531,7 +531,14 @@ notes[1]{index,text,created}:
 description: "Full task description here.\nCan be multiple lines."
 ```
 
-TOON cannot carry a C0 control character other than tab, newline and carriage return — an ANSI escape pasted in from terminal output is the usual way one arrives. A command whose TOON document would carry such a value fails, naming the field or section it could not encode and the task carrying the refused value — the offending row, where the document is a task list — rather than printing a document without it; the section name stands alone only where no task can be attributed. The value is stored and read back intact either way: `--json` returns it, and so does `tick show <id> --field <name>`.
+TOON cannot carry a C0 control character other than tab, newline and carriage return — an ANSI escape pasted in from terminal output is the usual way one arrives. A command whose TOON document would carry such a value fails, naming the field it could not show and the task carrying the refused value — the offending row, where the document is a task list — rather than printing a document without it, and gives the command that shows the same answer as JSON. A command that saved before its document was refused says the write happened, so a script does not make it again:
+
+```
+Error: task tick-a1b2c3 was saved, but its title can't be shown as TOON: it holds the control character U+001B
+Run tick show tick-a1b2c3 --json to see it.
+```
+
+The value is stored and read back intact either way: `--json` returns it, and so does `tick show <id> --field <name>`.
 
 ### Pretty
 

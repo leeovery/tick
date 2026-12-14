@@ -38,7 +38,7 @@ func (c *ChildBlockedByParentCheck) Run(_ context.Context, _ string, scan Scan) 
 				Passed:     false,
 				Severity:   SeverityError,
 				Details:    fmt.Sprintf("%s is blocked by its parent %s", task.ID, task.Parent),
-				Suggestion: "Manual fix required \u2014 child blocked by parent creates deadlock with leaf-only ready rule",
+				Suggestion: "Manual fix required: a parent is ready only once its children are done, so neither task can start",
 			})
 		}
 	}

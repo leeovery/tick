@@ -35,9 +35,9 @@ func (c *IDFormatCheck) Run(_ context.Context, _ string, scan Scan) []CheckResul
 		var details string
 		switch {
 		case !named:
-			details = fmt.Sprintf("Line %d: missing id field", line.LineNum)
+			details = fmt.Sprintf("line %d: missing id field", line.LineNum)
 		case !idFormatRegex.MatchString(string(id)):
-			details = fmt.Sprintf("Line %d: invalid ID '%s' — expected format tick-{6 hex}", line.LineNum, line.rawID)
+			details = fmt.Sprintf("line %d: ID %q is not tick- and 6 hex characters", line.LineNum, line.rawID)
 		default:
 			continue
 		}

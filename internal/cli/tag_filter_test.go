@@ -182,6 +182,21 @@ func TestTagFilter(t *testing.T) {
 		}
 	})
 
+	t.Run("it refuses a filter tag past the length limit without speaking of saving", func(t *testing.T) {
+		dir, _ := setupTickProject(t)
+		tag := strings.Repeat("a", 40)
+
+		for _, command := range []string{"list", "ready", "blocked"} {
+			_, stderr, exitCode := runTick(t, dir, command, "--tag", tag)
+			if exitCode != 2 {
+				t.Fatalf("tick %s exit code = %d, want 2", command, exitCode)
+			}
+			if want := "Error: tag \"" + tag + "\" is 40 characters, over the 30-character limit\n"; stderr != want {
+				t.Errorf("tick %s --tag <40 characters> stderr = %q, want %q", command, stderr, want)
+			}
+		}
+	})
+
 	t.Run("it normalizes tag filter input to lowercase", func(t *testing.T) {
 		tasks := []task.Task{
 			tasktest.New("tick-ui1111", tasktest.Titled("UI task"), tasktest.Tagged("ui")),

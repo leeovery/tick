@@ -50,8 +50,8 @@ func TestPriorityValueCheck(t *testing.T) {
 		)
 
 		want := []CheckResult{
-			failure("tick-aaa111 (line 1) has priority 9"),
-			failure("tick-ccc333 (line 3) has priority -1"),
+			failure("line 1 (tick-aaa111) has priority 9"),
+			failure("line 3 (tick-ccc333) has priority -1"),
 		}
 		if !slices.Equal(results, want) {
 			t.Errorf("results = %+v, want %+v", results, want)

@@ -63,17 +63,17 @@ func TestParentCycleCheckReportsEachCycleAsAnError(t *testing.T) {
 		{
 			"it reports a task that is its own parent",
 			[]task.Task{child("tick-aaa111", "tick-aaa111")},
-			[]string{"Parent cycle: tick-aaa111 → tick-aaa111"},
+			[]string{"tick-aaa111 → tick-aaa111"},
 		},
 		{
 			"it reports a cycle once, from its smallest ID, with the tasks hanging off it left out",
 			[]task.Task{child("tick-ccc333", "tick-bbb222"), child("tick-bbb222", "tick-aaa111"), child("tick-aaa111", "tick-ccc333"), child("tick-ddd444", "tick-bbb222")},
-			[]string{"Parent cycle: tick-aaa111 → tick-ccc333 → tick-bbb222 → tick-aaa111"},
+			[]string{"tick-aaa111 → tick-ccc333 → tick-bbb222 → tick-aaa111"},
 		},
 		{
 			"it reports two cycles in order",
 			[]task.Task{child("tick-eee555", "tick-fff666"), child("tick-fff666", "tick-eee555"), child("tick-aaa111", "tick-bbb222"), child("tick-bbb222", "tick-aaa111")},
-			[]string{"Parent cycle: tick-aaa111 → tick-bbb222 → tick-aaa111", "Parent cycle: tick-eee555 → tick-fff666 → tick-eee555"},
+			[]string{"tick-aaa111 → tick-bbb222 → tick-aaa111", "tick-eee555 → tick-fff666 → tick-eee555"},
 		},
 	}
 	for _, tt := range tests {

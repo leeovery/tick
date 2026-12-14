@@ -87,7 +87,7 @@ func RunCreate(ctx context.Context, in Input) error {
 	trimmedTitle := task.TrimTitle(opts.title)
 	if err := task.ValidateTitle(trimmedTitle); err != nil {
 		if errors.Is(err, task.ErrTitleRequired) {
-			return usageWithFix(err, `Usage: tick create "<title>" [options]`)
+			return usageWithFix(err, usageFix("create"))
 		}
 		return usage(err)
 	}

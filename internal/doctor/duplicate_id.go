@@ -60,7 +60,7 @@ func (c *DuplicateIDCheck) Run(_ context.Context, _ string, scan Scan) []CheckRe
 
 		parts := make([]string, len(occurrences))
 		for i, occ := range occurrences {
-			parts[i] = fmt.Sprintf("%s (line %d)", occ.writtenID, occ.lineNumber)
+			parts[i] = storage.LineLabel(occ.lineNumber, occ.writtenID)
 		}
 
 		details := fmt.Sprintf("Duplicate ID %s: %s", key, strings.Join(parts, ", "))

@@ -15,7 +15,7 @@ detect_os() {
         Linux)  echo "linux" ;;
         Darwin) echo "darwin" ;;
         *)
-            echo "Error: Unsupported operating system: ${uname_s}. This installer supports Linux and macOS only." >&2
+            echo "Error: unsupported operating system ${uname_s}: this installer supports Linux and macOS only" >&2
             return 1
             ;;
     esac
@@ -28,7 +28,7 @@ detect_arch() {
         aarch64) echo "arm64" ;;
         arm64)   echo "arm64" ;;
         *)
-            echo "Error: unsupported architecture '${uname_m}'. Supported: x86_64, aarch64, arm64." >&2
+            echo "Error: unsupported architecture ${uname_m}: this installer supports x86_64, aarch64 and arm64" >&2
             return 1
             ;;
     esac
@@ -42,7 +42,7 @@ resolve_version() {
     local version
     # Inside the if, set -e lets a failed curl or a missing or null tag_name reach the message.
     if ! version=$(curl -fsSL "${GITHUB_API}" | grep '"tag_name"' | sed -nE 's/.*"tag_name":[[:space:]]*"([^"]+)".*/\1/p') || [[ -z "${version}" ]]; then
-        echo "Error: could not resolve latest version from GitHub API." >&2
+        echo "Error: could not resolve the latest version from the GitHub API" >&2
         return 1
     fi
     echo "${version}"
@@ -58,8 +58,8 @@ construct_url() {
 
 install_macos() {
     if ! command -v brew &> /dev/null; then
-        echo "Please install via Homebrew:" >&2
-        echo "brew install leeovery/tools/tick" >&2
+        echo "Error: Homebrew is not installed, and tick installs on macOS through it" >&2
+        echo "Install Homebrew, then run brew install leeovery/tools/tick." >&2
         return 1
     fi
 
@@ -88,7 +88,7 @@ select_install_dir() {
         *":${fallback}:"*) ;;
         *)
             echo "" >&2
-            echo "WARNING: ${fallback} is not in your PATH." >&2
+            echo "warning: ${fallback} is not in your PATH" >&2
             echo "Add it to your PATH by adding this to your shell profile:" >&2
             echo "  export PATH=\"${fallback}:\$PATH\"" >&2
             ;;
@@ -131,7 +131,7 @@ if [[ -n "${TICK_TEST_MODE:-}" ]]; then
             # Fall through to main install flow below.
             ;;
         *)
-            echo "Error: unknown test mode '${TICK_TEST_MODE}'" >&2
+            echo "Error: unknown test mode ${TICK_TEST_MODE}" >&2
             exit 1
             ;;
     esac
@@ -167,17 +167,17 @@ else
 fi
 
 if [[ ! -s "${TMPDIR_INSTALL}/${BINARY_NAME}.tar.gz" ]]; then
-    echo "Error: Downloaded archive is empty or missing." >&2
+    echo "Error: the downloaded archive is empty or missing" >&2
     exit 1
 fi
 
 if ! tar xzf "${TMPDIR_INSTALL}/${BINARY_NAME}.tar.gz" -C "${TMPDIR_INSTALL}"; then
-    echo "Error: Failed to extract archive. The download may be corrupt." >&2
+    echo "Error: could not extract the archive: the download may be corrupt" >&2
     exit 1
 fi
 
 if [[ ! -f "${TMPDIR_INSTALL}/${BINARY_NAME}" ]]; then
-    echo "Error: Binary 'tick' not found in archive." >&2
+    echo "Error: the archive holds no tick binary" >&2
     exit 1
 fi
 

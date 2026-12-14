@@ -175,7 +175,7 @@ func TestRunRemove(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("tick remove --force exit code = %d, want 2", exitCode)
 		}
-		if want := "Error: task ID is required\nUsage: tick remove <id> [<id>...]\n"; stderr != want {
+		if want := "Error: task ID is required\nUsage: tick remove <id> [<id>...] [flags]\n"; stderr != want {
 			t.Errorf("tick remove --force stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -232,7 +232,7 @@ func TestRunRemove(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("tick remove exit code = %d, want 2", exitCode)
 		}
-		wantErr := "Error: task ID is required\nUsage: tick remove <id> [<id>...]\n"
+		wantErr := "Error: task ID is required\nUsage: tick remove <id> [<id>...] [flags]\n"
 		if stderr != wantErr {
 			t.Errorf("stderr = %q, want %q", stderr, wantErr)
 		}
@@ -284,7 +284,7 @@ func TestRunRemove(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("tick remove --force exit code = %d, want 2", exitCode)
 		}
-		wantErr := "Error: task ID is required\nUsage: tick remove <id> [<id>...]\n"
+		wantErr := "Error: task ID is required\nUsage: tick remove <id> [<id>...] [flags]\n"
 		if stderr != wantErr {
 			t.Errorf("stderr = %q, want %q", stderr, wantErr)
 		}

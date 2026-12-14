@@ -11,8 +11,8 @@ import (
 )
 
 const (
-	staleHashDetail   = "cache.db is stale — hash mismatch between tasks.jsonl and cache"
-	staleSchemaDetail = "cache.db is stale — schema version mismatch between cache and tick"
+	staleHashDetail   = "cache.db is stale: its hash doesn't match tasks.jsonl"
+	staleSchemaDetail = "cache.db is stale: its schema version doesn't match this tick"
 )
 
 // CacheStalenessCheck verifies that the SQLite cache (cache.db) is in sync
@@ -38,7 +38,7 @@ func (c *CacheStalenessCheck) Run(ctx context.Context, tickDir string, scan Scan
 			Name:       "Cache",
 			Passed:     false,
 			Severity:   SeverityError,
-			Details:    "cache.db not found — cache has not been built",
+			Details:    "cache.db not found: it has not been built",
 			Suggestion: refreshSuggestion(scan),
 		}}
 	}

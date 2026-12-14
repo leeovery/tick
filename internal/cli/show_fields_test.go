@@ -191,7 +191,6 @@ func TestParseShowArgs(t *testing.T) {
 			name string
 		}{
 			{[]string{"tick-a1b2", "--field", "titel"}, "titel"},
-			{[]string{"tick-a1b2", "--field", ""}, ""},
 			{[]string{"tick-a1b2", "--field", "title,,status"}, ""},
 			{[]string{"tick-a1b2", "--field", "title,"}, ""},
 			{[]string{"tick-a1b2", "--field", "notes.x"}, "notes.x"},
@@ -207,6 +206,15 @@ func TestParseShowArgs(t *testing.T) {
 					return
 				}
 				assertFix(t, err, `unknown field "`+tc.name+`" for "show"`, "Run tick help show for usage.")
+			})
+		}
+	})
+
+	t.Run("it reads a value naming nothing as a missing value", func(t *testing.T) {
+		for _, value := range []string{"", " ", ",", " , "} {
+			t.Run(fmt.Sprintf("%q", value), func(t *testing.T) {
+				_, _, err := parseShowArgs([]string{"tick-a1b2", "--fields", value}, nil)
+				assertFix(t, err, "--fields requires a value", "Run tick help show for usage.")
 			})
 		}
 	})
@@ -294,7 +302,7 @@ func TestShowFieldFlag(t *testing.T) {
 		}
 	})
 
-	t.Run("it rejects a blank name from an empty value", func(t *testing.T) {
+	t.Run("it reads an empty value as a missing one", func(t *testing.T) {
 		dir := newProject(t)
 
 		stdout, stderr, code := runTick(t, dir, "--pretty", "show", "tick-a1b2c3", "--field", "")
@@ -304,7 +312,7 @@ func TestShowFieldFlag(t *testing.T) {
 		if stdout != "" {
 			t.Errorf("stdout = %q, want empty", stdout)
 		}
-		if want := "Error: unknown field \"\" for \"show\"\nRun tick help show for usage.\n"; stderr != want {
+		if want := "Error: --field requires a value\nRun tick help show for usage.\n"; stderr != want {
 			t.Errorf(`tick --pretty show tick-a1b2c3 --field "" stderr = %q, want %q`, stderr, want)
 		}
 	})
@@ -343,7 +351,7 @@ func TestShowFieldFlag(t *testing.T) {
 		if stdout != "" {
 			t.Errorf("stdout = %q, want empty", stdout)
 		}
-		if want := "Error: --field requires a value\n"; stderr != want {
+		if want := "Error: --field requires a value\nRun tick help show for usage.\n"; stderr != want {
 			t.Errorf("tick --pretty show tick-a1b2c3 --field stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -355,7 +363,7 @@ func TestShowFieldFlag(t *testing.T) {
 		if code == 0 {
 			t.Fatal("exit code = 0, want non-zero")
 		}
-		if want := "Error: --field requires a value\n"; stderr != want {
+		if want := "Error: --field requires a value\nRun tick help show for usage.\n"; stderr != want {
 			t.Errorf("tick show tick-a1b2c3 --field --json stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -394,7 +402,7 @@ func TestShowFieldFlag(t *testing.T) {
 		if code == 0 {
 			t.Fatal("exit code = 0, want non-zero")
 		}
-		if want := "Error: task ID is required\nUsage: tick show <id>\n"; stderr != want {
+		if want := "Error: task ID is required\nUsage: tick show <id> [flags]\n"; stderr != want {
 			t.Errorf("tick show --field title stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -689,11 +697,11 @@ func TestValidatePositions(t *testing.T) {
 		field string
 		want  string
 	}{
-		{"notes.3", "notes.3 out of range: task has 2 note(s)"},
-		{"tags.3", "tags.3 out of range: task has 2 tag(s)"},
-		{"refs.2", "refs.2 out of range: task has 1 ref(s)"},
-		{"children.2", "children.2 out of range: task has 1 child(ren)"},
-		{"blocked_by.2", "blocked_by.2 out of range: task has 1 blocker(s)"},
+		{"notes.3", "notes.3 out of range: task has 2 notes"},
+		{"tags.3", "tags.3 out of range: task has 2 tags"},
+		{"refs.2", "refs.2 out of range: task has 1 ref"},
+		{"children.2", "children.2 out of range: task has 1 child"},
+		{"blocked_by.2", "blocked_by.2 out of range: task has 1 blocker"},
 	}
 	for _, tc := range tests {
 		t.Run("it rejects "+tc.field, func(t *testing.T) {
@@ -715,8 +723,8 @@ func TestValidatePositions(t *testing.T) {
 		}
 		_, sel := parseSelection(t, "tick-a1b2c3", "--field", "tags.1")
 		err := sel.ValidatePositions(empty)
-		if err == nil || err.Error() != "tags.1 out of range: task has 0 tag(s)" {
-			t.Errorf("sel.ValidatePositions(empty) error = %v, want %q", err, "tags.1 out of range: task has 0 tag(s)")
+		if err == nil || err.Error() != "tags.1 out of range: task has 0 tags" {
+			t.Errorf("sel.ValidatePositions(empty) error = %v, want %q", err, "tags.1 out of range: task has 0 tags")
 		}
 	})
 
@@ -724,7 +732,7 @@ func TestValidatePositions(t *testing.T) {
 		for _, field := range []string{"refs.9,notes.9", "notes.9,refs.9"} {
 			t.Run(field, func(t *testing.T) {
 				err := validate(t, field)
-				if err == nil || err.Error() != "refs.9 out of range: task has 1 ref(s)" {
+				if err == nil || err.Error() != "refs.9 out of range: task has 1 ref" {
 					t.Errorf("ValidatePositions(%s) = %v, want the refs.9 error", field, err)
 				}
 			})
@@ -733,7 +741,7 @@ func TestValidatePositions(t *testing.T) {
 
 	t.Run("it reports the lowest out-of-range position within a section", func(t *testing.T) {
 		err := validate(t, "notes.9,notes.3")
-		if err == nil || err.Error() != "notes.3 out of range: task has 2 note(s)" {
+		if err == nil || err.Error() != "notes.3 out of range: task has 2 notes" {
 			t.Errorf(`validate(t, "notes.9,notes.3") error = %v, want the notes.3 error`, err)
 		}
 	})

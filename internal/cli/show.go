@@ -16,7 +16,7 @@ func RunShow(ctx context.Context, in Input) error {
 		return usage(err)
 	}
 	if rawID == "" {
-		return missingArgument("task ID is required", "tick show <id>")
+		return missingArgument("task ID is required", "show")
 	}
 	if in.Format.Quiet && selection != nil {
 		return usage(errors.New("--quiet cannot be combined with --field"))
@@ -56,8 +56,8 @@ func RunShow(ctx context.Context, in Input) error {
 
 	detail.Fields = selection
 	document, err := in.Formatter.FormatTaskDetail(detail)
-	if err != nil || document == "" {
-		return err
+	if err == nil && document == "" {
+		return nil
 	}
-	return printLine(in.Stdout, document)
+	return printDocument(in.Stdout, document, refusalFix(err, in.asJSON()))
 }

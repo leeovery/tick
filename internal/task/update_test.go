@@ -214,8 +214,8 @@ func TestUpdateRefuses(t *testing.T) {
 		{"it refuses a parent that names no task", UpdateInput{ID: "tick-aaa111", Parent: new(PartialID("tick-fff999"))}, `task "tick-fff999" not found`},
 		{"it refuses a cancelled parent", UpdateInput{ID: "tick-aaa111", Parent: new(PartialID("tick-can001"))}, "cannot add child to cancelled task"},
 		{"it refuses a task to block that names no task", UpdateInput{ID: "tick-aaa111", Blocks: []PartialID{"tick-fff999"}}, `task "tick-fff999" not found`},
-		{"it refuses blocking its own blocker", UpdateInput{ID: "tick-aaa111", Blocks: []PartialID{"tick-bbb222"}}, "cannot add dependency - creates cycle: tick-bbb222 → tick-aaa111 → tick-bbb222"},
-		{"it refuses blocking its own child", UpdateInput{ID: "tick-aaa111", Blocks: []PartialID{"tick-kid001"}}, "cannot add dependency - tick-kid001 cannot be blocked by its parent tick-aaa111 (would create unworkable task due to leaf-only ready rule)"},
+		{"it refuses blocking its own blocker", UpdateInput{ID: "tick-aaa111", Blocks: []PartialID{"tick-bbb222"}}, "cannot add dependency: it would make the cycle tick-bbb222 → tick-aaa111 → tick-bbb222"},
+		{"it refuses blocking its own child", UpdateInput{ID: "tick-aaa111", Blocks: []PartialID{"tick-kid001"}}, "cannot add dependency: tick-aaa111 is the parent of tick-kid001, and a parent is ready only once its children are done, so neither could start"},
 		{"it refuses a cancelled task as a blocker", UpdateInput{ID: "tick-can001", Blocks: []PartialID{"tick-bbb222"}}, "cannot add dependency on cancelled task"},
 	}
 	for _, tt := range tests {

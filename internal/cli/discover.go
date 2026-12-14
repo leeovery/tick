@@ -20,7 +20,8 @@ type linkedWorktree struct {
 // Inside a git linked worktree it is the main checkout's .tick/, found at or above the
 // directory matching startDir there, so every worktree shares the one list; a repository
 // nested in the worktree keeps a .tick/ of its own. Anywhere else, or where the main
-// checkout holds none, it is the nearest .tick/ at or above startDir.
+// checkout holds none, it is the nearest .tick/ at or above startDir. Where there
+// is none, its error's fix is tick init.
 func DiscoverTickDir(startDir string) (string, error) {
 	dir, err := filepath.Abs(startDir)
 	if err != nil {
@@ -33,7 +34,7 @@ func DiscoverTickDir(startDir string) (string, error) {
 	if tickDir, ok := findTickDir(dir, ""); ok {
 		return tickDir, nil
 	}
-	return "", errors.New("not a tick project (no .tick directory found)")
+	return "", withFix(errors.New("not a tick project (no .tick directory found)"), "Run tick init to make one.")
 }
 
 // findRepositoryTickDir searches the git repositories holding the absolute directory dir,

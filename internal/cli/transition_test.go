@@ -181,7 +181,7 @@ func TestTransitionCommands(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("tick start tick-aaa111 exit code = %d, want 1", exitCode)
 		}
-		if want := "Error: cannot start task tick-aaa111 — status is 'done'\n"; stderr != want {
+		if want := "Error: cannot start task tick-aaa111: its status is done\n"; stderr != want {
 			t.Errorf("tick start tick-aaa111 stderr = %q, want %q", stderr, want)
 		}
 	})

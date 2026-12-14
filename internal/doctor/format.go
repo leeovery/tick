@@ -1,8 +1,9 @@
 package doctor
 
 import (
-	"strconv"
 	"strings"
+
+	"github.com/leeovery/tick/internal/task"
 )
 
 // FormatReport is the human-readable text of the DiagnosticReport. Each result
@@ -24,13 +25,10 @@ func FormatReport(report DiagnosticReport) string {
 		b.WriteString("\n")
 	}
 
-	switch issueCount := report.ErrorCount() + report.WarningCount(); issueCount {
-	case 0:
+	if issueCount := report.ErrorCount() + report.WarningCount(); issueCount == 0 {
 		b.WriteString("No issues found.\n")
-	case 1:
-		b.WriteString("1 issue found.\n")
-	default:
-		b.WriteString(strconv.Itoa(issueCount) + " issues found.\n")
+	} else {
+		b.WriteString(task.CountOf(issueCount, "issue", "issues") + " found.\n")
 	}
 	return b.String()
 }

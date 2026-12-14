@@ -358,7 +358,7 @@ func TestUpdate(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("tick update exit code = %d, want 2", exitCode)
 		}
-		if want := "Error: task ID is required\nUsage: tick update <id> [options]\n"; stderr != want {
+		if want := "Error: task ID is required\nUsage: tick update <id> [flags]\n"; stderr != want {
 			t.Errorf("tick update stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -387,7 +387,7 @@ func TestUpdate(t *testing.T) {
 		}{
 			{"empty", "", "Error: title is required\nOmit the flag to keep the title.\n"},
 			{"whitespace only", "   ", "Error: title is required\nOmit the flag to keep the title.\n"},
-			{"exceeds 500 chars", strings.Repeat("x", 501), "Error: title exceeds maximum length of 500 characters\n"},
+			{"exceeds 500 chars", strings.Repeat("x", 501), "Error: title is 501 characters, over the 500-character limit; nothing was saved\n"},
 			{"contains newline", "line1\nline2", "Error: title must be a single line (no newlines)\n"},
 		}
 
@@ -527,7 +527,7 @@ func TestUpdate(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf(`tick update tick-ppp111 --blocks tick-ccc111 --title "Updated parent" exit code = %d, want 1`, exitCode)
 		}
-		if want := "Error: cannot add dependency - tick-ccc111 cannot be blocked by its parent tick-ppp111 (would create unworkable task due to leaf-only ready rule)\n"; stderr != want {
+		if want := "Error: cannot add dependency: tick-ppp111 is the parent of tick-ccc111, and a parent is ready only once its children are done, so neither could start\n"; stderr != want {
 			t.Errorf(`tick update tick-ppp111 --blocks tick-ccc111 --title "Updated parent" stderr = %q, want %q`, stderr, want)
 		}
 
@@ -1128,7 +1128,7 @@ func TestUpdate(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf(`tick update tick-aaa111 --blocks tick-bbb222 --title "Updated A" exit code = %d, want 1`, exitCode)
 		}
-		if want := "Error: cannot add dependency - creates cycle: tick-bbb222 → tick-aaa111 → tick-bbb222\n"; stderr != want {
+		if want := "Error: cannot add dependency: it would make the cycle tick-bbb222 → tick-aaa111 → tick-bbb222\n"; stderr != want {
 			t.Errorf(`tick update tick-aaa111 --blocks tick-bbb222 --title "Updated A" stderr = %q, want %q`, stderr, want)
 		}
 

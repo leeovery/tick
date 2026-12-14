@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
 )
 
@@ -53,7 +54,7 @@ func (c *DuplicateSeqCheck) Run(_ context.Context, _ string, scan Scan) []CheckR
 
 		parts := make([]string, len(occurrences))
 		for i, occ := range occurrences {
-			parts[i] = fmt.Sprintf("%s (line %d)", occ.id, occ.lineNumber)
+			parts[i] = storage.LineLabel(occ.lineNumber, string(occ.id))
 		}
 
 		failures = append(failures, CheckResult{

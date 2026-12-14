@@ -2,7 +2,8 @@ package cli
 
 import (
 	"context"
-	"fmt"
+
+	"github.com/leeovery/tick/internal/task"
 )
 
 // RunRebuild executes the rebuild command: forces a complete SQLite cache rebuild
@@ -23,5 +24,5 @@ func RunRebuild(ctx context.Context, in Input) error {
 	if in.Format.Quiet {
 		return nil
 	}
-	return printLine(in.Stdout, in.Formatter.FormatMessage(fmt.Sprintf("Cache rebuilt: %d tasks", count)))
+	return printLine(in.Stdout, in.Formatter.FormatMessage("Cache rebuilt: "+task.CountOf(count, "task", "tasks")))
 }

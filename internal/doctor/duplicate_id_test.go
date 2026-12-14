@@ -16,8 +16,8 @@ func TestDuplicateIDCheck(t *testing.T) {
 		results := (&DuplicateIDCheck{}).Run(t.Context(), tickDir, scanOf(tickDir))
 
 		want := []CheckResult{
-			{Name: "ID uniqueness", Passed: false, Severity: SeverityError, Details: "Duplicate ID tick-abc123: tick-abc123 (line 1), TICK-ABC123 (line 2)", Suggestion: "Manual fix required"},
-			{Name: "ID uniqueness", Passed: false, Severity: SeverityError, Details: "Duplicate ID tick-def456: tick-def456 (line 3), tick-def456 (line 4)", Suggestion: "Manual fix required"},
+			{Name: "ID uniqueness", Passed: false, Severity: SeverityError, Details: "Duplicate ID tick-abc123: line 1 (tick-abc123), line 2 (TICK-ABC123)", Suggestion: "Manual fix required"},
+			{Name: "ID uniqueness", Passed: false, Severity: SeverityError, Details: "Duplicate ID tick-def456: line 3 (tick-def456), line 4 (tick-def456)", Suggestion: "Manual fix required"},
 		}
 		if !slices.Equal(results, want) {
 			t.Errorf("results = %+v, want %+v", results, want)
@@ -31,7 +31,7 @@ func TestDuplicateIDCheck(t *testing.T) {
 
 		results := (&DuplicateIDCheck{}).Run(t.Context(), tickDir, scanOf(tickDir))
 
-		want := []CheckResult{{Name: "ID uniqueness", Passed: false, Severity: SeverityError, Details: "Duplicate ID tick-abc123: tick-abc123 (line 1), TICK-ABC123 (line 2)", Suggestion: "Manual fix required"}}
+		want := []CheckResult{{Name: "ID uniqueness", Passed: false, Severity: SeverityError, Details: "Duplicate ID tick-abc123: line 1 (tick-abc123), line 2 (TICK-ABC123)", Suggestion: "Manual fix required"}}
 		if !slices.Equal(results, want) {
 			t.Errorf("results = %+v, want %+v", results, want)
 		}
@@ -131,7 +131,7 @@ func TestDuplicateIDCheck(t *testing.T) {
 			t.Errorf("results[0].Passed = true with details %q, want false for triple duplicate", results[0].Details)
 		}
 		// All three occurrences should be listed
-		if want := "Duplicate ID tick-abc123: tick-abc123 (line 1), tick-abc123 (line 2), tick-abc123 (line 3)"; results[0].Details != want {
+		if want := "Duplicate ID tick-abc123: line 1 (tick-abc123), line 2 (tick-abc123), line 3 (tick-abc123)"; results[0].Details != want {
 			t.Errorf("Details = %q, want %q", results[0].Details, want)
 		}
 	})
@@ -165,7 +165,7 @@ func TestDuplicateIDCheck(t *testing.T) {
 		if len(results) != 1 {
 			t.Fatalf("DuplicateIDCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
-		if want := "Duplicate ID tick-abc123: tick-abc123 (line 1), tick-abc123 (line 3)"; results[0].Details != want {
+		if want := "Duplicate ID tick-abc123: line 1 (tick-abc123), line 3 (tick-abc123)"; results[0].Details != want {
 			t.Errorf("Details = %q, want %q", results[0].Details, want)
 		}
 	})
@@ -181,7 +181,7 @@ func TestDuplicateIDCheck(t *testing.T) {
 		if len(results) != 1 {
 			t.Fatalf("DuplicateIDCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
-		if want := "Duplicate ID tick-abc123: tick-ABC123 (line 1), tick-abc123 (line 2)"; results[0].Details != want {
+		if want := "Duplicate ID tick-abc123: line 1 (tick-ABC123), line 2 (tick-abc123)"; results[0].Details != want {
 			t.Errorf("Details = %q, want %q", results[0].Details, want)
 		}
 	})
@@ -366,7 +366,7 @@ func TestDuplicateIDCheck(t *testing.T) {
 		if len(results) != 1 {
 			t.Fatalf("DuplicateIDCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
-		if want := "Duplicate ID tick-abc123: tick-abc123 (line 1), tick-abc123 (line 4)"; results[0].Details != want {
+		if want := "Duplicate ID tick-abc123: line 1 (tick-abc123), line 4 (tick-abc123)"; results[0].Details != want {
 			t.Errorf("Details = %q, want %q", results[0].Details, want)
 		}
 	})

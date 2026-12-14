@@ -468,7 +468,7 @@ func TestFormatIntegration(t *testing.T) {
 			t.Fatalf("tick --json show exit code = %d, want 2", exitCode)
 		}
 		// Error should be plain text, not JSON
-		if want := "Error: task ID is required\nUsage: tick show <id>\n"; stderr != want {
+		if want := "Error: task ID is required\nUsage: tick show <id> [flags]\n"; stderr != want {
 			t.Errorf("tick --json show stderr = %q, want %q", stderr, want)
 		}
 	})

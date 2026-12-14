@@ -95,7 +95,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for 2-node cycle", results[0].Details)
 		}
-		expected := "Dependency cycle: tick-aaa111 \u2192 tick-bbb222 \u2192 tick-aaa111"
+		expected := "tick-aaa111 \u2192 tick-bbb222 \u2192 tick-aaa111"
 		if results[0].Details != expected {
 			t.Errorf("Details = %q, want %q", results[0].Details, expected)
 		}
@@ -119,7 +119,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for 3-node cycle", results[0].Details)
 		}
-		expected := "Dependency cycle: tick-aaa111 \u2192 tick-bbb222 \u2192 tick-ccc333 \u2192 tick-aaa111"
+		expected := "tick-aaa111 \u2192 tick-bbb222 \u2192 tick-ccc333 \u2192 tick-aaa111"
 		if results[0].Details != expected {
 			t.Errorf("Details = %q, want %q", results[0].Details, expected)
 		}
@@ -144,7 +144,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for 4-node cycle", results[0].Details)
 		}
-		expected := "Dependency cycle: tick-aaa111 \u2192 tick-bbb222 \u2192 tick-ccc333 \u2192 tick-ddd444 \u2192 tick-aaa111"
+		expected := "tick-aaa111 \u2192 tick-bbb222 \u2192 tick-ccc333 \u2192 tick-ddd444 \u2192 tick-aaa111"
 		if results[0].Details != expected {
 			t.Errorf("Details = %q, want %q", results[0].Details, expected)
 		}
@@ -227,7 +227,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for the real 2-node cycle", results[0].Details)
 		}
-		expected := "Dependency cycle: tick-aaa111 \u2192 tick-bbb222 \u2192 tick-aaa111"
+		expected := "tick-aaa111 \u2192 tick-bbb222 \u2192 tick-aaa111"
 		if results[0].Details != expected {
 			t.Errorf("Details = %q, want %q", results[0].Details, expected)
 		}
@@ -329,7 +329,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		}
 	})
 
-	t.Run("it formats cycle details as 'Dependency cycle: tick-A \u2192 tick-B \u2192 tick-C \u2192 tick-A'", func(t *testing.T) {
+	t.Run("it formats cycle details as 'tick-A \u2192 tick-B \u2192 tick-C \u2192 tick-A'", func(t *testing.T) {
 		tickDir := setupTickDir(t)
 		content := storedJSONL(t,
 			tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-bbb222")),
@@ -344,7 +344,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		if len(results) != 1 {
 			t.Fatalf("DependencyCycleCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
-		expected := "Dependency cycle: tick-aaa111 \u2192 tick-bbb222 \u2192 tick-ccc333 \u2192 tick-aaa111"
+		expected := "tick-aaa111 \u2192 tick-bbb222 \u2192 tick-ccc333 \u2192 tick-aaa111"
 		if results[0].Details != expected {
 			t.Errorf("Details = %q, want %q", results[0].Details, expected)
 		}
@@ -366,7 +366,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 		if len(results) != 1 {
 			t.Fatalf("DependencyCycleCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
-		expected := "Dependency cycle: tick-aaa111 \u2192 tick-bbb222 \u2192 tick-ccc333 \u2192 tick-aaa111"
+		expected := "tick-aaa111 \u2192 tick-bbb222 \u2192 tick-ccc333 \u2192 tick-aaa111"
 		if results[0].Details != expected {
 			t.Errorf("Details = %q, want %q", results[0].Details, expected)
 		}
@@ -380,7 +380,7 @@ func TestDependencyCycleCheck(t *testing.T) {
 
 		results := (&DependencyCycleCheck{}).Run(t.Context(), tickDir, scanOf(tickDir))
 
-		want := "Dependency cycle: tick-aaa111 \u2192 tick-bbb222 \u2192 tick-aaa111"
+		want := "tick-aaa111 \u2192 tick-bbb222 \u2192 tick-aaa111"
 		if len(results) != 1 || results[0].Passed || results[0].Details != want {
 			t.Errorf("results = %+v, want one failure with Details %q", results, want)
 		}

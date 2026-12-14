@@ -69,7 +69,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		if len(results) != 2 {
 			t.Fatalf("JsonlSyntaxCheck.Run over tasks.jsonl %q: len(results) = %d, want 2 results", content, len(results))
 		}
-		for i, want := range []string{"Line 1: unexpected end of JSON input —    ", "Line 3: unexpected end of JSON input —   \t  "} {
+		for i, want := range []string{"line 1: not valid JSON:    ", "line 3: not valid JSON:   \t  "} {
 			if results[i].Passed || results[i].Details != want {
 				t.Errorf("results[%d] = %t, %q, want false, %q", i, results[i].Passed, results[i].Details, want)
 			}
@@ -90,7 +90,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for malformed line", results[0].Details)
 		}
-		if want := "Line 2: invalid character 'o' in literal null (expecting 'u') — not json"; results[0].Details != want {
+		if want := "line 2: not valid JSON: not json"; results[0].Details != want {
 			t.Errorf("Details = %q, want %q", results[0].Details, want)
 		}
 	})
@@ -148,7 +148,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 			t.Errorf("results[0].Passed = true with details %q, want false", results[0].Details)
 		}
 		// Line 3 is the malformed one (blank line at 2 is skipped but still counts)
-		if want := "Line 3: invalid character 'o' in literal null (expecting 'u') — not json"; results[0].Details != want {
+		if want := "line 3: not valid JSON: not json"; results[0].Details != want {
 			t.Errorf("Details = %q, want %q", results[0].Details, want)
 		}
 	})
@@ -313,15 +313,14 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		if len(results) != 1 {
 			t.Fatalf("JsonlSyntaxCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
-		if want := "Line 4: invalid character 'o' in literal null (expecting 'u') — not json"; results[0].Details != want {
+		if want := "line 4: not valid JSON: not json"; results[0].Details != want {
 			t.Errorf("Details = %q, want %q", results[0].Details, want)
 		}
 	})
 
-	t.Run("it truncates long malformed line content in details", func(t *testing.T) {
+	t.Run("it shows the first 80 characters of a long line after the reason", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		longLine := strings.Repeat("x", 200)
-		content := longLine + "\n"
+		content := strings.Repeat("é", 200) + "\n"
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &JsonlSyntaxCheck{}
@@ -330,32 +329,31 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		if len(results) != 1 {
 			t.Fatalf("JsonlSyntaxCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
-		// Should contain truncated content (80 chars) with "..."
-		if want := "Line 1: invalid character 'x' looking for beginning of value — " + strings.Repeat("x", 80) + "..."; results[0].Details != want {
+		if want := "line 1: not valid JSON: " + strings.Repeat("é", 80) + "..."; results[0].Details != want {
 			t.Errorf("Details = %q, want %q", results[0].Details, want)
 		}
 	})
 
 	t.Run("it fails a line that does not load as a task, giving the loader's reason", func(t *testing.T) {
 		tests := []struct {
-			name       string
-			line       string
-			wantReason string
+			name        string
+			line        string
+			wantDetails string
 		}{
-			{"whitespace-only", "  \t ", "unexpected end of JSON input"},
-			{"null", "null", `invalid created timestamp "": parsing time "" as "2006-01-02T15:04:05Z": cannot parse "" as "2006"`},
-			{"array", "[]", "json: cannot unmarshal array into Go value of type task.taskJSON"},
-			{"empty object", "{}", `invalid created timestamp "": parsing time "" as "2006-01-02T15:04:05Z": cannot parse "" as "2006"`},
-			{"malformed JSON", "{\"id\":", "unexpected end of JSON input"},
+			{"whitespace-only", "  \t ", "line 3: not valid JSON:   \t "},
+			{"null", "null", "line 3: not a JSON object: null"},
+			{"array", "[]", "line 3: not a JSON object: []"},
+			{"empty object", "{}", "line 3: created must be a timestamp such as 2026-01-15T10:30:00Z: {}"},
+			{"malformed JSON", "{\"id\":", "line 3: not valid JSON: {\"id\":"},
 			{
 				"wrong-typed field",
 				`{"id":"tick-ccc333","title":"T","priority":"high"}`,
-				"json: cannot unmarshal string into Go struct field taskJSON.priority of type int",
+				`line 3 (tick-ccc333): priority must be a whole number: {"id":"tick-ccc333","title":"T","priority":"high"}`,
 			},
 			{
 				"unparseable created timestamp",
 				`{"id":"tick-ccc333","title":"T","created":"yesterday"}`,
-				`invalid created timestamp "yesterday": parsing time "yesterday" as "2006-01-02T15:04:05Z": cannot parse "yesterday" as "2006"`,
+				`line 3 (tick-ccc333): created "yesterday" must be a timestamp such as 2026-01-15T10:30:00Z: {"id":"tick-ccc333","title":"T","created":"yesterday"}`,
 			},
 		}
 
@@ -374,7 +372,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 					Name:       "JSONL syntax",
 					Passed:     false,
 					Severity:   SeverityError,
-					Details:    "Line 3: " + tc.wantReason + " — " + tc.line,
+					Details:    tc.wantDetails,
 					Suggestion: "Manual fix required",
 				}
 				if results[0] != want {

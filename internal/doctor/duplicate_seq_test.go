@@ -43,7 +43,7 @@ func TestDuplicateSeqCheck(t *testing.T) {
 
 		results := runSeqCheck(t, content)
 
-		want := duplicateResult("Duplicate sequence 7: tick-aaa111 (line 1), tick-bbb222 (line 2)")
+		want := duplicateResult("Duplicate sequence 7: line 1 (tick-aaa111), line 2 (tick-bbb222)")
 		if len(results) != 1 || results[0] != want {
 			t.Errorf("results = %+v, want [%+v]", results, want)
 		}
@@ -63,7 +63,7 @@ func TestDuplicateSeqCheck(t *testing.T) {
 		if len(results) != 1 {
 			t.Fatalf("DuplicateSeqCheck.Run with no tasks.jsonl: len(results) = %d, want 1 result: %+v", len(results), results)
 		}
-		want := duplicateResult("Duplicate sequence 2: tick-bbb222 (line 2), tick-ddd444 (line 4)")
+		want := duplicateResult("Duplicate sequence 2: line 2 (tick-bbb222), line 4 (tick-ddd444)")
 		if results[0] != want {
 			t.Errorf("results[0] = %+v, want %+v", results[0], want)
 		}
@@ -82,7 +82,7 @@ func TestDuplicateSeqCheck(t *testing.T) {
 		if len(results) != 1 {
 			t.Fatalf("DuplicateSeqCheck.Run with no tasks.jsonl: len(results) = %d, want 1 result: %+v", len(results), results)
 		}
-		want := duplicateResult("Duplicate sequence 5: tick-aaa111 (line 1), tick-bbb222 (line 2), tick-ddd444 (line 4)")
+		want := duplicateResult("Duplicate sequence 5: line 1 (tick-aaa111), line 2 (tick-bbb222), line 4 (tick-ddd444)")
 		if results[0] != want {
 			t.Errorf("results[0] = %+v, want %+v", results[0], want)
 		}
@@ -100,8 +100,8 @@ func TestDuplicateSeqCheck(t *testing.T) {
 		results := runSeqCheck(t, content)
 
 		want := []CheckResult{
-			duplicateResult("Duplicate sequence 3: tick-aaa111 (line 1), tick-ccc333 (line 3)"),
-			duplicateResult("Duplicate sequence 7: tick-bbb222 (line 2), tick-eee555 (line 5)"),
+			duplicateResult("Duplicate sequence 3: line 1 (tick-aaa111), line 3 (tick-ccc333)"),
+			duplicateResult("Duplicate sequence 7: line 2 (tick-bbb222), line 5 (tick-eee555)"),
 		}
 		if len(results) != len(want) {
 			t.Fatalf("DuplicateSeqCheck.Run with no tasks.jsonl: len(results) = %d, want %d results: %+v", len(results), len(want), results)

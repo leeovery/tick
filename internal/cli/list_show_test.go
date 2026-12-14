@@ -422,7 +422,7 @@ func TestShow(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("tick show exit code = %d, want 2", exitCode)
 		}
-		if want := "Error: task ID is required\nUsage: tick show <id>\n"; stderr != want {
+		if want := "Error: task ID is required\nUsage: tick show <id> [flags]\n"; stderr != want {
 			t.Errorf("tick show stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -1339,7 +1339,7 @@ func TestShowFieldPositionOutOfRange(t *testing.T) {
 	}
 
 	t.Run("it rejects a position past the end of the notes", func(t *testing.T) {
-		assertRejected(t, richProject(t), "notes.4", "notes.4 out of range: task has 2 note(s)", 1)
+		assertRejected(t, richProject(t), "notes.4", "notes.4 out of range: task has 2 notes", 1)
 	})
 
 	t.Run("it rejects position zero as a wrong call", func(t *testing.T) {
@@ -1351,29 +1351,29 @@ func TestShowFieldPositionOutOfRange(t *testing.T) {
 	})
 
 	t.Run("it rejects a position on a section the task does not carry", func(t *testing.T) {
-		assertRejected(t, bareProject(t), "tags.1", "tags.1 out of range: task has 0 tag(s)", 1)
+		assertRejected(t, bareProject(t), "tags.1", "tags.1 out of range: task has 0 tags", 1)
 	})
 
 	t.Run("it rejects an out-of-range children position", func(t *testing.T) {
-		assertRejected(t, richProject(t), "children.2", "children.2 out of range: task has 1 child(ren)", 1)
+		assertRejected(t, richProject(t), "children.2", "children.2 out of range: task has 1 child", 1)
 	})
 
 	t.Run("it rejects an out-of-range blocked_by position", func(t *testing.T) {
-		assertRejected(t, richProject(t), "blocked_by.2", "blocked_by.2 out of range: task has 1 blocker(s)", 1)
+		assertRejected(t, richProject(t), "blocked_by.2", "blocked_by.2 out of range: task has 1 blocker", 1)
 	})
 
 	t.Run("it rejects an out-of-range refs position", func(t *testing.T) {
-		assertRejected(t, richProject(t), "refs.3", "refs.3 out of range: task has 1 ref(s)", 1)
+		assertRejected(t, richProject(t), "refs.3", "refs.3 out of range: task has 1 ref", 1)
 	})
 
 	t.Run("it prints nothing on stdout when a position is out of range", func(t *testing.T) {
-		assertRejected(t, richProject(t), "title,notes.4", "notes.4 out of range: task has 2 note(s)", 1)
+		assertRejected(t, richProject(t), "title,notes.4", "notes.4 out of range: task has 2 notes", 1)
 	})
 
 	t.Run("it reports the first failure deterministically", func(t *testing.T) {
 		dir := richProject(t)
 		for range 3 {
-			assertRejected(t, dir, "refs.9,notes.9", "refs.9 out of range: task has 1 ref(s)", 1)
+			assertRejected(t, dir, "refs.9,notes.9", "refs.9 out of range: task has 1 ref", 1)
 		}
 	})
 

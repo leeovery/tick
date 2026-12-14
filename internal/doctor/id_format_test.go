@@ -51,7 +51,7 @@ func TestIDFormatCheck(t *testing.T) {
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for empty ID", results[0].Details)
 		}
-		if want := "Line 1: invalid ID '' — expected format tick-{6 hex}"; results[0].Details != want {
+		if want := "line 1: ID \"\" is not tick- and 6 hex characters"; results[0].Details != want {
 			t.Errorf("results[0].Details = %q, want %q", results[0].Details, want)
 		}
 	})
@@ -70,7 +70,7 @@ func TestIDFormatCheck(t *testing.T) {
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for missing id key", results[0].Details)
 		}
-		if want := "Line 1: missing id field"; results[0].Details != want {
+		if want := "line 1: missing id field"; results[0].Details != want {
 			t.Errorf("results[0].Details = %q, want %q", results[0].Details, want)
 		}
 	})
@@ -104,7 +104,7 @@ func TestIDFormatCheck(t *testing.T) {
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for extra hex chars", results[0].Details)
 		}
-		if want := "Line 1: invalid ID 'tick-a1b2c3d4' — expected format tick-{6 hex}"; results[0].Details != want {
+		if want := "line 1: ID \"tick-a1b2c3d4\" is not tick- and 6 hex characters"; results[0].Details != want {
 			t.Errorf("results[0].Details = %q, want %q", results[0].Details, want)
 		}
 	})
@@ -123,7 +123,7 @@ func TestIDFormatCheck(t *testing.T) {
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for fewer hex chars", results[0].Details)
 		}
-		if want := "Line 1: invalid ID 'tick-a1b' — expected format tick-{6 hex}"; results[0].Details != want {
+		if want := "line 1: ID \"tick-a1b\" is not tick- and 6 hex characters"; results[0].Details != want {
 			t.Errorf("results[0].Details = %q, want %q", results[0].Details, want)
 		}
 	})
@@ -142,7 +142,7 @@ func TestIDFormatCheck(t *testing.T) {
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for wrong prefix", results[0].Details)
 		}
-		if want := "Line 1: invalid ID 'task-a1b2c3' — expected format tick-{6 hex}"; results[0].Details != want {
+		if want := "line 1: ID \"task-a1b2c3\" is not tick- and 6 hex characters"; results[0].Details != want {
 			t.Errorf("results[0].Details = %q, want %q", results[0].Details, want)
 		}
 	})
@@ -161,7 +161,7 @@ func TestIDFormatCheck(t *testing.T) {
 		if results[0].Passed {
 			t.Errorf("results[0].Passed = true with details %q, want false for missing prefix", results[0].Details)
 		}
-		if want := "Line 1: invalid ID 'a1b2c3' — expected format tick-{6 hex}"; results[0].Details != want {
+		if want := "line 1: ID \"a1b2c3\" is not tick- and 6 hex characters"; results[0].Details != want {
 			t.Errorf("results[0].Details = %q, want %q", results[0].Details, want)
 		}
 	})
@@ -277,7 +277,7 @@ func TestIDFormatCheck(t *testing.T) {
 		if len(results) != 1 {
 			t.Fatalf("IDFormatCheck.Run over tasks.jsonl %q: len(results) = %d, want 1 result", content, len(results))
 		}
-		if want := "Line 1: invalid ID 'WRONG-FORMAT' — expected format tick-{6 hex}"; results[0].Details != want {
+		if want := "line 1: ID \"WRONG-FORMAT\" is not tick- and 6 hex characters"; results[0].Details != want {
 			t.Errorf("Details = %q, want %q, the ID as the line writes it", results[0].Details, want)
 		}
 	})
@@ -394,7 +394,7 @@ func TestIDFormatCheck(t *testing.T) {
 
 		results := (&IDFormatCheck{}).Run(t.Context(), tickDir, scanOf(tickDir))
 
-		want := []CheckResult{{Name: "ID format", Passed: false, Severity: SeverityError, Details: "Line 1: missing id field", Suggestion: "Manual fix required"}}
+		want := []CheckResult{{Name: "ID format", Passed: false, Severity: SeverityError, Details: "line 1: missing id field", Suggestion: "Manual fix required"}}
 		if !slices.Equal(results, want) {
 			t.Errorf("results = %+v, want %+v", results, want)
 		}
@@ -426,7 +426,7 @@ func TestIDFormatCheck(t *testing.T) {
 			{
 				name: "an invalid ID keyed Id is named",
 				line: `{"Id":"bad","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`,
-				want: []CheckResult{{Name: "ID format", Passed: false, Severity: SeverityError, Details: "Line 1: invalid ID 'bad' — expected format tick-{6 hex}", Suggestion: "Manual fix required"}},
+				want: []CheckResult{{Name: "ID format", Passed: false, Severity: SeverityError, Details: "line 1: ID \"bad\" is not tick- and 6 hex characters", Suggestion: "Manual fix required"}},
 			},
 			{
 				name: "the last of two spellings wins",

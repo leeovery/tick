@@ -41,10 +41,26 @@ func blockAgainstOrdinaryTask(t *testing.T, dir, id string) {
 	}
 }
 
-// refusal is the whole diagnostic a command prints when part (such as "field
-// title" or "section tasks") of task id's document carries a refused character.
-func refusal(part, id string) string {
-	return "Error: cannot encode " + part + " of task " + id + " as TOON: toon: unsupported control character U+001B in string\n"
+// refusalCause is what a refusal says of the character TOON can't carry.
+const refusalCause = " can't be shown as TOON: it holds the control character U+001B\n"
+
+// refusal is the whole diagnostic a command that saved nothing prints when
+// subject (such as "the title of task tick-a1b2c3") carries a refused
+// character, its fix running fixCommand.
+func refusal(subject, fixCommand string) string {
+	return "Error: " + subject + refusalCause + "Run " + fixCommand + " to see it.\n"
+}
+
+// savedRefusal is the whole diagnostic a command that saved task saved prints
+// when subject carries a refused character, its fix showing task shown.
+func savedRefusal(saved, subject, shown string) string {
+	return "Error: task " + saved + " was saved, but " + subject + refusalCause +
+		"Run tick show " + shown + " --json to see it.\n"
+}
+
+// titleOf is the subject naming task id's title.
+func titleOf(id string) string {
+	return "the title of task " + id
 }
 
 // assertRefused runs `tick args...` against the project in dir and checks it
@@ -73,38 +89,49 @@ type refusalEnv struct {
 }
 
 // refusedDocumentCommand is a command that prints a TOON document covering the
-// refused task. part is the field or section its diagnostic names alongside
-// the task ID.
+// refused task, whose title carries the refused character. A command that
+// only reads has jsonFix, the command its refusal's fix runs; one that saves
+// the task before its document is refused has none.
 type refusedDocumentCommand struct {
-	name  string
-	args  func(env refusalEnv) []string
-	setup func(t *testing.T, env refusalEnv)
-	part  string
+	name    string
+	args    func(env refusalEnv) []string
+	setup   func(t *testing.T, env refusalEnv)
+	jsonFix func(env refusalEnv) string
 }
 
 func refusedDocumentCommands() []refusedDocumentCommand {
 	return []refusedDocumentCommand{
-		{name: "show", args: func(env refusalEnv) []string { return []string{"show", env.id} }, part: "field title"},
-		{name: "list", args: func(refusalEnv) []string { return []string{"list"} }, part: "section tasks"},
-		{name: "dep tree", args: func(env refusalEnv) []string { return []string{"dep", "tree", env.id} }, part: "field title"},
-		{name: "update", args: func(env refusalEnv) []string { return []string{"update", env.id, "--priority", "1"} }, part: "field title"},
+		{
+			name:    "show",
+			args:    func(env refusalEnv) []string { return []string{"show", env.id} },
+			jsonFix: func(env refusalEnv) string { return "tick show " + env.id + " --json" },
+		},
+		{
+			name:    "list",
+			args:    func(refusalEnv) []string { return []string{"list"} },
+			jsonFix: func(refusalEnv) string { return "tick list --json" },
+		},
+		{
+			name:    "dep tree",
+			args:    func(env refusalEnv) []string { return []string{"dep", "tree", env.id} },
+			jsonFix: func(env refusalEnv) string { return "tick dep tree " + env.id + " --json" },
+		},
+		{name: "update", args: func(env refusalEnv) []string { return []string{"update", env.id, "--priority", "1"} }},
 		{name: "note add", args: func(env refusalEnv) []string {
 			return []string{"note", "add", env.id, "--", "an ordinary note"}
-		}, part: "field title"},
+		}},
 		{
 			name:  "note remove",
 			args:  func(env refusalEnv) []string { return []string{"note", "remove", env.id, "1"} },
 			setup: addStoredNote,
-			part:  "field title",
 		},
-		{name: "start", args: func(env refusalEnv) []string { return []string{"start", env.id} }, part: "section changed"},
-		{name: "done", args: func(env refusalEnv) []string { return []string{"done", env.id} }, part: "section changed"},
-		{name: "cancel", args: func(env refusalEnv) []string { return []string{"cancel", env.id} }, part: "section changed"},
+		{name: "start", args: func(env refusalEnv) []string { return []string{"start", env.id} }},
+		{name: "done", args: func(env refusalEnv) []string { return []string{"done", env.id} }},
+		{name: "cancel", args: func(env refusalEnv) []string { return []string{"cancel", env.id} }},
 		{
 			name:  "reopen",
 			args:  func(env refusalEnv) []string { return []string{"reopen", env.id} },
 			setup: closeTask,
-			part:  "section changed",
 		},
 	}
 }
@@ -145,7 +172,7 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		id := createRefusedTitleTask(t, dir)
 
-		assertRefused(t, dir, refusal("field title", id), "show", id)
+		assertRefused(t, dir, refusal(titleOf(id), "tick show "+id+" --json"), "show", id)
 	})
 
 	t.Run("it fails rather than printing an empty task list when one task's title cannot be encoded", func(t *testing.T) {
@@ -153,7 +180,7 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 		createCarryingValue(t, dir, "title", "an ordinary title")
 		refused := createRefusedTitleTask(t, dir)
 
-		assertRefused(t, dir, refusal("section tasks", refused), "list")
+		assertRefused(t, dir, refusal(titleOf(refused), "tick list --json"), "list")
 	})
 
 	t.Run("it names the first offending task when two tasks in the list carry refused values", func(t *testing.T) {
@@ -161,7 +188,7 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 		first := createRefusedTitleTaskAtPriority(t, dir, "1")
 		createRefusedTitleTaskAtPriority(t, dir, "3")
 
-		assertRefused(t, dir, refusal("section tasks", first), "list")
+		assertRefused(t, dir, refusal(titleOf(first), "tick list --json"), "list")
 	})
 
 	for _, command := range []string{"ready", "blocked"} {
@@ -172,7 +199,7 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 				blockAgainstOrdinaryTask(t, dir, refused)
 			}
 
-			assertRefused(t, dir, refusal("section tasks", refused), command)
+			assertRefused(t, dir, refusal(titleOf(refused), "tick "+command+" --priority 2 --json"), command, "--priority", "2")
 		})
 	}
 
@@ -181,14 +208,14 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 		id := createCarryingValue(t, dir, "title", "an ordinary title")
 		runTick(t, dir, "note", "add", id, "--", refusedNoteText)
 
-		assertRefused(t, dir, refusal("section notes", id), "show", id)
+		assertRefused(t, dir, refusal("a note of task "+id, "tick show "+id+" --json"), "show", id)
 	})
 
 	t.Run("it fails when the focused dep tree target's title cannot be encoded", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		id := createRefusedTitleTask(t, dir)
 
-		assertRefused(t, dir, refusal("field title", id), "dep", "tree", id)
+		assertRefused(t, dir, refusal(titleOf(id), "tick dep tree "+id+" --json"), "dep", "tree", id)
 	})
 
 	t.Run("it writes nothing to stdout when the document is refused", func(t *testing.T) {
@@ -200,17 +227,45 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 					command.setup(t, env)
 				}
 
-				assertRefused(t, env.dir, refusal(command.part, env.id), command.args(env)...)
+				want := savedRefusal(env.id, "its title", env.id)
+				if command.jsonFix != nil {
+					want = refusal(titleOf(env.id), command.jsonFix(env))
+				}
+				assertRefused(t, env.dir, want, command.args(env)...)
 			})
 		}
 	})
 
-	t.Run("it names the cascaded task carrying the refused value", func(t *testing.T) {
+	t.Run("it names the cascaded task carrying the refused value, and shows that task", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		parent := createCarryingValue(t, dir, "title", "an ordinary parent")
 		child := createChildCarryingRefusedTitle(t, dir, parent)
 
-		assertRefused(t, dir, refusal("section changed", child), "done", parent)
+		assertRefused(t, dir, savedRefusal(parent, titleOf(child), child), "done", parent)
+	})
+
+	t.Run("it shows a grandchild a transition's cascade reached, which the target's detail doesn't hold", func(t *testing.T) {
+		dir, _ := setupTickProject(t)
+		parent := createCarryingValue(t, dir, "title", "an ordinary parent")
+		child := strings.TrimSuffix(runTickOK(t, dir, "create", "--quiet", "--parent", parent, "an ordinary child"), "\n")
+		grandchild := createChildCarryingRefusedTitle(t, dir, child)
+
+		assertRefused(t, dir, savedRefusal(parent, titleOf(grandchild), grandchild), "done", parent)
+	})
+
+	t.Run("it shows the saved task after a note on a task whose child carries the refused value", func(t *testing.T) {
+		dir, _ := setupTickProject(t)
+		parent := createCarryingValue(t, dir, "title", "an ordinary parent")
+		child := createChildCarryingRefusedTitle(t, dir, parent)
+
+		assertRefused(t, dir, savedRefusal(parent, titleOf(child), parent), "note", "add", parent, "an ordinary note")
+	})
+
+	t.Run("it keeps show's field selection in the fix", func(t *testing.T) {
+		dir, _ := setupTickProject(t)
+		id := createRefusedTitleTask(t, dir)
+
+		assertRefused(t, dir, refusal(titleOf(id), "tick show "+id+" --fields title,status --json"), "show", id, "--fields", "title,status")
 	})
 
 	t.Run("it names the child when a child's title cannot be encoded", func(t *testing.T) {
@@ -218,7 +273,7 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 		parent := createCarryingValue(t, dir, "title", "an ordinary parent")
 		child := createChildCarryingRefusedTitle(t, dir, parent)
 
-		assertRefused(t, dir, refusal("section children", child), "show", parent)
+		assertRefused(t, dir, refusal(titleOf(child), "tick show "+parent+" --json"), "show", parent)
 	})
 
 	t.Run("it names the blocker when a blocker's title cannot be encoded", func(t *testing.T) {
@@ -227,7 +282,7 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 		blocker := createRefusedTitleTask(t, dir)
 		runTickOK(t, dir, "dep", "add", blocked, blocker)
 
-		assertRefused(t, dir, refusal("section blocked_by", blocker), "show", blocked)
+		assertRefused(t, dir, refusal(titleOf(blocker), "tick show "+blocked+" --json"), "show", blocked)
 	})
 
 	t.Run("it fails on create while storing the task whose title cannot be encoded", func(t *testing.T) {
@@ -242,7 +297,8 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 		if exitCode != 1 || stdout != "" {
 			t.Errorf("tick create -- <refused title> exit code = %d, stdout = %q; want 1 and nothing", exitCode, stdout)
 		}
-		if want := refusal("field title", string(persisted[0].ID)); stderr != want {
+		id := string(persisted[0].ID)
+		if want := savedRefusal(id, "its title", id); stderr != want {
 			t.Errorf("tick create -- <refused title> stderr = %q, want %q", stderr, want)
 		}
 	})
@@ -251,7 +307,7 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 		id := createCarryingValue(t, dir, "title", "an ordinary title")
 
-		assertRefused(t, dir, refusal("section notes", id), "note", "add", id, "--", refusedNoteText)
+		assertRefused(t, dir, savedRefusal(id, "one of its notes", id), "note", "add", id, "--", refusedNoteText)
 		notes := storedFixture(t, tickDir).Notes
 		if len(notes) != 1 {
 			t.Fatalf("stored note count = %d, want 1", len(notes))

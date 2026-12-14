@@ -31,6 +31,7 @@ func outputMutationResult(ctx context.Context, in Input, store *storage.Store, i
 
 	detail := TaskDetail{Detail: d, Changes: changes}
 	document, err := in.Formatter.FormatTaskDetail(detail)
+	err = refusalFix(refusalAfterSave(err, string(id)), "tick show "+string(id)+" --json")
 	return printDocument(in.Stdout, document, err)
 }
 
@@ -146,7 +147,9 @@ func validateRefsFlag(refs []string, emptyFix string) ([]string, error) {
 	return deduped, nil
 }
 
+// outputStatusChanges prints the status changes a transition saved, through
+// fmtr.
 func outputStatusChanges(stdout io.Writer, fmtr Formatter, cr CascadeResult) error {
 	document, err := fmtr.FormatCascadeTransition(cr)
-	return printDocument(stdout, document, err)
+	return printDocument(stdout, document, refusedTaskFix(refusalAfterSave(err, cr.TaskID)))
 }

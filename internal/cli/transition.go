@@ -2,7 +2,6 @@ package cli
 
 import (
 	"context"
-	"fmt"
 	"slices"
 
 	"github.com/leeovery/tick/internal/task"
@@ -15,7 +14,7 @@ import (
 func RunTransition(ctx context.Context, in TransitionInput) error {
 	args := in.positional()
 	if len(args) == 0 {
-		return missingArgument("task ID is required", fmt.Sprintf("tick %s <id>", in.Action))
+		return missingArgument("task ID is required", string(in.Action))
 	}
 
 	store, err := openStore(in.Dir, in.Format)

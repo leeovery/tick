@@ -78,8 +78,8 @@ func TestAttachedFlagValue(t *testing.T) {
 		if exitCode != 2 {
 			t.Fatalf("tick update %s --title exit code = %d, want 2; stderr = %q", string(existingTask.ID), exitCode, stderr)
 		}
-		if stderr != "Error: --title requires a value\n" {
-			t.Errorf("stderr = %q, want %q", stderr, "Error: --title requires a value\n")
+		if want := "Error: --title requires a value\nRun tick help update for usage.\n"; stderr != want {
+			t.Errorf("tick update %s --title stderr = %q, want %q", string(existingTask.ID), stderr, want)
 		}
 	})
 

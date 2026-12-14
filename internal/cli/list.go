@@ -120,5 +120,5 @@ func RunList(ctx context.Context, in ListInput) error {
 	}
 
 	document, err := in.Formatter.FormatTaskList(tasks)
-	return printDocument(in.Stdout, document, err)
+	return printDocument(in.Stdout, document, refusalFix(err, in.asJSON()))
 }

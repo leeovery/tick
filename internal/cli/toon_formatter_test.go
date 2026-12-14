@@ -831,8 +831,15 @@ func TestToonFormatter(t *testing.T) {
 		if got != "" {
 			t.Errorf("encodeToonFields = %q, want empty string", got)
 		}
-		if want := "cannot encode field description as TOON: toon: unsupported control character U+001B in string"; err.Error() != want {
+		if want := "the description can't be shown as TOON: it holds the control character U+001B"; err.Error() != want {
 			t.Errorf("encodeToonFields(…) error = %q, want %q", err, want)
+		}
+	})
+
+	t.Run("it names the first character TOON refuses, past a tab, newline and carriage return it carries", func(t *testing.T) {
+		_, err := encodeToonFields(toon.Field{Key: "description", Value: "a\tb\nc\rd\x07e" + refusedChar})
+		if want := "the description can't be shown as TOON: it holds the control character U+0007"; err == nil || err.Error() != want {
+			t.Errorf("encodeToonFields(…) error = %v, want %q", err, want)
 		}
 	})
 
@@ -844,18 +851,18 @@ func TestToonFormatter(t *testing.T) {
 		if got != "" {
 			t.Errorf("encodeToonSection = %q, want empty string", got)
 		}
-		if want := "cannot encode section notes as TOON: toon: unsupported control character U+001B in string"; err.Error() != want {
+		if want := "a note can't be shown as TOON: it holds the control character U+001B"; err.Error() != want {
 			t.Errorf("encodeToonSection(…) error = %q, want %q", err, want)
 		}
 	})
 
-	t.Run("it falls back to the section name when the section refuses but no single row does", func(t *testing.T) {
+	t.Run("it falls back to the section name and the encoder's reason when the section refuses but no single row does", func(t *testing.T) {
 		rows := []toonTaskRow{{ID: "tick-aaa111", Title: "an ordinary title"}, {ID: "tick-bbb222", Title: "another ordinary title"}}
-		_, want := encodeToonSection("tasks", []toonTaskRow{{ID: "tick-aaa111", Title: "escape " + refusedChar + " title"}})
+		_, refused := encodeToonSection("tasks", []toonTaskRow{{ID: "tick-aaa111", Title: "escape " + refusedChar + " title"}})
 
-		got := sectionRefusal("tasks", rows, func(r toonTaskRow) string { return r.ID }, errors.Unwrap(want))
+		got := sectionRefusal("tasks", rows, func(r toonTaskRow) string { return r.ID }, errors.Unwrap(refused))
 
-		if got.Error() != want.Error() {
+		if want := "the tasks can't be shown as TOON: unsupported control character U+001B in string"; got.Error() != want {
 			t.Errorf("error = %q, want the section-only message %q", got, want)
 		}
 	})

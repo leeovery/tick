@@ -97,19 +97,19 @@ var (
 	staleHash  = CheckResult{
 		Name:       "Cache",
 		Severity:   SeverityError,
-		Details:    "cache.db is stale — hash mismatch between tasks.jsonl and cache",
+		Details:    "cache.db is stale: its hash doesn't match tasks.jsonl",
 		Suggestion: "Run tick rebuild to refresh cache",
 	}
 	staleSchema = CheckResult{
 		Name:       "Cache",
 		Severity:   SeverityError,
-		Details:    "cache.db is stale — schema version mismatch between cache and tick",
+		Details:    "cache.db is stale: its schema version doesn't match this tick",
 		Suggestion: "Run tick rebuild to refresh cache",
 	}
 	noCache = CheckResult{
 		Name:       "Cache",
 		Severity:   SeverityError,
-		Details:    "cache.db not found — cache has not been built",
+		Details:    "cache.db not found: it has not been built",
 		Suggestion: "Run tick rebuild to refresh cache",
 	}
 	noTasksFile = CheckResult{
