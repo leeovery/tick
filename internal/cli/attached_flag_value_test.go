@@ -205,3 +205,40 @@ func assertNotJSON(t *testing.T, command, stdout string) {
 		t.Errorf("%s output parsed as JSON: %q", command, stdout)
 	}
 }
+
+func TestCutFlagValue(t *testing.T) {
+	tests := []struct {
+		name, arg           string
+		wantName, wantValue string
+		wantAttached        bool
+	}{
+		{"it cuts a long flag at its =", "--priority=1", "--priority", "1", true},
+		{"it cuts a long flag at its first =", "--title=a=b", "--title", "a=b", true},
+		{"it cuts an empty attached value as attached", "--description=", "--description", "", true},
+		{"it cuts a short flag at its =", "-f=yes", "-f", "yes", true},
+		{"it leaves a flag with no = uncut", "--force", "--force", "", false},
+		{"it leaves an argument not starting with a dash whole", "a=b", "a=b", "", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			name, value, attached := cutFlagValue(tt.arg)
+
+			if name != tt.wantName || value != tt.wantValue || attached != tt.wantAttached {
+				t.Errorf("cutFlagValue(%q) = %q, %q, %t; want %q, %q, %t", tt.arg, name, value, attached, tt.wantName, tt.wantValue, tt.wantAttached)
+			}
+		})
+	}
+}
+
+func TestAttachedFlagValueTakesAnEmptyValueAsGiven(t *testing.T) {
+	dir, tickDir := setupTickProject(t)
+
+	_, stderr, exitCode := runTick(t, dir, "create", "Title", "--description=")
+
+	if exitCode != 0 {
+		t.Fatalf("tick create Title --description= exit code = %d, want 0; stderr = %q", exitCode, stderr)
+	}
+	if got := readPersistedTasks(t, tickDir)[0].Description; got != "" {
+		t.Errorf("tick create Title --description= stored description %q, want none", got)
+	}
+}

@@ -281,6 +281,13 @@ func TestDoctorReportsEachCheckAndExits(t *testing.T) {
 {"id":"tick-bbb222","title":"Child","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-aaa111","blocked_by":["tick-aaa111"]}`,
 			doctorReport("1 issue found.", map[string]string{"Child blocked by parent": "✗ Child blocked by parent: tick-bbb222 is blocked by its parent tick-aaa111\n" +
 				"  → Manual fix required — child blocked by parent creates deadlock with leaf-only ready rule\n"}), 1},
+		{"it fails only the parent cycles check on two tasks parenting each other", setupDoctorProjectWithContent, `{"id":"tick-aaa111","title":"A","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-bbb222"}
+{"id":"tick-bbb222","title":"B","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-aaa111"}`,
+			doctorReport("1 issue found.", map[string]string{"Parent cycles": "✗ Parent cycles: Parent cycle: tick-aaa111 → tick-bbb222 → tick-aaa111\n  → Manual fix required\n"}), 1},
+		{"it fails only the priority values check on a priority outside 0 to 4", setupDoctorProjectWithContent, `{"id":"tick-aaa111","title":"A","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","priority":9}`,
+			doctorReport("1 issue found.", map[string]string{"Priority values": "✗ Priority values: tick-aaa111 (line 1) has priority 9\n  → Correct the priority to an integer from 0 to 4\n"}), 1},
+		{"it fails only the type values check on a type outside the four", setupDoctorProjectWithContent, `{"id":"tick-aaa111","title":"A","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","type":"epic"}`,
+			doctorReport("1 issue found.", map[string]string{"Type values": "✗ Type values: tick-aaa111 (line 1) has type \"epic\"\n  → Correct the type to bug, feature, task or chore, or remove it\n"}), 1},
 		{"it warns only on a done parent with an open child, and exits 0", setupDoctorProjectWithContent, doneParent,
 			doctorReport("1 issue found.", map[string]string{"Parent done with open children": doneParentLines}), 0},
 		{"it fails an error check and warns together, counting both", setupDoctorProjectWithContent, orphanAndDoneParent,
