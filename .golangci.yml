@@ -38,6 +38,7 @@ linters:
     - fatcontext      # contexts nested in a loop or a closure
     # - noctx         # an outside call made without a context, so without a deadline; slice 5.4 turns it on
     # Types and interfaces
+    - forcetypeassert # x.(T) without ok panics
     - musttag         # a struct marshalled with untagged fields
     - bodyclose       # an HTTP response body never closed
     # Package shape
@@ -82,3 +83,7 @@ linters:
       - path: _test\.go
         linters:
           - errcheck
+      # In a test, an unchecked assertion of the wrong type panics the test:
+      # a failure with its stack, as a checked one and t.Fatal would give.
+      - path: _test\.go$
+        linters: [forcetypeassert]
