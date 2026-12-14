@@ -258,7 +258,7 @@ type DepTreeResult struct {
 // A method returning an error returns one when the format cannot carry a value it
 // was handed; it never substitutes a document that contradicts the data — a dropped
 // section, or a count that disagrees with the rows behind it.
-type Formatter interface {
+type Formatter interface { //nolint:interfacebloat // a method for each document the CLI renders: its job is completeness, so the compiler fails a format that misses one
 	// FormatTaskList renders a list of tasks.
 	FormatTaskList(tasks []task.Summary) (string, error)
 	// FormatTaskDetail renders a single task with its related context, narrowed

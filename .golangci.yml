@@ -40,6 +40,7 @@ linters:
     # Types and interfaces
     - exhaustive      # a switch on an enum that misses a member
     - forcetypeassert # x.(T) without ok panics
+    - interfacebloat  # an interface past five methods
     - iface           # interfaces unused, duplicated, wider than their use, or hiding one implementation
     - musttag         # a struct marshalled with untagged fields
     - bodyclose       # an HTTP response body never closed
@@ -90,6 +91,9 @@ linters:
         # testutil.ZeroFields descends into pointers, slices, arrays and
         # structs; every other kind is a leaf, and naming the rest says nothing.
         - '^reflect\.Kind$'
+
+    interfacebloat:
+      max: 5
 
     # 5.2 removes exclude-functions and the test-file exclusion, discarding
     # with `_ =` instead.
