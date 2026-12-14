@@ -3,6 +3,7 @@ package guard_test
 import (
 	"fmt"
 	"go/ast"
+	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -148,6 +149,27 @@ func TestPackages(t *testing.T) {
 		want := []string{"example.com/fixture/a a/a.go a", "example.com/fixture/b b/b.go b"}
 		if !slices.Equal(got, want) {
 			t.Errorf("Packages(fixture) = %q, want %q", got, want)
+		}
+	})
+
+	t.Run("it names each file from the root it was given when that root runs through a symlink", func(t *testing.T) {
+		real := t.TempDir()
+		guard.Write(t, real, "go.mod", "module example.com/fixture\n")
+		guard.Write(t, real, "a/a.go", "package a\n")
+		root := filepath.Join(t.TempDir(), "link")
+		if err := os.Symlink(real, root); err != nil {
+			t.Fatal(err)
+		}
+
+		var got []string
+		for _, pkg := range guard.Packages(t, root) {
+			for _, f := range pkg.Files {
+				got = append(got, f.Path)
+			}
+		}
+
+		if want := []string{"a/a.go"}; !slices.Equal(got, want) {
+			t.Errorf("Packages(fixture through a symlink) file paths = %q, want %q", got, want)
 		}
 	})
 
