@@ -69,10 +69,9 @@ func TestToonFormatter(t *testing.T) {
 
 	t.Run("it formats list as a decodable table of the given tasks", func(t *testing.T) {
 		f := &ToonFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		tasks := []task.Task{
-			{ID: "tick-a1b2", Title: "Setup Sanctum", Status: task.StatusDone, Priority: 1, Created: now, Updated: now},
-			{ID: "tick-c3d4", Title: "Login endpoint", Status: task.StatusOpen, Priority: 1, Type: "feature", Created: now, Updated: now},
+		tasks := []task.Summary{
+			{ID: "tick-a1b2", Title: "Setup Sanctum", Status: task.StatusDone, Priority: 1},
+			{ID: "tick-c3d4", Title: "Login endpoint", Status: task.StatusOpen, Priority: 1, Type: "feature"},
 		}
 
 		doc := decodeToonDoc(t, formatted(t).of(f.FormatTaskList(tasks)))
@@ -91,7 +90,7 @@ func TestToonFormatter(t *testing.T) {
 
 	t.Run("it formats zero tasks as empty section", func(t *testing.T) {
 		f := &ToonFormatter{}
-		result := formatted(t).of(f.FormatTaskList([]task.Task{}))
+		result := formatted(t).of(f.FormatTaskList([]task.Summary{}))
 		expected := "tasks[0]{id,title,status,priority,type}:"
 		if result != expected {
 			t.Errorf("result = %q, want %q", result, expected)
@@ -318,9 +317,8 @@ func TestToonFormatter(t *testing.T) {
 
 	t.Run("it escapes commas in titles", func(t *testing.T) {
 		f := &ToonFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		tasks := []task.Task{
-			{ID: "tick-a1b2", Title: "Setup, Deploy", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
+		tasks := []task.Summary{
+			{ID: "tick-a1b2", Title: "Setup, Deploy", Status: task.StatusOpen, Priority: 1},
 		}
 		rows := toonRows(t, decodeToonDoc(t, formatted(t).of(f.FormatTaskList(tasks))), "tasks")
 
@@ -491,10 +489,9 @@ func TestToonFormatter(t *testing.T) {
 
 	t.Run("it includes type in toon list rows", func(t *testing.T) {
 		f := &ToonFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		tasks := []task.Task{
-			{ID: "tick-a1b2", Title: "Fix login bug", Status: task.StatusOpen, Priority: 1, Type: "bug", Created: now, Updated: now},
-			{ID: "tick-c3d4", Title: "Add search", Status: task.StatusDone, Priority: 2, Type: "feature", Created: now, Updated: now},
+		tasks := []task.Summary{
+			{ID: "tick-a1b2", Title: "Fix login bug", Status: task.StatusOpen, Priority: 1, Type: "bug"},
+			{ID: "tick-c3d4", Title: "Add search", Status: task.StatusDone, Priority: 2, Type: "feature"},
 		}
 		rows := toonRows(t, decodeToonDoc(t, formatted(t).of(f.FormatTaskList(tasks))), "tasks")
 

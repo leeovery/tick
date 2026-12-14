@@ -1,46 +1,27 @@
 package cli
 
 import (
-	"database/sql"
 	"fmt"
 	"strings"
 
+	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
 )
-
-// ListFilter holds parsed filter flags for the list command.
-type ListFilter struct {
-	Ready   bool
-	Blocked bool
-	Status  task.Status
-	// Priority restricts results to one priority; nil leaves them unfiltered.
-	Priority *task.Priority
-	// Parent restricts results to descendants of the specified task.
-	Parent task.ID
-	// Type restricts results to tasks of the specified type.
-	Type task.Type
-	// TagGroups holds tag filter groups. Comma-separated values within a single --tag
-	// flag form an AND group; multiple --tag flags form OR groups.
-	TagGroups [][]string
-	// Count limits the number of results returned.
-	Count int
-	// HasCount indicates whether --count was explicitly set.
-	HasCount bool
-}
 
 // parseListFlags parses list-specific flags from flagArgs.
 // Returns the parsed filter, --parent's value as typed, and an error if
 // validation fails.
 // list takes no positional argument; validateCommandLine refuses one before parsing.
-func parseListFlags(flagArgs, _ []string) (f ListFilter, parent string, err error) {
+func parseListFlags(flagArgs, _ []string) (f storage.ListFilter, parent string, err error) {
 	var status, taskType string
+	var ready, blocked bool
 	s := newFlagScanner(commandFlags["list"], flagArgs)
 	for s.next() {
 		switch s.name {
 		case "--ready":
-			f.Ready = true
+			ready = true
 		case "--blocked":
-			f.Blocked = true
+			blocked = true
 		case "--status":
 			status = s.value
 		case "--priority":
@@ -70,16 +51,20 @@ func parseListFlags(flagArgs, _ []string) (f ListFilter, parent string, err erro
 			if err != nil {
 				return f, "", err
 			}
-			f.Count = c
-			f.HasCount = true
+			f.Count = &c
 		}
 	}
 	if s.err != nil {
 		return f, "", s.err
 	}
 
-	if f.Ready && f.Blocked {
+	switch {
+	case ready && blocked:
 		return f, "", fmt.Errorf("--ready and --blocked are mutually exclusive")
+	case ready:
+		f.View = storage.ListViewReady
+	case blocked:
+		f.View = storage.ListViewBlocked
 	}
 
 	if status != "" {
@@ -105,8 +90,8 @@ func parseListFlags(flagArgs, _ []string) (f ListFilter, parent string, err erro
 	return f, parent, nil
 }
 
-// RunList executes the list command: queries tasks from SQLite with optional filters
-// and outputs them via the Formatter.
+// RunList executes the list command: asks the store for the tasks the filter
+// selects and outputs them via the Formatter.
 func RunList(in ListInput) error {
 	filter := in.Filter
 	store, err := openStore(in.Dir, in.Format)
@@ -121,59 +106,9 @@ func RunList(in ListInput) error {
 		}
 	}
 
-	type listRow struct {
-		id       string
-		status   string
-		priority int
-		title    string
-		taskType *string
-	}
-
-	var rows []listRow
-
-	err = store.Query(func(db *sql.DB) error {
-		var descendantIDs []string
-
-		if filter.Parent != "" {
-			var err error
-			descendantIDs, err = queryDescendantIDs(db, filter.Parent)
-			if err != nil {
-				return err
-			}
-		}
-
-		query, queryArgs := buildListQuery(filter, descendantIDs)
-
-		sqlRows, err := db.Query(query, queryArgs...)
-		if err != nil {
-			return fmt.Errorf("could not query tasks: %w", err)
-		}
-		defer sqlRows.Close()
-
-		for sqlRows.Next() {
-			var r listRow
-			if err := sqlRows.Scan(&r.id, &r.status, &r.priority, &r.title, &r.taskType); err != nil {
-				return fmt.Errorf("could not scan task row: %w", err)
-			}
-			rows = append(rows, r)
-		}
-		return sqlRows.Err()
-	})
+	tasks, err := store.List(filter)
 	if err != nil {
 		return err
-	}
-
-	tasks := make([]task.Task, len(rows))
-	for i, r := range rows {
-		tasks[i] = task.Task{
-			ID:       task.ID(r.id),
-			Title:    r.title,
-			Status:   task.Status(r.status),
-			Priority: task.Priority(r.priority),
-		}
-		if r.taskType != nil {
-			tasks[i].Type = task.Type(*r.taskType)
-		}
 	}
 
 	if in.Format.Quiet {
@@ -187,125 +122,4 @@ func RunList(in ListInput) error {
 
 	document, err := in.Formatter.FormatTaskList(tasks)
 	return printDocument(in.Stdout, document, err)
-}
-
-// queryDescendantIDs executes a recursive CTE to collect all descendant task IDs
-// of the given parent ID. The parent itself is excluded from results.
-func queryDescendantIDs(db *sql.DB, parentID task.ID) ([]string, error) {
-	const descendantCTE = `
-		WITH RECURSIVE descendants(id) AS (
-			SELECT id FROM tasks WHERE parent = ?
-			UNION
-			SELECT t.id FROM tasks t
-			JOIN descendants d ON t.parent = d.id
-		)
-		SELECT id FROM descendants WHERE id != ?`
-
-	rows, err := db.Query(descendantCTE, string(parentID), string(parentID))
-	if err != nil {
-		return nil, fmt.Errorf("could not query descendants: %w", err)
-	}
-	defer rows.Close()
-
-	var ids []string
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, fmt.Errorf("could not scan descendant ID: %w", err)
-		}
-		ids = append(ids, id)
-	}
-	return ids, rows.Err()
-}
-
-// buildListQuery composes a SQL query string and args based on the filter.
-// When descendantIDs is non-empty, results are restricted to those IDs.
-func buildListQuery(f ListFilter, descendantIDs []string) (string, []any) {
-	var conditions []string
-	var args []any
-
-	if f.Ready {
-		conditions = append(conditions, ReadyConditions()...)
-	}
-
-	if f.Blocked {
-		conditions = append(conditions, BlockedConditions()...)
-	}
-
-	if f.Status != "" {
-		conditions = append(conditions, `t.status = ?`)
-		args = append(args, string(f.Status))
-	}
-
-	if f.Priority != nil {
-		conditions = append(conditions, `t.priority = ?`)
-		args = append(args, int(*f.Priority))
-	}
-
-	if f.Type != "" {
-		conditions = append(conditions, `t.type = ?`)
-		args = append(args, string(f.Type))
-	}
-
-	if len(f.TagGroups) > 0 {
-		tagCondition, tagArgs := buildTagFilterSQL(f.TagGroups)
-		conditions = append(conditions, tagCondition)
-		args = append(args, tagArgs...)
-	}
-
-	if len(descendantIDs) > 0 {
-		placeholders := make([]string, len(descendantIDs))
-		for i, id := range descendantIDs {
-			placeholders[i] = "?"
-			args = append(args, id)
-		}
-		conditions = append(conditions, `t.id IN (`+strings.Join(placeholders, ",")+`)`)
-	} else if f.Parent != "" {
-		// Parent exists but has no descendants: use impossible condition.
-		conditions = append(conditions, `1 = 0`)
-	}
-
-	query := `SELECT t.id, t.status, t.priority, t.title, t.type FROM tasks t`
-	if len(conditions) > 0 {
-		query += " WHERE " + strings.Join(conditions, " AND ")
-	}
-	if f.Ready {
-		query += " ORDER BY (t.status = '" + string(task.StatusInProgress) + "') DESC, t.priority ASC, t.created ASC, t.seq ASC, t.id ASC"
-	} else {
-		query += " ORDER BY t.priority ASC, t.created ASC, t.seq ASC, t.id ASC"
-	}
-
-	if f.HasCount {
-		query += " LIMIT ?"
-		args = append(args, f.Count)
-	}
-
-	return query, args
-}
-
-// buildTagFilterSQL generates a SQL condition and args for tag group filtering.
-// Each group is an AND (task must have all tags in the group). Multiple groups
-// are OR'd together: (group1) OR (group2).
-func buildTagFilterSQL(tagGroups [][]string) (string, []any) {
-	var groupClauses []string
-	var args []any
-
-	for _, group := range tagGroups {
-		placeholders := make([]string, len(group))
-		for i, tag := range group {
-			placeholders[i] = "?"
-			args = append(args, tag)
-		}
-		subquery := fmt.Sprintf(
-			`t.id IN (SELECT task_id FROM task_tags WHERE tag IN (%s) GROUP BY task_id HAVING COUNT(DISTINCT tag) = ?)`,
-			strings.Join(placeholders, ","),
-		)
-		args = append(args, len(group))
-		groupClauses = append(groupClauses, subquery)
-	}
-
-	if len(groupClauses) == 1 {
-		return groupClauses[0], args
-	}
-	return "(" + strings.Join(groupClauses, " OR ") + ")", args
 }

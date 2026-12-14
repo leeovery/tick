@@ -16,10 +16,9 @@ func TestJSONFormatter(t *testing.T) {
 
 	t.Run("it formats list as JSON array", func(t *testing.T) {
 		f := &JSONFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		tasks := []task.Task{
-			{ID: "tick-a1b2", Title: "Setup Sanctum", Status: task.StatusDone, Priority: 1, Created: now, Updated: now},
-			{ID: "tick-c3d4", Title: "Login endpoint", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
+		tasks := []task.Summary{
+			{ID: "tick-a1b2", Title: "Setup Sanctum", Status: task.StatusDone, Priority: 1},
+			{ID: "tick-c3d4", Title: "Login endpoint", Status: task.StatusOpen, Priority: 1},
 		}
 		result := formatted(t).of(f.FormatTaskList(tasks))
 
@@ -54,7 +53,7 @@ func TestJSONFormatter(t *testing.T) {
 	t.Run("it formats empty list as [] not null", func(t *testing.T) {
 		f := &JSONFormatter{}
 
-		assertRenderedJSONIsEmptyArray(t, formatted(t).of(f.FormatTaskList([]task.Task{})))
+		assertRenderedJSONIsEmptyArray(t, formatted(t).of(f.FormatTaskList([]task.Summary{})))
 		assertRenderedJSONIsEmptyArray(t, formatted(t).of(f.FormatTaskList(nil)))
 	})
 
@@ -497,8 +496,8 @@ func TestJSONFormatter(t *testing.T) {
 			name   string
 			output string
 		}{
-			{"list", formatted(t).of(f.FormatTaskList([]task.Task{
-				{ID: "tick-a1b2", Title: "Task one", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			{"list", formatted(t).of(f.FormatTaskList([]task.Summary{
+				{ID: "tick-a1b2", Title: "Task one", Status: task.StatusOpen, Priority: 2},
 			}))},
 			{"empty list", formatted(t).of(f.FormatTaskList(nil))},
 			{"detail", formatted(t).of(f.FormatTaskDetail(TaskDetail{
@@ -681,10 +680,9 @@ func TestJSONFormatter(t *testing.T) {
 
 	t.Run("it includes type in json list items", func(t *testing.T) {
 		f := &JSONFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		tasks := []task.Task{
-			{ID: "tick-a1b2", Title: "Fix login bug", Status: task.StatusOpen, Priority: 1, Type: "bug", Created: now, Updated: now},
-			{ID: "tick-c3d4", Title: "Add search", Status: task.StatusDone, Priority: 2, Type: "feature", Created: now, Updated: now},
+		tasks := []task.Summary{
+			{ID: "tick-a1b2", Title: "Fix login bug", Status: task.StatusOpen, Priority: 1, Type: "bug"},
+			{ID: "tick-c3d4", Title: "Add search", Status: task.StatusDone, Priority: 2, Type: "feature"},
 		}
 		result := formatted(t).of(f.FormatTaskList(tasks))
 
@@ -801,9 +799,8 @@ func TestJSONFormatter(t *testing.T) {
 
 	t.Run("it includes empty type string in json list when unset", func(t *testing.T) {
 		f := &JSONFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		tasks := []task.Task{
-			{ID: "tick-a1b2", Title: "No type task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+		tasks := []task.Summary{
+			{ID: "tick-a1b2", Title: "No type task", Status: task.StatusOpen, Priority: 2},
 		}
 		result := formatted(t).of(f.FormatTaskList(tasks))
 
@@ -829,9 +826,8 @@ func TestJSONFormatter(t *testing.T) {
 
 	t.Run("it uses 2-space indentation", func(t *testing.T) {
 		f := &JSONFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		tasks := []task.Task{
-			{ID: "tick-a1b2", Title: "Test", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+		tasks := []task.Summary{
+			{ID: "tick-a1b2", Title: "Test", Status: task.StatusOpen, Priority: 2},
 		}
 		result := formatted(t).of(f.FormatTaskList(tasks))
 

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/leeovery/tick/internal/doctor"
+	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
 )
 
@@ -48,7 +49,7 @@ func (in Input) positional() []string {
 // and --parent's value as typed, which RunList resolves into the filter.
 type ListInput struct {
 	Input
-	Filter ListFilter
+	Filter storage.ListFilter
 	Parent string
 }
 

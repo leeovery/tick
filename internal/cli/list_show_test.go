@@ -171,6 +171,25 @@ func TestList(t *testing.T) {
 			t.Errorf("outputs differ: first = %q, second = %q", stdout1, stdout2)
 		}
 	})
+
+	t.Run("it does not show refs in list output", func(t *testing.T) {
+		now := time.Now().UTC().Truncate(time.Second)
+		tasks := []task.Task{
+			{ID: "tick-aaa111", Title: "Task with refs", Status: task.StatusOpen, Priority: 2,
+				Refs: []string{"gh-123", "JIRA-456"}, Created: now, Updated: now},
+		}
+		dir, _ := setupTickProjectWithTasks(t, tasks)
+
+		stdout, stderr, exitCode := runList(t, dir)
+		if exitCode != 0 {
+			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
+		}
+		for _, absent := range []string{"gh-123", "JIRA-456", "Refs"} {
+			if strings.Contains(stdout, absent) {
+				t.Errorf("list output should not contain %q, got:\n%s", absent, stdout)
+			}
+		}
+	})
 }
 
 func TestShow(t *testing.T) {

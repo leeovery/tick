@@ -75,7 +75,7 @@ var _ Formatter = (*PrettyFormatter)(nil)
 // FormatTaskList renders a list of tasks as an aligned-column table with header.
 // Empty input returns "No tasks found." with no headers.
 // Long titles are truncated to maxListTitleLen characters with "..." appended.
-func (f *PrettyFormatter) FormatTaskList(tasks []task.Task) (string, error) {
+func (f *PrettyFormatter) FormatTaskList(tasks []task.Summary) (string, error) {
 	if len(tasks) == 0 {
 		return "No tasks found.", nil
 	}

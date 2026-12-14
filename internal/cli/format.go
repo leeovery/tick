@@ -284,7 +284,7 @@ type DepTreeResult struct {
 // section, or a count that disagrees with the rows behind it.
 type Formatter interface {
 	// FormatTaskList renders a list of tasks.
-	FormatTaskList(tasks []task.Task) (string, error)
+	FormatTaskList(tasks []task.Summary) (string, error)
 	// FormatTaskDetail renders a single task with its related context, narrowed
 	// to detail.Fields when the caller set a selection.
 	FormatTaskDetail(detail TaskDetail) (string, error)
