@@ -124,10 +124,13 @@ func removeTasks(ctx context.Context, store *storage.Store, in RemoveInput) erro
 
 // confirmRemovalWithCascade shows the confirmation prompt for plan on stderr
 // and reads the answer from stdin. Returns nil if the user confirms, errAborted
-// if they decline, ctx's error if ctx ends before an answer comes, or the error
-// of a prompt that could not be shown, since an answer to a prompt nobody saw
-// confirms nothing.
+// if they decline, ctx's error if ctx ends before an answer comes (a prompt it
+// ended before is not shown), or the error of a prompt that could not be
+// shown, since an answer to a prompt nobody saw confirms nothing.
 func confirmRemovalWithCascade(ctx context.Context, plan task.Removal, stdin io.Reader, stderr io.Writer) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if _, err := stderr.Write(removalPrompt(plan)); err != nil {
 		return fmt.Errorf("could not show the confirmation prompt: %w", err)
 	}

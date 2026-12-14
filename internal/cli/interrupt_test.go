@@ -145,3 +145,85 @@ func TestRunDoctorWithholdsAReportTheInterruptCameDuring(t *testing.T) {
 		t.Errorf("RunDoctor(interrupted) wrote %q, want nothing", stdout.String())
 	}
 }
+
+// interruptingStderr is a stderr that ends the run's context once the store's
+// verbose log reaches the step at, so a run is interrupted at that step.
+type interruptingStderr struct {
+	interrupt context.CancelFunc
+	at        string
+	bytes.Buffer
+}
+
+func (w *interruptingStderr) Write(p []byte) (int, error) {
+	if string(p) == "verbose: "+w.at+"\n" {
+		w.interrupt()
+	}
+	return w.Buffer.Write(p)
+}
+
+// runInterruptedAt runs tick --verbose with args, interrupting it when the
+// store logs the step at, and returns what it printed and its exit code.
+func runInterruptedAt(t *testing.T, dir, at string, args ...string) (stdout, stderr string, code int) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	var stdoutBuf bytes.Buffer
+	stderrBuf := &interruptingStderr{interrupt: cancel, at: at}
+	app := &App{
+		Stdout: &stdoutBuf,
+		Stderr: stderrBuf,
+		Stdin:  strings.NewReader(""),
+		Getwd:  func() (string, error) { return dir, nil },
+		Clock:  testClock,
+	}
+	code = app.Run(ctx, append([]string{"tick", "--verbose"}, args...))
+	return stdoutBuf.String(), stderrBuf.String(), code
+}
+
+func TestInterruptDuringTheWriteReportsTheWrite(t *testing.T) {
+	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
+	seeded := []task.Task{{ID: "tick-aaa111", Title: "Kept", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now}}
+
+	tests := []struct {
+		name      string
+		args      []string
+		wantTitle string
+		wantTasks int
+	}{
+		{"create", []string{"create", "Landed"}, "Landed", 2},
+		{"update", []string{"update", "tick-aaa111", "--title", "Retitled"}, "Retitled", 1},
+		{"note add", []string{"note", "add", "tick-aaa111", "Noted"}, "Kept", 1},
+	}
+	for _, tt := range tests {
+		t.Run("it exits 0 with its document when the interrupt comes during the write of "+tt.name, func(t *testing.T) {
+			dir, tickDir := setupTickProjectWithTasks(t, seeded)
+
+			stdout, stderr, code := runInterruptedAt(t, dir, "writing JSONL atomically", tt.args...)
+
+			if code != 0 {
+				t.Fatalf("tick %s, interrupted during the write: exit code = %d, want 0; stderr:\n%s", strings.Join(tt.args, " "), code, stderr)
+			}
+			assertToonFields(t, decodeToonDoc(t, stdout), map[string]any{"title": tt.wantTitle})
+			if got := readPersistedTasks(t, tickDir); len(got) != tt.wantTasks {
+				t.Errorf("tick %s, interrupted during the write: %d tasks stored, want %d", strings.Join(tt.args, " "), len(got), tt.wantTasks)
+			}
+		})
+	}
+
+	t.Run("it shows no remove prompt the interrupt came before", func(t *testing.T) {
+		dir, tickDir := setupTickProjectWithTasks(t, seeded)
+		before := readJSONLBytes(t, tickDir)
+
+		_, stderr, code := runInterruptedAt(t, dir, "reading JSONL (read-only)", "remove", "tick-aaa111")
+
+		if code != exitInterrupted {
+			t.Errorf("tick remove, interrupted before the prompt: exit code = %d, want %d", code, exitInterrupted)
+		}
+		if strings.Contains(stderr, "[y/N]") {
+			t.Errorf("tick remove, interrupted before the prompt: stderr %q shows the prompt, want none", stderr)
+		}
+		if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, before) {
+			t.Errorf("tick remove, interrupted before the prompt: tasks.jsonl = %q, want it unchanged, %q", after, before)
+		}
+	})
+}
