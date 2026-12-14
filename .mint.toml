@@ -22,13 +22,13 @@ diff_exclude = [".tick", ".ledger", ".claude", ".agntc", "CLAUDE.md", "*_test.go
 # No CI builds a release: it happens on this Mac, before the irreversible tag
 # and push. press check (preflight) fails in seconds where this Mac can't sign
 # or notarise, or the config, the checkout, GitHub or the tap isn't ready for
-# the version, before mint writes notes. pre_tag runs in order: vet, lint and
-# tests, then press run prepare, the go-tool process's prepare workflow, which
-# builds what .press.toml names, HEAD for darwin and linux, signs the darwin
-# binaries with this Mac's Developer ID, notarises them, and keeps the
+# the version, before mint writes notes. pre_tag runs in order: scripts/gates,
+# every gate, then press run prepare, the go-tool process's prepare workflow,
+# which builds what .press.toml names, HEAD for darwin and linux, signs the
+# darwin binaries with this Mac's Developer ID, notarises them, and keeps the
 # archives; any failure stops the release before its tag, with nothing public.
 preflight = ['press check "$MINT_NEW_VERSION"']
-pre_tag = ["go vet ./...", "golangci-lint run ./...", "go test ./...", 'press run prepare "$MINT_NEW_VERSION"']
+pre_tag = ['scripts/gates', 'press run prepare "$MINT_NEW_VERSION"']
 # Once the tag and the release are up: press run publish, the process's
 # publish workflow, uploads the kept archives to the release and moves the
 # Homebrew formula on to them; then this Mac upgrades to the release from
