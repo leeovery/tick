@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"fmt"
 	"os"
 	"reflect"
 	"testing"
@@ -21,7 +22,7 @@ func TestFormatEnum(t *testing.T) {
 			seen[f] = true
 		}
 		if len(seen) != 3 {
-			t.Errorf("expected 3 distinct format constants, got %d", len(seen))
+			t.Errorf("len(seen) = %d, want 3 distinct format constants", len(seen))
 		}
 	})
 
@@ -36,9 +37,11 @@ func TestFormatEnum(t *testing.T) {
 			{Format(7), "Format(7)"},
 		}
 		for _, tt := range tests {
-			if got := tt.format.String(); got != tt.want {
-				t.Errorf("Format(%d).String() = %q, want %q", int(tt.format), got, tt.want)
-			}
+			t.Run(tt.want, func(t *testing.T) {
+				if got := tt.format.String(); got != tt.want {
+					t.Errorf("Format(%d).String() = %q, want %q", int(tt.format), got, tt.want)
+				}
+			})
 		}
 	})
 }
@@ -72,7 +75,7 @@ func TestDetectTTY(t *testing.T) {
 		defer func() { _ = w.Close() }()
 
 		if DetectTTY(w) {
-			t.Error("pipe should not be detected as TTY")
+			t.Error("DetectTTY(pipe) = true, want false")
 		}
 	})
 
@@ -91,7 +94,7 @@ func TestDetectTTY(t *testing.T) {
 
 		// Stat on a closed file should fail; DetectTTY should return false (non-TTY).
 		if DetectTTY(w) {
-			t.Error("closed file should default to non-TTY")
+			t.Error("DetectTTY(closed file) = true, want false")
 		}
 	})
 }
@@ -99,13 +102,15 @@ func TestDetectTTY(t *testing.T) {
 func TestResolveFormat(t *testing.T) {
 	t.Run("it takes the auto format when no flag names one", func(t *testing.T) {
 		for _, auto := range []Format{FormatToon, FormatPretty, FormatJSON} {
-			format, err := ResolveFormat(globalFlags{}, auto)
-			if err != nil {
-				t.Fatalf("ResolveFormat(no flags, %v): unexpected error: %v", auto, err)
-			}
-			if format != auto {
-				t.Errorf("ResolveFormat(no flags, %v) = %v, want %v", auto, format, auto)
-			}
+			t.Run(auto.String(), func(t *testing.T) {
+				format, err := ResolveFormat(globalFlags{}, auto)
+				if err != nil {
+					t.Fatalf("ResolveFormat(no flags, %v): unexpected error: %v", auto, err)
+				}
+				if format != auto {
+					t.Errorf("ResolveFormat(no flags, %v) = %v, want %v", auto, format, auto)
+				}
+			})
 		}
 	})
 
@@ -127,7 +132,7 @@ func TestResolveFormat(t *testing.T) {
 			t.Run(tt.name, func(t *testing.T) {
 				format, err := ResolveFormat(tt.flags, tt.auto)
 				if err != nil {
-					t.Fatalf("unexpected error: %v", err)
+					t.Fatalf("ResolveFormat(tt.flags, tt.auto) error = %v", err)
 				}
 				if format != tt.expect {
 					t.Errorf("format = %v, want %v", format, tt.expect)
@@ -150,11 +155,11 @@ func TestResolveFormat(t *testing.T) {
 			t.Run(tt.name, func(t *testing.T) {
 				_, err := ResolveFormat(tt.flags, FormatToon)
 				if err == nil {
-					t.Fatal("expected error when multiple format flags set, got nil")
+					t.Fatal("ResolveFormat(tt.flags, FormatToon) error = nil, want an error when multiple format flags set")
 				}
 				expected := "only one format flag (--toon, --pretty, --json) may be specified"
 				if err.Error() != expected {
-					t.Errorf("error = %q, want %q", err.Error(), expected)
+					t.Errorf("ResolveFormat(tt.flags, FormatToon) error = %q, want %q", err.Error(), expected)
 				}
 			})
 		}
@@ -195,7 +200,7 @@ func TestNewFormatConfig(t *testing.T) {
 		flags := globalFlags{quiet: true, verbose: true}
 		cfg, err := NewFormatConfig(flags, FormatPretty)
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf("NewFormatConfig(flags, FormatPretty) error = %v", err)
 		}
 		if cfg.Format != FormatPretty {
 			t.Errorf("Format = %v, want %v", cfg.Format, FormatPretty)
@@ -212,7 +217,7 @@ func TestNewFormatConfig(t *testing.T) {
 		flags := globalFlags{toon: true, json: true}
 		_, err := NewFormatConfig(flags, FormatPretty)
 		if err == nil {
-			t.Fatal("expected error for conflicting flags, got nil")
+			t.Fatal("NewFormatConfig(flags, FormatPretty) error = nil, want an error for conflicting flags")
 		}
 	})
 }
@@ -260,7 +265,7 @@ func TestTaskDetailStruct(t *testing.T) {
 			t.Errorf("Children should be empty, got %d", len(detail.Children))
 		}
 		if detail.ParentTitle != "" {
-			t.Errorf("ParentTitle should be empty, got %q", detail.ParentTitle)
+			t.Errorf("ParentTitle = %q, want it to be empty", detail.ParentTitle)
 		}
 	})
 }
@@ -309,7 +314,7 @@ func TestStatsStruct(t *testing.T) {
 			t.Errorf("Total should default to 0, got %d", stats.Total)
 		}
 		if stats.ByPriority != [5]int{} {
-			t.Errorf("ByPriority should default to zeroes, got %v", stats.ByPriority)
+			t.Errorf("ByPriority = %v, want it to default to zeroes", stats.ByPriority)
 		}
 	})
 }
@@ -337,7 +342,9 @@ func TestCascadeTypes(t *testing.T) {
 			},
 		}
 		for _, f := range formatters {
-			_ = formatted(t).of(f.FormatCascadeTransition(result))
+			t.Run(fmt.Sprintf("%T", f), func(t *testing.T) {
+				_ = formatted(t).of(f.FormatCascadeTransition(result))
+			})
 		}
 	})
 
@@ -398,7 +405,7 @@ func TestCLIDispatchRejectsConflictingFlags(t *testing.T) {
 			t.Errorf("stderr = %q, want %q", stderr, expectedErr)
 		}
 		if stdout != "" {
-			t.Errorf("stdout should be empty on error, got %q", stdout)
+			t.Errorf("tick --toon --json init stdout = %q, want it to be empty on error", stdout)
 		}
 	})
 }

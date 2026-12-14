@@ -19,10 +19,10 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if !results[0].Passed {
-			t.Errorf("expected Passed true, got false; details: %s", results[0].Details)
+			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
 		}
 	})
 
@@ -34,10 +34,10 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if !results[0].Passed {
-			t.Errorf("expected Passed true for empty file; details: %s", results[0].Details)
+			t.Errorf("results[0].Passed = false with details %q, want true for empty file", results[0].Details)
 		}
 	})
 
@@ -49,10 +49,10 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if !results[0].Passed {
-			t.Errorf("expected Passed true for blank-lines-only file; details: %s", results[0].Details)
+			t.Errorf("results[0].Passed = false with details %q, want true for blank-lines-only file", results[0].Details)
 		}
 	})
 
@@ -64,14 +64,11 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
-			t.Fatalf("expected 2 results, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 2 results", len(results))
 		}
-		for i, wantPrefix := range []string{"Line 1:", "Line 3:"} {
-			if results[i].Passed {
-				t.Errorf("result %d: expected Passed false", i)
-			}
-			if !strings.HasPrefix(results[i].Details, wantPrefix) {
-				t.Errorf("result %d: Details = %q, want prefix %q", i, results[i].Details, wantPrefix)
+		for i, want := range []string{"Line 1: unexpected end of JSON input —    ", "Line 3: unexpected end of JSON input —   \t  "} {
+			if results[i].Passed || results[i].Details != want {
+				t.Errorf("results[%d] = %t, %q, want false, %q", i, results[i].Passed, results[i].Details, want)
 			}
 		}
 	})
@@ -84,13 +81,13 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Passed {
-			t.Error("expected Passed false for malformed line")
+			t.Errorf("results[0].Passed = true with details %q, want false for malformed line", results[0].Details)
 		}
-		if !strings.Contains(results[0].Details, "Line 2") {
-			t.Errorf("expected Details to contain 'Line 2', got: %s", results[0].Details)
+		if want := "Line 2: invalid character 'o' in literal null (expecting 'u') — not json"; results[0].Details != want {
+			t.Errorf("Details = %q, want %q", results[0].Details, want)
 		}
 	})
 
@@ -102,11 +99,11 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 3 {
-			t.Fatalf("expected 3 results, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 3 results", len(results))
 		}
 		for i, r := range results {
 			if r.Passed {
-				t.Errorf("result %d: expected Passed false", i)
+				t.Errorf("results[%d].Passed = true, want false", i)
 			}
 		}
 	})
@@ -119,11 +116,11 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
-			t.Fatalf("expected 2 failing results, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 2 failing results", len(results))
 		}
 		for _, r := range results {
 			if r.Passed {
-				t.Error("expected all results to be failures")
+				t.Errorf("r.Passed = true with details %q, want false", r.Details)
 			}
 		}
 	})
@@ -138,14 +135,14 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 
 		// Only the invalid line should produce a result
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Passed {
-			t.Error("expected Passed false")
+			t.Errorf("results[0].Passed = true with details %q, want false", results[0].Details)
 		}
 		// Line 3 is the malformed one (blank line at 2 is skipped but still counts)
-		if !strings.Contains(results[0].Details, "Line 3") {
-			t.Errorf("expected Details to reference Line 3, got: %s", results[0].Details)
+		if want := "Line 3: invalid character 'o' in literal null (expecting 'u') — not json"; results[0].Details != want {
+			t.Errorf("Details = %q, want %q", results[0].Details, want)
 		}
 	})
 
@@ -157,10 +154,10 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if !results[0].Passed {
-			t.Errorf("expected Passed true (trailing newline should not be an error); details: %s", results[0].Details)
+			t.Errorf("results[0].Passed = false with details %q, want true (trailing newline should not be an error)", results[0].Details)
 		}
 	})
 
@@ -172,13 +169,13 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Passed {
-			t.Error("expected Passed false when tasks.jsonl missing")
+			t.Errorf("results[0].Passed = true with details %q, want false when tasks.jsonl is missing", results[0].Details)
 		}
 		if results[0].Details != "tasks.jsonl not found" {
-			t.Errorf("expected Details %q, got %q", "tasks.jsonl not found", results[0].Details)
+			t.Errorf("Details = %q, want %q", results[0].Details, "tasks.jsonl not found")
 		}
 	})
 
@@ -190,10 +187,10 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Suggestion != "Manual fix required" {
-			t.Errorf("expected Suggestion %q, got %q", "Manual fix required", results[0].Suggestion)
+			t.Errorf("Suggestion = %q, want %q", results[0].Suggestion, "Manual fix required")
 		}
 	})
 
@@ -204,11 +201,11 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		expected := "Run tick init or verify .tick directory"
 		if results[0].Suggestion != expected {
-			t.Errorf("expected Suggestion %q, got %q", expected, results[0].Suggestion)
+			t.Errorf("Suggestion = %q, want %q", results[0].Suggestion, expected)
 		}
 	})
 
@@ -249,7 +246,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 
 				for i, r := range results {
 					if r.Name != "JSONL syntax" {
-						t.Errorf("result %d: expected Name %q, got %q", i, "JSONL syntax", r.Name)
+						t.Errorf("result %d: Name = %q, want %q", i, r.Name, "JSONL syntax")
 					}
 				}
 			})
@@ -285,10 +282,10 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 
 				for i, r := range results {
 					if r.Passed {
-						t.Errorf("result %d: expected Passed false", i)
+						t.Errorf("results[%d].Passed = true, want false", i)
 					}
 					if r.Severity != SeverityError {
-						t.Errorf("result %d: expected Severity %q, got %q", i, SeverityError, r.Severity)
+						t.Errorf("result %d: Severity = %q, want %q", i, r.Severity, SeverityError)
 					}
 				}
 			})
@@ -304,10 +301,10 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
-		if !strings.Contains(results[0].Details, "Line 4") {
-			t.Errorf("expected Details to reference Line 4, got: %s", results[0].Details)
+		if want := "Line 4: invalid character 'o' in literal null (expecting 'u') — not json"; results[0].Details != want {
+			t.Errorf("Details = %q, want %q", results[0].Details, want)
 		}
 	})
 
@@ -320,15 +317,11 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		// Should contain truncated content (80 chars) with "..."
-		if !strings.Contains(results[0].Details, "...") {
-			t.Errorf("expected Details to contain '...' for truncated content, got: %s", results[0].Details)
-		}
-		// The full 200-char line should NOT appear
-		if strings.Contains(results[0].Details, longLine) {
-			t.Error("expected long line to be truncated in Details")
+		if want := "Line 1: invalid character 'x' looking for beginning of value — " + strings.Repeat("x", 80) + "..."; results[0].Details != want {
+			t.Errorf("Details = %q, want %q", results[0].Details, want)
 		}
 	})
 
@@ -363,7 +356,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 				results := (&JsonlSyntaxCheck{}).Run(t.Context(), tickDir, scanOf(tickDir))
 
 				if len(results) != 1 {
-					t.Fatalf("expected 1 result, got %d: %+v", len(results), results)
+					t.Fatalf("len(results) = %d, want 1 result: %+v", len(results), results)
 				}
 				want := CheckResult{
 					Name:       "JSONL syntax",

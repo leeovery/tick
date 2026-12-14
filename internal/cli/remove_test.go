@@ -54,7 +54,7 @@ func TestRunRemove(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		if tasks[0].ID != "tick-def456" {
 			t.Errorf("remaining task ID = %q, want %q", tasks[0].ID, "tick-def456")
@@ -72,7 +72,7 @@ func TestRunRemove(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 0 {
-			t.Fatalf("expected 0 tasks, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 0 tasks", len(tasks))
 		}
 	})
 
@@ -89,7 +89,7 @@ func TestRunRemove(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 2 {
-			t.Fatalf("expected 2 tasks, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 2 tasks", len(tasks))
 		}
 
 		for _, tk := range tasks {
@@ -104,12 +104,9 @@ func TestRunRemove(t *testing.T) {
 		}
 
 		// taskC should still have tick-def456 in BlockedBy
-		for _, tk := range tasks {
-			if tk.ID == "tick-ghi789" {
-				if len(tk.BlockedBy) != 1 || tk.BlockedBy[0] != "tick-def456" {
-					t.Errorf("task tick-ghi789 BlockedBy = %v, want [tick-def456]", tk.BlockedBy)
-				}
-			}
+		tk := findTask(t, tasks, "tick-ghi789")
+		if len(tk.BlockedBy) != 1 || tk.BlockedBy[0] != "tick-def456" {
+			t.Errorf("task tick-ghi789 BlockedBy = %v, want [tick-def456]", tk.BlockedBy)
 		}
 	})
 
@@ -126,13 +123,13 @@ func TestRunRemove(t *testing.T) {
 
 		// Output should mention dependency updates for both tasks
 		if !strings.Contains(stdout, "tick-def456") {
-			t.Errorf("stdout should mention tick-def456 in dep update, got %q", stdout)
+			t.Errorf("tick --pretty remove tick-abc123 --force stdout = %q, want it to mention tick-def456 in dep update", stdout)
 		}
 		if !strings.Contains(stdout, "tick-ghi789") {
-			t.Errorf("stdout should mention tick-ghi789 in dep update, got %q", stdout)
+			t.Errorf("tick --pretty remove tick-abc123 --force stdout = %q, want it to mention tick-ghi789 in dep update", stdout)
 		}
 		if !strings.Contains(stdout, "Updated dependencies") {
-			t.Errorf("stdout should contain 'Updated dependencies', got %q", stdout)
+			t.Errorf("tick --pretty remove tick-abc123 --force stdout = %q, want it to contain 'Updated dependencies'", stdout)
 		}
 	})
 
@@ -146,10 +143,10 @@ func TestRunRemove(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "Removed tick-abc123") {
-			t.Errorf("stdout should contain 'Removed tick-abc123', got %q", stdout)
+			t.Errorf("tick --pretty remove tick-abc123 --force stdout = %q, want it to contain 'Removed tick-abc123'", stdout)
 		}
 		if !strings.Contains(stdout, "My task") {
-			t.Errorf("stdout should contain task title, got %q", stdout)
+			t.Errorf("tick --pretty remove tick-abc123 --force stdout = %q, want it to contain task title", stdout)
 		}
 	})
 
@@ -162,10 +159,10 @@ func TestRunRemove(t *testing.T) {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
 		if stdout != "" {
-			t.Errorf("stdout should be empty with --quiet, got %q", stdout)
+			t.Errorf("tick remove --quiet tick-abc123 --force stdout = %q, want it to be empty with --quiet", stdout)
 		}
 		if stderr != "" {
-			t.Errorf("stderr should be empty on success, got %q", stderr)
+			t.Errorf("tick remove --quiet tick-abc123 --force stderr = %q, want it to be empty on success", stderr)
 		}
 	})
 
@@ -177,8 +174,8 @@ func TestRunRemove(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "Aborted.") {
-			t.Errorf("stderr should contain 'Aborted.', got %q", stderr)
+		if want := "Remove task tick-abc123 \"My task\"? [y/N] Aborted.\n"; stderr != want {
+			t.Errorf("tick remove tick-abc123 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -189,8 +186,8 @@ func TestRunRemove(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "task ID is required") {
-			t.Errorf("stderr should contain 'task ID is required', got %q", stderr)
+		if want := "Error: task ID is required\nUsage: tick remove <id> [<id>...]\n"; stderr != want {
+			t.Errorf("tick remove --force stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -201,8 +198,8 @@ func TestRunRemove(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "task \"tick-nonexist\" not found") {
-			t.Errorf("stderr = %q, want it to contain %q", stderr, "task \"tick-nonexist\" not found")
+		if want := "Error: task \"tick-nonexist\" not found\n"; stderr != want {
+			t.Errorf("tick remove tick-nonexist --force stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -217,7 +214,7 @@ func TestRunRemove(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 0 {
-			t.Errorf("expected 0 tasks after remove, got %d", len(tasks))
+			t.Errorf("len(tasks) = %d, want 0 tasks after remove", len(tasks))
 		}
 	})
 
@@ -235,7 +232,7 @@ func TestRunRemove(t *testing.T) {
 		}
 
 		if tasks := readPersistedTasks(t, tickDir); len(tasks) != 1 {
-			t.Errorf("expected the task to survive, got %d tasks", len(tasks))
+			t.Errorf("len(tasks) = %d, want 1: the task survives", len(tasks))
 		}
 	})
 
@@ -277,7 +274,7 @@ func TestRunRemove(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 0 {
-			t.Errorf("expected the confirmed task removed, got %d tasks", len(tasks))
+			t.Errorf("len(tasks) = %d, want 0: the confirmed task removed", len(tasks))
 		}
 	})
 
@@ -322,7 +319,7 @@ func TestRunRemove(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		if tasks[0].ID != "tick-def456" {
 			t.Errorf("remaining task ID = %q, want %q", tasks[0].ID, "tick-def456")
@@ -346,9 +343,8 @@ func TestRunRemove(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, _ := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-abc123")
-		wantPrompt := `Remove task tick-abc123 "My task"? [y/N] `
-		if !strings.Contains(stderr, wantPrompt) {
-			t.Errorf("stderr should contain prompt %q, got %q", wantPrompt, stderr)
+		if want := "Remove task tick-abc123 \"My task\"? [y/N] Aborted.\n"; stderr != want {
+			t.Errorf("tick remove tick-abc123 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -363,10 +359,10 @@ func TestRunRemove(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 0 {
-			t.Errorf("expected 0 tasks after confirmed remove, got %d", len(tasks))
+			t.Errorf("len(tasks) = %d, want 0 tasks after confirmed remove", len(tasks))
 		}
 		if !strings.Contains(stdout, "Removed tick-abc123") {
-			t.Errorf("stdout should contain 'Removed tick-abc123', got %q", stdout)
+			t.Errorf("tick --pretty remove tick-abc123 stdout = %q, want it to contain 'Removed tick-abc123'", stdout)
 		}
 	})
 
@@ -381,7 +377,7 @@ func TestRunRemove(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 0 {
-			t.Errorf("expected 0 tasks after confirmed remove, got %d", len(tasks))
+			t.Errorf("len(tasks) = %d, want 0 tasks after confirmed remove", len(tasks))
 		}
 	})
 
@@ -396,7 +392,7 @@ func TestRunRemove(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 0 {
-			t.Errorf("expected 0 tasks after confirmed remove, got %d", len(tasks))
+			t.Errorf("len(tasks) = %d, want 0 tasks after confirmed remove", len(tasks))
 		}
 	})
 
@@ -411,7 +407,7 @@ func TestRunRemove(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 0 {
-			t.Errorf("expected 0 tasks after confirmed remove, got %d", len(tasks))
+			t.Errorf("len(tasks) = %d, want 0 tasks after confirmed remove", len(tasks))
 		}
 	})
 
@@ -423,13 +419,13 @@ func TestRunRemove(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "Aborted.") {
-			t.Errorf("stderr should contain 'Aborted.', got %q", stderr)
+		if want := "Remove task tick-abc123 \"Empty enter\"? [y/N] Aborted.\n"; stderr != want {
+			t.Errorf("tick remove tick-abc123 stderr = %q, want %q", stderr, want)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Errorf("expected 1 task (no removal), got %d", len(tasks))
+			t.Errorf("len(tasks) = %d, want 1 task (no removal)", len(tasks))
 		}
 	})
 
@@ -441,13 +437,13 @@ func TestRunRemove(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "Aborted.") {
-			t.Errorf("stderr should contain 'Aborted.', got %q", stderr)
+		if want := "Remove task tick-abc123 \"No test\"? [y/N] Aborted.\n"; stderr != want {
+			t.Errorf("tick remove tick-abc123 stderr = %q, want %q", stderr, want)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Errorf("expected 1 task (no removal), got %d", len(tasks))
+			t.Errorf("len(tasks) = %d, want 1 task (no removal)", len(tasks))
 		}
 	})
 
@@ -459,8 +455,8 @@ func TestRunRemove(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "Aborted.") {
-			t.Errorf("stderr should contain 'Aborted.', got %q", stderr)
+		if want := "Remove task tick-abc123 \"Arbitrary test\"? [y/N] Aborted.\n"; stderr != want {
+			t.Errorf("tick remove tick-abc123 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -475,7 +471,7 @@ func TestRunRemove(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 0 {
-			t.Errorf("expected 0 tasks after confirmed remove, got %d", len(tasks))
+			t.Errorf("len(tasks) = %d, want 0 tasks after confirmed remove", len(tasks))
 		}
 	})
 
@@ -487,8 +483,8 @@ func TestRunRemove(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "Aborted.") {
-			t.Errorf("stderr should contain 'Aborted.', got %q", stderr)
+		if want := "Remove task tick-abc123 \"Abort stderr test\"? [y/N] Aborted.\n"; stderr != want {
+			t.Errorf("tick remove tick-abc123 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -501,7 +497,7 @@ func TestRunRemove(t *testing.T) {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
 		if stdout != "" {
-			t.Errorf("stdout should be empty on abort, got %q", stdout)
+			t.Errorf("tick --pretty remove tick-abc123 stdout = %q, want it to be empty on abort", stdout)
 		}
 	})
 
@@ -515,13 +511,13 @@ func TestRunRemove(t *testing.T) {
 		}
 
 		// stderr should not contain the confirmation prompt.
-		if strings.Contains(stderr, "[y/N]") {
-			t.Errorf("stderr should not contain prompt with --force, got %q", stderr)
+		if want := ""; stderr != want {
+			t.Errorf("tick remove tick-abc123 --force stderr = %q, want %q", stderr, want)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 0 {
-			t.Errorf("expected 0 tasks after forced remove, got %d", len(tasks))
+			t.Errorf("len(tasks) = %d, want 0 tasks after forced remove", len(tasks))
 		}
 	})
 
@@ -533,8 +529,8 @@ func TestRunRemove(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if strings.Contains(stderr, "Error:") {
-			t.Errorf("stderr should not contain 'Error:' on abort, got %q", stderr)
+		if want := "Remove task tick-abc123 \"Exit code test\"? [y/N] Aborted.\n"; stderr != want {
+			t.Errorf("tick remove tick-abc123 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -551,7 +547,7 @@ func TestRunRemove(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		if tasks[0].ID != "tick-ccc333" {
 			t.Errorf("remaining task ID = %q, want %q", tasks[0].ID, "tick-ccc333")
@@ -559,10 +555,10 @@ func TestRunRemove(t *testing.T) {
 
 		// Output should mention both removed tasks.
 		if !strings.Contains(stdout, "tick-aaa111") {
-			t.Errorf("stdout should mention tick-aaa111, got %q", stdout)
+			t.Errorf("tick --pretty remove tick-aaa111 tick-bbb222 --force stdout = %q, want it to mention tick-aaa111", stdout)
 		}
 		if !strings.Contains(stdout, "tick-bbb222") {
-			t.Errorf("stdout should mention tick-bbb222, got %q", stdout)
+			t.Errorf("tick --pretty remove tick-aaa111 tick-bbb222 --force stdout = %q, want it to mention tick-bbb222", stdout)
 		}
 	})
 
@@ -574,14 +570,14 @@ func TestRunRemove(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "task \"tick-nonexist\" not found") {
-			t.Errorf("stderr = %q, want it to contain %q", stderr, "task \"tick-nonexist\" not found")
+		if want := "Error: task \"tick-nonexist\" not found\n"; stderr != want {
+			t.Errorf("tick remove tick-aaa111 tick-nonexist --force stderr = %q, want %q", stderr, want)
 		}
 
 		// All-or-nothing: valid task must still exist.
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task (no removal), got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task (no removal)", len(tasks))
 		}
 		if tasks[0].ID != "tick-aaa111" {
 			t.Errorf("task ID = %q, want %q", tasks[0].ID, "tick-aaa111")
@@ -596,14 +592,14 @@ func TestRunRemove(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "task \"tick-nonexist\" not found") {
-			t.Errorf("stderr = %q, want it to contain %q", stderr, "task \"tick-nonexist\" not found")
+		if want := "Error: task \"tick-nonexist\" not found\n"; stderr != want {
+			t.Errorf("tick remove tick-nonexist tick-alsofake --force stderr = %q, want %q", stderr, want)
 		}
 
 		// No tasks should be removed.
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task (no removal), got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task (no removal)", len(tasks))
 		}
 	})
 
@@ -619,7 +615,7 @@ func TestRunRemove(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 2 {
-			t.Fatalf("expected 2 tasks (no removal), got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 2 tasks (no removal)", len(tasks))
 		}
 	})
 
@@ -655,7 +651,7 @@ func TestRunRemove(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 2 {
-			t.Fatalf("expected 2 tasks, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 2 tasks", len(tasks))
 		}
 
 		for _, tk := range tasks {
@@ -667,21 +663,13 @@ func TestRunRemove(t *testing.T) {
 		}
 
 		// taskC should retain only tick-ddd444.
-		for _, tk := range tasks {
-			if tk.ID == "tick-ccc333" {
-				if len(tk.BlockedBy) != 1 || tk.BlockedBy[0] != "tick-ddd444" {
-					t.Errorf("task tick-ccc333 BlockedBy = %v, want [tick-ddd444]", tk.BlockedBy)
-				}
-			}
+		if c := findTask(t, tasks, "tick-ccc333"); len(c.BlockedBy) != 1 || c.BlockedBy[0] != "tick-ddd444" {
+			t.Errorf("task tick-ccc333 BlockedBy = %v, want [tick-ddd444]", c.BlockedBy)
 		}
 
 		// taskD should have empty BlockedBy.
-		for _, tk := range tasks {
-			if tk.ID == "tick-ddd444" {
-				if len(tk.BlockedBy) != 0 {
-					t.Errorf("task tick-ddd444 BlockedBy = %v, want []", tk.BlockedBy)
-				}
-			}
+		if d := findTask(t, tasks, "tick-ddd444"); len(d.BlockedBy) != 0 {
+			t.Errorf("task tick-ddd444 BlockedBy = %v, want []", d.BlockedBy)
 		}
 	})
 
@@ -697,13 +685,13 @@ func TestRunRemove(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		if tasks[0].ID != "tick-bbb222" {
 			t.Errorf("remaining task ID = %q, want %q", tasks[0].ID, "tick-bbb222")
 		}
 		if !strings.Contains(stdout, "Removed tick-aaa111") {
-			t.Errorf("stdout should contain 'Removed tick-aaa111', got %q", stdout)
+			t.Errorf("tick --pretty remove tick-aaa111 --force stdout = %q, want it to contain 'Removed tick-aaa111'", stdout)
 		}
 	})
 
@@ -723,7 +711,7 @@ func TestRunRemove(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		if tasks[0].ID != "tick-surviv" {
 			t.Errorf("remaining task ID = %q, want %q", tasks[0].ID, "tick-surviv")
@@ -744,7 +732,7 @@ func TestRunRemove(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		if tasks[0].ID != "tick-surviv" {
 			t.Errorf("remaining task ID = %q, want %q", tasks[0].ID, "tick-surviv")
@@ -763,7 +751,7 @@ func TestRunRemove(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		if tasks[0].ID != "tick-parent" {
 			t.Errorf("remaining task ID = %q, want %q", tasks[0].ID, "tick-parent")
@@ -783,7 +771,7 @@ func TestRunRemove(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 2 {
-			t.Fatalf("expected 2 tasks, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 2 tasks", len(tasks))
 		}
 		// Should have parent and child2 remaining.
 		remaining := make(map[string]bool)
@@ -807,21 +795,8 @@ func TestRunRemove(t *testing.T) {
 		_, stderr, _ := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-parent")
 
 		// Prompt should mention target.
-		if !strings.Contains(stderr, "tick-parent") {
-			t.Errorf("stderr should mention target tick-parent, got %q", stderr)
-		}
-		if !strings.Contains(stderr, "Parent task") {
-			t.Errorf("stderr should mention target title, got %q", stderr)
-		}
-		// Prompt should mention descendants.
-		if !strings.Contains(stderr, "descendants") {
-			t.Errorf("stderr should mention 'descendants', got %q", stderr)
-		}
-		if !strings.Contains(stderr, "tick-child1") {
-			t.Errorf("stderr should mention cascaded child tick-child1, got %q", stderr)
-		}
-		if !strings.Contains(stderr, "tick-child2") {
-			t.Errorf("stderr should mention cascaded child tick-child2, got %q", stderr)
+		if want := "Remove task tick-parent \"Parent task\"?\nWill also remove descendants:\n  tick-child1 \"Child one\"\n  tick-child2 \"Child two\"\nProceed? [y/N] Aborted.\n"; stderr != want {
+			t.Errorf("tick remove tick-parent stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -844,7 +819,7 @@ func TestRunRemove(t *testing.T) {
 			"  tick-child2 \"Child two\"\n" +
 			"Proceed? [y/N] Aborted.\n"
 		if stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf("tick remove tick-parent stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -856,11 +831,8 @@ func TestRunRemove(t *testing.T) {
 		_, stderr, _ := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-blockr")
 
 		// Prompt should mention the affected dependency.
-		if !strings.Contains(stderr, "dependencies") {
-			t.Errorf("stderr should mention 'dependencies', got %q", stderr)
-		}
-		if !strings.Contains(stderr, "tick-blkd01") {
-			t.Errorf("stderr should mention affected task tick-blkd01, got %q", stderr)
+		if want := "Remove task tick-blockr \"Blocker\"?\nWill update dependencies on:\n  tick-blkd01 \"Blocked task\"\nProceed? [y/N] Aborted.\n"; stderr != want {
+			t.Errorf("tick remove tick-blockr stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -877,17 +849,17 @@ func TestRunRemove(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		if tasks[0].ID != "tick-surviv" {
 			t.Errorf("remaining task ID = %q, want %q", tasks[0].ID, "tick-surviv")
 		}
 		// Output should mention both removed tasks.
 		if !strings.Contains(stdout, "tick-parent") {
-			t.Errorf("stdout should mention tick-parent, got %q", stdout)
+			t.Errorf("tick --pretty remove tick-parent stdout = %q, want it to mention tick-parent", stdout)
 		}
 		if !strings.Contains(stdout, "tick-child0") {
-			t.Errorf("stdout should mention tick-child0, got %q", stdout)
+			t.Errorf("tick --pretty remove tick-parent stdout = %q, want it to mention tick-child0", stdout)
 		}
 	})
 
@@ -900,14 +872,14 @@ func TestRunRemove(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "Aborted.") {
-			t.Errorf("stderr should contain 'Aborted.', got %q", stderr)
+		if want := "Remove task tick-parent \"Parent\"?\nWill also remove descendants:\n  tick-child0 \"Child\"\nProceed? [y/N] Aborted.\n"; stderr != want {
+			t.Errorf("tick remove tick-parent stderr = %q, want %q", stderr, want)
 		}
 
 		// All tasks should remain.
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 2 {
-			t.Fatalf("expected 2 tasks (no removal), got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 2 tasks (no removal)", len(tasks))
 		}
 	})
 
@@ -922,13 +894,13 @@ func TestRunRemove(t *testing.T) {
 		}
 
 		// stderr should not contain any prompt.
-		if strings.Contains(stderr, "[y/N]") {
-			t.Errorf("stderr should not contain prompt with --force, got %q", stderr)
+		if want := ""; stderr != want {
+			t.Errorf("tick remove tick-parent --force stderr = %q, want %q", stderr, want)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 0 {
-			t.Errorf("expected 0 tasks after forced cascade remove, got %d", len(tasks))
+			t.Errorf("len(tasks) = %d, want 0 tasks after forced cascade remove", len(tasks))
 		}
 	})
 
@@ -951,16 +923,13 @@ func TestRunRemove(t *testing.T) {
 		tasks := readPersistedTasks(t, tickDir)
 		// Should have survivor and other remaining.
 		if len(tasks) != 2 {
-			t.Fatalf("expected 2 tasks, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 2 tasks", len(tasks))
 		}
 
-		for _, tk := range tasks {
-			if tk.ID == "tick-surviv" {
-				// Should only have tick-other0 remaining in BlockedBy.
-				if len(tk.BlockedBy) != 1 || tk.BlockedBy[0] != "tick-other0" {
-					t.Errorf("survivor BlockedBy = %v, want [tick-other0]", tk.BlockedBy)
-				}
-			}
+		tk := findTask(t, tasks, "tick-surviv")
+		// Should only have tick-other0 remaining in BlockedBy.
+		if len(tk.BlockedBy) != 1 || tk.BlockedBy[0] != "tick-other0" {
+			t.Errorf("survivor BlockedBy = %v, want [tick-other0]", tk.BlockedBy)
 		}
 	})
 
@@ -976,10 +945,10 @@ func TestRunRemove(t *testing.T) {
 
 		// Output should mention both parent and child as removed.
 		if !strings.Contains(stdout, "Removed tick-parent") {
-			t.Errorf("stdout should contain 'Removed tick-parent', got %q", stdout)
+			t.Errorf("tick --pretty remove tick-parent --force stdout = %q, want it to contain 'Removed tick-parent'", stdout)
 		}
 		if !strings.Contains(stdout, "Removed tick-child0") {
-			t.Errorf("stdout should contain 'Removed tick-child0', got %q", stdout)
+			t.Errorf("tick --pretty remove tick-parent --force stdout = %q, want it to contain 'Removed tick-child0'", stdout)
 		}
 	})
 
@@ -996,10 +965,10 @@ func TestRunRemove(t *testing.T) {
 
 		// Output should report dependency update on survivor.
 		if !strings.Contains(stdout, "Updated dependencies") {
-			t.Errorf("stdout should contain 'Updated dependencies', got %q", stdout)
+			t.Errorf("tick --pretty remove tick-parent --force stdout = %q, want it to contain 'Updated dependencies'", stdout)
 		}
 		if !strings.Contains(stdout, "tick-surviv") {
-			t.Errorf("stdout should mention tick-surviv in dep update, got %q", stdout)
+			t.Errorf("tick --pretty remove tick-parent --force stdout = %q, want it to mention tick-surviv in dep update", stdout)
 		}
 	})
 
@@ -1008,16 +977,8 @@ func TestRunRemove(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, _ := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-abc123")
-		wantPrompt := `Remove task tick-abc123 "Solo task"? [y/N] `
-		if !strings.Contains(stderr, wantPrompt) {
-			t.Errorf("stderr should contain simple prompt %q, got %q", wantPrompt, stderr)
-		}
-		// Should NOT contain cascade or dependency sections.
-		if strings.Contains(stderr, "descendants") {
-			t.Errorf("stderr should not mention descendants for leaf task, got %q", stderr)
-		}
-		if strings.Contains(stderr, "dependencies") {
-			t.Errorf("stderr should not mention dependencies for no-dep-impact task, got %q", stderr)
+		if want := "Remove task tick-abc123 \"Solo task\"? [y/N] Aborted.\n"; stderr != want {
+			t.Errorf("tick remove tick-abc123 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -1032,15 +993,12 @@ func TestRunRemove(t *testing.T) {
 		}
 
 		// Prompt text should be on stderr.
-		if !strings.Contains(stderr, "tick-parent") {
-			t.Errorf("stderr should contain prompt text, got %q", stderr)
-		}
-		if !strings.Contains(stderr, "descendants") {
-			t.Errorf("stderr should contain 'descendants', got %q", stderr)
+		if want := "Remove task tick-parent \"Parent\"?\nWill also remove descendants:\n  tick-child0 \"Child\"\nProceed? [y/N] Aborted.\n"; stderr != want {
+			t.Errorf("tick --pretty remove tick-parent stderr = %q, want %q", stderr, want)
 		}
 		// stdout should be empty on abort.
 		if stdout != "" {
-			t.Errorf("stdout should be empty on abort, got %q", stdout)
+			t.Errorf("tick --pretty remove tick-parent stdout = %q, want it to be empty on abort", stdout)
 		}
 	})
 
@@ -1082,7 +1040,7 @@ func TestBulkCascadeInteraction(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		if tasks[0].ID != "tick-ddd444" {
 			t.Errorf("remaining task ID = %q, want %q", tasks[0].ID, "tick-ddd444")
@@ -1091,7 +1049,7 @@ func TestBulkCascadeInteraction(t *testing.T) {
 		// Verify output mentions exactly 3 removed tasks, no duplicates.
 		removedCount := strings.Count(stdout, "Removed")
 		if removedCount != 3 {
-			t.Errorf("expected 3 'Removed' entries in output, got %d; stdout = %q", removedCount, stdout)
+			t.Errorf("removedCount = %d, want 3 'Removed' entries in output; stdout = %q", removedCount, stdout)
 		}
 	})
 
@@ -1109,13 +1067,13 @@ func TestBulkCascadeInteraction(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 0 {
-			t.Fatalf("expected 0 tasks, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 0 tasks", len(tasks))
 		}
 
 		// Verify output mentions exactly 3 removed tasks.
 		removedCount := strings.Count(stdout, "Removed")
 		if removedCount != 3 {
-			t.Errorf("expected 3 'Removed' entries in output, got %d; stdout = %q", removedCount, stdout)
+			t.Errorf("removedCount = %d, want 3 'Removed' entries in output; stdout = %q", removedCount, stdout)
 		}
 	})
 
@@ -1134,7 +1092,7 @@ func TestBulkCascadeInteraction(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 2 {
-			t.Fatalf("expected 2 tasks, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 2 tasks", len(tasks))
 		}
 
 		remaining := make(map[string]bool)
@@ -1151,7 +1109,7 @@ func TestBulkCascadeInteraction(t *testing.T) {
 		// Verify output mentions exactly 2 removed tasks (no cascade side effects).
 		removedCount := strings.Count(stdout, "Removed")
 		if removedCount != 2 {
-			t.Errorf("expected 2 'Removed' entries in output, got %d; stdout = %q", removedCount, stdout)
+			t.Errorf("removedCount = %d, want 2 'Removed' entries in output; stdout = %q", removedCount, stdout)
 		}
 	})
 
@@ -1171,7 +1129,7 @@ func TestBulkCascadeInteraction(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		if tasks[0].ID != "tick-surviv" {
 			t.Errorf("remaining task ID = %q, want %q", tasks[0].ID, "tick-surviv")
@@ -1182,10 +1140,10 @@ func TestBulkCascadeInteraction(t *testing.T) {
 
 		// Output should report dependency update on survivor.
 		if !strings.Contains(stdout, "Updated dependencies") {
-			t.Errorf("stdout should contain 'Updated dependencies', got %q", stdout)
+			t.Errorf("tick --pretty remove tick-parent --force stdout = %q, want it to contain 'Updated dependencies'", stdout)
 		}
 		if !strings.Contains(stdout, "tick-surviv") {
-			t.Errorf("stdout should mention tick-surviv in dep update, got %q", stdout)
+			t.Errorf("tick --pretty remove tick-parent --force stdout = %q, want it to mention tick-surviv in dep update", stdout)
 		}
 	})
 
@@ -1206,14 +1164,12 @@ func TestBulkCascadeInteraction(t *testing.T) {
 		// All four tasks should be removed.
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 0 {
-			t.Fatalf("expected 0 tasks, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 0 tasks", len(tasks))
 		}
 
 		// Prompt (stderr) should mention all four task IDs.
-		for _, id := range []string{"tick-aaa111", "tick-bbb222", "tick-ccc333", "tick-ddd444"} {
-			if !strings.Contains(stderr, id) {
-				t.Errorf("stderr should mention %s, got %q", id, stderr)
-			}
+		if want := "Remove 3 tasks?\n  tick-aaa111 \"Root A\"\n  tick-bbb222 \"Child B\"\n  tick-ddd444 \"Leaf D\"\nWill also remove descendants:\n  tick-ccc333 \"Grandchild C\"\nProceed? [y/N] "; stderr != want {
+			t.Errorf("tick remove tick-aaa111 tick-bbb222 tick-ddd444 stderr = %q, want %q", stderr, want)
 		}
 
 		// B should not appear twice in stderr (once as target, once as cascaded).
@@ -1236,14 +1192,14 @@ func TestBulkCascadeInteraction(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "Aborted.") {
-			t.Errorf("stderr should contain 'Aborted.', got %q", stderr)
+		if want := "Remove 2 tasks?\n  tick-aaa111 \"Parent A\"\n  tick-ccc333 \"Leaf C\"\nWill also remove descendants:\n  tick-bbb222 \"Child B\"\nProceed? [y/N] Aborted.\n"; stderr != want {
+			t.Errorf("tick remove tick-aaa111 tick-ccc333 stderr = %q, want %q", stderr, want)
 		}
 
 		// All tasks should remain.
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 3 {
-			t.Fatalf("expected 3 tasks (no removal), got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 3 tasks (no removal)", len(tasks))
 		}
 	})
 }
@@ -1565,10 +1521,10 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("y\n"))).run(t, "remove", "tick-abc123")
 
 		if exitCode != 0 {
-			t.Fatalf("tick remove exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick remove tick-abc123 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
-		if !strings.Contains(stderr, "Will update dependencies on:") {
-			t.Errorf("tick remove stderr = %q, want the dependencies section", stderr)
+		if want := "Remove task tick-abc123 \"Parent\"?\nWill also remove descendants:\n  tick-def456 \"Child\"\nWill update dependencies on:\n  tick-ccc333 \"Dependent\"\nProceed? [y/N] "; stderr != want {
+			t.Errorf("tick remove tick-abc123 stderr = %q, want %q", stderr, want)
 		}
 		assertDependentCleaned(t, tickDir)
 	})
@@ -1600,7 +1556,7 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 			_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(stdin)).run(t, "remove", "tick-abc123")
 
 			if exitCode != 1 {
-				t.Errorf("tick remove exit code = %d, want 1", exitCode)
+				t.Errorf("tick remove tick-abc123 exit code = %d, want 1", exitCode)
 			}
 			if want := "Error: " + wantErr + "\n" + wantFix + "\n"; !strings.HasSuffix(stderr, want) {
 				t.Errorf("tick remove stderr = %q, want it to end with %q", stderr, want)
@@ -1627,7 +1583,7 @@ func TestRunRemoveRemovesTheConfirmedTargets(t *testing.T) {
 		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(stdin)).run(t, "remove", "hhh")
 
 		if exitCode != 0 {
-			t.Fatalf("tick remove exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick remove hhh exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 || tasks[0].ID != newcomer.ID {
@@ -1644,11 +1600,10 @@ func TestRunRemoveRemovesTheConfirmedTargets(t *testing.T) {
 		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(stdin)).run(t, "remove", "hhh")
 
 		if exitCode != 1 {
-			t.Errorf("tick remove exit code = %d, want 1", exitCode)
+			t.Errorf("tick remove hhh exit code = %d, want 1", exitCode)
 		}
-		want := "Error: the tasks to remove or update changed after confirmation\nRun tick remove again.\n"
-		if !strings.HasSuffix(stderr, want) {
-			t.Errorf("tick remove stderr = %q, want it to end with %q", stderr, want)
+		if want := "Remove task tick-hhh111 \"Confirmed\"? [y/N] Error: the tasks to remove or update changed after confirmation\nRun tick remove again.\n"; stderr != want {
+			t.Errorf("tick remove hhh stderr = %q, want %q", stderr, want)
 		}
 		if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, stdin.afterChange) {
 			t.Errorf("tasks.jsonl changed after refusal:\ngot  %s\nwant %s", after, stdin.afterChange)
@@ -1750,7 +1705,7 @@ func TestRemoveNamesEachTaskOnce(t *testing.T) {
 				t.Fatalf("exit code = %d, want 0; stderr %q", exitCode, stderr)
 			}
 			if want := "Remove task tick-531e6e \"Doomed\"? [y/N] "; stderr != want {
-				t.Errorf("stderr = %q, want %q", stderr, want)
+				t.Errorf("tick remove %s stderr = %q, want %q", strings.Join(given, " "), stderr, want)
 			}
 		})
 		t.Run("it reports "+strings.Join(given, " ")+" once in JSON", func(t *testing.T) {
@@ -1788,7 +1743,7 @@ func TestRemoveListsTargetsInTheOrderGiven(t *testing.T) {
 			"  tick-ddd444 \"Child of A\"\n" +
 			"Proceed? [y/N] Aborted.\n"
 		if stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf("tick remove tick-ccc333 tick-aaa111 stderr = %q, want %q", stderr, want)
 		}
 	})
 

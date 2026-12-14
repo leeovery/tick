@@ -29,7 +29,7 @@ func TestJSONFormatter(t *testing.T) {
 			t.Fatalf("invalid JSON: %v\nresult: %s", err, result)
 		}
 		if len(parsed) != 2 {
-			t.Fatalf("expected 2 items, got %d", len(parsed))
+			t.Fatalf("len(parsed) = %d, want 2 items", len(parsed))
 		}
 
 		// Verify first task fields
@@ -59,7 +59,7 @@ func TestJSONFormatter(t *testing.T) {
 		assertRenderedJSONIsEmptyArray(t, formatted(t).of(f.FormatTaskList(nil)))
 	})
 
-	t.Run("it formats show with all fields", func(t *testing.T) {
+	t.Run("it formats show with its core fields, blocker and child", func(t *testing.T) {
 		f := &JSONFormatter{}
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
@@ -93,7 +93,7 @@ func TestJSONFormatter(t *testing.T) {
 			t.Fatalf("invalid JSON: %v\nresult: %s", err, result)
 		}
 
-		// Verify all expected fields
+		// Verify each field set
 		if parsed["id"] != "tick-a1b2" {
 			t.Errorf("id = %v, want %q", parsed["id"], "tick-a1b2")
 		}
@@ -167,11 +167,11 @@ func TestJSONFormatter(t *testing.T) {
 
 		// parent should not be present
 		if _, exists := parsed["parent"]; exists {
-			t.Errorf("parent should be omitted when empty, got %v", parsed["parent"])
+			t.Errorf("parent = %v, want it to be omitted when empty", parsed["parent"])
 		}
 		// closed should not be present
 		if _, exists := parsed["closed"]; exists {
-			t.Errorf("closed should be omitted when nil, got %v", parsed["closed"])
+			t.Errorf("closed = %v, want it to be omitted when nil", parsed["closed"])
 		}
 	})
 
@@ -194,19 +194,19 @@ func TestJSONFormatter(t *testing.T) {
 		// blocked_by must be present as empty array, not null or missing
 		blockedBy, ok := parsed["blocked_by"].([]any)
 		if !ok {
-			t.Fatalf("blocked_by should be array, got %T: %v", parsed["blocked_by"], parsed["blocked_by"])
+			t.Fatalf("blocked_by = %T %v, want array", parsed["blocked_by"], parsed["blocked_by"])
 		}
 		if len(blockedBy) != 0 {
-			t.Errorf("blocked_by should be empty, got %d items", len(blockedBy))
+			t.Errorf("blocked_by holds %d items, want none", len(blockedBy))
 		}
 
 		// children must be present as empty array, not null or missing
 		children, ok := parsed["children"].([]any)
 		if !ok {
-			t.Fatalf("children should be array, got %T: %v", parsed["children"], parsed["children"])
+			t.Fatalf("children = %T %v, want array", parsed["children"], parsed["children"])
 		}
 		if len(children) != 0 {
-			t.Errorf("children should be empty, got %d items", len(children))
+			t.Errorf("children holds %d items, want none", len(children))
 		}
 	})
 
@@ -228,18 +228,18 @@ func TestJSONFormatter(t *testing.T) {
 		// Must still be [], not null
 		blockedBy, ok := parsed["blocked_by"].([]any)
 		if !ok {
-			t.Fatalf("blocked_by should be array even with nil input, got %T: %v", parsed["blocked_by"], parsed["blocked_by"])
+			t.Fatalf("blocked_by = %T %v, want array even with nil input", parsed["blocked_by"], parsed["blocked_by"])
 		}
 		if len(blockedBy) != 0 {
-			t.Errorf("blocked_by should be empty, got %d items", len(blockedBy))
+			t.Errorf("blocked_by holds %d items, want none", len(blockedBy))
 		}
 
 		children, ok := parsed["children"].([]any)
 		if !ok {
-			t.Fatalf("children should be array even with nil input, got %T: %v", parsed["children"], parsed["children"])
+			t.Fatalf("children = %T %v, want array even with nil input", parsed["children"], parsed["children"])
 		}
 		if len(children) != 0 {
-			t.Errorf("children should be empty, got %d items", len(children))
+			t.Errorf("children holds %d items, want none", len(children))
 		}
 	})
 
@@ -266,7 +266,7 @@ func TestJSONFormatter(t *testing.T) {
 		}
 		descStr, ok := desc.(string)
 		if !ok {
-			t.Fatalf("description should be string, got %T: %v", desc, desc)
+			t.Fatalf("description = %T %v, want string", desc, desc)
 		}
 		if descStr != "" {
 			t.Errorf("description = %q, want empty string", descStr)
@@ -304,7 +304,7 @@ func TestJSONFormatter(t *testing.T) {
 		expectedKeys := []string{"id", "title", "status", "priority", "description", "parent", "created", "updated", "closed", "blocked_by", "children"}
 		for _, key := range expectedKeys {
 			if _, exists := parsed[key]; !exists {
-				t.Errorf("expected snake_case key %q not found", key)
+				t.Errorf("JSON keys lack snake_case key %q", key)
 			}
 		}
 
@@ -344,7 +344,7 @@ func TestJSONFormatter(t *testing.T) {
 		// Verify by_status nested object
 		byStatus, ok := parsed["by_status"].(map[string]any)
 		if !ok {
-			t.Fatalf("by_status should be object, got %T: %v", parsed["by_status"], parsed["by_status"])
+			t.Fatalf("by_status = %T %v, want object", parsed["by_status"], parsed["by_status"])
 		}
 		if byStatus["open"] != float64(12) {
 			t.Errorf("by_status.open = %v, want 12", byStatus["open"])
@@ -362,7 +362,7 @@ func TestJSONFormatter(t *testing.T) {
 		// Verify workflow nested object
 		workflow, ok := parsed["workflow"].(map[string]any)
 		if !ok {
-			t.Fatalf("workflow should be object, got %T: %v", parsed["workflow"], parsed["workflow"])
+			t.Fatalf("workflow = %T %v, want object", parsed["workflow"], parsed["workflow"])
 		}
 		if workflow["ready"] != float64(8) {
 			t.Errorf("workflow.ready = %v, want 8", workflow["ready"])
@@ -374,7 +374,7 @@ func TestJSONFormatter(t *testing.T) {
 		// Verify by_priority array
 		byPriority, ok := parsed["by_priority"].([]any)
 		if !ok {
-			t.Fatalf("by_priority should be array, got %T: %v", parsed["by_priority"], parsed["by_priority"])
+			t.Fatalf("by_priority = %T %v, want array", parsed["by_priority"], parsed["by_priority"])
 		}
 		if len(byPriority) != 5 {
 			t.Fatalf("by_priority length = %d, want 5", len(byPriority))
@@ -406,7 +406,7 @@ func TestJSONFormatter(t *testing.T) {
 
 		byPriority, ok := parsed["by_priority"].([]any)
 		if !ok {
-			t.Fatalf("by_priority should be array, got %T: %v", parsed["by_priority"], parsed["by_priority"])
+			t.Fatalf("by_priority = %T %v, want array", parsed["by_priority"], parsed["by_priority"])
 		}
 		if len(byPriority) != 5 {
 			t.Fatalf("by_priority length = %d, want 5", len(byPriority))
@@ -521,7 +521,7 @@ func TestJSONFormatter(t *testing.T) {
 
 		removed, ok := parsed["removed"].([]any)
 		if !ok {
-			t.Fatalf("removed should be array, got %T: %v", parsed["removed"], parsed["removed"])
+			t.Fatalf("removed = %T %v, want array", parsed["removed"], parsed["removed"])
 		}
 		if len(removed) != 1 {
 			t.Fatalf("removed length = %d, want 1", len(removed))
@@ -536,7 +536,7 @@ func TestJSONFormatter(t *testing.T) {
 
 		depsUpdated, ok := parsed["deps_updated"].([]any)
 		if !ok {
-			t.Fatalf("deps_updated should be array, got %T: %v", parsed["deps_updated"], parsed["deps_updated"])
+			t.Fatalf("deps_updated = %T %v, want array", parsed["deps_updated"], parsed["deps_updated"])
 		}
 		if len(depsUpdated) != 0 {
 			t.Errorf("deps_updated length = %d, want 0", len(depsUpdated))
@@ -560,7 +560,7 @@ func TestJSONFormatter(t *testing.T) {
 
 		removed, ok := parsed["removed"].([]any)
 		if !ok {
-			t.Fatalf("removed should be array, got %T: %v", parsed["removed"], parsed["removed"])
+			t.Fatalf("removed = %T %v, want array", parsed["removed"], parsed["removed"])
 		}
 		if len(removed) != 2 {
 			t.Fatalf("removed length = %d, want 2", len(removed))
@@ -591,7 +591,7 @@ func TestJSONFormatter(t *testing.T) {
 
 		depsUpdated, ok := parsed["deps_updated"].([]any)
 		if !ok {
-			t.Fatalf("deps_updated should be array, got %T: %v", parsed["deps_updated"], parsed["deps_updated"])
+			t.Fatalf("deps_updated = %T %v, want array", parsed["deps_updated"], parsed["deps_updated"])
 		}
 		if len(depsUpdated) != 2 {
 			t.Fatalf("deps_updated length = %d, want 2", len(depsUpdated))
@@ -620,10 +620,10 @@ func TestJSONFormatter(t *testing.T) {
 
 		depsUpdated, ok := parsed["deps_updated"].([]any)
 		if !ok {
-			t.Fatalf("deps_updated should be array (not null), got %T: %v", parsed["deps_updated"], parsed["deps_updated"])
+			t.Fatalf("deps_updated = %T %v, want array (not null)", parsed["deps_updated"], parsed["deps_updated"])
 		}
 		if len(depsUpdated) != 0 {
-			t.Errorf("deps_updated should be empty, got %d items", len(depsUpdated))
+			t.Errorf("deps_updated holds %d items, want none", len(depsUpdated))
 		}
 	})
 
@@ -641,18 +641,18 @@ func TestJSONFormatter(t *testing.T) {
 
 		removed, ok := parsed["removed"].([]any)
 		if !ok {
-			t.Fatalf("removed should be array (not null), got %T: %v", parsed["removed"], parsed["removed"])
+			t.Fatalf("removed = %T %v, want array (not null)", parsed["removed"], parsed["removed"])
 		}
 		if len(removed) != 0 {
-			t.Errorf("removed should be empty, got %d items", len(removed))
+			t.Errorf("removed holds %d items, want none", len(removed))
 		}
 
 		depsUpdated, ok := parsed["deps_updated"].([]any)
 		if !ok {
-			t.Fatalf("deps_updated should be array (not null), got %T: %v", parsed["deps_updated"], parsed["deps_updated"])
+			t.Fatalf("deps_updated = %T %v, want array (not null)", parsed["deps_updated"], parsed["deps_updated"])
 		}
 		if len(depsUpdated) != 0 {
-			t.Errorf("deps_updated should be empty, got %d items", len(depsUpdated))
+			t.Errorf("deps_updated holds %d items, want none", len(depsUpdated))
 		}
 	})
 
@@ -669,7 +669,7 @@ func TestJSONFormatter(t *testing.T) {
 			t.Fatalf("invalid JSON: %v\nresult: %s", err, result)
 		}
 		if len(parsed) != 2 {
-			t.Fatalf("expected 2 items, got %d", len(parsed))
+			t.Fatalf("len(parsed) = %d, want 2 items", len(parsed))
 		}
 		if parsed[0]["type"] != "bug" {
 			t.Errorf("first task type = %v, want %q", parsed[0]["type"], "bug")
@@ -697,7 +697,7 @@ func TestJSONFormatter(t *testing.T) {
 
 		tags, ok := parsed["tags"].([]any)
 		if !ok {
-			t.Fatalf("tags should be array, got %T: %v", parsed["tags"], parsed["tags"])
+			t.Fatalf("tags = %T %v, want array", parsed["tags"], parsed["tags"])
 		}
 		if len(tags) != 2 {
 			t.Fatalf("tags length = %d, want 2", len(tags))
@@ -728,10 +728,10 @@ func TestJSONFormatter(t *testing.T) {
 
 		tags, ok := parsed["tags"].([]any)
 		if !ok {
-			t.Fatalf("tags should be array (not null), got %T: %v", parsed["tags"], parsed["tags"])
+			t.Fatalf("tags = %T %v, want array (not null)", parsed["tags"], parsed["tags"])
 		}
 		if len(tags) != 0 {
-			t.Errorf("tags should be empty, got %d items", len(tags))
+			t.Errorf("tags holds %d items, want none", len(tags))
 		}
 	})
 
@@ -772,7 +772,7 @@ func TestJSONFormatter(t *testing.T) {
 			t.Fatalf("invalid JSON: %v\nresult: %s", err, result)
 		}
 		if len(parsed) != 1 {
-			t.Fatalf("expected 1 item, got %d", len(parsed))
+			t.Fatalf("len(parsed) = %d, want 1 item", len(parsed))
 		}
 		typeVal, exists := parsed[0]["type"]
 		if !exists {
@@ -780,7 +780,7 @@ func TestJSONFormatter(t *testing.T) {
 		}
 		typeStr, ok := typeVal.(string)
 		if !ok {
-			t.Fatalf("type should be string, got %T: %v", typeVal, typeVal)
+			t.Fatalf("type = %T %v, want string", typeVal, typeVal)
 		}
 		if typeStr != "" {
 			t.Errorf("type = %q, want empty string", typeStr)
@@ -797,7 +797,7 @@ func TestJSONFormatter(t *testing.T) {
 		// Should contain 2-space indented lines (not tabs, not 4 spaces)
 		expected := "  \"id\": \"tick-a1b2\""
 		if !strings.Contains(result, expected) {
-			t.Errorf("expected 2-space indentation with %q, got:\n%s", expected, result)
+			t.Errorf("result =\n%s\nwant 2-space indentation, %q", result, expected)
 		}
 	})
 
@@ -823,7 +823,7 @@ func TestJSONFormatter(t *testing.T) {
 
 		refs, ok := parsed["refs"].([]any)
 		if !ok {
-			t.Fatalf("refs should be array, got %T: %v", parsed["refs"], parsed["refs"])
+			t.Fatalf("refs = %T %v, want array", parsed["refs"], parsed["refs"])
 		}
 		if len(refs) != 2 {
 			t.Fatalf("refs length = %d, want 2", len(refs))
@@ -854,10 +854,10 @@ func TestJSONFormatter(t *testing.T) {
 
 		refs, ok := parsed["refs"].([]any)
 		if !ok {
-			t.Fatalf("refs should be array (not null), got %T: %v", parsed["refs"], parsed["refs"])
+			t.Fatalf("refs = %T %v, want array (not null)", parsed["refs"], parsed["refs"])
 		}
 		if len(refs) != 0 {
-			t.Errorf("refs should be empty, got %d items", len(refs))
+			t.Errorf("refs holds %d items, want none", len(refs))
 		}
 	})
 
@@ -890,7 +890,7 @@ func TestJSONFormatter(t *testing.T) {
 
 		notes, ok := parsed["notes"].([]any)
 		if !ok {
-			t.Fatalf("notes should be array, got %T: %v", parsed["notes"], parsed["notes"])
+			t.Fatalf("notes = %T %v, want array", parsed["notes"], parsed["notes"])
 		}
 		if len(notes) != 2 {
 			t.Fatalf("notes length = %d, want 2", len(notes))
@@ -937,10 +937,10 @@ func TestJSONFormatter(t *testing.T) {
 
 		notes, ok := parsed["notes"].([]any)
 		if !ok {
-			t.Fatalf("notes should be array (not null), got %T: %v", parsed["notes"], parsed["notes"])
+			t.Fatalf("notes = %T %v, want array (not null)", parsed["notes"], parsed["notes"])
 		}
 		if len(notes) != 0 {
-			t.Errorf("notes should be empty, got %d items", len(notes))
+			t.Errorf("notes holds %d items, want none", len(notes))
 		}
 	})
 }
@@ -983,7 +983,7 @@ func TestJSONFormatDepTree(t *testing.T) {
 
 		trees, ok := parsed["trees"].([]any)
 		if !ok {
-			t.Fatalf("trees should be array, got %T: %v", parsed["trees"], parsed["trees"])
+			t.Fatalf("trees = %T %v, want array", parsed["trees"], parsed["trees"])
 		}
 		if len(trees) != 1 {
 			t.Fatalf("trees length = %d, want 1", len(trees))
@@ -992,7 +992,7 @@ func TestJSONFormatDepTree(t *testing.T) {
 		root := trees[0].(map[string]any)
 		rootTask, ok := root["task"].(map[string]any)
 		if !ok {
-			t.Fatalf("root.task should be object, got %T", root["task"])
+			t.Fatalf("root.task = %T, want object", root["task"])
 		}
 		if rootTask["id"] != "tick-aaa111" {
 			t.Errorf("root task id = %v, want %q", rootTask["id"], "tick-aaa111")
@@ -1000,7 +1000,7 @@ func TestJSONFormatDepTree(t *testing.T) {
 
 		children, ok := root["children"].([]any)
 		if !ok {
-			t.Fatalf("root.children should be array, got %T", root["children"])
+			t.Fatalf("root.children = %T, want array", root["children"])
 		}
 		if len(children) != 1 {
 			t.Fatalf("root.children length = %d, want 1", len(children))
@@ -1074,10 +1074,10 @@ func TestJSONFormatDepTree(t *testing.T) {
 
 		trees, ok := parsed["trees"].([]any)
 		if !ok {
-			t.Fatalf("trees should be array (not null), got %T: %v", parsed["trees"], parsed["trees"])
+			t.Fatalf("trees = %T %v, want array (not null)", parsed["trees"], parsed["trees"])
 		}
 		if len(trees) != 0 {
-			t.Errorf("trees should be empty, got %d items", len(trees))
+			t.Errorf("trees holds %d items, want none", len(trees))
 		}
 	})
 
@@ -1108,10 +1108,10 @@ func TestJSONFormatDepTree(t *testing.T) {
 
 		leafChildren, ok := leaf["children"].([]any)
 		if !ok {
-			t.Fatalf("leaf children should be array (not null), got %T: %v", leaf["children"], leaf["children"])
+			t.Fatalf("leaf children = %T %v, want array (not null)", leaf["children"], leaf["children"])
 		}
 		if len(leafChildren) != 0 {
-			t.Errorf("leaf children should be empty, got %d items", len(leafChildren))
+			t.Errorf("leaf children holds %d items, want none", len(leafChildren))
 		}
 	})
 
@@ -1201,7 +1201,7 @@ func TestJSONFormatDepTree(t *testing.T) {
 
 		target, ok := parsed["target"].(map[string]any)
 		if !ok {
-			t.Fatalf("target should be object, got %T", parsed["target"])
+			t.Fatalf("target = %T, want object", parsed["target"])
 		}
 		if target["id"] != "tick-bbb222" {
 			t.Errorf("target id = %v, want %q", target["id"], "tick-bbb222")
@@ -1209,7 +1209,7 @@ func TestJSONFormatDepTree(t *testing.T) {
 
 		blockedBy, ok := parsed["blocked_by"].([]any)
 		if !ok {
-			t.Fatalf("blocked_by should be array, got %T: %v", parsed["blocked_by"], parsed["blocked_by"])
+			t.Fatalf("blocked_by = %T %v, want array", parsed["blocked_by"], parsed["blocked_by"])
 		}
 		if len(blockedBy) != 1 {
 			t.Fatalf("blocked_by length = %d, want 1", len(blockedBy))
@@ -1217,7 +1217,7 @@ func TestJSONFormatDepTree(t *testing.T) {
 
 		blocks, ok := parsed["blocks"].([]any)
 		if !ok {
-			t.Fatalf("blocks should be array, got %T: %v", parsed["blocks"], parsed["blocks"])
+			t.Fatalf("blocks = %T %v, want array", parsed["blocks"], parsed["blocks"])
 		}
 		if len(blocks) != 1 {
 			t.Fatalf("blocks length = %d, want 1", len(blocks))
@@ -1240,15 +1240,15 @@ func TestJSONFormatDepTree(t *testing.T) {
 
 		blockedBy, ok := parsed["blocked_by"].([]any)
 		if !ok {
-			t.Fatalf("blocked_by should be array (not null), got %T: %v", parsed["blocked_by"], parsed["blocked_by"])
+			t.Fatalf("blocked_by = %T %v, want array (not null)", parsed["blocked_by"], parsed["blocked_by"])
 		}
 		if len(blockedBy) != 0 {
-			t.Errorf("blocked_by should be empty, got %d items", len(blockedBy))
+			t.Errorf("blocked_by holds %d items, want none", len(blockedBy))
 		}
 
 		blocks, ok := parsed["blocks"].([]any)
 		if !ok {
-			t.Fatalf("blocks should be array, got %T: %v", parsed["blocks"], parsed["blocks"])
+			t.Fatalf("blocks = %T %v, want array", parsed["blocks"], parsed["blocks"])
 		}
 		if len(blocks) != 1 {
 			t.Fatalf("blocks length = %d, want 1", len(blocks))
@@ -1271,15 +1271,15 @@ func TestJSONFormatDepTree(t *testing.T) {
 
 		blocks, ok := parsed["blocks"].([]any)
 		if !ok {
-			t.Fatalf("blocks should be array (not null), got %T: %v", parsed["blocks"], parsed["blocks"])
+			t.Fatalf("blocks = %T %v, want array (not null)", parsed["blocks"], parsed["blocks"])
 		}
 		if len(blocks) != 0 {
-			t.Errorf("blocks should be empty, got %d items", len(blocks))
+			t.Errorf("blocks holds %d items, want none", len(blocks))
 		}
 
 		blockedBy, ok := parsed["blocked_by"].([]any)
 		if !ok {
-			t.Fatalf("blocked_by should be array, got %T: %v", parsed["blocked_by"], parsed["blocked_by"])
+			t.Fatalf("blocked_by = %T %v, want array", parsed["blocked_by"], parsed["blocked_by"])
 		}
 		if len(blockedBy) != 1 {
 			t.Fatalf("blocked_by length = %d, want 1", len(blockedBy))
@@ -1306,7 +1306,7 @@ func TestJSONFormatDepTree(t *testing.T) {
 		expectedKeys := []string{"mode", "target", "blocked_by", "blocks"}
 		for _, key := range expectedKeys {
 			if _, exists := parsed[key]; !exists {
-				t.Errorf("expected snake_case key %q not found", key)
+				t.Errorf("JSON keys lack snake_case key %q", key)
 			}
 		}
 
@@ -1341,7 +1341,7 @@ func TestJSONFormatDepTree(t *testing.T) {
 		fullExpected := []string{"mode", "trees", "chains", "longest", "blocked"}
 		for _, key := range fullExpected {
 			if _, exists := fullParsed[key]; !exists {
-				t.Errorf("expected snake_case key %q not found in full graph", key)
+				t.Errorf("JSON keys lack snake_case key %q in full graph", key)
 			}
 		}
 	})
@@ -1361,7 +1361,7 @@ func TestJSONFormatDepTree(t *testing.T) {
 
 		target, ok := parsed["target"].(map[string]any)
 		if !ok {
-			t.Fatalf("target should be object, got %T", parsed["target"])
+			t.Fatalf("target = %T, want object", parsed["target"])
 		}
 		if target["id"] != "tick-abc123" {
 			t.Errorf("target id = %v, want %q", target["id"], "tick-abc123")
@@ -1396,12 +1396,12 @@ func TestJSONFormatDepTree(t *testing.T) {
 
 		// Must contain 2-space indentation
 		if !strings.Contains(result, "  \"mode\"") {
-			t.Errorf("expected 2-space indentation, got:\n%s", result)
+			t.Errorf("result =\n%s\nwant 2-space indentation", result)
 		}
 
 		// Must not contain tab indentation
 		if strings.Contains(result, "\t") {
-			t.Errorf("should not contain tab indentation, got:\n%s", result)
+			t.Errorf("result =\n%s\nwant it to not contain tab indentation", result)
 		}
 	})
 
@@ -1409,7 +1409,7 @@ func TestJSONFormatDepTree(t *testing.T) {
 		parsed := parseFocusedNoDepsJSON(t, f)
 
 		if _, exists := parsed["message"]; exists {
-			t.Errorf("message key should be absent, got %v", parsed["message"])
+			t.Errorf("message key = %v, want it to be absent", parsed["message"])
 		}
 		if _, exists := parsed["blocked_by"]; !exists {
 			t.Error("blocked_by key should be present")
@@ -1425,10 +1425,10 @@ func TestJSONFormatDepTree(t *testing.T) {
 		for _, key := range []string{"blocked_by", "blocks"} {
 			nodes, ok := parsed[key].([]any)
 			if !ok {
-				t.Fatalf("%s should be array (not null), got %T: %v", key, parsed[key], parsed[key])
+				t.Fatalf("%s = %T %v, want array (not null)", key, parsed[key], parsed[key])
 			}
 			if len(nodes) != 0 {
-				t.Errorf("%s should be empty, got %d items", key, len(nodes))
+				t.Errorf("%s holds %d items, want none", key, len(nodes))
 			}
 		}
 	})
@@ -1438,7 +1438,7 @@ func TestJSONFormatDepTree(t *testing.T) {
 
 		target, ok := parsed["target"].(map[string]any)
 		if !ok {
-			t.Fatalf("target should be object, got %T: %v", parsed["target"], parsed["target"])
+			t.Fatalf("target = %T %v, want object", parsed["target"], parsed["target"])
 		}
 		if target["id"] != "tick-aaa111" {
 			t.Errorf("target.id = %v, want %q", target["id"], "tick-aaa111")
@@ -1460,15 +1460,15 @@ func TestJSONFormatDepTree(t *testing.T) {
 		}
 
 		if _, exists := parsed["message"]; exists {
-			t.Errorf("message key should be absent, got %v", parsed["message"])
+			t.Errorf("message key = %v, want it to be absent", parsed["message"])
 		}
 
 		trees, ok := parsed["trees"].([]any)
 		if !ok {
-			t.Fatalf("trees should be array (not null), got %T: %v", parsed["trees"], parsed["trees"])
+			t.Fatalf("trees = %T %v, want array (not null)", parsed["trees"], parsed["trees"])
 		}
 		if len(trees) != 0 {
-			t.Errorf("trees should be empty, got %d items", len(trees))
+			t.Errorf("trees holds %d items, want none", len(trees))
 		}
 
 		for _, key := range []string{"chains", "longest", "blocked"} {
@@ -1489,13 +1489,15 @@ func TestJSONFormatDepTree(t *testing.T) {
 			{full, "full"},
 			{focused, "focused"},
 		} {
-			var parsed map[string]any
-			if err := json.Unmarshal([]byte(tc.output), &parsed); err != nil {
-				t.Fatalf("invalid JSON: %v\nresult: %s", err, tc.output)
-			}
-			if parsed["mode"] != tc.want {
-				t.Errorf("mode = %v, want %q", parsed["mode"], tc.want)
-			}
+			t.Run(tc.want, func(t *testing.T) {
+				var parsed map[string]any
+				if err := json.Unmarshal([]byte(tc.output), &parsed); err != nil {
+					t.Fatalf("invalid JSON: %v\nresult: %s", err, tc.output)
+				}
+				if parsed["mode"] != tc.want {
+					t.Errorf("mode = %v, want %q", parsed["mode"], tc.want)
+				}
+			})
 		}
 	})
 
@@ -1709,10 +1711,12 @@ func TestJSONFilteredTaskDetail(t *testing.T) {
 			{"title,notes.2", []string{"title", "notes"}},
 			{"status,title,id", []string{"id", "title", "status"}},
 		} {
-			got := jsonKeyOrder(t, filtered(t, richDetail(), tc.selection))
-			if !slices.Equal(got, tc.want) {
-				t.Errorf("%s: key order = %v, want %v", tc.selection, got, tc.want)
-			}
+			t.Run(tc.selection, func(t *testing.T) {
+				got := jsonKeyOrder(t, filtered(t, richDetail(), tc.selection))
+				if !slices.Equal(got, tc.want) {
+					t.Errorf("%s: key order = %v, want %v", tc.selection, got, tc.want)
+				}
+			})
 		}
 	})
 
@@ -1725,13 +1729,15 @@ func TestJSONFilteredTaskDetail(t *testing.T) {
 			"refs,notes,tags,title",
 			"updated,priority,parent,status,type",
 		} {
-			got := jsonKeyOrder(t, filtered(t, richDetail(), selection))
-			want := slices.DeleteFunc(slices.Clone(full), func(key string) bool {
-				return !slices.Contains(got, key)
+			t.Run(selection, func(t *testing.T) {
+				got := jsonKeyOrder(t, filtered(t, richDetail(), selection))
+				want := slices.DeleteFunc(slices.Clone(full), func(key string) bool {
+					return !slices.Contains(got, key)
+				})
+				if !slices.Equal(got, want) {
+					t.Errorf("%s: key order = %v, want %v", selection, got, want)
+				}
 			})
-			if !slices.Equal(got, want) {
-				t.Errorf("%s: key order = %v, want %v", selection, got, want)
-			}
 		}
 	})
 

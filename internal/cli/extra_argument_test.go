@@ -98,9 +98,11 @@ func TestARefusedArgumentLeavesTheStoreAsItWas(t *testing.T) {
 		{"update", "tick-aaa111", "tick-bbb222", "--title", "z"},
 		{"create", "Title", "extra"},
 	} {
-		if _, _, code := runTick(t, dir, args...); code != 2 {
-			t.Errorf("tick %s exit code = %d, want 2", strings.Join(args, " "), code)
-		}
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			if _, _, code := runTick(t, dir, args...); code != 2 {
+				t.Errorf("tick %s exit code = %d, want 2", strings.Join(args, " "), code)
+			}
+		})
 	}
 
 	if after := readPersistedTasks(t, tickDir); !slices.EqualFunc(after, before, sameTaskState) {

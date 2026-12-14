@@ -34,7 +34,7 @@ func TestCacheSchema(t *testing.T) {
 			"updated": true, "closed": true, "seq": true,
 		}
 		if len(taskCols) != len(expectedTaskCols) {
-			t.Errorf("tasks table: expected %d columns, got %d: %v", len(expectedTaskCols), len(taskCols), taskCols)
+			t.Errorf("tasks table: len(taskCols) = %d, want %d columns: %v", len(taskCols), len(expectedTaskCols), taskCols)
 		}
 		for col := range expectedTaskCols {
 			if !taskCols[col] {
@@ -46,7 +46,7 @@ func TestCacheSchema(t *testing.T) {
 		depCols := queryColumns(t, db, "dependencies")
 		expectedDepCols := map[string]bool{"task_id": true, "blocked_by": true, "ordinal": true}
 		if len(depCols) != len(expectedDepCols) {
-			t.Errorf("dependencies table: expected %d columns, got %d: %v", len(expectedDepCols), len(depCols), depCols)
+			t.Errorf("dependencies table: len(depCols) = %d, want %d columns: %v", len(depCols), len(expectedDepCols), depCols)
 		}
 		for col := range expectedDepCols {
 			if !depCols[col] {
@@ -58,7 +58,7 @@ func TestCacheSchema(t *testing.T) {
 		metaCols := queryColumns(t, db, "metadata")
 		expectedMetaCols := map[string]bool{"key": true, "value": true}
 		if len(metaCols) != len(expectedMetaCols) {
-			t.Errorf("metadata table: expected %d columns, got %d: %v", len(expectedMetaCols), len(metaCols), metaCols)
+			t.Errorf("metadata table: len(metaCols) = %d, want %d columns: %v", len(metaCols), len(expectedMetaCols), metaCols)
 		}
 		for col := range expectedMetaCols {
 			if !metaCols[col] {
@@ -96,7 +96,7 @@ func TestCacheSchema(t *testing.T) {
 		tagCols := queryColumns(t, db, "task_tags")
 		expectedTagCols := map[string]bool{"task_id": true, "tag": true}
 		if len(tagCols) != len(expectedTagCols) {
-			t.Errorf("task_tags table: expected %d columns, got %d: %v", len(expectedTagCols), len(tagCols), tagCols)
+			t.Errorf("task_tags table: len(tagCols) = %d, want %d columns: %v", len(tagCols), len(expectedTagCols), tagCols)
 		}
 		for col := range expectedTagCols {
 			if !tagCols[col] {
@@ -127,7 +127,7 @@ func TestCacheSchema(t *testing.T) {
 		noteCols := queryColumns(t, db, "task_notes")
 		expectedNoteCols := map[string]bool{"task_id": true, "text": true, "created": true}
 		if len(noteCols) != len(expectedNoteCols) {
-			t.Errorf("task_notes table: expected %d columns, got %d: %v", len(expectedNoteCols), len(noteCols), noteCols)
+			t.Errorf("task_notes table: len(noteCols) = %d, want %d columns: %v", len(noteCols), len(expectedNoteCols), noteCols)
 		}
 		for col := range expectedNoteCols {
 			if !noteCols[col] {
@@ -158,7 +158,7 @@ func TestCacheSchema(t *testing.T) {
 		refCols := queryColumns(t, db, "task_refs")
 		expectedRefCols := map[string]bool{"task_id": true, "ref": true}
 		if len(refCols) != len(expectedRefCols) {
-			t.Errorf("task_refs table: expected %d columns, got %d: %v", len(expectedRefCols), len(refCols), refCols)
+			t.Errorf("task_refs table: len(refCols) = %d, want %d columns: %v", len(refCols), len(expectedRefCols), refCols)
 		}
 		for col := range expectedRefCols {
 			if !refCols[col] {
@@ -238,7 +238,7 @@ func TestCacheRebuild(t *testing.T) {
 		}
 	})
 
-	t.Run("it rebuilds cache from parsed tasks — all fields round-trip correctly", func(t *testing.T) {
+	t.Run("it rebuilds cache from parsed tasks — every tasks-table column round-trips", func(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
@@ -276,7 +276,7 @@ func TestCacheRebuild(t *testing.T) {
 
 		db := cache.db
 
-		// Query the task back and verify all fields.
+		// Query the task back and verify every column of its row.
 		var id, title, status, createdStr, updatedStr string
 		var priority int
 		var typeStr sql.NullString
@@ -362,7 +362,7 @@ func TestCacheRebuild(t *testing.T) {
 		}
 
 		if len(deps) != 2 {
-			t.Fatalf("expected 2 dependency rows, got %d", len(deps))
+			t.Fatalf("len(deps) = %d, want 2 dependency rows", len(deps))
 		}
 		if deps[0].blockedBy != "tick-d4e5f6" {
 			t.Errorf("deps[0].blocked_by = %q, want %q", deps[0].blockedBy, "tick-d4e5f6")
@@ -495,7 +495,7 @@ func TestCacheRebuild(t *testing.T) {
 		}
 
 		if len(tags) != 3 {
-			t.Fatalf("expected 3 tag rows, got %d", len(tags))
+			t.Fatalf("len(tags) = %d, want 3 tag rows", len(tags))
 		}
 		expectedTags := []string{"frontend", "urgent", "v2"}
 		for i, want := range expectedTags {
@@ -532,7 +532,7 @@ func TestCacheRebuild(t *testing.T) {
 			t.Fatalf("querying task_tags count: %v", err)
 		}
 		if count != 0 {
-			t.Errorf("expected 0 tag rows, got %d", count)
+			t.Errorf("count = %d, want 0 tag rows", count)
 		}
 	})
 
@@ -568,7 +568,7 @@ func TestCacheRebuild(t *testing.T) {
 			t.Fatalf("querying task_tags count: %v", err)
 		}
 		if count != 1 {
-			t.Errorf("expected 1 tag row after rebuild, got %d", count)
+			t.Errorf("count = %d, want 1 tag row after rebuild", count)
 		}
 
 		var tag string
@@ -624,7 +624,7 @@ func TestCacheRebuild(t *testing.T) {
 		}
 
 		if len(refs) != 2 {
-			t.Fatalf("expected 2 ref rows, got %d", len(refs))
+			t.Fatalf("len(refs) = %d, want 2 ref rows", len(refs))
 		}
 		expectedRefs := []string{"docs/spec.md", "https://github.com/org/repo/issues/1"}
 		for i, want := range expectedRefs {
@@ -661,7 +661,7 @@ func TestCacheRebuild(t *testing.T) {
 			t.Fatalf("querying task_refs count: %v", err)
 		}
 		if count != 0 {
-			t.Errorf("expected 0 ref rows, got %d", count)
+			t.Errorf("count = %d, want 0 ref rows", count)
 		}
 	})
 
@@ -701,7 +701,7 @@ func TestCacheRebuild(t *testing.T) {
 			t.Fatalf("querying task_refs count: %v", err)
 		}
 		if count != 1 {
-			t.Errorf("expected 1 ref row after rebuild, got %d", count)
+			t.Errorf("count = %d, want 1 ref row after rebuild", count)
 		}
 
 		var ref string
@@ -765,7 +765,7 @@ func TestCacheRebuild(t *testing.T) {
 		}
 
 		if len(notes) != 2 {
-			t.Fatalf("expected 2 note rows, got %d", len(notes))
+			t.Fatalf("len(notes) = %d, want 2 note rows", len(notes))
 		}
 		if notes[0].taskID != "tick-a1b2c3" {
 			t.Errorf("notes[0].task_id = %q, want %q", notes[0].taskID, "tick-a1b2c3")
@@ -811,7 +811,7 @@ func TestCacheRebuild(t *testing.T) {
 			t.Fatalf("querying task_notes count: %v", err)
 		}
 		if count != 0 {
-			t.Errorf("expected 0 note rows, got %d", count)
+			t.Errorf("count = %d, want 0 note rows", count)
 		}
 	})
 
@@ -864,7 +864,7 @@ func TestCacheRebuild(t *testing.T) {
 			t.Fatalf("querying task_notes count: %v", err)
 		}
 		if count != 1 {
-			t.Errorf("expected 1 note row after rebuild, got %d", count)
+			t.Errorf("count = %d, want 1 note row after rebuild", count)
 		}
 
 		var text string
@@ -926,7 +926,7 @@ func TestCacheRebuild(t *testing.T) {
 		}
 
 		if len(texts) != 3 {
-			t.Fatalf("expected 3 note rows, got %d", len(texts))
+			t.Fatalf("len(texts) = %d, want 3 note rows", len(texts))
 		}
 		expectedTexts := []string{"Note A", "Note B", "Note C"}
 		for i, want := range expectedTexts {
@@ -965,7 +965,7 @@ func TestCacheRebuild(t *testing.T) {
 			t.Fatalf("querying total task_tags count: %v", err)
 		}
 		if totalCount != 3 {
-			t.Errorf("expected 3 total tag rows, got %d", totalCount)
+			t.Errorf("totalCount = %d, want 3 total tag rows", totalCount)
 		}
 
 		// Task A has 2 tags
@@ -975,7 +975,7 @@ func TestCacheRebuild(t *testing.T) {
 			t.Fatalf("querying task A tags count: %v", err)
 		}
 		if countA != 2 {
-			t.Errorf("expected 2 tags for task A, got %d", countA)
+			t.Errorf("countA = %d, want 2 tags for task A", countA)
 		}
 
 		// Task B has 1 tag
@@ -985,7 +985,7 @@ func TestCacheRebuild(t *testing.T) {
 			t.Fatalf("querying task B tags count: %v", err)
 		}
 		if countB != 1 {
-			t.Errorf("expected 1 tag for task B, got %d", countB)
+			t.Errorf("countB = %d, want 1 tag for task B", countB)
 		}
 
 		// Task C has 0 tags
@@ -995,7 +995,7 @@ func TestCacheRebuild(t *testing.T) {
 			t.Fatalf("querying task C tags count: %v", err)
 		}
 		if countC != 0 {
-			t.Errorf("expected 0 tags for task C, got %d", countC)
+			t.Errorf("countC = %d, want 0 tags for task C", countC)
 		}
 
 		// rebuild again with same data — idempotent
@@ -1009,7 +1009,7 @@ func TestCacheRebuild(t *testing.T) {
 			t.Fatalf("querying total task_tags count after second rebuild: %v", err)
 		}
 		if totalCountAfter != 3 {
-			t.Errorf("expected 3 total tag rows after idempotent rebuild, got %d", totalCountAfter)
+			t.Errorf("totalCountAfter = %d, want 3 total tag rows after idempotent rebuild", totalCountAfter)
 		}
 	})
 }
@@ -1107,7 +1107,7 @@ func TestSchemaVersion(t *testing.T) {
 		}
 		err = cache.rebuild(t.Context(), duplicateTasks, []byte("dup"))
 		if err == nil {
-			t.Fatal("expected error for duplicate task IDs, got nil")
+			t.Fatal(`cache.rebuild(t.Context(), duplicateTasks, []byte("dup")) error = nil, want an error for duplicate task IDs`)
 		}
 
 		// Verify schema_version was NOT updated (still from valid rebuild).
@@ -1163,7 +1163,7 @@ func TestCacheFreshness(t *testing.T) {
 			t.Fatalf("isFresh returned error: %v", err)
 		}
 		if !fresh {
-			t.Error("expected cache to be fresh, got stale")
+			t.Error("cache.isFresh(rawJSONL) = false, want true")
 		}
 	})
 
@@ -1191,7 +1191,7 @@ func TestCacheFreshness(t *testing.T) {
 			t.Fatalf("isFresh returned error: %v", err)
 		}
 		if fresh {
-			t.Error("expected cache to be stale, got fresh")
+			t.Error("cache.isFresh(modifiedJSONL) = true, want false")
 		}
 	})
 }
@@ -1222,7 +1222,7 @@ func TestCacheEdgeCases(t *testing.T) {
 			t.Fatalf("querying tasks count: %v", err)
 		}
 		if taskCount != 0 {
-			t.Errorf("expected 0 tasks, got %d", taskCount)
+			t.Errorf("taskCount = %d, want 0 tasks", taskCount)
 		}
 
 		// Zero rows in dependencies.
@@ -1231,7 +1231,7 @@ func TestCacheEdgeCases(t *testing.T) {
 			t.Fatalf("querying dependencies count: %v", err)
 		}
 		if depCount != 0 {
-			t.Errorf("expected 0 dependencies, got %d", depCount)
+			t.Errorf("depCount = %d, want 0 dependencies", depCount)
 		}
 
 		// Hash still stored.
@@ -1279,7 +1279,7 @@ func TestCacheEdgeCases(t *testing.T) {
 			t.Fatalf("querying tasks count: %v", err)
 		}
 		if taskCount != 1 {
-			t.Errorf("expected 1 task after rebuild, got %d", taskCount)
+			t.Errorf("taskCount = %d, want 1 task after rebuild", taskCount)
 		}
 
 		var id string
@@ -1296,7 +1296,7 @@ func TestCacheEdgeCases(t *testing.T) {
 			t.Fatalf("querying dependencies count: %v", err)
 		}
 		if depCount != 0 {
-			t.Errorf("expected 0 dependencies after rebuild, got %d", depCount)
+			t.Errorf("depCount = %d, want 0 dependencies after rebuild", depCount)
 		}
 	})
 
@@ -1325,7 +1325,7 @@ func TestCacheEdgeCases(t *testing.T) {
 		}
 		err = cache.rebuild(t.Context(), duplicateTasks, []byte("dup"))
 		if err == nil {
-			t.Fatal("expected error for duplicate task IDs, got nil")
+			t.Fatal(`cache.rebuild(t.Context(), duplicateTasks, []byte("dup")) error = nil, want an error for duplicate task IDs`)
 		}
 
 		// The original valid data should still be intact because the failed rebuild was rolled back.
@@ -1334,7 +1334,7 @@ func TestCacheEdgeCases(t *testing.T) {
 			t.Fatalf("querying tasks count: %v", err)
 		}
 		if count != 1 {
-			t.Errorf("expected 1 task (original) after failed rebuild, got %d", count)
+			t.Errorf("count = %d, want 1 task (original) after failed rebuild", count)
 		}
 
 		var id string
@@ -1370,7 +1370,7 @@ func TestTaskTransitionsSchema(t *testing.T) {
 			"auto":        true,
 		}
 		if len(cols) != len(expectedCols) {
-			t.Errorf("task_transitions table: expected %d columns, got %d: %v", len(expectedCols), len(cols), cols)
+			t.Errorf("task_transitions table: len(cols) = %d, want %d columns: %v", len(cols), len(expectedCols), cols)
 		}
 		for col := range expectedCols {
 			if !cols[col] {
@@ -1510,7 +1510,7 @@ func TestTaskTransitionsSchema(t *testing.T) {
 			t.Fatalf("querying count: %v", err)
 		}
 		if count != 0 {
-			t.Errorf("expected 0 transition rows, got %d", count)
+			t.Errorf("count = %d, want 0 transition rows", count)
 		}
 	})
 
@@ -1555,7 +1555,7 @@ func TestTaskTransitionsSchema(t *testing.T) {
 			t.Fatalf("querying count: %v", err)
 		}
 		if count != 0 {
-			t.Errorf("expected 0 transition rows after rebuild, got %d", count)
+			t.Errorf("count = %d, want 0 transition rows after rebuild", count)
 		}
 	})
 

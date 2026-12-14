@@ -15,10 +15,10 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if !results[0].Passed {
-			t.Errorf("expected Passed true; details: %s", results[0].Details)
+			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
 		}
 	})
 
@@ -30,10 +30,10 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if !results[0].Passed {
-			t.Errorf("expected Passed true for empty file; details: %s", results[0].Details)
+			t.Errorf("results[0].Passed = false with details %q, want true for empty file", results[0].Details)
 		}
 	})
 
@@ -47,10 +47,10 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if !results[0].Passed {
-			t.Errorf("expected Passed true; details: %s", results[0].Details)
+			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
 		}
 	})
 
@@ -63,10 +63,10 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Passed {
-			t.Error("expected Passed false for self-referential dependency")
+			t.Errorf("results[0].Passed = true with details %q, want false for self-referential dependency", results[0].Details)
 		}
 	})
 
@@ -80,10 +80,10 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Passed {
-			t.Error("expected Passed false for self-referential dependency among valid deps")
+			t.Errorf("results[0].Passed = true with details %q, want false for self-referential dependency among valid deps", results[0].Details)
 		}
 	})
 
@@ -98,11 +98,11 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
-			t.Fatalf("expected 2 results, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 2 results", len(results))
 		}
 		for i, r := range results {
 			if r.Passed {
-				t.Errorf("result %d: expected Passed false", i)
+				t.Errorf("results[%d].Passed = true, want false", i)
 			}
 		}
 	})
@@ -116,11 +116,11 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		expected := "tick-abc123 depends on itself"
 		if results[0].Details != expected {
-			t.Errorf("expected Details %q, got %q", expected, results[0].Details)
+			t.Errorf("Details = %q, want %q", results[0].Details, expected)
 		}
 	})
 
@@ -133,10 +133,10 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result (deduplicated), got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result (deduplicated)", len(results))
 		}
 		if results[0].Passed {
-			t.Error("expected Passed false for self-referential dependency")
+			t.Errorf("results[0].Passed = true with details %q, want false for self-referential dependency", results[0].Details)
 		}
 	})
 
@@ -151,10 +151,10 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if !results[0].Passed {
-			t.Errorf("expected Passed true; details: %s", results[0].Details)
+			t.Errorf("results[0].Passed = false with details %q, want true", results[0].Details)
 		}
 	})
 
@@ -165,16 +165,16 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Passed {
-			t.Error("expected Passed false for missing file")
+			t.Errorf("results[0].Passed = true with details %q, want false for missing file", results[0].Details)
 		}
 		if results[0].Details != "tasks.jsonl not found" {
-			t.Errorf("expected Details %q, got %q", "tasks.jsonl not found", results[0].Details)
+			t.Errorf("Details = %q, want %q", results[0].Details, "tasks.jsonl not found")
 		}
 		if results[0].Suggestion != "Run tick init or verify .tick directory" {
-			t.Errorf("expected Suggestion %q, got %q", "Run tick init or verify .tick directory", results[0].Suggestion)
+			t.Errorf("Suggestion = %q, want %q", results[0].Suggestion, "Run tick init or verify .tick directory")
 		}
 	})
 
@@ -187,10 +187,10 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if results[0].Suggestion != "Manual fix required" {
-			t.Errorf("expected Suggestion %q, got %q", "Manual fix required", results[0].Suggestion)
+			t.Errorf("Suggestion = %q, want %q", results[0].Suggestion, "Manual fix required")
 		}
 	})
 
@@ -231,7 +231,7 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 
 				for i, r := range results {
 					if r.Name != "Self-referential dependencies" {
-						t.Errorf("result %d: expected Name %q, got %q", i, "Self-referential dependencies", r.Name)
+						t.Errorf("result %d: Name = %q, want %q", i, r.Name, "Self-referential dependencies")
 					}
 				}
 			})
@@ -267,10 +267,10 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 
 				for i, r := range results {
 					if r.Passed {
-						t.Errorf("result %d: expected Passed false", i)
+						t.Errorf("results[%d].Passed = true, want false", i)
 					}
 					if r.Severity != SeverityError {
-						t.Errorf("result %d: expected Severity %q, got %q", i, SeverityError, r.Severity)
+						t.Errorf("result %d: Severity = %q, want %q", i, r.Severity, SeverityError)
 					}
 				}
 			})
@@ -286,10 +286,10 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if !results[0].Passed {
-			t.Errorf("expected Passed true for empty blocked_by; details: %s", results[0].Details)
+			t.Errorf("results[0].Passed = false with details %q, want true for empty blocked_by", results[0].Details)
 		}
 	})
 
@@ -302,7 +302,7 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		if want := "tick-aaa111 depends on itself"; results[0].Passed || results[0].Details != want {
 			t.Errorf("result = {Passed: %v, Details: %q}, want {Passed: false, Details: %q}", results[0].Passed, results[0].Details, want)

@@ -451,7 +451,7 @@ func TestToonDepTreeFocusedConformance(t *testing.T) {
 		out := runTickOK(t, dir, "dep", "tree", "tick-ddd444")
 
 		if strings.Contains(out, "No dependencies.") {
-			t.Errorf("output should carry no prose, got:\n%s", out)
+			t.Errorf("tick dep tree tick-ddd444 output =\n%s\nwant it to carry no prose", out)
 		}
 		doc := decodeToonDoc(t, out)
 		assertToonFields(t, doc, map[string]any{"id": "tick-ddd444", "title": "Lone", "status": "open"})

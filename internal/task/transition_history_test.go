@@ -148,7 +148,7 @@ func TestTransitionRecordTaskJSON(t *testing.T) {
 
 		s := string(data)
 		if strings.Contains(s, `"transitions"`) {
-			t.Errorf("transitions field should be omitted when nil/empty, got: %s", s)
+			t.Errorf("json.Marshal(task) = %s, want no transitions key", s)
 		}
 	})
 
@@ -178,7 +178,7 @@ func TestTransitionRecordTaskJSON(t *testing.T) {
 		}
 
 		if len(got.Transitions) != 1 {
-			t.Fatalf("expected 1 transition, got %d", len(got.Transitions))
+			t.Fatalf("len(got.Transitions) = %d, want 1 transition", len(got.Transitions))
 		}
 		if got.Transitions[0].From != StatusOpen {
 			t.Errorf("From = %q, want %q", got.Transitions[0].From, StatusOpen)

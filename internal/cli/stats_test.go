@@ -481,7 +481,7 @@ func TestStats(t *testing.T) {
 		}
 
 		if stdout != "" {
-			t.Errorf("stdout should be empty with --quiet, got %q", stdout)
+			t.Errorf("tick stats --quiet stdout = %q, want it to be empty with --quiet", stdout)
 		}
 	})
 }

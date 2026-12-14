@@ -11,7 +11,7 @@ func TestFormatReport(t *testing.T) {
 
 		want := "No issues found.\n"
 		if got != want {
-			t.Errorf("got %q, want %q", got, want)
+			t.Errorf("FormatReport(report) = %q, want %q", got, want)
 		}
 	})
 
@@ -25,7 +25,7 @@ func TestFormatReport(t *testing.T) {
 
 		want := "✓ Cache: OK\n\nNo issues found.\n"
 		if got != want {
-			t.Errorf("got %q, want %q", got, want)
+			t.Errorf("FormatReport(report) = %q, want %q", got, want)
 		}
 	})
 
@@ -41,7 +41,7 @@ func TestFormatReport(t *testing.T) {
 
 		want := "✓ Cache: OK\n✓ JSONL syntax: OK\n✓ ID uniqueness: OK\n\nNo issues found.\n"
 		if got != want {
-			t.Errorf("got %q, want %q", got, want)
+			t.Errorf("FormatReport(report) = %q, want %q", got, want)
 		}
 	})
 
@@ -55,7 +55,7 @@ func TestFormatReport(t *testing.T) {
 
 		want := "✗ Orphaned reference: tick-a1b2c3 references non-existent parent tick-missing\n  → Manual fix required\n\n1 issue found.\n"
 		if got != want {
-			t.Errorf("got %q, want %q", got, want)
+			t.Errorf("FormatReport(report) = %q, want %q", got, want)
 		}
 	})
 
@@ -69,7 +69,7 @@ func TestFormatReport(t *testing.T) {
 
 		want := "✗ JSONL syntax: line 42: invalid JSON\n\n1 issue found.\n"
 		if got != want {
-			t.Errorf("got %q, want %q", got, want)
+			t.Errorf("FormatReport(report) = %q, want %q", got, want)
 		}
 	})
 
@@ -84,7 +84,7 @@ func TestFormatReport(t *testing.T) {
 
 		want := "✗ Cache: stale\n  → Run tick rebuild\n✗ JSONL syntax: line 5: bad JSON\n  → Manual fix required\n\n2 issues found.\n"
 		if got != want {
-			t.Errorf("got %q, want %q", got, want)
+			t.Errorf("FormatReport(report) = %q, want %q", got, want)
 		}
 	})
 
@@ -100,7 +100,7 @@ func TestFormatReport(t *testing.T) {
 
 		want := "✗ Orphaned reference: tick-aaa111 orphaned\n  → Fix it\n✗ Orphaned reference: tick-bbb222 orphaned\n  → Fix it\n✗ Orphaned reference: tick-ccc333 orphaned\n  → Fix it\n\n3 issues found.\n"
 		if got != want {
-			t.Errorf("got %q, want %q", got, want)
+			t.Errorf("FormatReport(report) = %q, want %q", got, want)
 		}
 	})
 
@@ -115,7 +115,7 @@ func TestFormatReport(t *testing.T) {
 
 		want := "✓ Cache: OK\n✗ JSONL syntax: bad JSON\n\n1 issue found.\n"
 		if got != want {
-			t.Errorf("got %q, want %q", got, want)
+			t.Errorf("FormatReport(report) = %q, want %q", got, want)
 		}
 	})
 
@@ -131,7 +131,7 @@ func TestFormatReport(t *testing.T) {
 
 		want := "✗ A: fail a\n✗ B: fail b\n✗ C: fail c\n\n3 issues found.\n"
 		if got != want {
-			t.Errorf("got %q, want %q", got, want)
+			t.Errorf("FormatReport(report) = %q, want %q", got, want)
 		}
 	})
 
@@ -146,7 +146,7 @@ func TestFormatReport(t *testing.T) {
 
 		want := "✓ Cache: OK\n✓ JSONL: OK\n\nNo issues found.\n"
 		if got != want {
-			t.Errorf("got %q, want %q", got, want)
+			t.Errorf("FormatReport(report) = %q, want %q", got, want)
 		}
 	})
 
@@ -161,7 +161,7 @@ func TestFormatReport(t *testing.T) {
 
 		want := "✗ Cache: stale\n✗ Parent done: suspicious\n\n2 issues found.\n"
 		if got != want {
-			t.Errorf("got %q, want %q", got, want)
+			t.Errorf("FormatReport(report) = %q, want %q", got, want)
 		}
 	})
 
@@ -178,7 +178,7 @@ func TestFormatReport(t *testing.T) {
 
 		want := "✓ Alpha: OK\n✗ Beta: broken\n✓ Gamma: OK\n✗ Delta: warn\n\n2 issues found.\n"
 		if got != want {
-			t.Errorf("got %q, want %q", got, want)
+			t.Errorf("FormatReport(report) = %q, want %q", got, want)
 		}
 	})
 }

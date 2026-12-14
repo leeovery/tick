@@ -40,12 +40,7 @@ func setupMixedCaseProject(t *testing.T) (dir, tickDir string) {
 // when there is none.
 func persistedTask(t *testing.T, tickDir string, id task.ID) task.Task {
 	t.Helper()
-	tasks := readPersistedTasks(t, tickDir)
-	i, found := task.Find(tasks, id)
-	if !found {
-		t.Fatalf("task %s not in tasks.jsonl", id)
-	}
-	return tasks[i]
+	return findTask(t, readPersistedTasks(t, tickDir), id)
 }
 
 // runMixedCaseFailure runs args against a fresh mixed-case project and returns
@@ -132,8 +127,8 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 	t.Run("it refuses a child blocked by its parent written in another case", func(t *testing.T) {
 		stderr := runMixedCaseFailure(t, "dep", "add", "tick-aaa111", "tick-fff000")
 
-		if !strings.Contains(stderr, "tick-aaa111 cannot be blocked by its parent tick-fff000") {
-			t.Errorf("stderr = %q, want the child-blocked-by-parent refusal", stderr)
+		if want := "Error: cannot add dependency - tick-aaa111 cannot be blocked by its parent tick-fff000 (would create unworkable task due to leaf-only ready rule)\n"; stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 	})
 

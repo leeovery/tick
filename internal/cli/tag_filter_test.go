@@ -31,13 +31,13 @@ func TestTagFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-ui1111") {
-			t.Error("task tagged ui should appear with --tag ui")
+			t.Errorf("tick --pretty list --tag ui stdout = %q, want task tagged ui to appear with --tag ui", stdout)
 		}
 		if strings.Contains(stdout, "tick-api111") {
-			t.Error("task tagged api should not appear with --tag ui")
+			t.Errorf("tick --pretty list --tag ui stdout = %q, want task tagged api to not appear with --tag ui", stdout)
 		}
 		if strings.Contains(stdout, "tick-notag1") {
-			t.Error("untagged task should not appear with --tag ui")
+			t.Errorf("tick --pretty list --tag ui stdout = %q, want untagged task to not appear with --tag ui", stdout)
 		}
 	})
 
@@ -65,13 +65,13 @@ func TestTagFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-both11") {
-			t.Error("task with both tags should appear with --tag ui,backend")
+			t.Errorf("tick --pretty list --tag ui,backend stdout = %q, want task with both tags to appear with --tag ui,backend", stdout)
 		}
 		if strings.Contains(stdout, "tick-uionly") {
-			t.Error("task with only ui should not appear with --tag ui,backend (AND)")
+			t.Errorf("tick --pretty list --tag ui,backend stdout = %q, want task with only ui to not appear with --tag ui,backend (AND)", stdout)
 		}
 		if strings.Contains(stdout, "tick-beonly") {
-			t.Error("task with only backend should not appear with --tag ui,backend (AND)")
+			t.Errorf("tick --pretty list --tag ui,backend stdout = %q, want task with only backend to not appear with --tag ui,backend (AND)", stdout)
 		}
 	})
 
@@ -99,13 +99,13 @@ func TestTagFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-ui1111") {
-			t.Error("task tagged ui should appear with --tag ui --tag api (OR)")
+			t.Errorf("tick --pretty list --tag ui --tag api stdout = %q, want task tagged ui to appear with --tag ui --tag api (OR)", stdout)
 		}
 		if !strings.Contains(stdout, "tick-api111") {
-			t.Error("task tagged api should appear with --tag ui --tag api (OR)")
+			t.Errorf("tick --pretty list --tag ui --tag api stdout = %q, want task tagged api to appear with --tag ui --tag api (OR)", stdout)
 		}
 		if strings.Contains(stdout, "tick-other1") {
-			t.Error("task tagged docs should not appear with --tag ui --tag api")
+			t.Errorf("tick --pretty list --tag ui --tag api stdout = %q, want task tagged docs to not appear with --tag ui --tag api", stdout)
 		}
 	})
 
@@ -139,16 +139,16 @@ func TestTagFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-both11") {
-			t.Error("task with both ui+backend should appear (matches AND group)")
+			t.Errorf("tick --pretty list --tag ui,backend --tag api stdout = %q, want task with both ui+backend to appear (matches AND group)", stdout)
 		}
 		if strings.Contains(stdout, "tick-uionly") {
-			t.Error("task with only ui should not appear (does not satisfy AND group)")
+			t.Errorf("tick --pretty list --tag ui,backend --tag api stdout = %q, want task with only ui to not appear (does not satisfy AND group)", stdout)
 		}
 		if !strings.Contains(stdout, "tick-api111") {
-			t.Error("task with api should appear (matches OR group)")
+			t.Errorf("tick --pretty list --tag ui,backend --tag api stdout = %q, want task with api to appear (matches OR group)", stdout)
 		}
 		if strings.Contains(stdout, "tick-docs11") {
-			t.Error("task with docs should not appear (matches neither group)")
+			t.Errorf("tick --pretty list --tag ui,backend --tag api stdout = %q, want task with docs to not appear (matches neither group)", stdout)
 		}
 	})
 
@@ -177,8 +177,8 @@ func TestTagFilter(t *testing.T) {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 
-		if !strings.Contains(stderr, "kebab-case") {
-			t.Errorf("stderr = %q, want to contain 'kebab-case'", stderr)
+		if want := "Error: tag \"not valid\" must be kebab-case (lowercase alphanumeric segments separated by single hyphens)\n"; stderr != want {
+			t.Errorf(`tick list --tag "not valid" stderr = %q, want %q`, stderr, want)
 		}
 	})
 
@@ -200,10 +200,10 @@ func TestTagFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-ui1111") {
-			t.Error("task tagged ui should appear with --tag UI (normalized)")
+			t.Errorf("tick --pretty list --tag UI stdout = %q, want task tagged ui to appear with --tag UI (normalized)", stdout)
 		}
 		if strings.Contains(stdout, "tick-api111") {
-			t.Error("task tagged api should not appear with --tag UI")
+			t.Errorf("tick --pretty list --tag UI stdout = %q, want task tagged api to not appear with --tag UI", stdout)
 		}
 	})
 
@@ -225,10 +225,10 @@ func TestTagFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-ui1111") {
-			t.Error("ready task tagged ui should appear with --tag ui")
+			t.Errorf("tick --pretty ready --tag ui stdout = %q, want ready task tagged ui to appear with --tag ui", stdout)
 		}
 		if strings.Contains(stdout, "tick-api111") {
-			t.Error("ready task tagged api should not appear with --tag ui")
+			t.Errorf("tick --pretty ready --tag ui stdout = %q, want ready task tagged api to not appear with --tag ui", stdout)
 		}
 	})
 
@@ -258,10 +258,10 @@ func TestTagFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-ui1111") {
-			t.Error("blocked task tagged ui should appear with --tag ui")
+			t.Errorf("tick --pretty blocked --tag ui stdout = %q, want blocked task tagged ui to appear with --tag ui", stdout)
 		}
 		if strings.Contains(stdout, "tick-api111") {
-			t.Error("blocked task tagged api should not appear with --tag ui")
+			t.Errorf("tick --pretty blocked --tag ui stdout = %q, want blocked task tagged api to not appear with --tag ui", stdout)
 		}
 	})
 
@@ -290,13 +290,13 @@ func TestTagFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-ui1111") {
-			t.Error("open ui task should appear with --tag ui --status open")
+			t.Errorf("tick --pretty list --tag ui --status open stdout = %q, want open ui task to appear with --tag ui --status open", stdout)
 		}
 		if strings.Contains(stdout, "tick-ui2222") {
-			t.Error("in_progress ui task should not appear with --status open")
+			t.Errorf("tick --pretty list --tag ui --status open stdout = %q, want in_progress ui task to not appear with --status open", stdout)
 		}
 		if strings.Contains(stdout, "tick-api111") {
-			t.Error("api task should not appear with --tag ui")
+			t.Errorf("tick --pretty list --tag ui --status open stdout = %q, want api task to not appear with --tag ui", stdout)
 		}
 	})
 
@@ -325,13 +325,13 @@ func TestTagFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-ui1111") {
-			t.Error("ui priority 1 task should appear with --tag ui --priority 1")
+			t.Errorf("tick --pretty list --tag ui --priority 1 stdout = %q, want ui priority 1 task to appear with --tag ui --priority 1", stdout)
 		}
 		if strings.Contains(stdout, "tick-ui2222") {
-			t.Error("ui priority 2 task should not appear with --priority 1")
+			t.Errorf("tick --pretty list --tag ui --priority 1 stdout = %q, want ui priority 2 task to not appear with --priority 1", stdout)
 		}
 		if strings.Contains(stdout, "tick-api111") {
-			t.Error("api task should not appear with --tag ui")
+			t.Errorf("tick --pretty list --tag ui --priority 1 stdout = %q, want api task to not appear with --tag ui", stdout)
 		}
 	})
 
@@ -367,13 +367,13 @@ func TestTagFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-ui1111") {
-			t.Error("ui child should appear with --tag ui --parent tick-parent")
+			t.Errorf("tick --pretty list --tag ui --parent tick-parent stdout = %q, want ui child to appear with --tag ui --parent tick-parent", stdout)
 		}
 		if strings.Contains(stdout, "tick-api111") {
-			t.Error("api child should not appear with --tag ui")
+			t.Errorf("tick --pretty list --tag ui --parent tick-parent stdout = %q, want api child to not appear with --tag ui", stdout)
 		}
 		if strings.Contains(stdout, "tick-ui2222") {
-			t.Error("ui non-child should not appear with --parent tick-parent")
+			t.Errorf("tick --pretty list --tag ui --parent tick-parent stdout = %q, want ui non-child to not appear with --parent tick-parent", stdout)
 		}
 	})
 
@@ -411,16 +411,16 @@ func TestTagFilter(t *testing.T) {
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
 		// header + 2 data rows
 		if len(lines) != 3 {
-			t.Fatalf("expected 3 lines (header + 2 tasks), got %d: %q", len(lines), stdout)
+			t.Fatalf("len(lines) = %d, want 3 lines (header + 2 tasks): %q", len(lines), stdout)
 		}
 		if !strings.HasPrefix(lines[1], "tick-ui1111") {
-			t.Errorf("row 1 should start with tick-ui1111, got %q", lines[1])
+			t.Errorf("row 1 = %q, want it to start with tick-ui1111", lines[1])
 		}
 		if !strings.HasPrefix(lines[2], "tick-ui2222") {
-			t.Errorf("row 2 should start with tick-ui2222, got %q", lines[2])
+			t.Errorf("row 2 = %q, want it to start with tick-ui2222", lines[2])
 		}
 		if strings.Contains(stdout, "tick-api111") {
-			t.Error("api task should not appear with --tag ui")
+			t.Errorf("tick --pretty list --tag ui --count 2 stdout = %q, want api task to not appear with --tag ui", stdout)
 		}
 	})
 
@@ -443,13 +443,13 @@ func TestTagFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-ui1111") {
-			t.Error("ui task should appear with no --tag filter")
+			t.Errorf("tick --pretty list stdout = %q, want ui task to appear with no --tag filter", stdout)
 		}
 		if !strings.Contains(stdout, "tick-api111") {
-			t.Error("api task should appear with no --tag filter")
+			t.Errorf("tick --pretty list stdout = %q, want api task to appear with no --tag filter", stdout)
 		}
 		if !strings.Contains(stdout, "tick-notag1") {
-			t.Error("untagged task should appear with no --tag filter")
+			t.Errorf("tick --pretty list stdout = %q, want untagged task to appear with no --tag filter", stdout)
 		}
 	})
 }

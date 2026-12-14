@@ -146,7 +146,7 @@ func TestWorkflowIntegration(t *testing.T) {
 		t.Fatalf("ready (final) failed: exit=%d stderr=%q", exitCode, stderr)
 	}
 	if stdout != "No tasks found.\n" {
-		t.Errorf("expected no ready tasks after all done (epic auto-cascaded), got %q", stdout)
+		t.Errorf("stdout = %q, want no ready tasks after all done (epic auto-cascaded)", stdout)
 	}
 
 	// Step 11: Verify stats reflect the final state.

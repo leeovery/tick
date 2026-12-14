@@ -127,10 +127,10 @@ func TestBuildFullDepTree(t *testing.T) {
 			rootIDs[r.Task.ID] = true
 		}
 		if !rootIDs["tick-aaa111"] {
-			t.Error("expected tick-aaa111 as root")
+			t.Errorf("roots = %v, want tick-aaa111 among them", rootIDs)
 		}
 		if !rootIDs["tick-ccc333"] {
-			t.Error("expected tick-ccc333 as root")
+			t.Errorf("roots = %v, want tick-ccc333 among them", rootIDs)
 		}
 		if result.Summary != "2 chains, longest: 1, 2 blocked" {
 			t.Errorf("Summary = %q, want %q", result.Summary, "2 chains, longest: 1, 2 blocked")
@@ -417,7 +417,7 @@ func TestBuildFocusedDepTree(t *testing.T) {
 
 		result, err := BuildFocusedDepTree(tasks, "tick-ccc333")
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf(`BuildFocusedDepTree(tasks, "tick-ccc333") error = %v`, err)
 		}
 
 		if result.Target == nil {
@@ -455,7 +455,7 @@ func TestBuildFocusedDepTree(t *testing.T) {
 
 		result, err := BuildFocusedDepTree(tasks, "tick-aaa111")
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf(`BuildFocusedDepTree(tasks, "tick-aaa111") error = %v`, err)
 		}
 
 		// BlockedBy: A is not blocked by anything
@@ -487,7 +487,7 @@ func TestBuildFocusedDepTree(t *testing.T) {
 
 		result, err := BuildFocusedDepTree(tasks, "tick-bbb222")
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf(`BuildFocusedDepTree(tasks, "tick-bbb222") error = %v`, err)
 		}
 
 		if result.Target.ID != "tick-bbb222" {
@@ -517,7 +517,7 @@ func TestBuildFocusedDepTree(t *testing.T) {
 
 		result, err := BuildFocusedDepTree(tasks, "tick-aaa111")
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf(`BuildFocusedDepTree(tasks, "tick-aaa111") error = %v`, err)
 		}
 
 		if result.Target == nil {
@@ -544,11 +544,11 @@ func TestBuildFocusedDepTree(t *testing.T) {
 
 		_, err := BuildFocusedDepTree(tasks, "tick-nonexist")
 		if err == nil {
-			t.Fatal("expected error for nonexistent ID")
+			t.Fatal(`BuildFocusedDepTree(tasks, "tick-nonexist") error = nil, want a refusal`)
 		}
 		want := `task "tick-nonexist" not found`
 		if err.Error() != want {
-			t.Errorf("error = %q, want %q", err.Error(), want)
+			t.Errorf(`BuildFocusedDepTree(tasks, "tick-nonexist") error = %q, want %q`, err.Error(), want)
 		}
 	})
 
@@ -592,7 +592,7 @@ func TestBuildFocusedDepTree(t *testing.T) {
 
 		result, err := BuildFocusedDepTree(tasks, "tick-aaa111")
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf(`BuildFocusedDepTree(tasks, "tick-aaa111") error = %v`, err)
 		}
 
 		if len(result.Blocks) != 2 {
@@ -619,7 +619,7 @@ func TestBuildFocusedDepTree(t *testing.T) {
 
 		result, err := BuildFocusedDepTree(tasks, "tick-bbb222")
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf(`BuildFocusedDepTree(tasks, "tick-bbb222") error = %v`, err)
 		}
 
 		if len(result.BlockedBy) != 1 {
@@ -645,7 +645,7 @@ func TestBuildFocusedDepTree(t *testing.T) {
 
 		result, err := BuildFocusedDepTree(tasks, "tick-aaa111")
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf(`BuildFocusedDepTree(tasks, "tick-aaa111") error = %v`, err)
 		}
 
 		if len(result.BlockedBy) != 0 {
@@ -675,7 +675,7 @@ func TestCycleGuard(t *testing.T) {
 		// But focused view exercises walkDownstream directly.
 		result, err := BuildFocusedDepTree(tasks, "tick-aaa111")
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf(`BuildFocusedDepTree(tasks, "tick-aaa111") error = %v`, err)
 		}
 
 		// Blocks: A blocks B (walkDownstream). B blocks A but cycle guard stops.
@@ -702,7 +702,7 @@ func TestCycleGuard(t *testing.T) {
 
 		result, err := BuildFocusedDepTree(tasks, "tick-aaa111")
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf(`BuildFocusedDepTree(tasks, "tick-aaa111") error = %v`, err)
 		}
 
 		// BlockedBy: A is blocked by B (walkUpstream). B is blocked by A but cycle guard stops.
@@ -728,7 +728,7 @@ func TestCycleGuard(t *testing.T) {
 
 		result, err := BuildFocusedDepTree(tasks, "tick-aaa111")
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf(`BuildFocusedDepTree(tasks, "tick-aaa111") error = %v`, err)
 		}
 
 		// Downstream from A: A blocks B, B blocks C, C blocks A (cycle stops)
@@ -844,7 +844,7 @@ func TestCycleGuard(t *testing.T) {
 
 		result, err := BuildFocusedDepTree(tasks, "tick-bbb222")
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf(`BuildFocusedDepTree(tasks, "tick-bbb222") error = %v`, err)
 		}
 
 		if result.Target.ID != "tick-bbb222" {

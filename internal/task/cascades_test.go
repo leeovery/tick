@@ -14,19 +14,19 @@ func TestCascades(t *testing.T) {
 		changes := Cascades(tasks, &child, "start")
 
 		if len(changes) != 1 {
-			t.Fatalf("expected 1 cascade change, got %d", len(changes))
+			t.Fatalf("len(changes) = %d, want 1 cascade change", len(changes))
 		}
 		if changes[0].Task.ID != "tick-parent1" {
-			t.Errorf("expected cascade task tick-parent1, got %s", changes[0].Task.ID)
+			t.Errorf("changes[0].Task.ID = %s, want cascade task tick-parent1", changes[0].Task.ID)
 		}
 		if changes[0].Action != "start" {
-			t.Errorf("expected action 'start', got %q", changes[0].Action)
+			t.Errorf("changes[0].Action = %q, want start", changes[0].Action)
 		}
 		if changes[0].OldStatus != StatusOpen {
-			t.Errorf("expected old status open, got %q", changes[0].OldStatus)
+			t.Errorf("changes[0].OldStatus = %q, want open", changes[0].OldStatus)
 		}
 		if changes[0].NewStatus != StatusInProgress {
-			t.Errorf("expected new status in_progress, got %q", changes[0].NewStatus)
+			t.Errorf("changes[0].NewStatus = %q, want in_progress", changes[0].NewStatus)
 		}
 	})
 
@@ -39,23 +39,23 @@ func TestCascades(t *testing.T) {
 		changes := Cascades(tasks, &child, "start")
 
 		if len(changes) != 2 {
-			t.Fatalf("expected 2 cascade changes, got %d", len(changes))
+			t.Fatalf("len(changes) = %d, want 2 cascade changes", len(changes))
 		}
 		if changes[0].Task.ID != "tick-parent1" {
-			t.Errorf("expected first cascade tick-parent1, got %s", changes[0].Task.ID)
+			t.Errorf("changes[0].Task.ID = %s, want first cascade tick-parent1", changes[0].Task.ID)
 		}
 		if changes[1].Task.ID != "tick-grandp1" {
-			t.Errorf("expected second cascade tick-grandp1, got %s", changes[1].Task.ID)
+			t.Errorf("changes[1].Task.ID = %s, want second cascade tick-grandp1", changes[1].Task.ID)
 		}
 		for i, c := range changes {
 			if c.OldStatus != StatusOpen {
-				t.Errorf("change[%d]: expected old status open, got %q", i, c.OldStatus)
+				t.Errorf("changes[%d].OldStatus = %q, want open", i, c.OldStatus)
 			}
 			if c.NewStatus != StatusInProgress {
-				t.Errorf("change[%d]: expected new status in_progress, got %q", i, c.NewStatus)
+				t.Errorf("changes[%d].NewStatus = %q, want in_progress", i, c.NewStatus)
 			}
 			if c.Action != "start" {
-				t.Errorf("change[%d]: expected action 'start', got %q", i, c.Action)
+				t.Errorf("changes[%d].Action = %q, want start", i, c.Action)
 			}
 		}
 	})
@@ -70,10 +70,10 @@ func TestCascades(t *testing.T) {
 
 		// Parent is already in_progress, skip it but continue to grandparent
 		if len(changes) != 1 {
-			t.Fatalf("expected 1 cascade change, got %d", len(changes))
+			t.Fatalf("len(changes) = %d, want 1 cascade change", len(changes))
 		}
 		if changes[0].Task.ID != "tick-grandp1" {
-			t.Errorf("expected cascade tick-grandp1, got %s", changes[0].Task.ID)
+			t.Errorf("changes[0].Task.ID = %s, want cascade tick-grandp1", changes[0].Task.ID)
 		}
 	})
 
@@ -87,7 +87,7 @@ func TestCascades(t *testing.T) {
 
 		// Parent is done (terminal), stop the chain — do not cascade to grandparent
 		if len(changes) != 0 {
-			t.Fatalf("expected 0 cascade changes, got %d", len(changes))
+			t.Fatalf("len(changes) = %d, want 0 cascade changes", len(changes))
 		}
 	})
 
@@ -101,7 +101,7 @@ func TestCascades(t *testing.T) {
 
 		// Parent is cancelled (terminal), stop the chain — do not cascade to grandparent
 		if len(changes) != 0 {
-			t.Fatalf("expected 0 cascade changes, got %d", len(changes))
+			t.Fatalf("len(changes) = %d, want 0 cascade changes", len(changes))
 		}
 	})
 
@@ -114,7 +114,7 @@ func TestCascades(t *testing.T) {
 		changes := Cascades(tasks, &child, ActionStart)
 
 		if len(changes) != 0 {
-			t.Fatalf("expected 0 cascade changes, got %d", len(changes))
+			t.Fatalf("len(changes) = %d, want 0 cascade changes", len(changes))
 		}
 	})
 
@@ -130,13 +130,13 @@ func TestCascades(t *testing.T) {
 		changes := Cascades(tasks, &level5, "start")
 
 		if len(changes) != 5 {
-			t.Fatalf("expected 5 cascade changes, got %d", len(changes))
+			t.Fatalf("len(changes) = %d, want 5 cascade changes", len(changes))
 		}
 
 		expectedIDs := []ID{"tick-lv4", "tick-lv3", "tick-lv2", "tick-lv1", "tick-lv0"}
 		for i, expected := range expectedIDs {
 			if changes[i].Task.ID != expected {
-				t.Errorf("change[%d]: expected %s, got %s", i, expected, changes[i].Task.ID)
+				t.Errorf("changes[%d].Task.ID = %s, want %s", i, changes[i].Task.ID, expected)
 			}
 		}
 	})
@@ -148,7 +148,7 @@ func TestCascades(t *testing.T) {
 		changes := Cascades(tasks, &child, "start")
 
 		if len(changes) != 0 {
-			t.Fatalf("expected 0 cascade changes, got %d", len(changes))
+			t.Fatalf("len(changes) = %d, want 0 cascade changes", len(changes))
 		}
 	})
 
@@ -162,7 +162,7 @@ func TestCascades(t *testing.T) {
 			t.Run(string(action), func(t *testing.T) {
 				changes := Cascades(tasks, &child, action)
 				if len(changes) != 0 {
-					t.Errorf("expected 0 cascade changes for action %q, got %d", action, len(changes))
+					t.Errorf("len(changes) = %d, want 0 cascade changes for action %q", len(changes), action)
 				}
 			})
 		}
@@ -179,17 +179,17 @@ func TestCascades(t *testing.T) {
 		changes := Cascades(tasks, &parent, "done")
 
 		if len(changes) != 2 {
-			t.Fatalf("expected 2 cascade changes, got %d", len(changes))
+			t.Fatalf("len(changes) = %d, want 2 cascade changes", len(changes))
 		}
 		for _, c := range changes {
 			if c.Action != "done" {
-				t.Errorf("expected action 'done', got %q", c.Action)
+				t.Errorf("c.Action = %q, want done", c.Action)
 			}
 			if c.OldStatus != StatusOpen {
-				t.Errorf("expected old status open, got %q", c.OldStatus)
+				t.Errorf("c.OldStatus = %q, want open", c.OldStatus)
 			}
 			if c.NewStatus != StatusDone {
-				t.Errorf("expected new status done, got %q", c.NewStatus)
+				t.Errorf("c.NewStatus = %q, want done", c.NewStatus)
 			}
 		}
 	})
@@ -203,17 +203,17 @@ func TestCascades(t *testing.T) {
 		changes := Cascades(tasks, &parent, "cancel")
 
 		if len(changes) != 2 {
-			t.Fatalf("expected 2 cascade changes, got %d", len(changes))
+			t.Fatalf("len(changes) = %d, want 2 cascade changes", len(changes))
 		}
 		for _, c := range changes {
 			if c.Action != "cancel" {
-				t.Errorf("expected action 'cancel', got %q", c.Action)
+				t.Errorf("c.Action = %q, want cancel", c.Action)
 			}
 			if c.OldStatus != StatusInProgress {
-				t.Errorf("expected old status in_progress, got %q", c.OldStatus)
+				t.Errorf("c.OldStatus = %q, want in_progress", c.OldStatus)
 			}
 			if c.NewStatus != StatusCancelled {
-				t.Errorf("expected new status cancelled, got %q", c.NewStatus)
+				t.Errorf("c.NewStatus = %q, want cancelled", c.NewStatus)
 			}
 		}
 	})
@@ -227,17 +227,17 @@ func TestCascades(t *testing.T) {
 		changes := Cascades(tasks, &parent, "cancel")
 
 		if len(changes) != 2 {
-			t.Fatalf("expected 2 cascade changes, got %d", len(changes))
+			t.Fatalf("len(changes) = %d, want 2 cascade changes", len(changes))
 		}
 		for _, c := range changes {
 			if c.Action != "cancel" {
-				t.Errorf("expected action 'cancel', got %q", c.Action)
+				t.Errorf("c.Action = %q, want cancel", c.Action)
 			}
 			if c.OldStatus != StatusOpen {
-				t.Errorf("expected old status open, got %q", c.OldStatus)
+				t.Errorf("c.OldStatus = %q, want open", c.OldStatus)
 			}
 			if c.NewStatus != StatusCancelled {
-				t.Errorf("expected new status cancelled, got %q", c.NewStatus)
+				t.Errorf("c.NewStatus = %q, want cancelled", c.NewStatus)
 			}
 		}
 	})
@@ -251,10 +251,10 @@ func TestCascades(t *testing.T) {
 		changes := Cascades(tasks, &parent, "cancel")
 
 		if len(changes) != 1 {
-			t.Fatalf("expected 1 cascade change, got %d", len(changes))
+			t.Fatalf("len(changes) = %d, want 1 cascade change", len(changes))
 		}
 		if changes[0].Task.ID != "tick-child2" {
-			t.Errorf("expected cascade task tick-child2, got %s", changes[0].Task.ID)
+			t.Errorf("changes[0].Task.ID = %s, want cascade task tick-child2", changes[0].Task.ID)
 		}
 	})
 
@@ -267,10 +267,10 @@ func TestCascades(t *testing.T) {
 		changes := Cascades(tasks, &parent, "done")
 
 		if len(changes) != 1 {
-			t.Fatalf("expected 1 cascade change, got %d", len(changes))
+			t.Fatalf("len(changes) = %d, want 1 cascade change", len(changes))
 		}
 		if changes[0].Task.ID != "tick-child2" {
-			t.Errorf("expected cascade task tick-child2, got %s", changes[0].Task.ID)
+			t.Errorf("changes[0].Task.ID = %s, want cascade task tick-child2", changes[0].Task.ID)
 		}
 	})
 
@@ -285,23 +285,23 @@ func TestCascades(t *testing.T) {
 		changes := Cascades(tasks, &parent, "done")
 
 		if len(changes) != 2 {
-			t.Fatalf("expected 2 cascade changes, got %d", len(changes))
+			t.Fatalf("len(changes) = %d, want 2 cascade changes", len(changes))
 		}
 		ids := map[ID]bool{}
 		for _, c := range changes {
 			ids[c.Task.ID] = true
 			if c.Action != "done" {
-				t.Errorf("expected action 'done', got %q for %s", c.Action, c.Task.ID)
+				t.Errorf("c.Action = %q, want done for %s", c.Action, c.Task.ID)
 			}
 			if c.NewStatus != StatusDone {
-				t.Errorf("expected new status done, got %q for %s", c.NewStatus, c.Task.ID)
+				t.Errorf("c.NewStatus = %q, want done for %s", c.NewStatus, c.Task.ID)
 			}
 		}
 		if !ids["tick-child3"] {
-			t.Error("expected tick-child3 in cascaded changes")
+			t.Errorf("Cascades(tasks, parent, done) moves %v, want tick-child3 among them", ids)
 		}
 		if !ids["tick-child4"] {
-			t.Error("expected tick-child4 in cascaded changes")
+			t.Errorf("Cascades(tasks, parent, done) moves %v, want tick-child4 among them", ids)
 		}
 	})
 
@@ -315,26 +315,26 @@ func TestCascades(t *testing.T) {
 		changes := Cascades(tasks, &parent, "done")
 
 		if len(changes) != 3 {
-			t.Fatalf("expected 3 cascade changes, got %d", len(changes))
+			t.Fatalf("len(changes) = %d, want 3 cascade changes", len(changes))
 		}
 		ids := map[ID]bool{}
 		for _, c := range changes {
 			ids[c.Task.ID] = true
 			if c.Action != "done" {
-				t.Errorf("expected action 'done', got %q for %s", c.Action, c.Task.ID)
+				t.Errorf("c.Action = %q, want done for %s", c.Action, c.Task.ID)
 			}
 			if c.NewStatus != StatusDone {
-				t.Errorf("expected new status done, got %q for %s", c.NewStatus, c.Task.ID)
+				t.Errorf("c.NewStatus = %q, want done for %s", c.NewStatus, c.Task.ID)
 			}
 		}
 		if !ids["tick-child1"] {
-			t.Error("expected tick-child1 in cascaded changes")
+			t.Errorf("Cascades(tasks, parent, done) moves %v, want tick-child1 among them", ids)
 		}
 		if !ids["tick-grand1"] {
-			t.Error("expected tick-grand1 in cascaded changes")
+			t.Errorf("Cascades(tasks, parent, done) moves %v, want tick-grand1 among them", ids)
 		}
 		if !ids["tick-grand2"] {
-			t.Error("expected tick-grand2 in cascaded changes")
+			t.Errorf("Cascades(tasks, parent, done) moves %v, want tick-grand2 among them", ids)
 		}
 	})
 
@@ -348,10 +348,10 @@ func TestCascades(t *testing.T) {
 		changes := Cascades(tasks, &parent, "done")
 
 		if len(changes) != 1 {
-			t.Fatalf("expected 1 cascade change, got %d", len(changes))
+			t.Fatalf("len(changes) = %d, want 1 cascade change", len(changes))
 		}
 		if changes[0].Task.ID != "tick-child1" {
-			t.Errorf("expected cascade task tick-child1, got %s", changes[0].Task.ID)
+			t.Errorf("changes[0].Task.ID = %s, want cascade task tick-child1", changes[0].Task.ID)
 		}
 	})
 
@@ -364,7 +364,7 @@ func TestCascades(t *testing.T) {
 		changes := Cascades(tasks, &parent, "done")
 
 		if len(changes) != 0 {
-			t.Fatalf("expected 0 cascade changes, got %d", len(changes))
+			t.Fatalf("len(changes) = %d, want 0 cascade changes", len(changes))
 		}
 	})
 
@@ -376,7 +376,7 @@ func TestCascades(t *testing.T) {
 			t.Run(string(action), func(t *testing.T) {
 				changes := Cascades(tasks, &leaf, action)
 				if len(changes) != 0 {
-					t.Errorf("expected 0 cascade changes for action %q, got %d", action, len(changes))
+					t.Errorf("len(changes) = %d, want 0 cascade changes for action %q", len(changes), action)
 				}
 			})
 		}
@@ -448,16 +448,16 @@ func TestCascades(t *testing.T) {
 			}
 		}
 		if len(upward) != 1 {
-			t.Fatalf("expected 1 upward cascade for parent, got %d", len(upward))
+			t.Fatalf("len(upward) = %d, want 1 upward cascade for parent", len(upward))
 		}
 		if upward[0].Action != "done" {
-			t.Errorf("expected action 'done', got %q", upward[0].Action)
+			t.Errorf("upward[0].Action = %q, want done", upward[0].Action)
 		}
 		if upward[0].OldStatus != StatusInProgress {
-			t.Errorf("expected old status in_progress, got %q", upward[0].OldStatus)
+			t.Errorf("upward[0].OldStatus = %q, want in_progress", upward[0].OldStatus)
 		}
 		if upward[0].NewStatus != StatusDone {
-			t.Errorf("expected new status done, got %q", upward[0].NewStatus)
+			t.Errorf("upward[0].NewStatus = %q, want done", upward[0].NewStatus)
 		}
 	})
 
@@ -476,16 +476,16 @@ func TestCascades(t *testing.T) {
 			}
 		}
 		if len(upward) != 1 {
-			t.Fatalf("expected 1 upward cascade for parent, got %d", len(upward))
+			t.Fatalf("len(upward) = %d, want 1 upward cascade for parent", len(upward))
 		}
 		if upward[0].Action != "cancel" {
-			t.Errorf("expected action 'cancel', got %q", upward[0].Action)
+			t.Errorf("upward[0].Action = %q, want cancel", upward[0].Action)
 		}
 		if upward[0].OldStatus != StatusInProgress {
-			t.Errorf("expected old status in_progress, got %q", upward[0].OldStatus)
+			t.Errorf("upward[0].OldStatus = %q, want in_progress", upward[0].OldStatus)
 		}
 		if upward[0].NewStatus != StatusCancelled {
-			t.Errorf("expected new status cancelled, got %q", upward[0].NewStatus)
+			t.Errorf("upward[0].NewStatus = %q, want cancelled", upward[0].NewStatus)
 		}
 	})
 
@@ -500,7 +500,7 @@ func TestCascades(t *testing.T) {
 		// No upward cascade since child2 is still open
 		for _, c := range changes {
 			if c.Task.ID == "tick-parent1" {
-				t.Errorf("did not expect cascade for parent, got action %q", c.Action)
+				t.Errorf("Cascades(tasks, child1, done) moves the parent by %q, want it left while child2 is open", c.Action)
 			}
 		}
 	})
@@ -519,10 +519,10 @@ func TestCascades(t *testing.T) {
 			}
 		}
 		if len(upward) != 1 {
-			t.Fatalf("expected 1 upward cascade for parent, got %d", len(upward))
+			t.Fatalf("len(upward) = %d, want 1 upward cascade for parent", len(upward))
 		}
 		if upward[0].NewStatus != StatusDone {
-			t.Errorf("expected new status done, got %q", upward[0].NewStatus)
+			t.Errorf("upward[0].NewStatus = %q, want done", upward[0].NewStatus)
 		}
 	})
 
@@ -540,10 +540,10 @@ func TestCascades(t *testing.T) {
 			}
 		}
 		if len(upward) != 1 {
-			t.Fatalf("expected 1 upward cascade for parent, got %d", len(upward))
+			t.Fatalf("len(upward) = %d, want 1 upward cascade for parent", len(upward))
 		}
 		if upward[0].NewStatus != StatusCancelled {
-			t.Errorf("expected new status cancelled, got %q", upward[0].NewStatus)
+			t.Errorf("upward[0].NewStatus = %q, want cancelled", upward[0].NewStatus)
 		}
 	})
 
@@ -556,7 +556,7 @@ func TestCascades(t *testing.T) {
 
 		for _, c := range changes {
 			if c.Task.ID == "tick-parent1" {
-				t.Errorf("did not expect cascade for already-terminal parent")
+				t.Errorf("Cascades(tasks, child, done) moves the done parent by %q, want it left", c.Action)
 			}
 		}
 	})
@@ -569,7 +569,7 @@ func TestCascades(t *testing.T) {
 		changes := Cascades(tasks, &child, "reopen")
 
 		if len(changes) != 0 {
-			t.Errorf("expected 0 cascade changes for reopen, got %d", len(changes))
+			t.Errorf("len(changes) = %d, want 0 cascade changes for reopen", len(changes))
 		}
 	})
 
@@ -583,19 +583,19 @@ func TestCascades(t *testing.T) {
 		changes := Cascades(tasks, &child, "reopen")
 
 		if len(changes) != 1 {
-			t.Fatalf("expected 1 cascade change, got %d", len(changes))
+			t.Fatalf("len(changes) = %d, want 1 cascade change", len(changes))
 		}
 		if changes[0].Task.ID != "tick-parent1" {
-			t.Errorf("expected cascade task tick-parent1, got %s", changes[0].Task.ID)
+			t.Errorf("changes[0].Task.ID = %s, want cascade task tick-parent1", changes[0].Task.ID)
 		}
 		if changes[0].Action != "reopen" {
-			t.Errorf("expected action 'reopen', got %q", changes[0].Action)
+			t.Errorf("changes[0].Action = %q, want reopen", changes[0].Action)
 		}
 		if changes[0].OldStatus != StatusDone {
-			t.Errorf("expected old status done, got %q", changes[0].OldStatus)
+			t.Errorf("changes[0].OldStatus = %q, want done", changes[0].OldStatus)
 		}
 		if changes[0].NewStatus != StatusOpen {
-			t.Errorf("expected new status open, got %q", changes[0].NewStatus)
+			t.Errorf("changes[0].NewStatus = %q, want open", changes[0].NewStatus)
 		}
 	})
 
@@ -608,23 +608,23 @@ func TestCascades(t *testing.T) {
 		changes := Cascades(tasks, &child, "reopen")
 
 		if len(changes) != 2 {
-			t.Fatalf("expected 2 cascade changes, got %d", len(changes))
+			t.Fatalf("len(changes) = %d, want 2 cascade changes", len(changes))
 		}
 		if changes[0].Task.ID != "tick-parent1" {
-			t.Errorf("expected first cascade tick-parent1, got %s", changes[0].Task.ID)
+			t.Errorf("changes[0].Task.ID = %s, want first cascade tick-parent1", changes[0].Task.ID)
 		}
 		if changes[1].Task.ID != "tick-grandp1" {
-			t.Errorf("expected second cascade tick-grandp1, got %s", changes[1].Task.ID)
+			t.Errorf("changes[1].Task.ID = %s, want second cascade tick-grandp1", changes[1].Task.ID)
 		}
 		for i, c := range changes {
 			if c.Action != "reopen" {
-				t.Errorf("change[%d]: expected action 'reopen', got %q", i, c.Action)
+				t.Errorf("changes[%d].Action = %q, want reopen", i, c.Action)
 			}
 			if c.OldStatus != StatusDone {
-				t.Errorf("change[%d]: expected old status done, got %q", i, c.OldStatus)
+				t.Errorf("changes[%d].OldStatus = %q, want done", i, c.OldStatus)
 			}
 			if c.NewStatus != StatusOpen {
-				t.Errorf("change[%d]: expected new status open, got %q", i, c.NewStatus)
+				t.Errorf("changes[%d].NewStatus = %q, want open", i, c.NewStatus)
 			}
 		}
 	})
@@ -637,7 +637,7 @@ func TestCascades(t *testing.T) {
 		changes := Cascades(tasks, &child, "reopen")
 
 		if len(changes) != 0 {
-			t.Fatalf("expected 0 cascade changes, got %d", len(changes))
+			t.Fatalf("len(changes) = %d, want 0 cascade changes", len(changes))
 		}
 	})
 
@@ -650,7 +650,7 @@ func TestCascades(t *testing.T) {
 		changes := Cascades(tasks, &child, "reopen")
 
 		if len(changes) != 0 {
-			t.Fatalf("expected 0 cascade changes, got %d", len(changes))
+			t.Fatalf("len(changes) = %d, want 0 cascade changes", len(changes))
 		}
 	})
 
@@ -665,10 +665,10 @@ func TestCascades(t *testing.T) {
 
 		// Should cascade to parent (done) but stop at grandparent (cancelled)
 		if len(changes) != 1 {
-			t.Fatalf("expected 1 cascade change, got %d", len(changes))
+			t.Fatalf("len(changes) = %d, want 1 cascade change", len(changes))
 		}
 		if changes[0].Task.ID != "tick-parent1" {
-			t.Errorf("expected cascade task tick-parent1, got %s", changes[0].Task.ID)
+			t.Errorf("changes[0].Task.ID = %s, want cascade task tick-parent1", changes[0].Task.ID)
 		}
 	})
 
@@ -684,13 +684,13 @@ func TestCascades(t *testing.T) {
 		changes := Cascades(tasks, &level5, "reopen")
 
 		if len(changes) != 5 {
-			t.Fatalf("expected 5 cascade changes, got %d", len(changes))
+			t.Fatalf("len(changes) = %d, want 5 cascade changes", len(changes))
 		}
 
 		expectedIDs := []ID{"tick-lv4", "tick-lv3", "tick-lv2", "tick-lv1", "tick-lv0"}
 		for i, expected := range expectedIDs {
 			if changes[i].Task.ID != expected {
-				t.Errorf("change[%d]: expected %s, got %s", i, expected, changes[i].Task.ID)
+				t.Errorf("changes[%d].Task.ID = %s, want %s", i, changes[i].Task.ID, expected)
 			}
 		}
 	})
@@ -706,7 +706,7 @@ func TestCascades(t *testing.T) {
 
 		for _, c := range changes {
 			if c.Action == "reopen" {
-				t.Errorf("did not expect reopen cascade from start action")
+				t.Errorf("Cascades(tasks, child, start) reopens %s, want no reopen", c.Task.ID)
 			}
 		}
 	})
@@ -718,7 +718,7 @@ func TestCascades(t *testing.T) {
 		changes := Cascades(tasks, &child, "reopen")
 
 		if len(changes) != 0 {
-			t.Fatalf("expected 0 cascade changes, got %d", len(changes))
+			t.Fatalf("len(changes) = %d, want 0 cascade changes", len(changes))
 		}
 	})
 
@@ -764,7 +764,7 @@ func TestCascades(t *testing.T) {
 		changes := Cascades(tasks, &task, "done")
 
 		if len(changes) != 0 {
-			t.Errorf("expected 0 cascade changes, got %d", len(changes))
+			t.Errorf("len(changes) = %d, want 0 cascade changes", len(changes))
 		}
 	})
 
@@ -824,11 +824,8 @@ func TestEvaluateParentCompletion(t *testing.T) {
 
 		action, shouldComplete := EvaluateParentCompletion(tasks, "tick-parent1")
 
-		if !shouldComplete {
-			t.Fatal("expected shouldComplete to be true")
-		}
-		if action != "done" {
-			t.Errorf("expected action 'done', got %q", action)
+		if action != "done" || !shouldComplete {
+			t.Errorf(`EvaluateParentCompletion(tasks, "tick-parent1") = %q, %t, want "done", true`, action, shouldComplete)
 		}
 	})
 
@@ -840,11 +837,8 @@ func TestEvaluateParentCompletion(t *testing.T) {
 
 		action, shouldComplete := EvaluateParentCompletion(tasks, "tick-parent1")
 
-		if !shouldComplete {
-			t.Fatal("expected shouldComplete to be true")
-		}
-		if action != "cancel" {
-			t.Errorf("expected action 'cancel', got %q", action)
+		if action != "cancel" || !shouldComplete {
+			t.Errorf(`EvaluateParentCompletion(tasks, "tick-parent1") = %q, %t, want "cancel", true`, action, shouldComplete)
 		}
 	})
 
@@ -857,7 +851,7 @@ func TestEvaluateParentCompletion(t *testing.T) {
 		_, shouldComplete := EvaluateParentCompletion(tasks, "tick-parent1")
 
 		if shouldComplete {
-			t.Fatal("expected shouldComplete to be false")
+			t.Errorf(`EvaluateParentCompletion(tasks, "tick-parent1") completes the parent, want it left`)
 		}
 	})
 
@@ -868,7 +862,7 @@ func TestEvaluateParentCompletion(t *testing.T) {
 		_, shouldComplete := EvaluateParentCompletion(tasks, "tick-missing")
 
 		if shouldComplete {
-			t.Fatal("expected shouldComplete to be false")
+			t.Errorf(`EvaluateParentCompletion(tasks, "tick-missing") completes the parent, want it left`)
 		}
 	})
 
@@ -880,7 +874,7 @@ func TestEvaluateParentCompletion(t *testing.T) {
 		_, shouldComplete := EvaluateParentCompletion(tasks, "tick-parent1")
 
 		if shouldComplete {
-			t.Fatal("expected shouldComplete to be false for terminal parent")
+			t.Errorf(`EvaluateParentCompletion(tasks, "tick-parent1") completes the parent, want it left`)
 		}
 	})
 
@@ -891,7 +885,7 @@ func TestEvaluateParentCompletion(t *testing.T) {
 		_, shouldComplete := EvaluateParentCompletion(tasks, "tick-parent1")
 
 		if shouldComplete {
-			t.Fatal("expected shouldComplete to be false for parent with no children")
+			t.Errorf(`EvaluateParentCompletion(tasks, "tick-parent1") completes the parent, want it left`)
 		}
 	})
 
@@ -902,11 +896,8 @@ func TestEvaluateParentCompletion(t *testing.T) {
 
 		action, shouldComplete := EvaluateParentCompletion(tasks, "tick-parent1")
 
-		if !shouldComplete {
-			t.Fatal("expected shouldComplete to be true")
-		}
-		if action != "done" {
-			t.Errorf("expected action 'done', got %q", action)
+		if action != "done" || !shouldComplete {
+			t.Errorf(`EvaluateParentCompletion(tasks, "tick-parent1") = %q, %t, want "done", true`, action, shouldComplete)
 		}
 	})
 
@@ -917,11 +908,8 @@ func TestEvaluateParentCompletion(t *testing.T) {
 
 		action, shouldComplete := EvaluateParentCompletion(tasks, "tick-parent1")
 
-		if !shouldComplete {
-			t.Fatal("expected shouldComplete to be true")
-		}
-		if action != "cancel" {
-			t.Errorf("expected action 'cancel', got %q", action)
+		if action != "cancel" || !shouldComplete {
+			t.Errorf(`EvaluateParentCompletion(tasks, "tick-parent1") = %q, %t, want "cancel", true`, action, shouldComplete)
 		}
 	})
 

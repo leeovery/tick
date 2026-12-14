@@ -23,13 +23,7 @@ func TestDepAdd(t *testing.T) {
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
-		var found task.Task
-		for _, tk := range tasks {
-			if tk.ID == "tick-aaa111" {
-				found = tk
-				break
-			}
-		}
+		found := findTask(t, tasks, "tick-aaa111")
 		if len(found.BlockedBy) != 1 || found.BlockedBy[0] != "tick-bbb222" {
 			t.Errorf("blocked_by = %v, want [tick-bbb222]", found.BlockedBy)
 		}
@@ -63,13 +57,7 @@ func TestDepAdd(t *testing.T) {
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
-		var found task.Task
-		for _, tk := range tasks {
-			if tk.ID == "tick-aaa111" {
-				found = tk
-				break
-			}
-		}
+		found := findTask(t, tasks, "tick-aaa111")
 		if !found.Updated.Equal(testStamp) {
 			t.Errorf("updated = %v, want %v", found.Updated, testStamp)
 		}
@@ -83,8 +71,8 @@ func TestDepAdd(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "not found") {
-			t.Errorf("stderr should contain 'not found', got %q", stderr)
+		if want := "Error: task \"tick-nonexist\" not found\n"; stderr != want {
+			t.Errorf("tick dep add tick-nonexist tick-bbb222 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -96,8 +84,8 @@ func TestDepAdd(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "not found") {
-			t.Errorf("stderr should contain 'not found', got %q", stderr)
+		if want := "Error: task \"tick-nonexist\" not found\n"; stderr != want {
+			t.Errorf("tick dep add tick-aaa111 tick-nonexist stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -110,8 +98,8 @@ func TestDepAdd(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "already") {
-			t.Errorf("stderr should contain 'already', got %q", stderr)
+		if want := "Error: dependency already exists: tick-aaa111 is already blocked by tick-bbb222\n"; stderr != want {
+			t.Errorf("tick dep add tick-aaa111 tick-bbb222 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -123,8 +111,8 @@ func TestDepAdd(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "cycle") {
-			t.Errorf("stderr should contain 'cycle', got %q", stderr)
+		if want := "Error: cannot add dependency - creates cycle: tick-aaa111 → tick-aaa111\n"; stderr != want {
+			t.Errorf("tick dep add tick-aaa111 tick-aaa111 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -138,8 +126,8 @@ func TestDepAdd(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "cycle") {
-			t.Errorf("stderr should contain 'cycle', got %q", stderr)
+		if want := "Error: cannot add dependency - creates cycle: tick-bbb222 → tick-aaa111 → tick-bbb222\n"; stderr != want {
+			t.Errorf("tick dep add tick-bbb222 tick-aaa111 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -152,8 +140,8 @@ func TestDepAdd(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "parent") {
-			t.Errorf("stderr should contain 'parent', got %q", stderr)
+		if want := "Error: cannot add dependency - tick-ccc111 cannot be blocked by its parent tick-ppp111 (would create unworkable task due to leaf-only ready rule)\n"; stderr != want {
+			t.Errorf("tick dep add tick-ccc111 tick-ppp111 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -168,7 +156,7 @@ func TestDepAdd(t *testing.T) {
 		}
 		want := "Error: cannot add dependency on cancelled task\nReopen tick-bbb222 first.\n"
 		if stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf("tick dep add tick-aaa111 tick-bbb222 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -183,19 +171,13 @@ func TestDepAdd(t *testing.T) {
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
-		var found task.Task
-		for _, tk := range tasks {
-			if tk.ID == "tick-aaa111" {
-				found = tk
-				break
-			}
-		}
+		found := findTask(t, tasks, "tick-aaa111")
 		if len(found.BlockedBy) != 1 || found.BlockedBy[0] != "tick-bbb222" {
 			t.Errorf("blocked_by = %v, want [tick-bbb222]", found.BlockedBy)
 		}
 		// Output should use lowercase IDs
 		if !strings.Contains(stdout, "tick-aaa111") || !strings.Contains(stdout, "tick-bbb222") {
-			t.Errorf("stdout should contain lowercase IDs, got %q", stdout)
+			t.Errorf("tick --pretty dep add TICK-AAA111 TICK-BBB222 stdout = %q, want it to contain lowercase IDs", stdout)
 		}
 	})
 
@@ -209,10 +191,10 @@ func TestDepAdd(t *testing.T) {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
 		if stdout != "" {
-			t.Errorf("stdout should be empty with --quiet, got %q", stdout)
+			t.Errorf("tick dep add --quiet tick-aaa111 tick-bbb222 stdout = %q, want it to be empty with --quiet", stdout)
 		}
 		if stderr != "" {
-			t.Errorf("stderr should be empty on success, got %q", stderr)
+			t.Errorf("tick dep add --quiet tick-aaa111 tick-bbb222 stderr = %q, want it to be empty on success", stderr)
 		}
 	})
 
@@ -223,8 +205,8 @@ func TestDepAdd(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "Usage:") {
-			t.Errorf("stderr should contain usage hint, got %q", stderr)
+		if want := "Error: two task IDs are required\nUsage: tick dep add <task_id> <blocked_by_id>\n"; stderr != want {
+			t.Errorf("tick dep add tick-aaa111 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -235,8 +217,8 @@ func TestDepAdd(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "Usage:") {
-			t.Errorf("stderr should contain usage hint, got %q", stderr)
+		if want := "Error: two task IDs are required\nUsage: tick dep add <task_id> <blocked_by_id>\n"; stderr != want {
+			t.Errorf("tick dep add stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -253,15 +235,9 @@ func TestDepAdd(t *testing.T) {
 		// Read back from disk to confirm persistence
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 2 {
-			t.Fatalf("expected 2 tasks, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 2 tasks", len(tasks))
 		}
-		var found task.Task
-		for _, tk := range tasks {
-			if tk.ID == "tick-aaa111" {
-				found = tk
-				break
-			}
-		}
+		found := findTask(t, tasks, "tick-aaa111")
 		if len(found.BlockedBy) != 1 || found.BlockedBy[0] != "tick-bbb222" {
 			t.Errorf("persisted blocked_by = %v, want [tick-bbb222]", found.BlockedBy)
 		}
@@ -282,13 +258,7 @@ func TestDepRemove(t *testing.T) {
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
-		var found task.Task
-		for _, tk := range tasks {
-			if tk.ID == "tick-aaa111" {
-				found = tk
-				break
-			}
-		}
+		found := findTask(t, tasks, "tick-aaa111")
 		if len(found.BlockedBy) != 0 {
 			t.Errorf("blocked_by = %v, want empty", found.BlockedBy)
 		}
@@ -327,13 +297,7 @@ func TestDepRemove(t *testing.T) {
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
-		var found task.Task
-		for _, tk := range tasks {
-			if tk.ID == "tick-aaa111" {
-				found = tk
-				break
-			}
-		}
+		found := findTask(t, tasks, "tick-aaa111")
 		if !found.Updated.Equal(testStamp) {
 			t.Errorf("updated = %v, want %v", found.Updated, testStamp)
 		}
@@ -347,8 +311,8 @@ func TestDepRemove(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "not found") {
-			t.Errorf("stderr should contain 'not found', got %q", stderr)
+		if want := "Error: task \"tick-nonexist\" not found\n"; stderr != want {
+			t.Errorf("tick dep remove tick-nonexist tick-bbb222 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -361,8 +325,8 @@ func TestDepRemove(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "not a dependency") {
-			t.Errorf("stderr should contain 'not a dependency', got %q", stderr)
+		if want := "Error: tick-bbb222 is not a dependency of tick-aaa111\n"; stderr != want {
+			t.Errorf("tick dep remove tick-aaa111 tick-bbb222 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -377,19 +341,13 @@ func TestDepRemove(t *testing.T) {
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
-		var found task.Task
-		for _, tk := range tasks {
-			if tk.ID == "tick-aaa111" {
-				found = tk
-				break
-			}
-		}
+		found := findTask(t, tasks, "tick-aaa111")
 		if len(found.BlockedBy) != 0 {
 			t.Errorf("blocked_by = %v, want empty", found.BlockedBy)
 		}
 		// Output should use lowercase IDs
 		if !strings.Contains(stdout, "tick-aaa111") || !strings.Contains(stdout, "tick-bbb222") {
-			t.Errorf("stdout should contain lowercase IDs, got %q", stdout)
+			t.Errorf("tick --pretty dep remove TICK-AAA111 TICK-BBB222 stdout = %q, want it to contain lowercase IDs", stdout)
 		}
 	})
 
@@ -403,10 +361,10 @@ func TestDepRemove(t *testing.T) {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
 		if stdout != "" {
-			t.Errorf("stdout should be empty with --quiet, got %q", stdout)
+			t.Errorf("tick dep remove --quiet tick-aaa111 tick-bbb222 stdout = %q, want it to be empty with --quiet", stdout)
 		}
 		if stderr != "" {
-			t.Errorf("stderr should be empty on success, got %q", stderr)
+			t.Errorf("tick dep remove --quiet tick-aaa111 tick-bbb222 stderr = %q, want it to be empty on success", stderr)
 		}
 	})
 
@@ -417,8 +375,8 @@ func TestDepRemove(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "Usage:") {
-			t.Errorf("stderr should contain usage hint, got %q", stderr)
+		if want := "Error: two task IDs are required\nUsage: tick dep remove <task_id> <blocked_by_id>\n"; stderr != want {
+			t.Errorf("tick dep remove tick-aaa111 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -429,8 +387,8 @@ func TestDepRemove(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "Usage:") {
-			t.Errorf("stderr should contain usage hint, got %q", stderr)
+		if want := "Error: two task IDs are required\nUsage: tick dep remove <task_id> <blocked_by_id>\n"; stderr != want {
+			t.Errorf("tick dep remove stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -447,15 +405,9 @@ func TestDepRemove(t *testing.T) {
 		// Read back from disk to confirm persistence
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 2 {
-			t.Fatalf("expected 2 tasks, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 2 tasks", len(tasks))
 		}
-		var found task.Task
-		for _, tk := range tasks {
-			if tk.ID == "tick-aaa111" {
-				found = tk
-				break
-			}
-		}
+		found := findTask(t, tasks, "tick-aaa111")
 		if len(found.BlockedBy) != 0 {
 			t.Errorf("persisted blocked_by = %v, want empty", found.BlockedBy)
 		}
@@ -471,8 +423,8 @@ func TestDepRemove(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "not found") {
-			t.Errorf("stderr should contain 'not found', got %q", stderr)
+		if want := "Error: task \"tick-delete\" not found\n"; stderr != want {
+			t.Errorf("tick dep remove tick-aaa111 tick-delete stderr = %q, want %q", stderr, want)
 		}
 	})
 }
@@ -490,13 +442,7 @@ func TestDepAddPartialID(t *testing.T) {
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
-		var found task.Task
-		for _, tk := range tasks {
-			if tk.ID == "tick-a3f1b2" {
-				found = tk
-				break
-			}
-		}
+		found := findTask(t, tasks, "tick-a3f1b2")
 		if len(found.BlockedBy) != 1 || found.BlockedBy[0] != "tick-b2c3d4" {
 			t.Errorf("blocked_by = %v, want [tick-b2c3d4]", found.BlockedBy)
 		}
@@ -513,13 +459,7 @@ func TestDepAddPartialID(t *testing.T) {
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
-		var found task.Task
-		for _, tk := range tasks {
-			if tk.ID == "tick-a3f1b2" {
-				found = tk
-				break
-			}
-		}
+		found := findTask(t, tasks, "tick-a3f1b2")
 		if len(found.BlockedBy) != 1 || found.BlockedBy[0] != "tick-b2c3d4" {
 			t.Errorf("blocked_by = %v, want [tick-b2c3d4]", found.BlockedBy)
 		}
@@ -533,8 +473,8 @@ func TestDepAddPartialID(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "cycle") {
-			t.Errorf("stderr should contain 'cycle', got %q", stderr)
+		if want := "Error: cannot add dependency - creates cycle: tick-a3f1b2 → tick-a3f1b2\n"; stderr != want {
+			t.Errorf("tick dep add a3f a3f stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -548,8 +488,8 @@ func TestDepAddPartialID(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "ambiguous") {
-			t.Errorf("stderr should contain 'ambiguous', got %q", stderr)
+		if want := "Error: ambiguous ID \"a3f\" matches: tick-a3f1b2, tick-a3f9c8\n"; stderr != want {
+			t.Errorf("tick dep add a3f b2c stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -563,8 +503,8 @@ func TestDepAddPartialID(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "ambiguous") {
-			t.Errorf("stderr should contain 'ambiguous', got %q", stderr)
+		if want := "Error: ambiguous ID \"b2c\" matches: tick-b2c3d4, tick-b2c9e8\n"; stderr != want {
+			t.Errorf("tick dep add a3f b2c stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -576,8 +516,8 @@ func TestDepAddPartialID(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "not found") {
-			t.Errorf("stderr should contain 'not found', got %q", stderr)
+		if want := "Error: task \"zzz\" not found\n"; stderr != want {
+			t.Errorf("tick dep add zzz b2c stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -592,13 +532,7 @@ func TestDepAddPartialID(t *testing.T) {
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
-		var found task.Task
-		for _, tk := range tasks {
-			if tk.ID == "tick-a3f1b2" {
-				found = tk
-				break
-			}
-		}
+		found := findTask(t, tasks, "tick-a3f1b2")
 		if len(found.BlockedBy) != 1 || found.BlockedBy[0] != "tick-b2c3d4" {
 			t.Errorf("blocked_by = %v, want [tick-b2c3d4]", found.BlockedBy)
 		}
@@ -618,13 +552,7 @@ func TestDepRemovePartialID(t *testing.T) {
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
-		var found task.Task
-		for _, tk := range tasks {
-			if tk.ID == "tick-a3f1b2" {
-				found = tk
-				break
-			}
-		}
+		found := findTask(t, tasks, "tick-a3f1b2")
 		if len(found.BlockedBy) != 0 {
 			t.Errorf("blocked_by = %v, want empty", found.BlockedBy)
 		}
@@ -639,8 +567,8 @@ func TestDepRemovePartialID(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "not found") {
-			t.Errorf("stderr should contain 'not found', got %q", stderr)
+		if want := "Error: task \"zzz\" not found\n"; stderr != want {
+			t.Errorf("tick dep remove zzz b2c stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -655,13 +583,7 @@ func TestDepRemovePartialID(t *testing.T) {
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
-		var found task.Task
-		for _, tk := range tasks {
-			if tk.ID == "tick-a3f1b2" {
-				found = tk
-				break
-			}
-		}
+		found := findTask(t, tasks, "tick-a3f1b2")
 		if len(found.BlockedBy) != 0 {
 			t.Errorf("blocked_by = %v, want empty", found.BlockedBy)
 		}
@@ -679,7 +601,7 @@ func TestDepRmReturnsError(t *testing.T) {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: unknown dep sub-command \"rm\"\nUsage: tick dep <add|remove|tree> <task_id> <blocked_by_id>\n"; stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf("tick dep rm tick-aaa111 tick-bbb222 stderr = %q, want %q", stderr, want)
 		}
 	})
 }
@@ -692,8 +614,8 @@ func TestDepNoSubcommand(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "Usage:") {
-			t.Errorf("stderr should contain usage hint, got %q", stderr)
+		if want := "Error: sub-command is required\nUsage: tick dep <add|remove|tree> <task_id> <blocked_by_id>\n"; stderr != want {
+			t.Errorf("tick dep stderr = %q, want %q", stderr, want)
 		}
 	})
 }

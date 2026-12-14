@@ -16,11 +16,11 @@ func TestDuplicateSeqCheck(t *testing.T) {
 	assertSinglePass := func(t *testing.T, results []CheckResult) {
 		t.Helper()
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d: %+v", len(results), results)
+			t.Fatalf("len(results) = %d, want 1 result: %+v", len(results), results)
 		}
 		want := CheckResult{Name: "Sequence uniqueness", Passed: true}
 		if results[0] != want {
-			t.Errorf("expected %+v, got %+v", want, results[0])
+			t.Errorf("results[0] = %+v, want %+v", results[0], want)
 		}
 	}
 
@@ -57,11 +57,11 @@ func TestDuplicateSeqCheck(t *testing.T) {
 		results := runSeqCheck(t, content)
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d: %+v", len(results), results)
+			t.Fatalf("len(results) = %d, want 1 result: %+v", len(results), results)
 		}
 		want := duplicateResult("Duplicate sequence 2: tick-bbb222 (line 2), tick-ddd444 (line 4)")
 		if results[0] != want {
-			t.Errorf("expected %+v, got %+v", want, results[0])
+			t.Errorf("results[0] = %+v, want %+v", results[0], want)
 		}
 	})
 
@@ -74,11 +74,11 @@ func TestDuplicateSeqCheck(t *testing.T) {
 		results := runSeqCheck(t, content)
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d: %+v", len(results), results)
+			t.Fatalf("len(results) = %d, want 1 result: %+v", len(results), results)
 		}
 		want := duplicateResult("Duplicate sequence 5: tick-aaa111 (line 1), tick-bbb222 (line 2), tick-ddd444 (line 4)")
 		if results[0] != want {
-			t.Errorf("expected %+v, got %+v", want, results[0])
+			t.Errorf("results[0] = %+v, want %+v", results[0], want)
 		}
 	})
 
@@ -96,11 +96,11 @@ func TestDuplicateSeqCheck(t *testing.T) {
 			duplicateResult("Duplicate sequence 7: tick-bbb222 (line 2), tick-eee555 (line 5)"),
 		}
 		if len(results) != len(want) {
-			t.Fatalf("expected %d results, got %d: %+v", len(want), len(results), results)
+			t.Fatalf("len(results) = %d, want %d results: %+v", len(results), len(want), results)
 		}
 		for i := range want {
 			if results[i] != want[i] {
-				t.Errorf("result %d: expected %+v, got %+v", i, want[i], results[i])
+				t.Errorf("results[%d] = %+v, want %+v", i, results[i], want[i])
 			}
 		}
 	})
@@ -150,7 +150,7 @@ func TestDuplicateSeqCheck(t *testing.T) {
 		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(results))
+			t.Fatalf("len(results) = %d, want 1 result", len(results))
 		}
 		want := CheckResult{
 			Name:       "Sequence uniqueness",
@@ -160,7 +160,7 @@ func TestDuplicateSeqCheck(t *testing.T) {
 			Suggestion: "Run tick init or verify .tick directory",
 		}
 		if results[0] != want {
-			t.Errorf("expected %+v, got %+v", want, results[0])
+			t.Errorf("results[0] = %+v, want %+v", results[0], want)
 		}
 	})
 
@@ -171,7 +171,7 @@ func TestDuplicateSeqCheck(t *testing.T) {
 			check := &DuplicateSeqCheck{}
 			results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 			if len(results) != 1 || results[0].Passed {
-				t.Fatalf("expected one failing result, got %+v", results)
+				t.Fatalf("results = %+v, want one failing result", results)
 			}
 		})
 	})

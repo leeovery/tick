@@ -45,8 +45,10 @@ func TestStoreReadErrors(t *testing.T) {
 			"   ":                          "unexpected end of JSON input",
 			"not valid json":               "invalid character 'o' in literal null (expecting 'u')",
 		} {
-			dir, _ := setupRawProject(t, plainTaskLine("tick-aaa111"), bad)
-			assertStoreReadError(t, dir, "line 2: "+reason, "list")
+			t.Run(bad, func(t *testing.T) {
+				dir, _ := setupRawProject(t, plainTaskLine("tick-aaa111"), bad)
+				assertStoreReadError(t, dir, "line 2: "+reason, "list")
+			})
 		}
 	})
 
@@ -58,8 +60,10 @@ func TestStoreReadErrors(t *testing.T) {
 			`null`: emptyCreated,
 			`[]`:   "json: cannot unmarshal array into Go value of type task.taskJSON",
 		} {
-			dir, _ := setupRawProject(t, plainTaskLine("tick-aaa111"), bad)
-			assertStoreReadError(t, dir, "line 2: "+reason, "list")
+			t.Run(bad, func(t *testing.T) {
+				dir, _ := setupRawProject(t, plainTaskLine("tick-aaa111"), bad)
+				assertStoreReadError(t, dir, "line 2: "+reason, "list")
+			})
 		}
 	})
 

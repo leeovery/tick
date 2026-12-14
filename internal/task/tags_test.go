@@ -33,14 +33,14 @@ func TestTagMarshalJSON(t *testing.T) {
 
 		tagsRaw, ok := raw["tags"]
 		if !ok {
-			t.Fatal("expected 'tags' key in JSON output, not found")
+			t.Fatalf("json.Marshal(task) = %s, want a tags key", data)
 		}
 		tagsArr, ok := tagsRaw.([]any)
 		if !ok {
-			t.Fatalf("expected tags to be an array, got %T", tagsRaw)
+			t.Fatalf("tagsRaw = %T, want tags to be an array", tagsRaw)
 		}
 		if len(tagsArr) != 2 {
-			t.Fatalf("expected 2 tags, got %d", len(tagsArr))
+			t.Fatalf("len(tagsArr) = %d, want 2 tags", len(tagsArr))
 		}
 		if tagsArr[0] != "frontend" {
 			t.Errorf("tags[0] = %q, want %q", tagsArr[0], "frontend")
@@ -68,7 +68,7 @@ func TestTagMarshalJSON(t *testing.T) {
 
 		s := string(data)
 		if strings.Contains(s, `"tags"`) {
-			t.Errorf("tags field should be omitted when nil/empty, got: %s", s)
+			t.Errorf("json.Marshal(task) = %s, want no tags key", s)
 		}
 	})
 
@@ -79,7 +79,7 @@ func TestTagMarshalJSON(t *testing.T) {
 			t.Fatalf("Unmarshal error: %v", err)
 		}
 		if len(tk.Tags) != 2 {
-			t.Fatalf("expected 2 tags, got %d", len(tk.Tags))
+			t.Fatalf("len(tk.Tags) = %d, want 2 tags", len(tk.Tags))
 		}
 		if tk.Tags[0] != "frontend" {
 			t.Errorf("Tags[0] = %q, want %q", tk.Tags[0], "frontend")
@@ -108,28 +108,28 @@ func TestValidateTag(t *testing.T) {
 	t.Run("it rejects tag with double hyphens", func(t *testing.T) {
 		err := ValidateTag("my--tag")
 		if err == nil {
-			t.Fatal("expected error for tag with double hyphens, got nil")
+			t.Fatal(`ValidateTag("my--tag") error = nil, want an error for tag with double hyphens`)
 		}
 	})
 
 	t.Run("it rejects tag with leading hyphen", func(t *testing.T) {
 		err := ValidateTag("-frontend")
 		if err == nil {
-			t.Fatal("expected error for tag with leading hyphen, got nil")
+			t.Fatal(`ValidateTag("-frontend") error = nil, want an error for tag with leading hyphen`)
 		}
 	})
 
 	t.Run("it rejects tag with trailing hyphen", func(t *testing.T) {
 		err := ValidateTag("frontend-")
 		if err == nil {
-			t.Fatal("expected error for tag with trailing hyphen, got nil")
+			t.Fatal(`ValidateTag("frontend-") error = nil, want an error for tag with trailing hyphen`)
 		}
 	})
 
 	t.Run("it rejects tag with spaces", func(t *testing.T) {
 		err := ValidateTag("my tag")
 		if err == nil {
-			t.Fatal("expected error for tag with spaces, got nil")
+			t.Fatal(`ValidateTag("my tag") error = nil, want an error for tag with spaces`)
 		}
 	})
 
@@ -137,7 +137,10 @@ func TestValidateTag(t *testing.T) {
 		tag := strings.Repeat("a", 31)
 		err := ValidateTag(tag)
 		if err == nil {
-			t.Fatalf("expected error for tag exceeding 30 chars, got nil")
+			t.Fatalf("ValidateTag(tag) error = nil, want an error for tag exceeding 30 chars")
+		}
+		if want := "tag \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" exceeds maximum length of 30 characters"; err.Error() != want {
+			t.Errorf("ValidateTag(tag) error = %q, want %q", err, want)
 		}
 	})
 
@@ -152,7 +155,10 @@ func TestValidateTag(t *testing.T) {
 	t.Run("it rejects empty tag", func(t *testing.T) {
 		err := ValidateTag("")
 		if err == nil {
-			t.Fatal("expected error for empty tag, got nil")
+			t.Fatal(`ValidateTag("") error = nil, want an error for empty tag`)
+		}
+		if want := "tag cannot be empty"; err.Error() != want {
+			t.Errorf(`ValidateTag("") error = %q, want %q`, err, want)
 		}
 	})
 
@@ -250,7 +256,10 @@ func TestValidateTags(t *testing.T) {
 		}
 		err := ValidateTags(tags)
 		if err == nil {
-			t.Fatal("expected error for 11 unique tags, got nil")
+			t.Fatal("ValidateTags(tags) error = nil, want an error for 11 unique tags")
+		}
+		if want := "too many tags: 11 exceeds maximum of 10 per task"; err.Error() != want {
+			t.Errorf("ValidateTags(tags) error = %q, want %q", err, want)
 		}
 	})
 
@@ -266,7 +275,10 @@ func TestValidateTags(t *testing.T) {
 		tags := []string{"valid-tag", "my--bad"}
 		err := ValidateTags(tags)
 		if err == nil {
-			t.Fatal("expected error for invalid tag in list, got nil")
+			t.Fatal("ValidateTags(tags) error = nil, want an error for invalid tag in list")
+		}
+		if want := "tag \"my--bad\" must be kebab-case (lowercase alphanumeric segments separated by single hyphens)"; err.Error() != want {
+			t.Errorf("ValidateTags(tags) error = %q, want %q", err, want)
 		}
 	})
 

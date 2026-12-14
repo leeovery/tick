@@ -21,7 +21,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		if tasks[0].Status != task.StatusInProgress {
 			t.Errorf("status = %q, want %q", tasks[0].Status, task.StatusInProgress)
@@ -142,10 +142,10 @@ func TestTransitionCommands(t *testing.T) {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
 		if stdout != "" {
-			t.Errorf("stdout should be empty with --quiet, got %q", stdout)
+			t.Errorf("tick start --quiet tick-aaa111 stdout = %q, want it to be empty with --quiet", stdout)
 		}
 		if stderr != "" {
-			t.Errorf("stderr should be empty on success, got %q", stderr)
+			t.Errorf("tick start --quiet tick-aaa111 stderr = %q, want it to be empty on success", stderr)
 		}
 	})
 
@@ -156,11 +156,8 @@ func TestTransitionCommands(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "Error:") {
-			t.Errorf("stderr should contain Error:, got %q", stderr)
-		}
-		if !strings.Contains(stderr, "Usage:") || !strings.Contains(stderr, "start") {
-			t.Errorf("stderr should contain usage hint with command name, got %q", stderr)
+		if want := "Error: task ID is required\nUsage: tick start <id>\n"; stderr != want {
+			t.Errorf("tick start stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -171,8 +168,8 @@ func TestTransitionCommands(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "not found") {
-			t.Errorf("stderr should contain 'not found', got %q", stderr)
+		if want := "Error: task \"tick-nonexist\" not found\n"; stderr != want {
+			t.Errorf("tick start tick-nonexist stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -184,8 +181,8 @@ func TestTransitionCommands(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "cannot start") {
-			t.Errorf("stderr should contain 'cannot start', got %q", stderr)
+		if want := "Error: cannot start task tick-aaa111 — status is 'done'\n"; stderr != want {
+			t.Errorf("tick start tick-aaa111 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -194,10 +191,10 @@ func TestTransitionCommands(t *testing.T) {
 
 		stdout, stderr, _ := runTick(t, dir, "--pretty", "start")
 		if stdout != "" {
-			t.Errorf("stdout should be empty on error, got %q", stdout)
+			t.Errorf("tick --pretty start stdout = %q, want it to be empty on error", stdout)
 		}
 		if stderr == "" {
-			t.Error("stderr should contain error message")
+			t.Errorf("tick --pretty start stderr = %q, want stderr to contain error message", stderr)
 		}
 	})
 
@@ -212,7 +209,7 @@ func TestTransitionCommands(t *testing.T) {
 		}
 		want := "Error: cannot reopen task under cancelled parent\nReopen tick-ppp111 first.\n"
 		if stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf("tick reopen tick-ccc111 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -242,7 +239,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		// Output should use lowercase ID.
 		if !strings.Contains(stdout, "tick-aaa111") {
-			t.Errorf("stdout should contain lowercase ID, got %q", stdout)
+			t.Errorf("tick --pretty start TICK-AAA111 stdout = %q, want it to contain lowercase ID", stdout)
 		}
 	})
 
@@ -258,7 +255,7 @@ func TestTransitionCommands(t *testing.T) {
 		// Read back from disk to confirm persistence.
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		if tasks[0].Status != task.StatusInProgress {
 			t.Errorf("persisted status = %q, want %q", tasks[0].Status, task.StatusInProgress)
@@ -291,7 +288,7 @@ func TestTransitionCommands(t *testing.T) {
 
 				tasks := readPersistedTasks(t, tickDir)
 				if tasks[0].Closed == nil {
-					t.Fatal("expected closed timestamp to be set, got nil")
+					t.Fatal("tasks[0].Closed = nil, want it stamped")
 				}
 				if !tasks[0].Closed.Equal(testStamp) {
 					t.Errorf("persisted closed = %v, want %v", *tasks[0].Closed, testStamp)
@@ -311,7 +308,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if tasks[0].Closed != nil {
-			t.Errorf("expected closed to be nil after reopen, got %v", *tasks[0].Closed)
+			t.Errorf("*tasks[0].Closed = %v, want closed to be nil after reopen", *tasks[0].Closed)
 		}
 	})
 
@@ -343,18 +340,18 @@ func TestTransitionCommands(t *testing.T) {
 
 		// Should contain the primary transition
 		if !strings.Contains(stdout, "tick-ppp111") {
-			t.Errorf("stdout should contain primary task ID, got %q", stdout)
+			t.Errorf("tick --pretty done tick-ppp111 stdout = %q, want it to contain primary task ID", stdout)
 		}
 		if !strings.Contains(stdout, "in_progress") && !strings.Contains(stdout, "done") {
-			t.Errorf("stdout should contain status info, got %q", stdout)
+			t.Errorf("tick --pretty done tick-ppp111 stdout = %q, want it to contain status info", stdout)
 		}
 		// Should contain the cascaded child
 		if !strings.Contains(stdout, "tick-ccc111") {
-			t.Errorf("stdout should contain cascaded child ID, got %q", stdout)
+			t.Errorf("tick --pretty done tick-ppp111 stdout = %q, want it to contain cascaded child ID", stdout)
 		}
 		// Should indicate auto cascade
 		if !strings.Contains(stdout, "auto") && !strings.Contains(stdout, "Cascaded") {
-			t.Errorf("stdout should indicate cascade (auto or Cascaded header), got %q", stdout)
+			t.Errorf("tick --pretty done tick-ppp111 stdout = %q, want it to indicate cascade (auto or Cascaded header)", stdout)
 		}
 	})
 
@@ -371,11 +368,11 @@ func TestTransitionCommands(t *testing.T) {
 
 		// Should contain the primary transition
 		if !strings.Contains(stdout, "tick-ccc111") {
-			t.Errorf("stdout should contain primary task ID, got %q", stdout)
+			t.Errorf("tick --pretty start tick-ccc111 stdout = %q, want it to contain primary task ID", stdout)
 		}
 		// Should contain the cascaded parent
 		if !strings.Contains(stdout, "tick-ppp111") {
-			t.Errorf("stdout should contain cascaded parent ID, got %q", stdout)
+			t.Errorf("tick --pretty start tick-ccc111 stdout = %q, want it to contain cascaded parent ID", stdout)
 		}
 	})
 
@@ -392,7 +389,7 @@ func TestTransitionCommands(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 2 {
-			t.Fatalf("expected 2 tasks, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 2 tasks", len(tasks))
 		}
 
 		// Find parent and child by ID
@@ -429,10 +426,10 @@ func TestTransitionCommands(t *testing.T) {
 
 		// Both parent and grandparent should appear in output
 		if !strings.Contains(stdout, "tick-ppp111") {
-			t.Errorf("stdout should contain parent ID, got %q", stdout)
+			t.Errorf("tick --pretty start tick-ccc111 stdout = %q, want it to contain parent ID", stdout)
 		}
 		if !strings.Contains(stdout, "tick-ggg111") {
-			t.Errorf("stdout should contain grandparent ID, got %q", stdout)
+			t.Errorf("tick --pretty start tick-ccc111 stdout = %q, want it to contain grandparent ID", stdout)
 		}
 	})
 
@@ -457,7 +454,7 @@ func TestTransitionCommands(t *testing.T) {
 		cr := buildCascadeResult(task.NewCascade(&child, primaryResult, cascades))
 
 		if len(cr.Cascaded) != 2 {
-			t.Fatalf("expected 2 cascaded entries, got %d", len(cr.Cascaded))
+			t.Fatalf("len(cr.Cascaded) = %d, want 2 cascaded entries", len(cr.Cascaded))
 		}
 		for _, entry := range cr.Cascaded {
 			if entry.ParentID != "tick-ccc111" {
@@ -482,15 +479,15 @@ func TestTransitionCommands(t *testing.T) {
 
 		// The already-done child should NOT appear in cascade output
 		if strings.Contains(stdout, "tick-ccc222") {
-			t.Errorf("stdout should NOT contain terminal sibling tick-ccc222, got %q", stdout)
+			t.Errorf("tick --pretty cancel tick-ppp111 stdout = %q, want it to NOT contain terminal sibling tick-ccc222", stdout)
 		}
 		if strings.Contains(stdout, "unchanged") {
-			t.Errorf("stdout should NOT contain 'unchanged' marker, got %q", stdout)
+			t.Errorf("tick --pretty cancel tick-ppp111 stdout = %q, want it to NOT contain 'unchanged' marker", stdout)
 		}
 
 		// The cascaded child should still appear
 		if !strings.Contains(stdout, "tick-ccc111") {
-			t.Errorf("stdout should contain cascaded child tick-ccc111, got %q", stdout)
+			t.Errorf("tick --pretty cancel tick-ppp111 stdout = %q, want it to contain cascaded child tick-ccc111", stdout)
 		}
 	})
 
@@ -505,10 +502,10 @@ func TestTransitionCommands(t *testing.T) {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
 		if stdout != "" {
-			t.Errorf("stdout should be empty with --quiet, got %q", stdout)
+			t.Errorf("tick done --quiet tick-ppp111 stdout = %q, want it to be empty with --quiet", stdout)
 		}
 		if stderr != "" {
-			t.Errorf("stderr should be empty on success, got %q", stderr)
+			t.Errorf("tick done --quiet tick-ppp111 stderr = %q, want it to be empty on success", stderr)
 		}
 	})
 }

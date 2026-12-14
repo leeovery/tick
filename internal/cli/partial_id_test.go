@@ -22,10 +22,10 @@ func TestPartialIDIntegration(t *testing.T) {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
 		if !strings.Contains(stdout, "tick-a3f1b2") {
-			t.Errorf("stdout should contain full task ID, got %q", stdout)
+			t.Errorf("tick --pretty show a3f stdout = %q, want it to contain full task ID", stdout)
 		}
 		if !strings.Contains(stdout, "Target task") {
-			t.Errorf("stdout should contain task title, got %q", stdout)
+			t.Errorf("tick --pretty show a3f stdout = %q, want it to contain task title", stdout)
 		}
 	})
 
@@ -41,19 +41,14 @@ func TestPartialIDIntegration(t *testing.T) {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
 		if !strings.Contains(stdout, "tick-a3f1b2") {
-			t.Errorf("stdout should contain full task ID, got %q", stdout)
+			t.Errorf("tick --pretty start a3f stdout = %q, want it to contain full task ID", stdout)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
-		for _, tk := range persisted {
-			if tk.ID == "tick-a3f1b2" {
-				if tk.Status != task.StatusInProgress {
-					t.Errorf("status = %q, want %q", tk.Status, task.StatusInProgress)
-				}
-				return
-			}
+		tk := findTask(t, persisted, "tick-a3f1b2")
+		if tk.Status != task.StatusInProgress {
+			t.Errorf("status = %q, want %q", tk.Status, task.StatusInProgress)
 		}
-		t.Fatal("task tick-a3f1b2 not found in persisted tasks")
 	})
 
 	t.Run("it transitions a task using a partial ID (done)", func(t *testing.T) {
@@ -69,15 +64,10 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
-		for _, tk := range persisted {
-			if tk.ID == "tick-a3f1b2" {
-				if tk.Status != task.StatusDone {
-					t.Errorf("status = %q, want %q", tk.Status, task.StatusDone)
-				}
-				return
-			}
+		tk := findTask(t, persisted, "tick-a3f1b2")
+		if tk.Status != task.StatusDone {
+			t.Errorf("status = %q, want %q", tk.Status, task.StatusDone)
 		}
-		t.Fatal("task tick-a3f1b2 not found in persisted tasks")
 	})
 
 	t.Run("it transitions a task using a partial ID (cancel)", func(t *testing.T) {
@@ -93,15 +83,10 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
-		for _, tk := range persisted {
-			if tk.ID == "tick-a3f1b2" {
-				if tk.Status != task.StatusCancelled {
-					t.Errorf("status = %q, want %q", tk.Status, task.StatusCancelled)
-				}
-				return
-			}
+		tk := findTask(t, persisted, "tick-a3f1b2")
+		if tk.Status != task.StatusCancelled {
+			t.Errorf("status = %q, want %q", tk.Status, task.StatusCancelled)
 		}
-		t.Fatal("task tick-a3f1b2 not found in persisted tasks")
 	})
 
 	t.Run("it transitions a task using a partial ID (reopen)", func(t *testing.T) {
@@ -117,15 +102,10 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
-		for _, tk := range persisted {
-			if tk.ID == "tick-a3f1b2" {
-				if tk.Status != task.StatusOpen {
-					t.Errorf("status = %q, want %q", tk.Status, task.StatusOpen)
-				}
-				return
-			}
+		tk := findTask(t, persisted, "tick-a3f1b2")
+		if tk.Status != task.StatusOpen {
+			t.Errorf("status = %q, want %q", tk.Status, task.StatusOpen)
 		}
-		t.Fatal("task tick-a3f1b2 not found in persisted tasks")
 	})
 
 	t.Run("it removes a task using a partial ID with --force", func(t *testing.T) {
@@ -142,7 +122,7 @@ func TestPartialIDIntegration(t *testing.T) {
 
 		persisted := readPersistedTasks(t, tickDir)
 		if len(persisted) != 1 {
-			t.Fatalf("expected 1 task remaining, got %d", len(persisted))
+			t.Fatalf("len(persisted) = %d, want 1 task remaining", len(persisted))
 		}
 		if persisted[0].ID != "tick-b12345" {
 			t.Errorf("remaining task ID = %q, want %q", persisted[0].ID, "tick-b12345")
@@ -164,7 +144,7 @@ func TestPartialIDIntegration(t *testing.T) {
 
 		persisted := readPersistedTasks(t, tickDir)
 		if len(persisted) != 1 {
-			t.Fatalf("expected 1 task remaining, got %d", len(persisted))
+			t.Fatalf("len(persisted) = %d, want 1 task remaining", len(persisted))
 		}
 		if persisted[0].ID != "tick-c99887" {
 			t.Errorf("remaining task ID = %q, want %q", persisted[0].ID, "tick-c99887")
@@ -182,14 +162,8 @@ func TestPartialIDIntegration(t *testing.T) {
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "ambiguous") {
-			t.Errorf("stderr should contain 'ambiguous', got %q", stderr)
-		}
-		if !strings.Contains(stderr, "tick-a3f1b2") {
-			t.Errorf("stderr should list tick-a3f1b2, got %q", stderr)
-		}
-		if !strings.Contains(stderr, "tick-a3f1b3") {
-			t.Errorf("stderr should list tick-a3f1b3, got %q", stderr)
+		if want := "Error: ambiguous ID \"a3f\" matches: tick-a3f1b2, tick-a3f1b3\n"; stderr != want {
+			t.Errorf("tick show a3f stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -203,8 +177,8 @@ func TestPartialIDIntegration(t *testing.T) {
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "not found") {
-			t.Errorf("stderr should contain 'not found', got %q", stderr)
+		if want := "Error: task \"zzz\" not found\n"; stderr != want {
+			t.Errorf("tick start zzz stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -221,15 +195,10 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
-		for _, tk := range persisted {
-			if tk.ID == "tick-a3f1b2" {
-				if tk.Title != "New title" {
-					t.Errorf("title = %q, want %q", tk.Title, "New title")
-				}
-				return
-			}
+		tk := findTask(t, persisted, "tick-a3f1b2")
+		if tk.Title != "New title" {
+			t.Errorf("title = %q, want %q", tk.Title, "New title")
 		}
-		t.Fatal("task tick-a3f1b2 not found in persisted tasks")
 	})
 
 	t.Run("it resolves partial ID in --parent flag on update", func(t *testing.T) {
@@ -245,15 +214,10 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
-		for _, tk := range persisted {
-			if tk.ID == "tick-b12345" {
-				if tk.Parent != "tick-a3f1b2" {
-					t.Errorf("parent = %q, want %q", tk.Parent, "tick-a3f1b2")
-				}
-				return
-			}
+		tk := findTask(t, persisted, "tick-b12345")
+		if tk.Parent != "tick-a3f1b2" {
+			t.Errorf("parent = %q, want %q", tk.Parent, "tick-a3f1b2")
 		}
-		t.Fatal("task tick-b12345 not found in persisted tasks")
 	})
 
 	t.Run("it resolves partial IDs in --blocks flag on update", func(t *testing.T) {
@@ -270,16 +234,9 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
-		for _, tk := range persisted {
-			if tk.ID == "tick-b12345" {
-				if len(tk.BlockedBy) != 1 || tk.BlockedBy[0] != "tick-a3f1b2" {
-					t.Errorf("target1 blocked_by = %v, want [tick-a3f1b2]", tk.BlockedBy)
-				}
-			}
-			if tk.ID == "tick-c99887" {
-				if len(tk.BlockedBy) != 1 || tk.BlockedBy[0] != "tick-a3f1b2" {
-					t.Errorf("target2 blocked_by = %v, want [tick-a3f1b2]", tk.BlockedBy)
-				}
+		for _, id := range []task.ID{"tick-b12345", "tick-c99887"} {
+			if tk := findTask(t, persisted, id); len(tk.BlockedBy) != 1 || tk.BlockedBy[0] != "tick-a3f1b2" {
+				t.Errorf("%s blocked_by = %v, want [tick-a3f1b2]", id, tk.BlockedBy)
 			}
 		}
 	})
@@ -360,8 +317,8 @@ func TestPartialIDIntegration(t *testing.T) {
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "cannot be its own parent") {
-			t.Errorf("stderr = %q, want to contain 'cannot be its own parent'", stderr)
+		if want := "Error: task tick-a3f1b2 cannot be its own parent\n"; stderr != want {
+			t.Errorf("tick update a3f --parent a3f stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -376,14 +333,8 @@ func TestPartialIDIntegration(t *testing.T) {
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "ambiguous") {
-			t.Errorf("stderr should contain 'ambiguous', got %q", stderr)
-		}
-		if !strings.Contains(stderr, "tick-a3f1b2") {
-			t.Errorf("stderr should list tick-a3f1b2, got %q", stderr)
-		}
-		if !strings.Contains(stderr, "tick-a3f1b3") {
-			t.Errorf("stderr should list tick-a3f1b3, got %q", stderr)
+		if want := "Error: ambiguous ID \"a3f\" matches: tick-a3f1b2, tick-a3f1b3\n"; stderr != want {
+			t.Errorf(`tick create "New task" --blocked-by a3f stderr = %q, want %q`, stderr, want)
 		}
 	})
 
@@ -397,8 +348,8 @@ func TestPartialIDIntegration(t *testing.T) {
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "not found") {
-			t.Errorf("stderr should contain 'not found', got %q", stderr)
+		if want := "Error: task \"zzz\" not found\n"; stderr != want {
+			t.Errorf("tick update tick-a3f1b2 --parent zzz stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -414,7 +365,7 @@ func TestPartialIDIntegration(t *testing.T) {
 			t.Fatalf("show with full ID: exit code = %d, want 0", exitCode)
 		}
 		if !strings.Contains(stdout, "tick-a3f1b2") {
-			t.Errorf("show with full ID: stdout should contain task ID, got %q", stdout)
+			t.Errorf("show with full ID: stdout = %q, want it to contain task ID", stdout)
 		}
 
 		// start with full ID
@@ -436,7 +387,7 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 		persisted = readPersistedTasks(t, tickDir)
 		if len(persisted) != 0 {
-			t.Fatalf("remove with full ID: expected 0 tasks, got %d", len(persisted))
+			t.Fatalf("remove with full ID: len(persisted) = %d, want 0 tasks", len(persisted))
 		}
 	})
 }

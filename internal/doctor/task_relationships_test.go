@@ -30,10 +30,10 @@ func TestParseTaskRelationships(t *testing.T) {
 		data, err := parseTaskRelationships(tickDir)
 
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf("parseTaskRelationships(tickDir) error = %v", err)
 		}
 		if len(data) != 0 {
-			t.Errorf("expected 0 entries, got %d", len(data))
+			t.Errorf("len(data) = %d, want 0 entries", len(data))
 		}
 	})
 
@@ -43,7 +43,7 @@ func TestParseTaskRelationships(t *testing.T) {
 		_, err := parseTaskRelationships(tickDir)
 
 		if err == nil {
-			t.Fatal("expected error for missing file, got nil")
+			t.Fatal("parseTaskRelationships(tickDir) error = nil, want an error for missing file")
 		}
 	})
 
@@ -55,22 +55,22 @@ func TestParseTaskRelationships(t *testing.T) {
 		data, err := parseTaskRelationships(tickDir)
 
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf("parseTaskRelationships(tickDir) error = %v", err)
 		}
 		if len(data) != 1 {
-			t.Fatalf("expected 1 entry, got %d", len(data))
+			t.Fatalf("len(data) = %d, want 1 entry", len(data))
 		}
 		if data[0].ID != "tick-aaa111" {
-			t.Errorf("expected ID %q, got %q", "tick-aaa111", data[0].ID)
+			t.Errorf("ID = %q, want %q", data[0].ID, "tick-aaa111")
 		}
 		if data[0].Parent != "tick-bbb222" {
-			t.Errorf("expected Parent %q, got %q", "tick-bbb222", data[0].Parent)
+			t.Errorf("Parent = %q, want %q", data[0].Parent, "tick-bbb222")
 		}
 		if len(data[0].BlockedBy) != 1 || data[0].BlockedBy[0] != "tick-ccc333" {
-			t.Errorf("expected BlockedBy [tick-ccc333], got %v", data[0].BlockedBy)
+			t.Errorf("data[0].BlockedBy = %v, want [tick-ccc333]", data[0].BlockedBy)
 		}
 		if data[0].Status != "open" {
-			t.Errorf("expected Status %q, got %q", "open", data[0].Status)
+			t.Errorf("Status = %q, want %q", data[0].Status, "open")
 		}
 	})
 
@@ -82,13 +82,13 @@ func TestParseTaskRelationships(t *testing.T) {
 		data, err := parseTaskRelationships(tickDir)
 
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf("parseTaskRelationships(tickDir) error = %v", err)
 		}
 		if len(data) != 1 {
-			t.Fatalf("expected 1 entry, got %d", len(data))
+			t.Fatalf("len(data) = %d, want 1 entry", len(data))
 		}
 		if data[0].Parent != "" {
-			t.Errorf("expected empty Parent for null, got %q", data[0].Parent)
+			t.Errorf("data[0].Parent = %q, want empty for null", data[0].Parent)
 		}
 	})
 
@@ -100,13 +100,13 @@ func TestParseTaskRelationships(t *testing.T) {
 		data, err := parseTaskRelationships(tickDir)
 
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf("parseTaskRelationships(tickDir) error = %v", err)
 		}
 		if len(data) != 1 {
-			t.Fatalf("expected 1 entry, got %d", len(data))
+			t.Fatalf("len(data) = %d, want 1 entry", len(data))
 		}
 		if data[0].Parent != "" {
-			t.Errorf("expected empty Parent for absent, got %q", data[0].Parent)
+			t.Errorf("data[0].Parent = %q, want empty for absent", data[0].Parent)
 		}
 	})
 
@@ -118,16 +118,16 @@ func TestParseTaskRelationships(t *testing.T) {
 		data, err := parseTaskRelationships(tickDir)
 
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf("parseTaskRelationships(tickDir) error = %v", err)
 		}
 		if len(data) != 1 {
-			t.Fatalf("expected 1 entry, got %d", len(data))
+			t.Fatalf("len(data) = %d, want 1 entry", len(data))
 		}
 		if data[0].BlockedBy == nil {
-			t.Fatal("expected non-nil empty slice for null blocked_by")
+			t.Fatal("BlockedBy = nil, want an empty slice for null blocked_by")
 		}
 		if len(data[0].BlockedBy) != 0 {
-			t.Errorf("expected empty BlockedBy for null, got %v", data[0].BlockedBy)
+			t.Errorf("data[0].BlockedBy = %v, want empty for null", data[0].BlockedBy)
 		}
 	})
 
@@ -139,16 +139,16 @@ func TestParseTaskRelationships(t *testing.T) {
 		data, err := parseTaskRelationships(tickDir)
 
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf("parseTaskRelationships(tickDir) error = %v", err)
 		}
 		if len(data) != 1 {
-			t.Fatalf("expected 1 entry, got %d", len(data))
+			t.Fatalf("len(data) = %d, want 1 entry", len(data))
 		}
 		if data[0].BlockedBy == nil {
-			t.Fatal("expected non-nil empty slice for absent blocked_by")
+			t.Fatal("BlockedBy = nil, want an empty slice for absent blocked_by")
 		}
 		if len(data[0].BlockedBy) != 0 {
-			t.Errorf("expected empty BlockedBy for absent, got %v", data[0].BlockedBy)
+			t.Errorf("data[0].BlockedBy = %v, want empty for absent", data[0].BlockedBy)
 		}
 	})
 
@@ -167,16 +167,16 @@ func TestParseTaskRelationships(t *testing.T) {
 		data, err := parseTaskRelationships(tickDir)
 
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf("parseTaskRelationships(tickDir) error = %v", err)
 		}
 		if len(data) != 2 {
-			t.Fatalf("expected 2 entries, got %d", len(data))
+			t.Fatalf("len(data) = %d, want 2 entries", len(data))
 		}
 		if data[0].ID != "tick-aaa111" {
-			t.Errorf("expected first ID %q, got %q", "tick-aaa111", data[0].ID)
+			t.Errorf("first ID = %q, want %q", data[0].ID, "tick-aaa111")
 		}
 		if data[1].ID != "tick-bbb222" {
-			t.Errorf("expected second ID %q, got %q", "tick-bbb222", data[1].ID)
+			t.Errorf("second ID = %q, want %q", data[1].ID, "tick-bbb222")
 		}
 	})
 
@@ -191,16 +191,16 @@ func TestParseTaskRelationships(t *testing.T) {
 		data, err := parseTaskRelationships(tickDir)
 
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf("parseTaskRelationships(tickDir) error = %v", err)
 		}
 		if len(data) != 2 {
-			t.Fatalf("expected 2 entries, got %d", len(data))
+			t.Fatalf("len(data) = %d, want 2 entries", len(data))
 		}
 		if data[0].Line != 1 {
-			t.Errorf("expected first entry line 1, got %d", data[0].Line)
+			t.Errorf("data[0].Line = %d, want 1", data[0].Line)
 		}
 		if data[1].Line != 4 {
-			t.Errorf("expected second entry line 4, got %d", data[1].Line)
+			t.Errorf("data[1].Line = %d, want 4", data[1].Line)
 		}
 	})
 
@@ -212,10 +212,10 @@ func TestParseTaskRelationships(t *testing.T) {
 		data, err := parseTaskRelationships(tickDir)
 
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf("parseTaskRelationships(tickDir) error = %v", err)
 		}
 		if len(data) != 1 {
-			t.Fatalf("expected 1 entry, got %d", len(data))
+			t.Fatalf("len(data) = %d, want 1 entry", len(data))
 		}
 	})
 
@@ -227,13 +227,13 @@ func TestParseTaskRelationships(t *testing.T) {
 		data, err := parseTaskRelationships(tickDir)
 
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf("parseTaskRelationships(tickDir) error = %v", err)
 		}
 		if len(data) != 1 {
-			t.Fatalf("expected 1 entry, got %d", len(data))
+			t.Fatalf("len(data) = %d, want 1 entry", len(data))
 		}
 		if len(data[0].BlockedBy) != 3 {
-			t.Fatalf("expected 3 blocked_by entries, got %d", len(data[0].BlockedBy))
+			t.Fatalf("len(data[0].BlockedBy) = %d, want 3 blocked_by entries", len(data[0].BlockedBy))
 		}
 		expected := []task.ID{"tick-bbb222", "tick-ccc333", "tick-ddd444"}
 		for i, want := range expected {
@@ -263,22 +263,22 @@ func TestTaskRelationshipsFromLines(t *testing.T) {
 		result := taskRelationshipsFromLines(lines)
 
 		if len(result) != 2 {
-			t.Fatalf("expected 2 entries (skipping the line that does not load), got %d", len(result))
+			t.Fatalf("len(result) = %d, want 2 entries (skipping the line that does not load)", len(result))
 		}
 		if result[0].ID != "tick-aaa111" {
-			t.Errorf("expected first ID %q, got %q", "tick-aaa111", result[0].ID)
+			t.Errorf("first ID = %q, want %q", result[0].ID, "tick-aaa111")
 		}
 		if result[0].Line != 1 {
-			t.Errorf("expected first Line 1, got %d", result[0].Line)
+			t.Errorf("result[0].Line = %d, want 1", result[0].Line)
 		}
 		if result[0].Status != "open" {
-			t.Errorf("expected first Status %q, got %q", "open", result[0].Status)
+			t.Errorf("first Status = %q, want %q", result[0].Status, "open")
 		}
 		if result[1].ID != "tick-bbb222" {
-			t.Errorf("expected second ID %q, got %q", "tick-bbb222", result[1].ID)
+			t.Errorf("second ID = %q, want %q", result[1].ID, "tick-bbb222")
 		}
 		if result[1].Line != 3 {
-			t.Errorf("expected second Line 3, got %d", result[1].Line)
+			t.Errorf("result[1].Line = %d, want 3", result[1].Line)
 		}
 	})
 
@@ -290,7 +290,7 @@ func TestTaskRelationshipsFromLines(t *testing.T) {
 		result := taskRelationshipsFromLines(lines)
 
 		if len(result) != 0 {
-			t.Fatalf("expected 0 entries for a task with no ID, got %d", len(result))
+			t.Fatalf("len(result) = %d, want 0 entries for a task with no ID", len(result))
 		}
 	})
 
@@ -305,22 +305,22 @@ func TestTaskRelationshipsFromLines(t *testing.T) {
 		result := taskRelationshipsFromLines(lines)
 
 		if len(result) != 1 {
-			t.Fatalf("expected 1 entry, got %d", len(result))
+			t.Fatalf("len(result) = %d, want 1 entry", len(result))
 		}
 		if result[0].ID != "tick-aaa111" {
-			t.Errorf("expected ID %q, got %q", "tick-aaa111", result[0].ID)
+			t.Errorf("ID = %q, want %q", result[0].ID, "tick-aaa111")
 		}
 		if result[0].Parent != "tick-bbb222" {
-			t.Errorf("expected Parent %q, got %q", "tick-bbb222", result[0].Parent)
+			t.Errorf("Parent = %q, want %q", result[0].Parent, "tick-bbb222")
 		}
 		if len(result[0].BlockedBy) != 1 || result[0].BlockedBy[0] != "tick-ccc333" {
-			t.Errorf("expected BlockedBy [tick-ccc333], got %v", result[0].BlockedBy)
+			t.Errorf("result[0].BlockedBy = %v, want [tick-ccc333]", result[0].BlockedBy)
 		}
 		if result[0].Status != "open" {
-			t.Errorf("expected Status %q, got %q", "open", result[0].Status)
+			t.Errorf("Status = %q, want %q", result[0].Status, "open")
 		}
 		if result[0].Line != 5 {
-			t.Errorf("expected Line 5, got %d", result[0].Line)
+			t.Errorf("result[0].Line = %d, want 5", result[0].Line)
 		}
 	})
 
@@ -328,10 +328,10 @@ func TestTaskRelationshipsFromLines(t *testing.T) {
 		result := taskRelationshipsFromLines([]JSONLine{})
 
 		if result == nil {
-			t.Fatal("expected non-nil empty slice, got nil")
+			t.Fatal("taskRelationshipsFromLines(none) = nil, want an empty slice")
 		}
 		if len(result) != 0 {
-			t.Errorf("expected 0 entries, got %d", len(result))
+			t.Errorf("len(result) = %d, want 0 entries", len(result))
 		}
 	})
 
@@ -343,13 +343,13 @@ func TestTaskRelationshipsFromLines(t *testing.T) {
 		result := taskRelationshipsFromLines(lines)
 
 		if len(result) != 1 {
-			t.Fatalf("expected 1 entry, got %d", len(result))
+			t.Fatalf("len(result) = %d, want 1 entry", len(result))
 		}
 		if result[0].BlockedBy == nil {
-			t.Fatal("expected non-nil empty slice for absent blocked_by")
+			t.Fatal("BlockedBy = nil, want an empty slice for absent blocked_by")
 		}
 		if len(result[0].BlockedBy) != 0 {
-			t.Errorf("expected empty BlockedBy, got %v", result[0].BlockedBy)
+			t.Errorf("result[0].BlockedBy = %v, want empty", result[0].BlockedBy)
 		}
 	})
 }

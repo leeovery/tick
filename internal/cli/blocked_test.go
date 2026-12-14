@@ -31,13 +31,13 @@ func TestBlocked(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-dep111") {
-			t.Error("task blocked by open dep should appear in blocked")
+			t.Errorf("tick --pretty blocked stdout = %q, want task blocked by open dep to appear in blocked", stdout)
 		}
 		// The blocker itself is NOT blocked (it's ready), so it should not appear
 		lines := strings.SplitSeq(strings.TrimRight(stdout, "\n"), "\n")
 		for line := range lines {
 			if strings.HasPrefix(line, "tick-blk111") {
-				t.Error("unblocked task should not appear in blocked")
+				t.Errorf("line = %q, want unblocked task to not appear in blocked", line)
 			}
 		}
 	})
@@ -60,7 +60,7 @@ func TestBlocked(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-dep111") {
-			t.Error("task blocked by in_progress dep should appear in blocked")
+			t.Errorf("tick --pretty blocked stdout = %q, want task blocked by in_progress dep to appear in blocked", stdout)
 		}
 	})
 
@@ -82,7 +82,7 @@ func TestBlocked(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-parent") {
-			t.Error("parent with open children should appear in blocked")
+			t.Errorf("tick --pretty blocked stdout = %q, want parent with open children to appear in blocked", stdout)
 		}
 	})
 
@@ -105,7 +105,7 @@ func TestBlocked(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-parent") {
-			t.Error("parent with in_progress children should appear in blocked")
+			t.Errorf("tick --pretty blocked stdout = %q, want parent with in_progress children to appear in blocked", stdout)
 		}
 	})
 
@@ -128,7 +128,7 @@ func TestBlocked(t *testing.T) {
 		}
 
 		if strings.Contains(stdout, "tick-dep111") {
-			t.Error("task with all blockers done/cancelled should not appear in blocked")
+			t.Errorf("tick --pretty blocked stdout = %q, want task with all blockers done/cancelled to not appear in blocked", stdout)
 		}
 	})
 
@@ -154,7 +154,7 @@ func TestBlocked(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-aaa111") {
-			t.Error("in_progress task with unclosed blocker should appear in blocked")
+			t.Errorf("tick --pretty blocked stdout = %q, want in_progress task with unclosed blocker to appear in blocked", stdout)
 		}
 	})
 
@@ -170,7 +170,7 @@ func TestBlocked(t *testing.T) {
 		}
 
 		if strings.Contains(stdout, "tick-aaa111") {
-			t.Error("done task should not appear in blocked")
+			t.Errorf("tick --pretty blocked stdout = %q, want done task to not appear in blocked", stdout)
 		}
 	})
 
@@ -186,7 +186,7 @@ func TestBlocked(t *testing.T) {
 		}
 
 		if strings.Contains(stdout, "tick-aaa111") {
-			t.Error("cancelled task should not appear in blocked")
+			t.Errorf("tick --pretty blocked stdout = %q, want cancelled task to not appear in blocked", stdout)
 		}
 	})
 
@@ -264,22 +264,22 @@ func TestBlocked(t *testing.T) {
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
 		if len(lines) != 5 {
-			t.Fatalf("expected 5 lines (header + 4 blocked tasks), got %d: %q", len(lines), stdout)
+			t.Fatalf("len(lines) = %d, want 5 lines (header + 4 blocked tasks): %q", len(lines), stdout)
 		}
 
 		// Priority 1 tasks first, ordered by created ASC
 		if !strings.HasPrefix(lines[1], "tick-hi1111") {
-			t.Errorf("row 1 should start with tick-hi1111, got %q", lines[1])
+			t.Errorf("row 1 = %q, want it to start with tick-hi1111", lines[1])
 		}
 		if !strings.HasPrefix(lines[2], "tick-hi2222") {
-			t.Errorf("row 2 should start with tick-hi2222, got %q", lines[2])
+			t.Errorf("row 2 = %q, want it to start with tick-hi2222", lines[2])
 		}
 		// Priority 3 tasks next, ordered by created ASC
 		if !strings.HasPrefix(lines[3], "tick-low111") {
-			t.Errorf("row 3 should start with tick-low111, got %q", lines[3])
+			t.Errorf("row 3 = %q, want it to start with tick-low111", lines[3])
 		}
 		if !strings.HasPrefix(lines[4], "tick-low222") {
-			t.Errorf("row 4 should start with tick-low222, got %q", lines[4])
+			t.Errorf("row 4 = %q, want it to start with tick-low222", lines[4])
 		}
 	})
 
@@ -309,7 +309,7 @@ func TestBlocked(t *testing.T) {
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
 		if len(lines) != 3 {
-			t.Fatalf("expected 3 lines (header + 2 blocked tasks), got %d: %q", len(lines), stdout)
+			t.Fatalf("len(lines) = %d, want 3 lines (header + 2 blocked tasks): %q", len(lines), stdout)
 		}
 
 		// Check header (dynamic column widths: ID=14, STATUS=8, PRI=5)
@@ -398,7 +398,7 @@ func TestBlocked(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-sub00a") {
-			t.Error("child of dependency-blocked parent should appear in blocked")
+			t.Errorf("tick --pretty blocked stdout = %q, want child of dependency-blocked parent to appear in blocked", stdout)
 		}
 	})
 
@@ -436,7 +436,7 @@ func TestBlocked(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-gc0001") {
-			t.Error("grandchild of dependency-blocked grandparent should appear in blocked")
+			t.Errorf("tick --pretty blocked stdout = %q, want grandchild of dependency-blocked grandparent to appear in blocked", stdout)
 		}
 	})
 
@@ -474,7 +474,7 @@ func TestBlocked(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-sub00x") {
-			t.Error("subtask behind intermediate grouping task under blocked ancestor should appear in blocked")
+			t.Errorf("tick --pretty blocked stdout = %q, want subtask behind intermediate grouping task under blocked ancestor to appear in blocked", stdout)
 		}
 	})
 
@@ -505,7 +505,7 @@ func TestBlocked(t *testing.T) {
 		}
 
 		if strings.Contains(stdout, "tick-sub00a") {
-			t.Error("descendant should not appear in blocked when ancestor blocker is resolved")
+			t.Errorf("tick --pretty blocked stdout = %q, want descendant to not appear in blocked when ancestor blocker is resolved", stdout)
 		}
 	})
 
@@ -591,7 +591,7 @@ func TestBlocked(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-dep111") {
-			t.Error("task with one open blocker remaining should appear in blocked")
+			t.Errorf("tick --pretty blocked stdout = %q, want task with one open blocker remaining to appear in blocked", stdout)
 		}
 	})
 }
@@ -617,7 +617,7 @@ func TestCancelUnblocksDependents(t *testing.T) {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
 		if !strings.Contains(stdout, "tick-dep111") {
-			t.Fatal("dependent should be blocked before cancel")
+			t.Fatalf("tick --pretty blocked stdout = %q, want dependent to be blocked before cancel", stdout)
 		}
 
 		// Cancel the blocker
@@ -631,7 +631,7 @@ func TestCancelUnblocksDependents(t *testing.T) {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
 		if strings.Contains(stdout, "tick-dep111") {
-			t.Error("dependent should not appear in blocked after blocker cancelled")
+			t.Errorf("tick --pretty blocked stdout = %q, want dependent to not appear in blocked after blocker cancelled", stdout)
 		}
 
 		// After cancel: dependent should be in ready
@@ -640,7 +640,7 @@ func TestCancelUnblocksDependents(t *testing.T) {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
 		if !strings.Contains(stdout, "tick-dep111") {
-			t.Error("dependent should appear in ready after blocker cancelled")
+			t.Errorf("tick --pretty ready stdout = %q, want dependent to appear in ready after blocker cancelled", stdout)
 		}
 	})
 
@@ -674,10 +674,10 @@ func TestCancelUnblocksDependents(t *testing.T) {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
 		if !strings.Contains(stdout, "tick-dep111") {
-			t.Error("dependent 1 should appear in ready after blocker cancelled")
+			t.Errorf("tick --pretty ready stdout = %q, want dependent 1 to appear in ready after blocker cancelled", stdout)
 		}
 		if !strings.Contains(stdout, "tick-dep222") {
-			t.Error("dependent 2 should appear in ready after blocker cancelled")
+			t.Errorf("tick --pretty ready stdout = %q, want dependent 2 to appear in ready after blocker cancelled", stdout)
 		}
 
 		// Neither should be in blocked
@@ -686,10 +686,10 @@ func TestCancelUnblocksDependents(t *testing.T) {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
 		if strings.Contains(stdout, "tick-dep111") {
-			t.Error("dependent 1 should not appear in blocked after blocker cancelled")
+			t.Errorf("tick --pretty blocked stdout = %q, want dependent 1 to not appear in blocked after blocker cancelled", stdout)
 		}
 		if strings.Contains(stdout, "tick-dep222") {
-			t.Error("dependent 2 should not appear in blocked after blocker cancelled")
+			t.Errorf("tick --pretty blocked stdout = %q, want dependent 2 to not appear in blocked after blocker cancelled", stdout)
 		}
 	})
 
@@ -718,7 +718,7 @@ func TestCancelUnblocksDependents(t *testing.T) {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
 		if !strings.Contains(stdout, "tick-dep111") {
-			t.Error("dependent should still appear in blocked (blocker 2 still open)")
+			t.Errorf("tick --pretty blocked stdout = %q, want dependent to still appear in blocked (blocker 2 still open)", stdout)
 		}
 
 		// Dependent should NOT be in ready
@@ -727,7 +727,7 @@ func TestCancelUnblocksDependents(t *testing.T) {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
 		if strings.Contains(stdout, "tick-dep111") {
-			t.Error("dependent should not appear in ready (blocker 2 still open)")
+			t.Errorf("tick --pretty ready stdout = %q, want dependent to not appear in ready (blocker 2 still open)", stdout)
 		}
 	})
 }

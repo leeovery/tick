@@ -52,16 +52,16 @@ func TestDiagnosticRunner(t *testing.T) {
 		report := runner.RunAll(t.Context(), "")
 
 		if len(report.Results) != 0 {
-			t.Errorf("expected 0 results, got %d", len(report.Results))
+			t.Errorf("len(report.Results) = %d, want 0 results", len(report.Results))
 		}
 		if report.HasErrors() {
-			t.Error("expected HasErrors() to be false for empty report")
+			t.Error("report.HasErrors() = true, want false for empty report")
 		}
 		if report.ErrorCount() != 0 {
-			t.Errorf("expected ErrorCount() 0, got %d", report.ErrorCount())
+			t.Errorf("report.ErrorCount() = %d, want 0", report.ErrorCount())
 		}
 		if report.WarningCount() != 0 {
-			t.Errorf("expected WarningCount() 0, got %d", report.WarningCount())
+			t.Errorf("report.WarningCount() = %d, want 0", report.WarningCount())
 		}
 	})
 
@@ -71,13 +71,13 @@ func TestDiagnosticRunner(t *testing.T) {
 		report := runner.RunAll(t.Context(), "")
 
 		if len(report.Results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(report.Results))
+			t.Fatalf("len(report.Results) = %d, want 1 result", len(report.Results))
 		}
 		if !report.Results[0].Passed {
-			t.Error("expected result to have Passed true")
+			t.Errorf("report.Results[0].Passed = false with details %q, want true", report.Results[0].Details)
 		}
 		if report.Results[0].Name != "Cache" {
-			t.Errorf("expected name %q, got %q", "Cache", report.Results[0].Name)
+			t.Errorf("name = %q, want %q", report.Results[0].Name, "Cache")
 		}
 	})
 
@@ -87,16 +87,16 @@ func TestDiagnosticRunner(t *testing.T) {
 		report := runner.RunAll(t.Context(), "")
 
 		if len(report.Results) != 1 {
-			t.Fatalf("expected 1 result, got %d", len(report.Results))
+			t.Fatalf("len(report.Results) = %d, want 1 result", len(report.Results))
 		}
 		if report.Results[0].Passed {
-			t.Error("expected result to have Passed false")
+			t.Errorf("report.Results[0].Passed = true with details %q, want false", report.Results[0].Details)
 		}
 		if report.Results[0].Details == "" {
-			t.Error("expected non-empty Details on failing check")
+			t.Error(`report.Results[0].Details = "", want the failure described`)
 		}
 		if report.Results[0].Suggestion == "" {
-			t.Error("expected non-empty Suggestion on failing check")
+			t.Error(`report.Results[0].Suggestion = "", want a fix`)
 		}
 	})
 
@@ -108,10 +108,10 @@ func TestDiagnosticRunner(t *testing.T) {
 		report := runner.RunAll(t.Context(), "")
 
 		if len(report.Results) != 3 {
-			t.Fatalf("expected 3 results, got %d", len(report.Results))
+			t.Fatalf("len(report.Results) = %d, want 3 results", len(report.Results))
 		}
 		if report.HasErrors() {
-			t.Error("expected HasErrors() to be false when all pass")
+			t.Error("report.HasErrors() = true, want false when all pass")
 		}
 	})
 
@@ -123,13 +123,13 @@ func TestDiagnosticRunner(t *testing.T) {
 		report := runner.RunAll(t.Context(), "")
 
 		if len(report.Results) != 3 {
-			t.Fatalf("expected 3 results, got %d", len(report.Results))
+			t.Fatalf("len(report.Results) = %d, want 3 results", len(report.Results))
 		}
 		if !report.HasErrors() {
-			t.Error("expected HasErrors() to be true when all fail")
+			t.Error("report.HasErrors() = false, want true when all fail")
 		}
 		if report.ErrorCount() != 3 {
-			t.Errorf("expected ErrorCount() 3, got %d", report.ErrorCount())
+			t.Errorf("report.ErrorCount() = %d, want 3", report.ErrorCount())
 		}
 	})
 
@@ -141,7 +141,7 @@ func TestDiagnosticRunner(t *testing.T) {
 		report := runner.RunAll(t.Context(), "")
 
 		if len(report.Results) != 3 {
-			t.Fatalf("expected 3 results, got %d", len(report.Results))
+			t.Fatalf("len(report.Results) = %d, want 3 results", len(report.Results))
 		}
 
 		passCount := 0
@@ -154,10 +154,10 @@ func TestDiagnosticRunner(t *testing.T) {
 			}
 		}
 		if passCount != 2 {
-			t.Errorf("expected 2 passing results, got %d", passCount)
+			t.Errorf("passCount = %d, want 2 passing results", passCount)
 		}
 		if failCount != 1 {
-			t.Errorf("expected 1 failing result, got %d", failCount)
+			t.Errorf("failCount = %d, want 1 failing result", failCount)
 		}
 	})
 
@@ -173,13 +173,13 @@ func TestDiagnosticRunner(t *testing.T) {
 		runner.RunAll(t.Context(), "")
 
 		if !first.called {
-			t.Error("expected first check to be called")
+			t.Error("RunAll ran no first check, want every check run")
 		}
 		if !second.called {
-			t.Error("expected second check to be called after first failure")
+			t.Error("RunAll skipped the second check after the first failed, want every check run")
 		}
 		if !third.called {
-			t.Error("expected third check to be called after first failure")
+			t.Error("RunAll skipped the third check after the first failed, want every check run")
 		}
 	})
 
@@ -192,7 +192,7 @@ func TestDiagnosticRunner(t *testing.T) {
 
 		expected := []string{"Alpha", "Beta", "Gamma"}
 		if len(report.Results) != len(expected) {
-			t.Fatalf("expected %d results, got %d", len(expected), len(report.Results))
+			t.Fatalf("len(report.Results) = %d, want %d results", len(report.Results), len(expected))
 		}
 		for i, name := range expected {
 			if report.Results[i].Name != name {
@@ -207,7 +207,7 @@ func TestDiagnosticRunner(t *testing.T) {
 		report := runner.RunAll(t.Context(), "")
 
 		if len(report.Results) != 3 {
-			t.Fatalf("expected 3 results from single check, got %d", len(report.Results))
+			t.Fatalf("len(report.Results) = %d, want 3 results from single check", len(report.Results))
 		}
 		for i, r := range report.Results {
 			if r.Name != "Orphaned references" {
@@ -226,7 +226,7 @@ func TestDiagnosticReport(t *testing.T) {
 			},
 		}
 		if !report.HasErrors() {
-			t.Error("expected HasErrors() true when error-severity result has Passed false")
+			t.Error("report.HasErrors() = false, want true when error-severity result has Passed false")
 		}
 	})
 
@@ -238,7 +238,7 @@ func TestDiagnosticReport(t *testing.T) {
 			},
 		}
 		if report.HasErrors() {
-			t.Error("expected HasErrors() false when only warning-severity failures exist")
+			t.Error("report.HasErrors() = true, want false when only warning-severity failures exist")
 		}
 	})
 
@@ -252,7 +252,7 @@ func TestDiagnosticReport(t *testing.T) {
 			},
 		}
 		if report.ErrorCount() != 2 {
-			t.Errorf("expected ErrorCount() 2, got %d", report.ErrorCount())
+			t.Errorf("report.ErrorCount() = %d, want 2", report.ErrorCount())
 		}
 	})
 
@@ -265,20 +265,20 @@ func TestDiagnosticReport(t *testing.T) {
 			},
 		}
 		if report.WarningCount() != 1 {
-			t.Errorf("expected WarningCount() 1, got %d", report.WarningCount())
+			t.Errorf("report.WarningCount() = %d, want 1", report.WarningCount())
 		}
 	})
 
 	t.Run("HasErrors returns false for empty report", func(t *testing.T) {
 		report := DiagnosticReport{}
 		if report.HasErrors() {
-			t.Error("expected HasErrors() false for empty report")
+			t.Error("report.HasErrors() = true, want false for empty report")
 		}
 		if report.ErrorCount() != 0 {
-			t.Errorf("expected ErrorCount() 0, got %d", report.ErrorCount())
+			t.Errorf("report.ErrorCount() = %d, want 0", report.ErrorCount())
 		}
 		if report.WarningCount() != 0 {
-			t.Errorf("expected WarningCount() 0, got %d", report.WarningCount())
+			t.Errorf("report.WarningCount() = %d, want 0", report.WarningCount())
 		}
 	})
 }

@@ -112,7 +112,7 @@ func TestAttachedFlagValue(t *testing.T) {
 		}
 		want := "Error: unknown flag \"--stauts=open\" for \"list\"\nRun tick help list for usage.\n"
 		if stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf("tick list --stauts=open stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -125,7 +125,7 @@ func TestAttachedFlagValue(t *testing.T) {
 		}
 		want := "Error: unknown flag \"--stauts=x\" for \"list\"\nRun tick help list for usage.\n"
 		if stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf("tick list --status=open --stauts=x stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -138,7 +138,7 @@ func TestAttachedFlagValue(t *testing.T) {
 		}
 		want := "Error: unknown flag \"--clear-tags=x\" for \"update\"\nRun tick help update for usage.\n"
 		if stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf("tick update %s --clear-tags=x stderr = %q, want %q", existingTask.ID, stderr, want)
 		}
 	})
 
@@ -151,7 +151,7 @@ func TestAttachedFlagValue(t *testing.T) {
 		}
 		want := "Error: unknown flag \"--json=x\" for \"list\"\nRun tick help list for usage.\n"
 		if stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf("tick list --json=x stderr = %q, want %q", stderr, want)
 		}
 	})
 

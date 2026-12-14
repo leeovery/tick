@@ -119,14 +119,16 @@ func TestParseShowArgs(t *testing.T) {
 
 	t.Run("it recognises every registered name", func(t *testing.T) {
 		for _, name := range slices.Sorted(maps.Keys(showFields)) {
-			_, sel, err := parseShowArgs([]string{"tick-a1b2", "--field", name}, nil)
-			if err != nil {
-				t.Errorf("parseShowArgs for %q returned error: %v", name, err)
-				continue
-			}
-			if !sel.includes(name) {
-				t.Errorf("%q should be selected", name)
-			}
+			t.Run(name, func(t *testing.T) {
+				_, sel, err := parseShowArgs([]string{"tick-a1b2", "--field", name}, nil)
+				if err != nil {
+					t.Errorf("parseShowArgs(--field %s) error = %v", name, err)
+					return
+				}
+				if !sel.includes(name) {
+					t.Errorf("parseShowArgs(--field %s) leaves %q unselected, want it selected", name, name)
+				}
+			})
 		}
 	})
 
@@ -176,8 +178,10 @@ func TestParseShowArgs(t *testing.T) {
 
 	t.Run("it refuses a position below 1 in the voice every count and index takes", func(t *testing.T) {
 		for _, pos := range []string{"0", "-1"} {
-			_, _, err := parseShowArgs([]string{"tick-a1b2", "--field", "notes." + pos}, nil)
-			assertFix(t, err, fmt.Sprintf("invalid notes position %q: must be an integer of 1 or more", pos), "Run tick help show for usage.")
+			t.Run(pos, func(t *testing.T) {
+				_, _, err := parseShowArgs([]string{"tick-a1b2", "--field", "notes." + pos}, nil)
+				assertFix(t, err, fmt.Sprintf("invalid notes position %q: must be an integer of 1 or more", pos), "Run tick help show for usage.")
+			})
 		}
 	})
 
@@ -196,24 +200,28 @@ func TestParseShowArgs(t *testing.T) {
 			{[]string{"tick-a1b2", "--field", "titel.1"}, "titel.1"},
 		}
 		for _, tc := range cases {
-			_, _, err := parseShowArgs(tc.args, nil)
-			if err == nil {
-				t.Errorf("parseShowArgs(%v) returned nil error", tc.args)
-				continue
-			}
-			assertFix(t, err, `unknown field "`+tc.name+`" for "show"`, "Run tick help show for usage.")
+			t.Run(fmt.Sprintf("%q", tc.args[2]), func(t *testing.T) {
+				_, _, err := parseShowArgs(tc.args, nil)
+				if err == nil {
+					t.Errorf("parseShowArgs(%v) returned nil error", tc.args)
+					return
+				}
+				assertFix(t, err, `unknown field "`+tc.name+`" for "show"`, "Run tick help show for usage.")
+			})
 		}
 	})
 
 	t.Run("it rejects a flag with no value, naming the flag given", func(t *testing.T) {
 		for _, flag := range []string{"--field", "--fields"} {
-			_, _, err := parseShowArgs([]string{"tick-a1b2", flag}, nil)
-			if err == nil {
-				t.Fatalf("parseShowArgs with bare %s returned nil error", flag)
-			}
-			if want := flag + " requires a value"; err.Error() != want {
-				t.Errorf("parseShowArgs with bare %s error = %q, want %q", flag, err.Error(), want)
-			}
+			t.Run(flag, func(t *testing.T) {
+				_, _, err := parseShowArgs([]string{"tick-a1b2", flag}, nil)
+				if err == nil {
+					t.Fatalf("parseShowArgs with bare %s returned nil error", flag)
+				}
+				if want := flag + " requires a value"; err.Error() != want {
+					t.Errorf("parseShowArgs with bare %s error = %q, want %q", flag, err.Error(), want)
+				}
+			})
 		}
 	})
 
@@ -223,7 +231,7 @@ func TestParseShowArgs(t *testing.T) {
 			t.Errorf("id = %q, want empty", id)
 		}
 		if sel == nil {
-			t.Fatal("selection should not be nil")
+			t.Fatalf("sel = %+v, want selection to not be nil", sel)
 		}
 	})
 }
@@ -281,8 +289,8 @@ func TestShowFieldFlag(t *testing.T) {
 		if stdout != "" {
 			t.Errorf("stdout = %q, want empty", stdout)
 		}
-		if !strings.Contains(stderr, `unknown field "titel"`) {
-			t.Errorf("stderr should name titel, got %q", stderr)
+		if want := "Error: unknown field \"titel\" for \"show\"\nRun tick help show for usage.\n"; stderr != want {
+			t.Errorf("tick --pretty show tick-a1b2c3 --field titel stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -296,8 +304,8 @@ func TestShowFieldFlag(t *testing.T) {
 		if stdout != "" {
 			t.Errorf("stdout = %q, want empty", stdout)
 		}
-		if !strings.Contains(stderr, `unknown field ""`) {
-			t.Errorf("stderr should carry the unrecognised-name error, got %q", stderr)
+		if want := "Error: unknown field \"\" for \"show\"\nRun tick help show for usage.\n"; stderr != want {
+			t.Errorf(`tick --pretty show tick-a1b2c3 --field "" stderr = %q, want %q`, stderr, want)
 		}
 	})
 
@@ -335,8 +343,8 @@ func TestShowFieldFlag(t *testing.T) {
 		if stdout != "" {
 			t.Errorf("stdout = %q, want empty", stdout)
 		}
-		if !strings.Contains(stderr, "--field requires a value") {
-			t.Errorf("stderr = %q, want the requires-a-value error", stderr)
+		if want := "Error: --field requires a value\n"; stderr != want {
+			t.Errorf("tick --pretty show tick-a1b2c3 --field stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -347,8 +355,8 @@ func TestShowFieldFlag(t *testing.T) {
 		if code == 0 {
 			t.Fatal("exit code = 0, want non-zero")
 		}
-		if !strings.Contains(stderr, "--field requires a value") {
-			t.Errorf("stderr = %q, want the requires-a-value error", stderr)
+		if want := "Error: --field requires a value\n"; stderr != want {
+			t.Errorf("tick show tick-a1b2c3 --field --json stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -362,8 +370,8 @@ func TestShowFieldFlag(t *testing.T) {
 		if stdout != "" {
 			t.Errorf("stdout = %q, want empty", stdout)
 		}
-		if !strings.Contains(stderr, "--quiet cannot be combined with --field") {
-			t.Errorf("stderr = %q, want the quiet refusal", stderr)
+		if want := "Error: --quiet cannot be combined with --field\n"; stderr != want {
+			t.Errorf("tick show tick-a1b2c3 --quiet --field title stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -386,8 +394,8 @@ func TestShowFieldFlag(t *testing.T) {
 		if code == 0 {
 			t.Fatal("exit code = 0, want non-zero")
 		}
-		if !strings.Contains(stderr, "task ID is required") {
-			t.Errorf("stderr = %q, want the missing-ID error", stderr)
+		if want := "Error: task ID is required\nUsage: tick show <id>\n"; stderr != want {
+			t.Errorf("tick show --field title stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -398,8 +406,8 @@ func TestShowFieldFlag(t *testing.T) {
 		if code == 0 {
 			t.Fatal("exit code = 0, want non-zero")
 		}
-		if !strings.Contains(stderr, `unknown flag "--field"`) {
-			t.Errorf("stderr = %q, want the unknown-flag error", stderr)
+		if want := "Error: unknown flag \"--field\" for \"create\"\nRun tick help create for usage.\n"; stderr != want {
+			t.Errorf(`tick create "New task" --field title stderr = %q, want %q`, stderr, want)
 		}
 	})
 }
@@ -650,9 +658,11 @@ func TestValidatePositions(t *testing.T) {
 
 	t.Run("it accepts a position within the section", func(t *testing.T) {
 		for _, field := range []string{"notes.2", "tags.1", "refs.1", "children.1", "blocked_by.1"} {
-			if err := validate(t, field); err != nil {
-				t.Errorf("ValidatePositions(%s) = %v, want nil", field, err)
-			}
+			t.Run(field, func(t *testing.T) {
+				if err := validate(t, field); err != nil {
+					t.Errorf("ValidatePositions(%s) = %v, want nil", field, err)
+				}
+			})
 		}
 	})
 
@@ -692,7 +702,7 @@ func TestValidatePositions(t *testing.T) {
 				t.Fatalf("ValidatePositions(%s) = nil, want an error", tc.field)
 			}
 			if err.Error() != tc.want {
-				t.Errorf("error = %q, want %q", err.Error(), tc.want)
+				t.Errorf("validate(t, tc.field) error = %q, want %q", err.Error(), tc.want)
 			}
 		})
 	}
@@ -706,23 +716,25 @@ func TestValidatePositions(t *testing.T) {
 		_, sel := parseSelection(t, "tick-a1b2c3", "--field", "tags.1")
 		err := sel.ValidatePositions(empty)
 		if err == nil || err.Error() != "tags.1 out of range: task has 0 tag(s)" {
-			t.Errorf("error = %v, want %q", err, "tags.1 out of range: task has 0 tag(s)")
+			t.Errorf("sel.ValidatePositions(empty) error = %v, want %q", err, "tags.1 out of range: task has 0 tag(s)")
 		}
 	})
 
 	t.Run("it reports the first failure in document order whatever the argument order", func(t *testing.T) {
 		for _, field := range []string{"refs.9,notes.9", "notes.9,refs.9"} {
-			err := validate(t, field)
-			if err == nil || err.Error() != "refs.9 out of range: task has 1 ref(s)" {
-				t.Errorf("ValidatePositions(%s) = %v, want the refs.9 error", field, err)
-			}
+			t.Run(field, func(t *testing.T) {
+				err := validate(t, field)
+				if err == nil || err.Error() != "refs.9 out of range: task has 1 ref(s)" {
+					t.Errorf("ValidatePositions(%s) = %v, want the refs.9 error", field, err)
+				}
+			})
 		}
 	})
 
 	t.Run("it reports the lowest out-of-range position within a section", func(t *testing.T) {
 		err := validate(t, "notes.9,notes.3")
 		if err == nil || err.Error() != "notes.3 out of range: task has 2 note(s)" {
-			t.Errorf("error = %v, want the notes.3 error", err)
+			t.Errorf(`validate(t, "notes.9,notes.3") error = %v, want the notes.3 error`, err)
 		}
 	})
 
@@ -809,7 +821,7 @@ func TestTaskDetailWithoutFieldSelection(t *testing.T) {
 	for name, formatter := range formatters {
 		t.Run("it renders a document with no field selection in "+name, func(t *testing.T) {
 			if detail.Fields != nil {
-				t.Fatal("detail.Fields should be nil")
+				t.Fatalf("detail.Fields = %+v, want detail.Fields to be nil", detail.Fields)
 			}
 			got := formatted(t).of(formatter.FormatTaskDetail(detail))
 			for _, substring := range want {
@@ -833,13 +845,17 @@ func TestRegisteredFieldRendering(t *testing.T) {
 		}
 
 		for _, name := range slices.Sorted(maps.Keys(showFields)) {
-			for _, f := range formatters {
-				detail := richDetail()
-				detail.Fields = fieldSelection(t, name)
-				if formatted(t).of(f.fmtr.FormatTaskDetail(detail)) == "" {
-					t.Errorf("%s renders nothing for field %q", f.format, name)
+			t.Run(name, func(t *testing.T) {
+				for _, f := range formatters {
+					t.Run(f.format, func(t *testing.T) {
+						detail := richDetail()
+						detail.Fields = fieldSelection(t, name)
+						if formatted(t).of(f.fmtr.FormatTaskDetail(detail)) == "" {
+							t.Errorf("%s renders nothing for field %q", f.format, name)
+						}
+					})
 				}
-			}
+			})
 		}
 	})
 }

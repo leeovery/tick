@@ -34,7 +34,7 @@ func TestDepTreeWiring(t *testing.T) {
 	t.Run("it rejects unknown flag on dep tree", func(t *testing.T) {
 		err := ValidateFlags("dep tree", []string{"--unknown"}, commandFlags)
 		if err == nil {
-			t.Fatal("expected error for --unknown on dep tree, got nil")
+			t.Fatal(`ValidateFlags("dep tree", []string{"--unknown"}, commandFlags) error = nil, want an error for --unknown on dep tree`)
 		}
 		assertUsageError(t, err, `unknown flag "--unknown" for "dep tree"`, "Run tick help dep for usage.")
 	})
@@ -42,7 +42,7 @@ func TestDepTreeWiring(t *testing.T) {
 	t.Run("it accepts global flags on dep tree", func(t *testing.T) {
 		err := ValidateFlags("dep tree", []string{"--quiet"}, commandFlags)
 		if err != nil {
-			t.Errorf("expected nil for global flag on dep tree, got %v", err)
+			t.Errorf(`ValidateFlags("dep tree", []string{"--quiet"}, commandFlags) error = %v, want nil for global flag on dep tree`, err)
 		}
 	})
 
@@ -60,7 +60,7 @@ func TestDepTreeWiring(t *testing.T) {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
 		if !strings.Contains(stdout, "tree") {
-			t.Errorf("dep help should mention 'tree', got %q", stdout)
+			t.Errorf("dep help = %q, want it to mention 'tree'", stdout)
 		}
 	})
 
@@ -656,10 +656,10 @@ func TestRunDepTree(t *testing.T) {
 
 		trees, ok := doc["trees"].([]any)
 		if !ok {
-			t.Fatalf("trees should be array (not null), got %T: %v", doc["trees"], doc["trees"])
+			t.Fatalf("trees = %T %v, want array (not null)", doc["trees"], doc["trees"])
 		}
 		if len(trees) != 0 {
-			t.Errorf("trees should be empty, got %d items", len(trees))
+			t.Errorf("trees holds %d items, want none", len(trees))
 		}
 		for key, want := range map[string]float64{"chains": 0, "longest": 0, "blocked": 0} {
 			if got := doc[key]; got != want {
@@ -729,7 +729,7 @@ func TestRunDepTree(t *testing.T) {
 			"\n" +
 			"1 chain, longest: 2, 2 blocked\n"
 		if stdout != want {
-			t.Errorf("stdout = %q, want %q", stdout, want)
+			t.Errorf("tick --pretty dep tree stdout = %q, want %q", stdout, want)
 		}
 	})
 
@@ -747,7 +747,7 @@ func TestRunDepTree(t *testing.T) {
 			"\n" +
 			"1 chain, longest: 1, 1 blocked\n"
 		if stdout != want {
-			t.Errorf("stdout = %q, want %q", stdout, want)
+			t.Errorf("tick --pretty dep tree stdout = %q, want %q", stdout, want)
 		}
 	})
 
@@ -766,7 +766,7 @@ func TestRunDepTree(t *testing.T) {
 			"\n" +
 			"1 chain, longest: 2, 2 blocked\n"
 		if stdout != want {
-			t.Errorf("stdout = %q, want %q", stdout, want)
+			t.Errorf("tick --pretty dep tree stdout = %q, want %q", stdout, want)
 		}
 	})
 
@@ -785,7 +785,7 @@ func TestRunDepTree(t *testing.T) {
 			"\n" +
 			"1 chain, longest: 2, 2 blocked\n"
 		if stdout != want {
-			t.Errorf("stdout = %q, want %q", stdout, want)
+			t.Errorf("tick --pretty dep tree stdout = %q, want %q", stdout, want)
 		}
 	})
 
@@ -820,17 +820,17 @@ func TestRunDepTree(t *testing.T) {
 		output := stdout
 		// Should show the task itself: ID, title, and status
 		if !strings.Contains(output, "tick-aaa111") {
-			t.Error("output should contain task ID")
+			t.Errorf("output = %q, want it to contain task ID", output)
 		}
 		if !strings.Contains(output, "Task A") {
-			t.Error("output should contain task title")
+			t.Errorf("output = %q, want it to contain task title", output)
 		}
 		if !strings.Contains(output, "open") {
-			t.Error("output should contain task status")
+			t.Errorf("output = %q, want it to contain task status", output)
 		}
 		// Should show "No dependencies." message
 		if !strings.Contains(output, "No dependencies.") {
-			t.Errorf("output should contain 'No dependencies.', got %q", output)
+			t.Errorf("tick --pretty dep tree tick-aaa111 output = %q, want it to contain 'No dependencies.'", output)
 		}
 	})
 
@@ -844,8 +844,8 @@ func TestRunDepTree(t *testing.T) {
 		if exitCode == 0 {
 			t.Fatal("expected non-zero exit code for nonexistent task ID")
 		}
-		if !strings.Contains(stderr, "not found") {
-			t.Errorf("stderr should contain 'not found', got %q", stderr)
+		if want := "Error: task \"tick-zzz999\" not found\n"; stderr != want {
+			t.Errorf("tick --pretty dep tree tick-zzz999 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -891,7 +891,7 @@ func TestRunDepTree(t *testing.T) {
 		}
 
 		if stdout != "" {
-			t.Errorf("stdout should be empty with --quiet, got %q", stdout)
+			t.Errorf("tick --pretty dep tree --quiet stdout = %q, want it to be empty with --quiet", stdout)
 		}
 	})
 
@@ -907,12 +907,12 @@ func TestRunDepTree(t *testing.T) {
 			t.Errorf("mode = %v, want %q", parsed["mode"], "focused")
 		}
 		if _, exists := parsed["message"]; exists {
-			t.Errorf("message key should be absent, got %v", parsed["message"])
+			t.Errorf("message key = %v, want it to be absent", parsed["message"])
 		}
 
 		target, ok := parsed["target"].(map[string]any)
 		if !ok {
-			t.Fatalf("target should be object, got %T: %v", parsed["target"], parsed["target"])
+			t.Fatalf("target = %T %v, want object", parsed["target"], parsed["target"])
 		}
 		if target["id"] != "tick-aaa111" {
 			t.Errorf("target.id = %v, want %q", target["id"], "tick-aaa111")
@@ -927,10 +927,10 @@ func TestRunDepTree(t *testing.T) {
 		for _, key := range []string{"blocked_by", "blocks"} {
 			nodes, ok := parsed[key].([]any)
 			if !ok {
-				t.Fatalf("%s should be array (not null), got %T: %v", key, parsed[key], parsed[key])
+				t.Fatalf("%s = %T %v, want array (not null)", key, parsed[key], parsed[key])
 			}
 			if len(nodes) != 0 {
-				t.Errorf("%s should be empty, got %d items", key, len(nodes))
+				t.Errorf("%s holds %d items, want none", key, len(nodes))
 			}
 		}
 	})
@@ -944,15 +944,15 @@ func TestRunDepTree(t *testing.T) {
 			t.Errorf("mode = %v, want %q", parsed["mode"], "full")
 		}
 		if _, exists := parsed["message"]; exists {
-			t.Errorf("message key should be absent, got %v", parsed["message"])
+			t.Errorf("message key = %v, want it to be absent", parsed["message"])
 		}
 
 		trees, ok := parsed["trees"].([]any)
 		if !ok {
-			t.Fatalf("trees should be array (not null), got %T: %v", parsed["trees"], parsed["trees"])
+			t.Fatalf("trees = %T %v, want array (not null)", parsed["trees"], parsed["trees"])
 		}
 		if len(trees) != 0 {
-			t.Errorf("trees should be empty, got %d items", len(trees))
+			t.Errorf("trees holds %d items, want none", len(trees))
 		}
 
 		for _, key := range []string{"chains", "longest", "blocked"} {
@@ -974,8 +974,8 @@ func TestRunDepTree(t *testing.T) {
 		if exitCode == 0 {
 			t.Fatal("expected non-zero exit code for ambiguous partial ID")
 		}
-		if !strings.Contains(stderr, "ambiguous") {
-			t.Errorf("stderr should contain 'ambiguous', got %q", stderr)
+		if want := "Error: ambiguous ID \"aaa\" matches: tick-aaa111, tick-aaa222\n"; stderr != want {
+			t.Errorf("tick --pretty dep tree aaa stderr = %q, want %q", stderr, want)
 		}
 	})
 

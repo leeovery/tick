@@ -99,7 +99,7 @@ func TestStoreLineReading(t *testing.T) {
 		}
 		want := "Error: could not parse tasks.jsonl: line 3: unexpected end of JSON input\n"
 		if stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf("tick --pretty list stderr = %q, want %q", stderr, want)
 		}
 	})
 }

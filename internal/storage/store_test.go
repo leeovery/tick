@@ -10,6 +10,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -153,16 +154,16 @@ func TestStoreLockTimeout(t *testing.T) {
 		defer store.Close()
 
 		err = store.Mutate(t.Context(), func(tasks []task.Task) ([]task.Task, error) {
-			t.Error("mutation function should not have been called")
+			t.Error("store.Mutate ran its function without the lock")
 			return tasks, nil
 		})
 		if err == nil {
-			t.Fatal("expected lock timeout error, got nil")
+			t.Fatal("store.Mutate(…) error = nil, want a lock timeout error")
 		}
 
 		expected := "could not acquire lock on .tick/lock - another process may be using tick"
 		if err.Error() != expected {
-			t.Errorf("error = %q, want %q", err.Error(), expected)
+			t.Errorf("store.Mutate(…) error = %q, want %q", err.Error(), expected)
 		}
 	})
 
@@ -185,16 +186,16 @@ func TestStoreLockTimeout(t *testing.T) {
 
 		// Test timeout on Query too.
 		err = store.query(t.Context(), func(db *sql.DB) error {
-			t.Error("query function should not have been called")
+			t.Error("store.query ran its function without the lock")
 			return nil
 		})
 		if err == nil {
-			t.Fatal("expected lock timeout error, got nil")
+			t.Fatal("store.query(…) error = nil, want a lock timeout error")
 		}
 
 		expected := "could not acquire lock on .tick/lock - another process may be using tick"
 		if err.Error() != expected {
-			t.Errorf("error = %q, want %q", err.Error(), expected)
+			t.Errorf("store.query(…) error = %q, want %q", err.Error(), expected)
 		}
 	})
 }
@@ -297,7 +298,7 @@ func TestStoreConcurrentLocks(t *testing.T) {
 			t.Fatalf("second shared lock returned error: %v", err)
 		}
 		if !locked {
-			t.Error("expected second shared lock to succeed, but it was blocked")
+			t.Error("TryRLock() beside a shared lock = false, want true")
 		}
 		if locked {
 			_ = lock2.Unlock()
@@ -323,7 +324,7 @@ func TestStoreConcurrentLocks(t *testing.T) {
 		}
 		if locked {
 			_ = sharedLock.Unlock()
-			t.Error("expected shared lock to be blocked by exclusive lock, but it succeeded")
+			t.Error("TryRLock() beside an exclusive lock = true, want false")
 		}
 	})
 
@@ -346,7 +347,7 @@ func TestStoreConcurrentLocks(t *testing.T) {
 		}
 		if locked {
 			_ = exclusiveLock.Unlock()
-			t.Error("expected exclusive lock to be blocked by shared lock, but it succeeded")
+			t.Error("TryLock() beside a shared lock = true, want false")
 		}
 	})
 }
@@ -369,10 +370,10 @@ func TestStoreWriteFlow(t *testing.T) {
 
 		err = store.Mutate(t.Context(), func(tasks []task.Task) ([]task.Task, error) {
 			if len(tasks) != 1 {
-				t.Errorf("expected 1 task passed to mutation, got %d", len(tasks))
+				t.Errorf("len(tasks) = %d, want 1 task passed to mutation", len(tasks))
 			}
 			if tasks[0].ID != "tick-aaaaaa" {
-				t.Errorf("expected task ID tick-aaaaaa, got %q", tasks[0].ID)
+				t.Errorf("tasks[0].ID = %q, want task ID tick-aaaaaa", tasks[0].ID)
 			}
 			return append(tasks, newTask), nil
 		})
@@ -387,7 +388,7 @@ func TestStoreWriteFlow(t *testing.T) {
 			t.Fatalf("ReadJSONL returned error: %v", err)
 		}
 		if len(readBack) != 2 {
-			t.Fatalf("expected 2 tasks in JSONL, got %d", len(readBack))
+			t.Fatalf("len(readBack) = %d, want 2 tasks in JSONL", len(readBack))
 		}
 		if readBack[1].ID != "tick-bbbbbb" {
 			t.Errorf("second task ID = %q, want %q", readBack[1].ID, "tick-bbbbbb")
@@ -400,7 +401,7 @@ func TestStoreWriteFlow(t *testing.T) {
 				return err
 			}
 			if count != 2 {
-				t.Errorf("expected 2 tasks in SQLite cache, got %d", count)
+				t.Errorf("count = %d, want 2 tasks in SQLite cache", count)
 			}
 
 			var title string
@@ -438,7 +439,7 @@ func TestStoreReadFlow(t *testing.T) {
 				return err
 			}
 			if count != 2 {
-				t.Errorf("expected 2 tasks in SQLite, got %d", count)
+				t.Errorf("count = %d, want 2 tasks in SQLite", count)
 			}
 
 			var title string
@@ -471,7 +472,7 @@ func TestStoreLockRelease(t *testing.T) {
 			return nil, fmt.Errorf("intentional mutation error")
 		})
 		if mutErr == nil {
-			t.Fatal("expected error from mutation, got nil")
+			t.Fatal("store.Mutate(…) error = nil, want an error from mutation")
 		}
 
 		// Lock should be released — subsequent mutation should succeed.
@@ -497,7 +498,7 @@ func TestStoreLockRelease(t *testing.T) {
 			return fmt.Errorf("intentional query error")
 		})
 		if queryErr == nil {
-			t.Fatal("expected error from query, got nil")
+			t.Fatal("store.query(…) error = nil, want an error from query")
 		}
 
 		// Lock should be released — subsequent query should succeed.
@@ -551,7 +552,7 @@ func TestStoreSQLiteFailure(t *testing.T) {
 			t.Fatalf("ReadJSONL returned error: %v", err)
 		}
 		if len(readBack) != 2 {
-			t.Fatalf("expected 2 tasks in JSONL, got %d", len(readBack))
+			t.Fatalf("len(readBack) = %d, want 2 tasks in JSONL", len(readBack))
 		}
 
 		// Clean up directory so next query can recreate cache.
@@ -566,7 +567,7 @@ func TestStoreSQLiteFailure(t *testing.T) {
 				return err
 			}
 			if count != 2 {
-				t.Errorf("expected 2 tasks after self-heal, got %d", count)
+				t.Errorf("count = %d, want 2 tasks after self-heal", count)
 			}
 			return nil
 		})
@@ -640,7 +641,7 @@ func TestStoreRebuild(t *testing.T) {
 
 		// Verify cache was created.
 		if _, statErr := os.Stat(cachePath); errors.Is(statErr, fs.ErrNotExist) {
-			t.Error("cache.db should exist after Rebuild")
+			t.Errorf("os.Stat(cache.db) after Rebuild error = %v, want the file there", statErr)
 		}
 	})
 
@@ -724,15 +725,15 @@ func TestStoreRebuild(t *testing.T) {
 
 		_, err = store.Rebuild(t.Context())
 		if err == nil {
-			t.Fatal("expected parse error, got nil")
+			t.Fatal("store.Rebuild(t.Context()) error = nil, want an error")
 		}
-		if !strings.Contains(err.Error(), "line 2 (tick-bbbbbb)") {
-			t.Errorf("error = %q, want it to name line 2 and tick-bbbbbb", err.Error())
+		if want := "could not parse tasks.jsonl: line 2 (tick-bbbbbb): json: cannot unmarshal string into Go struct field taskJSON.priority of type int"; err.Error() != want {
+			t.Errorf("store.Rebuild(t.Context()) error = %q, want %q", err, want)
 		}
 
 		after, err := os.ReadFile(cachePath)
 		if err != nil {
-			t.Fatalf("cache.db should survive a failed rebuild: %v", err)
+			t.Fatalf("os.ReadFile(cache.db) after a failed rebuild error = %v, want the file kept", err)
 		}
 		if !bytes.Equal(before, after) {
 			t.Error("cache.db changed after a failed rebuild, want byte-for-byte unchanged")
@@ -761,9 +762,6 @@ func TestStoreRebuild(t *testing.T) {
 			var hash string
 			if qErr := db.QueryRowContext(t.Context(), "SELECT value FROM metadata WHERE key = 'jsonl_hash'").Scan(&hash); qErr != nil {
 				return qErr
-			}
-			if hash == "" {
-				t.Error("hash should not be empty after Rebuild")
 			}
 			if len(hash) != 64 {
 				t.Errorf("hash length = %d, want 64 (SHA256 hex)", len(hash))
@@ -794,12 +792,12 @@ func TestStoreRebuild(t *testing.T) {
 
 		_, err = store.Rebuild(t.Context())
 		if err == nil {
-			t.Fatal("expected lock timeout error, got nil")
+			t.Fatal("store.Rebuild(t.Context()) error = nil, want a lock timeout error")
 		}
 
 		expected := "could not acquire lock on .tick/lock - another process may be using tick"
 		if err.Error() != expected {
-			t.Errorf("error = %q, want %q", err.Error(), expected)
+			t.Errorf("store.Rebuild(t.Context()) error = %q, want %q", err.Error(), expected)
 		}
 	})
 
@@ -834,7 +832,7 @@ func TestStoreRebuild(t *testing.T) {
 			"lock released",
 		}
 		if len(logged) != len(expectedMessages) {
-			t.Errorf("logged %d messages, want %d: %v", len(logged), len(expectedMessages), logged)
+			t.Errorf("Rebuild logged %d messages %v, want %d", len(logged), logged, len(expectedMessages))
 		}
 		for i, want := range expectedMessages {
 			if i >= len(logged) {
@@ -889,7 +887,7 @@ func TestStoreCacheFreshnessRecovery(t *testing.T) {
 				return qErr
 			}
 			if count != 1 {
-				t.Errorf("expected 1 task in cache, got %d", count)
+				t.Errorf("count = %d, want 1 task in cache", count)
 			}
 			return nil
 		})
@@ -923,7 +921,7 @@ func TestStoreCacheFreshnessRecovery(t *testing.T) {
 				return qErr
 			}
 			if count != 1 {
-				t.Errorf("expected 1 task in cache after corruption recovery, got %d", count)
+				t.Errorf("count = %d, want 1 task in cache after corruption recovery", count)
 			}
 			return nil
 		})
@@ -967,7 +965,7 @@ func TestStoreCacheFreshnessRecovery(t *testing.T) {
 				return qErr
 			}
 			if count != 2 {
-				t.Errorf("expected 2 tasks after stale rebuild, got %d", count)
+				t.Errorf("count = %d, want 2 tasks after stale rebuild", count)
 			}
 
 			var title string
@@ -1038,7 +1036,7 @@ func TestStoreCacheFreshnessRecovery(t *testing.T) {
 				return qErr
 			}
 			if count != 1 {
-				t.Errorf("expected 1 task after metadata corruption recovery, got %d", count)
+				t.Errorf("count = %d, want 1 task after metadata corruption recovery", count)
 			}
 			return nil
 		})
@@ -1118,7 +1116,7 @@ func TestReadTasks(t *testing.T) {
 
 		got, err := store.ReadTasks(t.Context())
 		if err != nil {
-			t.Fatalf("ReadTasks should succeed with concurrent shared lock, got error: %v", err)
+			t.Fatalf("ReadTasks beside a shared lock error = %v", err)
 		}
 		if len(got) != 1 {
 			t.Errorf("ReadTasks returned %d tasks, want 1", len(got))
@@ -1144,12 +1142,12 @@ func TestReadTasks(t *testing.T) {
 
 		_, err = store.ReadTasks(t.Context())
 		if err == nil {
-			t.Fatal("expected lock timeout error, got nil")
+			t.Fatal("store.ReadTasks(t.Context()) error = nil, want a lock timeout error")
 		}
 
 		expected := "could not acquire lock on .tick/lock - another process may be using tick"
 		if err.Error() != expected {
-			t.Errorf("error = %q, want %q", err.Error(), expected)
+			t.Errorf("store.ReadTasks(t.Context()) error = %q, want %q", err.Error(), expected)
 		}
 	})
 
@@ -1230,7 +1228,7 @@ func TestStoreStaleCacheRebuild(t *testing.T) {
 		// Mutate should see the externally modified tasks (cache rebuilt).
 		err = store.Mutate(t.Context(), func(tasks []task.Task) ([]task.Task, error) {
 			if len(tasks) != 2 {
-				t.Errorf("expected 2 tasks (after external modification), got %d", len(tasks))
+				t.Errorf("len(tasks) = %d, want 2 tasks (after external modification)", len(tasks))
 			}
 			// Verify it sees the modified title.
 			if tasks[0].Title != "Task A Modified" {
@@ -1278,7 +1276,7 @@ func TestStoreStaleCacheRebuild(t *testing.T) {
 				return err
 			}
 			if count != 2 {
-				t.Errorf("expected 2 tasks after stale rebuild, got %d", count)
+				t.Errorf("count = %d, want 2 tasks after stale rebuild", count)
 			}
 
 			var title string
@@ -1344,7 +1342,7 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 				return qErr
 			}
 			if count != 1 {
-				t.Errorf("expected 1 task after version-triggered rebuild, got %d", count)
+				t.Errorf("count = %d, want 1 task after version-triggered rebuild", count)
 			}
 
 			var title string
@@ -1416,7 +1414,7 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 				return qErr
 			}
 			if count != 1 {
-				t.Errorf("expected 1 task after missing-version rebuild, got %d", count)
+				t.Errorf("count = %d, want 1 task after missing-version rebuild", count)
 			}
 
 			// schema_version should now exist and equal CurrentSchemaVersion.
@@ -1465,7 +1463,7 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 				return qErr
 			}
 			if count != 1 {
-				t.Errorf("expected 1 task, got %d", count)
+				t.Errorf("count = %d, want 1 task", count)
 			}
 			return nil
 		})
@@ -1474,10 +1472,8 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 		}
 
 		// Verify no "schema version mismatch" message was logged.
-		for _, msg := range logged {
-			if msg == "schema version mismatch" || containsSubstring(msg, "schema version mismatch") {
-				t.Errorf("unexpected schema version mismatch log: %q", msg)
-			}
+		if logsHolding(logged, "schema version mismatch") {
+			t.Errorf("second query logged %q, want no schema version mismatch", logged)
 		}
 	})
 
@@ -1527,7 +1523,7 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 				return qErr
 			}
 			if count != 1 {
-				t.Errorf("expected 1 task after schema error recovery, got %d", count)
+				t.Errorf("count = %d, want 1 task after schema error recovery", count)
 			}
 
 			// schema_version should be correct after recovery.
@@ -1703,7 +1699,7 @@ func TestStoreSchemaVersionUpgrade(t *testing.T) {
 				return qErr
 			}
 			if count != 1 {
-				t.Errorf("first query: expected 1 task, got %d", count)
+				t.Errorf("first query: count = %d, want 1 task", count)
 			}
 			return nil
 		})
@@ -1712,21 +1708,10 @@ func TestStoreSchemaVersionUpgrade(t *testing.T) {
 		}
 
 		// Verify first query logged version mismatch and rebuild.
-		foundMismatch := false
-		foundRebuild := false
-		for _, msg := range logged {
-			if containsSubstring(msg, "schema version mismatch") {
-				foundMismatch = true
+		for _, want := range []string{"schema version mismatch", "rebuilding cache"} {
+			if !logsHolding(logged, want) {
+				t.Errorf("first query logged %q, want a line holding %q", logged, want)
 			}
-			if containsSubstring(msg, "rebuilding cache") {
-				foundRebuild = true
-			}
-		}
-		if !foundMismatch {
-			t.Errorf("first query did not log schema version mismatch; logs: %v", logged)
-		}
-		if !foundRebuild {
-			t.Errorf("first query did not log rebuilding cache; logs: %v", logged)
 		}
 
 		// Clear logs before second query.
@@ -1739,7 +1724,7 @@ func TestStoreSchemaVersionUpgrade(t *testing.T) {
 				return qErr
 			}
 			if count != 1 {
-				t.Errorf("second query: expected 1 task, got %d", count)
+				t.Errorf("second query: count = %d, want 1 task", count)
 			}
 			return nil
 		})
@@ -1748,25 +1733,18 @@ func TestStoreSchemaVersionUpgrade(t *testing.T) {
 		}
 
 		// Verify second query logged "cache is fresh" and no mismatch/rebuild.
-		foundFresh := false
-		for _, msg := range logged {
-			if containsSubstring(msg, "cache is fresh") {
-				foundFresh = true
-			}
-			if containsSubstring(msg, "schema version mismatch") {
-				t.Errorf("second query unexpectedly logged schema version mismatch: %q", msg)
-			}
-			if containsSubstring(msg, "rebuilding cache") {
-				t.Errorf("second query unexpectedly logged rebuilding cache: %q", msg)
-			}
+		if !logsHolding(logged, "cache is fresh") {
+			t.Errorf("second query logged %q, want a line holding %q", logged, "cache is fresh")
 		}
-		if !foundFresh {
-			t.Errorf("second query did not log cache is fresh; logs: %v", logged)
+		for _, unwanted := range []string{"schema version mismatch", "rebuilding cache"} {
+			if logsHolding(logged, unwanted) {
+				t.Errorf("second query logged %q, want no line holding %q", logged, unwanted)
+			}
 		}
 	})
 }
 
-// containsSubstring checks if s contains substr.
-func containsSubstring(s, substr string) bool {
-	return len(s) >= len(substr) && (s == substr || len(s) > 0 && strings.Contains(s, substr))
+// logsHolding reports whether any logged line holds substr.
+func logsHolding(logged []string, substr string) bool {
+	return slices.ContainsFunc(logged, func(line string) bool { return strings.Contains(line, substr) })
 }

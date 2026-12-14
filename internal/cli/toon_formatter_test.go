@@ -142,7 +142,7 @@ func TestToonFormatter(t *testing.T) {
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		sections := strings.Split(result, "\n\n")
 		if len(sections) != 5 {
-			t.Fatalf("expected 5 sections, got %d: %q", len(sections), result)
+			t.Fatalf("len(sections) = %d, want 5 sections: %q", len(sections), result)
 		}
 		// Section 1: the task's own fields
 		doc := decodeToonDoc(t, sections[0])
@@ -224,7 +224,7 @@ func TestToonFormatter(t *testing.T) {
 		// Should have exactly 4 sections (task, blocked_by, children, notes)
 		sections := strings.Split(result, "\n\n")
 		if len(sections) != 4 {
-			t.Errorf("expected 4 sections (no description), got %d: %q", len(sections), result)
+			t.Errorf("len(sections) = %d, want 4 sections (no description): %q", len(sections), result)
 		}
 	})
 
@@ -584,7 +584,7 @@ func TestToonFormatter(t *testing.T) {
 		refs := []string{"gh-123"}
 		result := formatted(t).of(f.FormatTaskDetail(detailWith(nil, refs)))
 		if !strings.Contains(result, "refs[1]: gh-123") {
-			t.Errorf("should contain single-item inline refs list, got:\n%s", result)
+			t.Errorf("result =\n%s\nwant it to contain single-item inline refs list", result)
 		}
 		assertToonStringList(t, decodeToonDoc(t, result), "refs", refs)
 	})
@@ -831,8 +831,8 @@ func TestToonFormatter(t *testing.T) {
 		if got != "" {
 			t.Errorf("encodeToonFields = %q, want empty string", got)
 		}
-		if !strings.Contains(err.Error(), "description") {
-			t.Errorf("error = %q, want it to name the description field", err)
+		if want := "cannot encode field description as TOON: toon: unsupported control character U+001B in string"; err.Error() != want {
+			t.Errorf("encodeToonFields(…) error = %q, want %q", err, want)
 		}
 	})
 
@@ -844,8 +844,8 @@ func TestToonFormatter(t *testing.T) {
 		if got != "" {
 			t.Errorf("encodeToonSection = %q, want empty string", got)
 		}
-		if !strings.Contains(err.Error(), "notes") {
-			t.Errorf("error = %q, want it to name the notes section", err)
+		if want := "cannot encode section notes as TOON: toon: unsupported control character U+001B in string"; err.Error() != want {
+			t.Errorf("encodeToonSection(…) error = %q, want %q", err, want)
 		}
 	})
 
@@ -1104,7 +1104,7 @@ func TestToonFormatDepTree(t *testing.T) {
 		}))
 
 		if strings.Contains(result, "No dependencies.") {
-			t.Errorf("output should carry no prose, got:\n%s", result)
+			t.Errorf("output =\n%s\nwant it to carry no prose", result)
 		}
 		decodeToonDoc(t, result)
 	})
@@ -1294,16 +1294,20 @@ func TestToonFilteredTaskDetail(t *testing.T) {
 
 	t.Run("it renders a count-zero header for an always-present section", func(t *testing.T) {
 		for _, name := range []string{"notes", "children", "blocked_by"} {
-			result := filtered(t, detailWithDescription(""), name)
-			assertToonRowsEmpty(t, decodeToonDoc(t, result), name)
+			t.Run(name, func(t *testing.T) {
+				result := filtered(t, detailWithDescription(""), name)
+				assertToonRowsEmpty(t, decodeToonDoc(t, result), name)
+			})
 		}
 	})
 
 	t.Run("it renders nothing for a carried-only field the task lacks", func(t *testing.T) {
 		for _, name := range []string{"tags", "refs", "description", "type", "parent", "closed"} {
-			if result := filtered(t, detailWithDescription(""), name); result != "" {
-				t.Errorf("--field %s = %q, want empty", name, result)
-			}
+			t.Run(name, func(t *testing.T) {
+				if result := filtered(t, detailWithDescription(""), name); result != "" {
+					t.Errorf("--field %s = %q, want empty", name, result)
+				}
+			})
 		}
 	})
 

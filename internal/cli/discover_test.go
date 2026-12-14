@@ -173,10 +173,12 @@ func TestDiscoverTickDirInGit(t *testing.T) {
 		separateClone := filepath.Join(worktree, "vendor", "lib")
 		mkdirAll(t, filepath.Join(separateClone, ".git"))
 		for _, start := range []string{"vendor/lib/src", "nr", "a/b/c/x"} {
-			dir := filepath.Join(worktree, filepath.FromSlash(start))
-			mkdirAll(t, dir)
+			t.Run(strings.ReplaceAll(start, "/", " "), func(t *testing.T) {
+				dir := filepath.Join(worktree, filepath.FromSlash(start))
+				mkdirAll(t, dir)
 
-			assertDiscovers(t, dir, mainTick)
+				assertDiscovers(t, dir, mainTick)
+			})
 		}
 	})
 
@@ -620,11 +622,11 @@ func TestInitInLinkedWorktree(t *testing.T) {
 		var stdout bytes.Buffer
 		err := RunInit(t.Context(), Input{Dir: worktree, Formatter: &PrettyFormatter{}, Stdout: &stdout})
 		if err == nil {
-			t.Fatal("expected RunInit to refuse in a linked worktree, got nil")
+			t.Fatal("RunInit in a linked worktree error = nil, want a refusal")
 		}
 		want := "tick init runs in the repository's main checkout: " + main
 		if err.Error() != want {
-			t.Errorf("error = %q, want %q", err.Error(), want)
+			t.Errorf("RunInit(…) error = %q, want %q", err.Error(), want)
 		}
 		if _, err := os.Stat(filepath.Join(worktree, ".tick")); !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf(".tick/ should not exist in the worktree, stat error = %v", err)
@@ -633,7 +635,7 @@ func TestInitInLinkedWorktree(t *testing.T) {
 			t.Errorf(".tick/ should not exist in the main checkout, stat error = %v", err)
 		}
 		if stdout.String() != "" {
-			t.Errorf("stdout should be empty, got %q", stdout.String())
+			t.Errorf("stdout = %q, want it to be empty", stdout.String())
 		}
 	})
 
@@ -686,7 +688,7 @@ func TestInitInLinkedWorktree(t *testing.T) {
 func assertStderrLine(t *testing.T, stderr, want string) {
 	t.Helper()
 	if !slices.Contains(strings.Split(stderr, "\n"), want) {
-		t.Errorf("stderr should hold the line %q, got %q", want, stderr)
+		t.Errorf("stderr = %q, want it to hold the line %q", want, stderr)
 	}
 }
 
@@ -1053,9 +1055,11 @@ func TestLinkedWorktreeSharesMainList(t *testing.T) {
 		runGit(t, proj, "worktree", "add", "--quiet", "feat")
 
 		for _, name := range []string{"main", "feat"} {
-			worktree := filepath.Join(proj, name)
-			runTickOK(t, worktree, "init")
-			assertDiscovers(t, worktree, filepath.Join(worktree, ".tick"))
+			t.Run(name, func(t *testing.T) {
+				worktree := filepath.Join(proj, name)
+				runTickOK(t, worktree, "init")
+				assertDiscovers(t, worktree, filepath.Join(worktree, ".tick"))
+			})
 		}
 		if _, err := os.Stat(filepath.Join(proj, ".tick")); !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf("the bare repository's holder should hold no .tick/, stat error = %v", err)

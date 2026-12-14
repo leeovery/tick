@@ -536,7 +536,7 @@ func TestREADMESamplesMatchRenderedOutput(t *testing.T) {
 	t.Run("it fails when a documented sample has no matching README block", func(t *testing.T) {
 		missing := readmeSample{firstLine: readmeMissingAnchorFixture, occurrence: 1}
 		if _, err := findREADMEBlock(fences, missing); err == nil {
-			t.Errorf("expected an error for first line %q, got nil", readmeMissingAnchorFixture)
+			t.Errorf("findREADMEBlock(fences, missing) error = nil, want an error for first line %q", readmeMissingAnchorFixture)
 		}
 	})
 }
