@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -64,18 +63,11 @@ func TestFormatIntegration(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				dir, _ := setupTickProject(t)
-				var stdoutBuf, stderrBuf bytes.Buffer
-				app := &App{
-					Stdout: &stdoutBuf,
-					Stderr: &stderrBuf,
-					Getwd:  func() (string, error) { return dir, nil },
-					Clock:  testClock,
-				}
-				exitCode := app.Run(t.Context(), []string{"tick", tt.flag, "create", "Test task"})
+				stdout, stderr, exitCode := runTick(t, dir, tt.flag, "create", "Test task")
 				if exitCode != 0 {
-					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 				}
-				tt.checkFunc(t, stdoutBuf.String())
+				tt.checkFunc(t, stdout)
 			})
 		}
 	})
@@ -141,18 +133,11 @@ func TestFormatIntegration(t *testing.T) {
 					Priority: 2, Created: now, Updated: now,
 				}
 				dir, _ := setupTickProjectWithTasks(t, []task.Task{openTask})
-				var stdoutBuf, stderrBuf bytes.Buffer
-				app := &App{
-					Stdout: &stdoutBuf,
-					Stderr: &stderrBuf,
-					Getwd:  func() (string, error) { return dir, nil },
-					Clock:  testClock,
-				}
-				exitCode := app.Run(t.Context(), []string{"tick", tt.flag, "start", "tick-aaa111"})
+				stdout, stderr, exitCode := runTick(t, dir, tt.flag, "start", "tick-aaa111")
 				if exitCode != 0 {
-					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 				}
-				tt.checkFunc(t, stdoutBuf.String())
+				tt.checkFunc(t, stdout)
 			})
 		}
 	})
@@ -211,18 +196,11 @@ func TestFormatIntegration(t *testing.T) {
 					Priority: 2, Created: now, Updated: now,
 				}
 				dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
-				var stdoutBuf, stderrBuf bytes.Buffer
-				app := &App{
-					Stdout: &stdoutBuf,
-					Stderr: &stderrBuf,
-					Getwd:  func() (string, error) { return dir, nil },
-					Clock:  testClock,
-				}
-				exitCode := app.Run(t.Context(), []string{"tick", tt.flag, "dep", "add", "tick-aaa111", "tick-bbb222"})
+				stdout, stderr, exitCode := runTick(t, dir, tt.flag, "dep", "add", "tick-aaa111", "tick-bbb222")
 				if exitCode != 0 {
-					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 				}
-				tt.checkFunc(t, stdoutBuf.String())
+				tt.checkFunc(t, stdout)
 			})
 		}
 	})
@@ -281,18 +259,11 @@ func TestFormatIntegration(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				dir, _ := setupTickProjectWithTasks(t, tasks)
-				var stdoutBuf, stderrBuf bytes.Buffer
-				app := &App{
-					Stdout: &stdoutBuf,
-					Stderr: &stderrBuf,
-					Getwd:  func() (string, error) { return dir, nil },
-					Clock:  testClock,
-				}
-				exitCode := app.Run(t.Context(), []string{"tick", tt.flag, "list"})
+				stdout, stderr, exitCode := runTick(t, dir, tt.flag, "list")
 				if exitCode != 0 {
-					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 				}
-				tt.checkFunc(t, stdoutBuf.String())
+				tt.checkFunc(t, stdout)
 			})
 		}
 	})
@@ -347,18 +318,11 @@ func TestFormatIntegration(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				dir, _ := setupTickProjectWithTasks(t, tasks)
-				var stdoutBuf, stderrBuf bytes.Buffer
-				app := &App{
-					Stdout: &stdoutBuf,
-					Stderr: &stderrBuf,
-					Getwd:  func() (string, error) { return dir, nil },
-					Clock:  testClock,
-				}
-				exitCode := app.Run(t.Context(), []string{"tick", tt.flag, "show", "tick-aaa111"})
+				stdout, stderr, exitCode := runTick(t, dir, tt.flag, "show", "tick-aaa111")
 				if exitCode != 0 {
-					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 				}
-				tt.checkFunc(t, stdoutBuf.String())
+				tt.checkFunc(t, stdout)
 			})
 		}
 	})
@@ -410,18 +374,11 @@ func TestFormatIntegration(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				dir := t.TempDir()
-				var stdoutBuf, stderrBuf bytes.Buffer
-				app := &App{
-					Stdout: &stdoutBuf,
-					Stderr: &stderrBuf,
-					Getwd:  func() (string, error) { return dir, nil },
-					Clock:  testClock,
-				}
-				exitCode := app.Run(t.Context(), []string{"tick", tt.flag, "init"})
+				stdout, stderr, exitCode := runTick(t, dir, tt.flag, "init")
 				if exitCode != 0 {
-					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 				}
-				tt.checkFunc(t, stdoutBuf.String())
+				tt.checkFunc(t, stdout)
 			})
 		}
 	})
@@ -429,21 +386,14 @@ func TestFormatIntegration(t *testing.T) {
 	t.Run("it applies --quiet override for each command type", func(t *testing.T) {
 		t.Run("create outputs ID only when quiet", func(t *testing.T) {
 			dir, tickDir := setupTickProject(t)
-			var stdoutBuf, stderrBuf bytes.Buffer
-			app := &App{
-				Stdout: &stdoutBuf,
-				Stderr: &stderrBuf,
-				Getwd:  func() (string, error) { return dir, nil },
-				Clock:  testClock,
-			}
-			exitCode := app.Run(t.Context(), []string{"tick", "--quiet", "create", "Quiet task"})
+			stdout, stderr, exitCode := runTick(t, dir, "--quiet", "create", "Quiet task")
 			if exitCode != 0 {
-				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 			}
 			tasks := readPersistedTasks(t, tickDir)
 			expected := string(tasks[0].ID) + "\n"
-			if stdoutBuf.String() != expected {
-				t.Errorf("stdout = %q, want %q", stdoutBuf.String(), expected)
+			if stdout != expected {
+				t.Errorf("stdout = %q, want %q", stdout, expected)
 			}
 		})
 
@@ -453,19 +403,12 @@ func TestFormatIntegration(t *testing.T) {
 				Priority: 2, Created: now, Updated: now,
 			}
 			dir, _ := setupTickProjectWithTasks(t, []task.Task{openTask})
-			var stdoutBuf, stderrBuf bytes.Buffer
-			app := &App{
-				Stdout: &stdoutBuf,
-				Stderr: &stderrBuf,
-				Getwd:  func() (string, error) { return dir, nil },
-				Clock:  testClock,
-			}
-			exitCode := app.Run(t.Context(), []string{"tick", "--quiet", "start", "tick-aaa111"})
+			stdout, stderr, exitCode := runTick(t, dir, "--quiet", "start", "tick-aaa111")
 			if exitCode != 0 {
-				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 			}
-			if stdoutBuf.String() != "" {
-				t.Errorf("quiet transition should produce no output, got %q", stdoutBuf.String())
+			if stdout != "" {
+				t.Errorf("quiet transition should produce no output, got %q", stdout)
 			}
 		})
 
@@ -479,19 +422,12 @@ func TestFormatIntegration(t *testing.T) {
 				Priority: 2, Created: now, Updated: now,
 			}
 			dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
-			var stdoutBuf, stderrBuf bytes.Buffer
-			app := &App{
-				Stdout: &stdoutBuf,
-				Stderr: &stderrBuf,
-				Getwd:  func() (string, error) { return dir, nil },
-				Clock:  testClock,
-			}
-			exitCode := app.Run(t.Context(), []string{"tick", "--quiet", "dep", "add", "tick-aaa111", "tick-bbb222"})
+			stdout, stderr, exitCode := runTick(t, dir, "--quiet", "dep", "add", "tick-aaa111", "tick-bbb222")
 			if exitCode != 0 {
-				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 			}
-			if stdoutBuf.String() != "" {
-				t.Errorf("quiet dep add should produce no output, got %q", stdoutBuf.String())
+			if stdout != "" {
+				t.Errorf("quiet dep add should produce no output, got %q", stdout)
 			}
 		})
 
@@ -501,20 +437,13 @@ func TestFormatIntegration(t *testing.T) {
 				{ID: "tick-bbb222", Title: "Second", Status: task.StatusOpen, Priority: 2, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
 			}
 			dir, _ := setupTickProjectWithTasks(t, tasks)
-			var stdoutBuf, stderrBuf bytes.Buffer
-			app := &App{
-				Stdout: &stdoutBuf,
-				Stderr: &stderrBuf,
-				Getwd:  func() (string, error) { return dir, nil },
-				Clock:  testClock,
-			}
-			exitCode := app.Run(t.Context(), []string{"tick", "--quiet", "list"})
+			stdout, stderr, exitCode := runTick(t, dir, "--quiet", "list")
 			if exitCode != 0 {
-				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 			}
 			expected := "tick-aaa111\ntick-bbb222\n"
-			if stdoutBuf.String() != expected {
-				t.Errorf("stdout = %q, want %q", stdoutBuf.String(), expected)
+			if stdout != expected {
+				t.Errorf("stdout = %q, want %q", stdout, expected)
 			}
 		})
 
@@ -523,38 +452,24 @@ func TestFormatIntegration(t *testing.T) {
 				{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
 			}
 			dir, _ := setupTickProjectWithTasks(t, tasks)
-			var stdoutBuf, stderrBuf bytes.Buffer
-			app := &App{
-				Stdout: &stdoutBuf,
-				Stderr: &stderrBuf,
-				Getwd:  func() (string, error) { return dir, nil },
-				Clock:  testClock,
-			}
-			exitCode := app.Run(t.Context(), []string{"tick", "--quiet", "show", "tick-aaa111"})
+			stdout, stderr, exitCode := runTick(t, dir, "--quiet", "show", "tick-aaa111")
 			if exitCode != 0 {
-				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 			}
 			expected := "tick-aaa111\n"
-			if stdoutBuf.String() != expected {
-				t.Errorf("stdout = %q, want %q", stdoutBuf.String(), expected)
+			if stdout != expected {
+				t.Errorf("stdout = %q, want %q", stdout, expected)
 			}
 		})
 
 		t.Run("init outputs nothing when quiet", func(t *testing.T) {
 			dir := t.TempDir()
-			var stdoutBuf, stderrBuf bytes.Buffer
-			app := &App{
-				Stdout: &stdoutBuf,
-				Stderr: &stderrBuf,
-				Getwd:  func() (string, error) { return dir, nil },
-				Clock:  testClock,
-			}
-			exitCode := app.Run(t.Context(), []string{"tick", "--quiet", "init"})
+			stdout, stderr, exitCode := runTick(t, dir, "--quiet", "init")
 			if exitCode != 0 {
-				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 			}
-			if stdoutBuf.String() != "" {
-				t.Errorf("quiet init should produce no output, got %q", stdoutBuf.String())
+			if stdout != "" {
+				t.Errorf("quiet init should produce no output, got %q", stdout)
 			}
 		})
 	})
@@ -597,18 +512,11 @@ func TestFormatIntegration(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				dir, _ := setupTickProject(t)
-				var stdoutBuf, stderrBuf bytes.Buffer
-				app := &App{
-					Stdout: &stdoutBuf,
-					Stderr: &stderrBuf,
-					Getwd:  func() (string, error) { return dir, nil },
-					Clock:  testClock,
-				}
-				exitCode := app.Run(t.Context(), []string{"tick", tt.flag, "list"})
+				stdout, stderr, exitCode := runTick(t, dir, tt.flag, "list")
 				if exitCode != 0 {
-					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 				}
-				tt.checkFunc(t, stdoutBuf.String())
+				tt.checkFunc(t, stdout)
 			})
 		}
 	})
@@ -620,40 +528,24 @@ func TestFormatIntegration(t *testing.T) {
 
 		t.Run("non-TTY defaults to toon", func(t *testing.T) {
 			dir, _ := setupTickProjectWithTasks(t, tasks)
-			var stdoutBuf, stderrBuf bytes.Buffer
-			app := &App{
-				Stdout: &stdoutBuf,
-				Stderr: &stderrBuf,
-				Getwd:  func() (string, error) { return dir, nil },
-				Clock:  testClock,
-				IsTTY:  false,
-			}
-			exitCode := app.Run(t.Context(), []string{"tick", "show", "tick-aaa111"})
+			stdout, stderr, exitCode := runTick(t, dir, "show", "tick-aaa111")
 			if exitCode != 0 {
-				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 			}
-			doc := decodeToonDoc(t, stdoutBuf.String())
+			doc := decodeToonDoc(t, stdout)
 			assertToonFields(t, doc, map[string]any{"id": "tick-aaa111"})
 			assertToonKeysPresent(t, doc, "notes")
 		})
 
 		t.Run("TTY defaults to pretty", func(t *testing.T) {
 			dir, _ := setupTickProjectWithTasks(t, tasks)
-			var stdoutBuf, stderrBuf bytes.Buffer
-			app := &App{
-				Stdout: &stdoutBuf,
-				Stderr: &stderrBuf,
-				Getwd:  func() (string, error) { return dir, nil },
-				Clock:  testClock,
-				IsTTY:  true,
-			}
-			exitCode := app.Run(t.Context(), []string{"tick", "show", "tick-aaa111"})
+			stdout, stderr, exitCode := newTestApp(t, inDir(dir), onTTY).run(t, "show", "tick-aaa111")
 			if exitCode != 0 {
-				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 			}
 			// Pretty format uses "ID:" prefix
-			if !strings.Contains(stdoutBuf.String(), "ID:") {
-				t.Errorf("TTY should default to pretty format, got %q", stdoutBuf.String())
+			if !strings.Contains(stdout, "ID:") {
+				t.Errorf("TTY should default to pretty format, got %q", stdout)
 			}
 		})
 	})
@@ -665,59 +557,35 @@ func TestFormatIntegration(t *testing.T) {
 
 		t.Run("--toon overrides TTY default", func(t *testing.T) {
 			dir, _ := setupTickProjectWithTasks(t, tasks)
-			var stdoutBuf, stderrBuf bytes.Buffer
-			app := &App{
-				Stdout: &stdoutBuf,
-				Stderr: &stderrBuf,
-				Getwd:  func() (string, error) { return dir, nil },
-				Clock:  testClock,
-				IsTTY:  true, // Would default to pretty
-			}
-			exitCode := app.Run(t.Context(), []string{"tick", "--toon", "show", "tick-aaa111"})
+			stdout, stderr, exitCode := newTestApp(t, inDir(dir), onTTY).run(t, "--toon", "show", "tick-aaa111")
 			if exitCode != 0 {
-				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 			}
-			doc := decodeToonDoc(t, stdoutBuf.String())
+			doc := decodeToonDoc(t, stdout)
 			assertToonFields(t, doc, map[string]any{"id": "tick-aaa111"})
 			assertToonKeysPresent(t, doc, "notes")
 		})
 
 		t.Run("--pretty overrides piped default", func(t *testing.T) {
 			dir, _ := setupTickProjectWithTasks(t, tasks)
-			var stdoutBuf, stderrBuf bytes.Buffer
-			app := &App{
-				Stdout: &stdoutBuf,
-				Stderr: &stderrBuf,
-				Getwd:  func() (string, error) { return dir, nil },
-				Clock:  testClock,
-				IsTTY:  false, // Would default to toon
-			}
-			exitCode := app.Run(t.Context(), []string{"tick", "--pretty", "show", "tick-aaa111"})
+			stdout, stderr, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 			if exitCode != 0 {
-				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 			}
-			if !strings.Contains(stdoutBuf.String(), "ID:") {
-				t.Errorf("--pretty should force pretty format, got %q", stdoutBuf.String())
+			if !strings.Contains(stdout, "ID:") {
+				t.Errorf("--pretty should force pretty format, got %q", stdout)
 			}
 		})
 
 		t.Run("--json overrides piped default", func(t *testing.T) {
 			dir, _ := setupTickProjectWithTasks(t, tasks)
-			var stdoutBuf, stderrBuf bytes.Buffer
-			app := &App{
-				Stdout: &stdoutBuf,
-				Stderr: &stderrBuf,
-				Getwd:  func() (string, error) { return dir, nil },
-				Clock:  testClock,
-				IsTTY:  false, // Would default to toon
-			}
-			exitCode := app.Run(t.Context(), []string{"tick", "--json", "show", "tick-aaa111"})
+			stdout, stderr, exitCode := runTick(t, dir, "--json", "show", "tick-aaa111")
 			if exitCode != 0 {
-				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 			}
 			var obj map[string]any
-			if err := json.Unmarshal([]byte(strings.TrimSpace(stdoutBuf.String())), &obj); err != nil {
-				t.Errorf("--json should force JSON format, got error: %v, output: %q", err, stdoutBuf.String())
+			if err := json.Unmarshal([]byte(strings.TrimSpace(stdout)), &obj); err != nil {
+				t.Errorf("--json should force JSON format, got error: %v, output: %q", err, stdout)
 			}
 		})
 	})
@@ -728,43 +596,29 @@ func TestFormatIntegration(t *testing.T) {
 			Priority: 2, Created: now, Updated: now,
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{openTask})
-		var stdoutBuf, stderrBuf bytes.Buffer
-		app := &App{
-			Stdout: &stdoutBuf,
-			Stderr: &stderrBuf,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
 		// --quiet + --json on a transition => quiet wins, no output
-		exitCode := app.Run(t.Context(), []string{"tick", "--quiet", "--json", "start", "tick-aaa111"})
+		stdout, stderr, exitCode := runTick(t, dir, "--quiet", "--json", "start", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
-		if stdoutBuf.String() != "" {
-			t.Errorf("--quiet should win over --json for transitions, got %q", stdoutBuf.String())
+		if stdout != "" {
+			t.Errorf("--quiet should win over --json for transitions, got %q", stdout)
 		}
 	})
 
 	t.Run("errors remain plain text to stderr regardless of format", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
-		var stdoutBuf, stderrBuf bytes.Buffer
-		app := &App{
-			Stdout: &stdoutBuf,
-			Stderr: &stderrBuf,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
 		// --json with a command that errors (show with no args)
-		exitCode := app.Run(t.Context(), []string{"tick", "--json", "show"})
+		_, stderr, exitCode := runTick(t, dir, "--json", "show")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 		// Error should be plain text, not JSON
-		if strings.HasPrefix(stderrBuf.String(), "{") {
-			t.Errorf("error should be plain text, not JSON, got %q", stderrBuf.String())
+		if strings.HasPrefix(stderr, "{") {
+			t.Errorf("error should be plain text, not JSON, got %q", stderr)
 		}
-		if !strings.Contains(stderrBuf.String(), "Error:") {
-			t.Errorf("stderr should contain 'Error:', got %q", stderrBuf.String())
+		if !strings.Contains(stderr, "Error:") {
+			t.Errorf("stderr should contain 'Error:', got %q", stderr)
 		}
 	})
 }

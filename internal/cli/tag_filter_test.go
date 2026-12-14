@@ -19,7 +19,7 @@ func TestTagFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--tag", "ui")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--tag", "ui")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -43,7 +43,7 @@ func TestTagFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--tag", "ui,backend")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--tag", "ui,backend")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -67,7 +67,7 @@ func TestTagFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--tag", "ui", "--tag", "api")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--tag", "ui", "--tag", "api")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -92,7 +92,7 @@ func TestTagFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--tag", "ui,backend", "--tag", "api")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--tag", "ui,backend", "--tag", "api")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -117,7 +117,7 @@ func TestTagFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--tag", "api")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--tag", "api")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -131,7 +131,7 @@ func TestTagFilter(t *testing.T) {
 	t.Run("it rejects invalid kebab-case tag in filter", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runList(t, dir, "--tag", "not valid")
+		_, stderr, exitCode := runTick(t, dir, "list", "--tag", "not valid")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
@@ -148,7 +148,7 @@ func TestTagFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--tag", "UI")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--tag", "UI")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -168,7 +168,7 @@ func TestTagFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runReady(t, dir, "--tag", "ui")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "ready", "--tag", "ui")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -189,7 +189,7 @@ func TestTagFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runBlocked(t, dir, "--tag", "ui")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "blocked", "--tag", "ui")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -210,7 +210,7 @@ func TestTagFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--tag", "ui", "--status", "open")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--tag", "ui", "--status", "open")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -234,7 +234,7 @@ func TestTagFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--tag", "ui", "--priority", "1")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--tag", "ui", "--priority", "1")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -259,7 +259,7 @@ func TestTagFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--tag", "ui", "--parent", "tick-parent")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--tag", "ui", "--parent", "tick-parent")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -284,7 +284,7 @@ func TestTagFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--tag", "ui", "--count", "2")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--tag", "ui", "--count", "2")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -313,7 +313,7 @@ func TestTagFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}

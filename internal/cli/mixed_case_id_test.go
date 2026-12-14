@@ -84,7 +84,7 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 	t.Run("it resolves and shows a task stored in upper case, lower-cased", func(t *testing.T) {
 		dir, _ := setupMixedCaseProject(t)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "show", "aaa"))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "show", "aaa"))
 
 		assertToonFields(t, doc, map[string]any{"id": "tick-aaa111", "parent": "tick-fff000"})
 	})
@@ -92,8 +92,8 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 	t.Run("it shows a blocker and a child named in another case as the tasks they name", func(t *testing.T) {
 		dir, _ := setupMixedCaseProject(t)
 
-		blockers := toonRows(t, decodeToonDoc(t, runToonCommand(t, dir, "show", "tick-bbb222")), "blocked_by")
-		children := toonRows(t, decodeToonDoc(t, runToonCommand(t, dir, "show", "tick-fff000")), "children")
+		blockers := toonRows(t, decodeToonDoc(t, runTickOK(t, dir, "show", "tick-bbb222")), "blocked_by")
+		children := toonRows(t, decodeToonDoc(t, runTickOK(t, dir, "show", "tick-fff000")), "children")
 
 		if len(blockers) != 1 || blockers[0]["id"] != "tick-aaa111" || blockers[0]["title"] != "A" {
 			t.Errorf("show tick-bbb222 blocked_by = %v, want one row for tick-aaa111 titled A", blockers)
@@ -113,7 +113,7 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 			t.Errorf("blocked IDs = %v, want tick-bbb222 and tick-ccc333", got)
 		}
 
-		runToonCommand(t, dir, "done", "tick-aaa111")
+		runTickOK(t, dir, "done", "tick-aaa111")
 
 		if got := listedIDs(t, dir, "ready"); !slices.Contains(got, "tick-bbb222") {
 			t.Errorf("ready IDs after tick-aaa111 is done = %v, want tick-bbb222", got)
@@ -140,7 +140,7 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 	t.Run("it creates a task naming upper-case tasks as parent, blocker and blocked", func(t *testing.T) {
 		dir, tickDir := setupMixedCaseProject(t)
 
-		id := runToonCommand(t, dir, "create", "New", "--parent", "TICK-FFF000", "--blocked-by", "TICK-AAA111", "--blocks", "Tick-Eee999", "--quiet")
+		id := runTickOK(t, dir, "create", "New", "--parent", "TICK-FFF000", "--blocked-by", "TICK-AAA111", "--blocks", "Tick-Eee999", "--quiet")
 
 		created := persistedTask(t, tickDir, task.ID(strings.TrimSpace(id)))
 		if created.Parent != "tick-fff000" || !slices.Equal(created.BlockedBy, []task.ID{"tick-aaa111"}) {
@@ -154,7 +154,7 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 	t.Run("it updates a task's parent and blocks to upper-case tasks", func(t *testing.T) {
 		dir, tickDir := setupMixedCaseProject(t)
 
-		runToonCommand(t, dir, "update", "TICK-EEE999", "--parent", "TICK-FFF000", "--blocks", "Tick-Ccc333")
+		runTickOK(t, dir, "update", "TICK-EEE999", "--parent", "TICK-FFF000", "--blocks", "Tick-Ccc333")
 
 		if got := persistedTask(t, tickDir, "tick-eee999").Parent; got != "tick-fff000" {
 			t.Errorf("tick-eee999 parent = %q, want tick-fff000", got)
@@ -167,7 +167,7 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 	t.Run("it adds no repeat when --blocks names a task already blocked in another case", func(t *testing.T) {
 		dir, tickDir := setupMixedCaseProject(t)
 
-		runToonCommand(t, dir, "update", "tick-aaa111", "--blocks", "tick-bbb222")
+		runTickOK(t, dir, "update", "tick-aaa111", "--blocks", "tick-bbb222")
 
 		if got, want := persistedTask(t, tickDir, "tick-bbb222").BlockedBy, []task.ID{"tick-aaa111"}; !slices.Equal(got, want) {
 			t.Errorf("tick-bbb222 blocked_by = %q, want %q", got, want)
@@ -177,7 +177,7 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 	t.Run("it removes a dependency written in another case", func(t *testing.T) {
 		dir, tickDir := setupMixedCaseProject(t)
 
-		runToonCommand(t, dir, "dep", "remove", "tick-bbb222", "tick-aaa111")
+		runTickOK(t, dir, "dep", "remove", "tick-bbb222", "tick-aaa111")
 
 		if got := persistedTask(t, tickDir, "tick-bbb222").BlockedBy; len(got) != 0 {
 			t.Errorf("tick-bbb222 blocked_by = %q, want none", got)
@@ -187,7 +187,7 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 	t.Run("it removes an upper-case task with its descendants and the references to it", func(t *testing.T) {
 		dir, tickDir := setupMixedCaseProject(t)
 
-		runToonCommand(t, dir, "remove", "TICK-FFF000", "--force")
+		runTickOK(t, dir, "remove", "TICK-FFF000", "--force")
 
 		got := listedIDs(t, dir, "list")
 		slices.Sort(got)
@@ -202,7 +202,7 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 	t.Run("it stores every ID lower-cased at the next write", func(t *testing.T) {
 		dir, tickDir := setupMixedCaseProject(t)
 
-		runToonCommand(t, dir, "note", "add", "tick-eee999", "touched")
+		runTickOK(t, dir, "note", "add", "tick-eee999", "touched")
 
 		data, err := os.ReadFile(filepath.Join(tickDir, "tasks.jsonl"))
 		if err != nil {
@@ -215,9 +215,9 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 
 	t.Run("it passes doctor, every command reading it", func(t *testing.T) {
 		dir, _ := setupMixedCaseProject(t)
-		runToonCommand(t, dir, "list")
+		runTickOK(t, dir, "list")
 
-		stdout, stderr, exitCode := runDoctor(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "doctor")
 
 		if exitCode != 0 {
 			t.Errorf("doctor exit code = %d, want 0; stdout = %q, stderr = %q", exitCode, stdout, stderr)
@@ -280,7 +280,7 @@ func TestCaseOnlyDuplicateID(t *testing.T) {
 	t.Run("it has doctor report the duplicate, naming each ID as written", func(t *testing.T) {
 		dir, _ := setupRawProject(t, lines...)
 
-		stdout, _, exitCode := runDoctor(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "doctor")
 
 		const want = "Duplicate ID tick-aaa111: tick-aaa111 (line 1), TICK-AAA111 (line 2)"
 		if exitCode != 1 || !strings.Contains(stdout, want) {

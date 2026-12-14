@@ -16,22 +16,6 @@ import (
 	"github.com/leeovery/tick/internal/task"
 )
 
-// runRebuild runs the tick rebuild command with the given args and returns stdout, stderr, and exit code.
-func runRebuild(t *testing.T, dir string, args ...string) (stdout string, stderr string, exitCode int) {
-	t.Helper()
-	var stdoutBuf, stderrBuf bytes.Buffer
-	app := &App{
-		Stdout: &stdoutBuf,
-		Stderr: &stderrBuf,
-		Getwd:  func() (string, error) { return dir, nil },
-		Clock:  testClock,
-		IsTTY:  false, // default to TOON format
-	}
-	fullArgs := append([]string{"tick", "rebuild"}, args...)
-	code := app.Run(t.Context(), fullArgs)
-	return stdoutBuf.String(), stderrBuf.String(), code
-}
-
 func TestRebuild(t *testing.T) {
 	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
@@ -42,7 +26,7 @@ func TestRebuild(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runRebuild(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "rebuild")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -88,7 +72,7 @@ func TestRebuild(t *testing.T) {
 			t.Fatal("cache.db should not exist before rebuild")
 		}
 
-		stdout, stderr, exitCode := runRebuild(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "rebuild")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -110,7 +94,7 @@ func TestRebuild(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
 		// Run rebuild once to create cache.
-		_, _, exitCode := runRebuild(t, dir)
+		_, _, exitCode := runTick(t, dir, "rebuild")
 		if exitCode != 0 {
 			t.Fatal("first rebuild failed")
 		}
@@ -130,7 +114,7 @@ func TestRebuild(t *testing.T) {
 		}
 
 		// Rebuild again — should overwrite the old cache.
-		_, stderr, exitCode := runRebuild(t, dir)
+		_, stderr, exitCode := runTick(t, dir, "rebuild")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -158,7 +142,7 @@ func TestRebuild(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runRebuild(t, dir)
+		_, stderr, exitCode := runTick(t, dir, "rebuild")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -201,7 +185,7 @@ func TestRebuild(t *testing.T) {
 		defer func() { _ = fl.Unlock() }()
 
 		// Rebuild should fail because the lock is held.
-		_, stderr, exitCode := runRebuild(t, dir)
+		_, stderr, exitCode := runTick(t, dir, "rebuild")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1 (lock held)", exitCode)
 		}
@@ -218,7 +202,7 @@ func TestRebuild(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runRebuild(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "rebuild")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -235,7 +219,7 @@ func TestRebuild(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runRebuild(t, dir, "--quiet")
+		stdout, stderr, exitCode := runTick(t, dir, "rebuild", "--quiet")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -257,7 +241,7 @@ func TestRebuild(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runRebuild(t, dir, "--verbose")
+		stdout, stderr, exitCode := runTick(t, dir, "rebuild", "--verbose")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -306,7 +290,7 @@ func TestRebuild(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		if _, stderr, exitCode := runRebuild(t, dir); exitCode != 0 {
+		if _, stderr, exitCode := runTick(t, dir, "rebuild"); exitCode != 0 {
 			t.Fatalf("initial rebuild exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
@@ -323,7 +307,7 @@ func TestRebuild(t *testing.T) {
 			t.Fatalf("failed to write tasks.jsonl: %v", err)
 		}
 
-		stdout, stderr, exitCode := runRebuild(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "rebuild")
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1; stderr = %q", exitCode, stderr)
 		}
@@ -354,7 +338,7 @@ func TestRebuild(t *testing.T) {
 			t.Fatalf("failed to write corrupt cache.db: %v", err)
 		}
 
-		if _, stderr, exitCode := runRebuild(t, dir); exitCode != 0 {
+		if _, stderr, exitCode := runTick(t, dir, "rebuild"); exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
@@ -376,7 +360,7 @@ func TestRebuild(t *testing.T) {
 	t.Run("it handles empty JSONL with 0 tasks rebuilt", func(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 
-		stdout, stderr, exitCode := runRebuild(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "rebuild")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}

@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"strings"
 	"testing"
 	"time"
@@ -20,34 +19,27 @@ func TestUnknownFlagRejection(t *testing.T) {
 		wantCmd string // fully-qualified command name in error
 		helpCmd string // command in help reference
 	}{
-		{"init", []string{"tick", "init", "--unknown"}, "init", "init"},
-		{"show", []string{"tick", "show", "--unknown"}, "show", "show"},
-		{"start", []string{"tick", "start", "--unknown"}, "start", "start"},
-		{"done", []string{"tick", "done", "--unknown"}, "done", "done"},
-		{"cancel", []string{"tick", "cancel", "--unknown"}, "cancel", "cancel"},
-		{"reopen", []string{"tick", "reopen", "--unknown"}, "reopen", "reopen"},
-		{"stats", []string{"tick", "stats", "--unknown"}, "stats", "stats"},
-		{"doctor", []string{"tick", "doctor", "--unknown"}, "doctor", "doctor"},
-		{"rebuild", []string{"tick", "rebuild", "--unknown"}, "rebuild", "rebuild"},
+		{"init", []string{"init", "--unknown"}, "init", "init"},
+		{"show", []string{"show", "--unknown"}, "show", "show"},
+		{"start", []string{"start", "--unknown"}, "start", "start"},
+		{"done", []string{"done", "--unknown"}, "done", "done"},
+		{"cancel", []string{"cancel", "--unknown"}, "cancel", "cancel"},
+		{"reopen", []string{"reopen", "--unknown"}, "reopen", "reopen"},
+		{"stats", []string{"stats", "--unknown"}, "stats", "stats"},
+		{"doctor", []string{"doctor", "--unknown"}, "doctor", "doctor"},
+		{"rebuild", []string{"rebuild", "--unknown"}, "rebuild", "rebuild"},
 	}
 
 	for _, tc := range noFlagCommands {
 		t.Run("it rejects --unknown on "+tc.name, func(t *testing.T) {
 			dir := t.TempDir()
-			var stdout, stderr bytes.Buffer
-			app := &App{
-				Stdout: &stdout,
-				Stderr: &stderr,
-				Getwd:  func() (string, error) { return dir, nil },
-				Clock:  testClock,
-			}
-			exitCode := app.Run(t.Context(), tc.args)
+			_, stderr, exitCode := runTick(t, dir, tc.args...)
 			if exitCode != 2 {
 				t.Errorf("exit code = %d, want 2", exitCode)
 			}
 			want := `unknown flag "--unknown" for "` + tc.wantCmd + `"` + "\n" + `Run tick help ` + tc.helpCmd + ` for usage.`
-			if !strings.Contains(stderr.String(), want) {
-				t.Errorf("stderr = %q, want to contain %q", stderr.String(), want)
+			if !strings.Contains(stderr, want) {
+				t.Errorf("stderr = %q, want to contain %q", stderr, want)
 			}
 		})
 	}
@@ -61,12 +53,12 @@ func TestUnknownFlagRejection(t *testing.T) {
 		badFlag   string
 		setupTick bool // whether to set up .tick dir
 	}{
-		{"create", []string{"tick", "create", "Title", "--force"}, "create", "create", "--force", false},
-		{"update", []string{"tick", "update", "tick-abc", "--force"}, "update", "update", "--force", false},
-		{"list", []string{"tick", "list", "--force"}, "list", "list", "--force", false},
-		{"remove", []string{"tick", "remove", "--priority", "1"}, "remove", "remove", "--priority", false},
-		{"ready", []string{"tick", "ready", "--force"}, "ready", "ready", "--force", false},
-		{"blocked", []string{"tick", "blocked", "--force"}, "blocked", "blocked", "--force", false},
+		{"create", []string{"create", "Title", "--force"}, "create", "create", "--force", false},
+		{"update", []string{"update", "tick-abc", "--force"}, "update", "update", "--force", false},
+		{"list", []string{"list", "--force"}, "list", "list", "--force", false},
+		{"remove", []string{"remove", "--priority", "1"}, "remove", "remove", "--priority", false},
+		{"ready", []string{"ready", "--force"}, "ready", "ready", "--force", false},
+		{"blocked", []string{"blocked", "--force"}, "blocked", "blocked", "--force", false},
 	}
 
 	for _, tc := range commandsWithFlags {
@@ -77,20 +69,13 @@ func TestUnknownFlagRejection(t *testing.T) {
 			} else {
 				dir = t.TempDir()
 			}
-			var stdout, stderr bytes.Buffer
-			app := &App{
-				Stdout: &stdout,
-				Stderr: &stderr,
-				Getwd:  func() (string, error) { return dir, nil },
-				Clock:  testClock,
-			}
-			exitCode := app.Run(t.Context(), tc.args)
+			_, stderr, exitCode := runTick(t, dir, tc.args...)
 			if exitCode != 2 {
 				t.Errorf("exit code = %d, want 2", exitCode)
 			}
 			want := `unknown flag "` + tc.badFlag + `" for "` + tc.wantCmd + `"` + "\n" + `Run tick help ` + tc.helpCmd + ` for usage.`
-			if !strings.Contains(stderr.String(), want) {
-				t.Errorf("stderr = %q, want to contain %q", stderr.String(), want)
+			if !strings.Contains(stderr, want) {
+				t.Errorf("stderr = %q, want to contain %q", stderr, want)
 			}
 		})
 	}
@@ -102,33 +87,26 @@ func TestUnknownFlagRejection(t *testing.T) {
 		wantCmd string // fully-qualified: "dep add"
 		helpCmd string // parent: "dep"
 	}{
-		{"dep add", []string{"tick", "dep", "add", "--unknown"}, "dep add", "dep"},
-		{"dep remove", []string{"tick", "dep", "remove", "--unknown"}, "dep remove", "dep"},
-		{"note add", []string{"tick", "note", "add", "--unknown"}, "note add", "note"},
-		{"note remove", []string{"tick", "note", "remove", "--unknown"}, "note remove", "note"},
+		{"dep add", []string{"dep", "add", "--unknown"}, "dep add", "dep"},
+		{"dep remove", []string{"dep", "remove", "--unknown"}, "dep remove", "dep"},
+		{"note add", []string{"note", "add", "--unknown"}, "note add", "note"},
+		{"note remove", []string{"note", "remove", "--unknown"}, "note remove", "note"},
 	}
 
 	for _, tc := range twoLevelCommands {
 		t.Run("it rejects --unknown on "+tc.name+" with fully-qualified name", func(t *testing.T) {
 			dir := t.TempDir()
-			var stdout, stderr bytes.Buffer
-			app := &App{
-				Stdout: &stdout,
-				Stderr: &stderr,
-				Getwd:  func() (string, error) { return dir, nil },
-				Clock:  testClock,
-			}
-			exitCode := app.Run(t.Context(), tc.args)
+			_, stderr, exitCode := runTick(t, dir, tc.args...)
 			if exitCode != 2 {
 				t.Errorf("exit code = %d, want 2", exitCode)
 			}
 			wantCmdRef := `for "` + tc.wantCmd + `"`
-			if !strings.Contains(stderr.String(), wantCmdRef) {
-				t.Errorf("stderr = %q, want to contain %q", stderr.String(), wantCmdRef)
+			if !strings.Contains(stderr, wantCmdRef) {
+				t.Errorf("stderr = %q, want to contain %q", stderr, wantCmdRef)
 			}
 			wantHelpRef := `Run tick help ` + tc.helpCmd + ` for usage.`
-			if !strings.Contains(stderr.String(), wantHelpRef) {
-				t.Errorf("stderr = %q, want to contain %q", stderr.String(), wantHelpRef)
+			if !strings.Contains(stderr, wantHelpRef) {
+				t.Errorf("stderr = %q, want to contain %q", stderr, wantHelpRef)
 			}
 		})
 	}
@@ -143,28 +121,21 @@ func TestUnknownShortFlagRejection(t *testing.T) {
 		wantCmd string
 		helpCmd string
 	}{
-		{"show", []string{"tick", "show", "-x"}, "show", "show"},
-		{"list", []string{"tick", "list", "-x"}, "list", "list"},
-		{"dep add", []string{"tick", "dep", "add", "-x"}, "dep add", "dep"},
+		{"show", []string{"show", "-x"}, "show", "show"},
+		{"list", []string{"list", "-x"}, "list", "list"},
+		{"dep add", []string{"dep", "add", "-x"}, "dep add", "dep"},
 	}
 
 	for _, tc := range shortFlagTests {
 		t.Run("it rejects -x on "+tc.name, func(t *testing.T) {
 			dir := t.TempDir()
-			var stdout, stderr bytes.Buffer
-			app := &App{
-				Stdout: &stdout,
-				Stderr: &stderr,
-				Getwd:  func() (string, error) { return dir, nil },
-				Clock:  testClock,
-			}
-			exitCode := app.Run(t.Context(), tc.args)
+			_, stderr, exitCode := runTick(t, dir, tc.args...)
 			if exitCode != 2 {
 				t.Errorf("exit code = %d, want 2", exitCode)
 			}
 			want := `unknown flag "-x" for "` + tc.wantCmd + `"` + "\n" + `Run tick help ` + tc.helpCmd + ` for usage.`
-			if !strings.Contains(stderr.String(), want) {
-				t.Errorf("stderr = %q, want to contain %q", stderr.String(), want)
+			if !strings.Contains(stderr, want) {
+				t.Errorf("stderr = %q, want to contain %q", stderr, want)
 			}
 		})
 	}
@@ -181,20 +152,13 @@ func TestBugReportScenario(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		var stdout, stderr bytes.Buffer
-		app := &App{
-			Stdout: &stdout,
-			Stderr: &stderr,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
-		exitCode := app.Run(t.Context(), []string{"tick", "dep", "add", "tick-aaa111", "--blocks", "tick-bbb222"})
+		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111", "--blocks", "tick-bbb222")
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		want := `unknown flag "--blocks" for "dep add"` + "\n" + `Run tick help dep for usage.`
-		if !strings.Contains(stderr.String(), want) {
-			t.Errorf("stderr = %q, want to contain %q", stderr.String(), want)
+		if !strings.Contains(stderr, want) {
+			t.Errorf("stderr = %q, want to contain %q", stderr, want)
 		}
 	})
 }
@@ -204,31 +168,17 @@ func TestBugReportScenario(t *testing.T) {
 func TestCommandsWithFlagsAcceptKnownFlags(t *testing.T) {
 	t.Run("it accepts --status open on list", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
-		var stdout, stderr bytes.Buffer
-		app := &App{
-			Stdout: &stdout,
-			Stderr: &stderr,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
-		exitCode := app.Run(t.Context(), []string{"tick", "--pretty", "list", "--status", "open"})
+		_, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--status", "open")
 		if exitCode != 0 {
-			t.Errorf("exit code = %d, want 0; stderr = %q", exitCode, stderr.String())
+			t.Errorf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 	})
 
 	t.Run("it accepts --priority 1 on create", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
-		var stdout, stderr bytes.Buffer
-		app := &App{
-			Stdout: &stdout,
-			Stderr: &stderr,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
-		exitCode := app.Run(t.Context(), []string{"tick", "--pretty", "create", "Test task", "--priority", "1"})
+		_, stderr, exitCode := runTick(t, dir, "--pretty", "create", "Test task", "--priority", "1")
 		if exitCode != 0 {
-			t.Errorf("exit code = %d, want 0; stderr = %q", exitCode, stderr.String())
+			t.Errorf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 	})
 }
@@ -238,37 +188,23 @@ func TestCommandsWithFlagsAcceptKnownFlags(t *testing.T) {
 func TestFlagValidationExcludedCommands(t *testing.T) {
 	t.Run("it does not validate flags for version command", func(t *testing.T) {
 		dir := t.TempDir()
-		var stdout, stderr bytes.Buffer
-		app := &App{
-			Stdout: &stdout,
-			Stderr: &stderr,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
-		exitCode := app.Run(t.Context(), []string{"tick", "version"})
+		_, stderr, exitCode := runTick(t, dir, "version")
 		if exitCode != 0 {
 			t.Errorf("exit code = %d, want 0", exitCode)
 		}
-		if stderr.String() != "" {
-			t.Errorf("stderr should be empty, got %q", stderr.String())
+		if stderr != "" {
+			t.Errorf("stderr should be empty, got %q", stderr)
 		}
 	})
 
 	t.Run("it does not validate flags for help command", func(t *testing.T) {
 		dir := t.TempDir()
-		var stdout, stderr bytes.Buffer
-		app := &App{
-			Stdout: &stdout,
-			Stderr: &stderr,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
-		exitCode := app.Run(t.Context(), []string{"tick", "help"})
+		_, stderr, exitCode := runTick(t, dir, "help")
 		if exitCode != 0 {
 			t.Errorf("exit code = %d, want 0", exitCode)
 		}
-		if stderr.String() != "" {
-			t.Errorf("stderr should be empty, got %q", stderr.String())
+		if stderr != "" {
+			t.Errorf("stderr should be empty, got %q", stderr)
 		}
 	})
 }
@@ -306,28 +242,20 @@ func TestGlobalFlagsNotRejected(t *testing.T) {
 				} else {
 					dir, _ = setupTickProject(t)
 				}
-				var stdout, stderr bytes.Buffer
-				app := &App{
-					Stdout: &stdout,
-					Stderr: &stderr,
-					Getwd:  func() (string, error) { return dir, nil },
-					Clock:  testClock,
-				}
-				fullArgs := append([]string{"tick", gf.flag}, cmd.args...)
-				exitCode := app.Run(t.Context(), fullArgs)
+				_, stderr, exitCode := runTick(t, dir, append([]string{gf.flag}, cmd.args...)...)
 
 				// The command may fail for other reasons (e.g., task not found),
 				// but it must NOT fail with an "unknown flag" error.
-				if strings.Contains(stderr.String(), "unknown flag") {
+				if strings.Contains(stderr, "unknown flag") {
 					t.Errorf("global flag %s should not trigger unknown flag error on %s, stderr = %q",
-						gf.flag, cmd.name, stderr.String())
+						gf.flag, cmd.name, stderr)
 				}
 				// For init with --quiet/--verbose/--json, it should succeed (exit 0).
 				if cmd.name == "init" && exitCode != 0 {
 					// Only fail if the error is about unknown flags, not other issues.
-					if strings.Contains(stderr.String(), "unknown flag") {
+					if strings.Contains(stderr, "unknown flag") {
 						t.Errorf("init should accept %s, exit code = %d, stderr = %q",
-							gf.flag, exitCode, stderr.String())
+							gf.flag, exitCode, stderr)
 					}
 				}
 			})

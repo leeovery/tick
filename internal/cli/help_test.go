@@ -1,31 +1,15 @@
 package cli
 
 import (
-	"bytes"
 	"fmt"
 	"slices"
 	"strings"
 	"testing"
 )
 
-// runHelp runs the app with the given args and returns stdout, stderr, and exit code.
-func runHelp(t *testing.T, args ...string) (string, string, int) {
-	t.Helper()
-	var stdout, stderr bytes.Buffer
-	app := &App{
-		Stdout: &stdout,
-		Stderr: &stderr,
-		Getwd:  func() (string, error) { return t.TempDir(), nil },
-		Clock:  testClock,
-	}
-	full := append([]string{"tick"}, args...)
-	code := app.Run(t.Context(), full)
-	return stdout.String(), stderr.String(), code
-}
-
 func TestHelp(t *testing.T) {
 	t.Run("tick help shows all commands", func(t *testing.T) {
-		stdout, _, code := runHelp(t, "help")
+		stdout, _, code := runTick(t, t.TempDir(), "help")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
@@ -42,7 +26,7 @@ func TestHelp(t *testing.T) {
 	})
 
 	t.Run("tick help shows global flags", func(t *testing.T) {
-		stdout, _, code := runHelp(t, "help")
+		stdout, _, code := runTick(t, t.TempDir(), "help")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
@@ -54,7 +38,7 @@ func TestHelp(t *testing.T) {
 	})
 
 	t.Run("tick --help lists --help and --version global flags", func(t *testing.T) {
-		stdout, _, code := runHelp(t, "--help")
+		stdout, _, code := runTick(t, t.TempDir(), "--help")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
@@ -66,8 +50,8 @@ func TestHelp(t *testing.T) {
 	})
 
 	t.Run("tick --help matches tick help", func(t *testing.T) {
-		helpOut, _, helpCode := runHelp(t, "help")
-		flagOut, _, flagCode := runHelp(t, "--help")
+		helpOut, _, helpCode := runTick(t, t.TempDir(), "help")
+		flagOut, _, flagCode := runTick(t, t.TempDir(), "--help")
 		if helpCode != flagCode {
 			t.Errorf("exit codes differ: help=%d, --help=%d", helpCode, flagCode)
 		}
@@ -77,8 +61,8 @@ func TestHelp(t *testing.T) {
 	})
 
 	t.Run("tick -h matches tick help", func(t *testing.T) {
-		helpOut, _, helpCode := runHelp(t, "help")
-		flagOut, _, flagCode := runHelp(t, "-h")
+		helpOut, _, helpCode := runTick(t, t.TempDir(), "help")
+		flagOut, _, flagCode := runTick(t, t.TempDir(), "-h")
 		if helpCode != flagCode {
 			t.Errorf("exit codes differ: help=%d, -h=%d", helpCode, flagCode)
 		}
@@ -88,7 +72,7 @@ func TestHelp(t *testing.T) {
 	})
 
 	t.Run("tick with no args shows help", func(t *testing.T) {
-		stdout, _, code := runHelp(t)
+		stdout, _, code := runTick(t, t.TempDir())
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
@@ -98,7 +82,7 @@ func TestHelp(t *testing.T) {
 	})
 
 	t.Run("tick help create shows flags", func(t *testing.T) {
-		stdout, _, code := runHelp(t, "help", "create")
+		stdout, _, code := runTick(t, t.TempDir(), "help", "create")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
@@ -110,7 +94,7 @@ func TestHelp(t *testing.T) {
 	})
 
 	t.Run("tick help list shows flags", func(t *testing.T) {
-		stdout, _, code := runHelp(t, "help", "list")
+		stdout, _, code := runTick(t, t.TempDir(), "help", "list")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
@@ -122,7 +106,7 @@ func TestHelp(t *testing.T) {
 	})
 
 	t.Run("tick help create spells the priority range, default and type set", func(t *testing.T) {
-		stdout, _, code := runHelp(t, "help", "create")
+		stdout, _, code := runTick(t, t.TempDir(), "help", "create")
 		want := `Usage: tick create <title> [flags]
 
 Creates a new task with the given title. A unique ID is generated
@@ -147,7 +131,7 @@ Flags:
 	})
 
 	t.Run("tick help list spells the status set, priority range and type set", func(t *testing.T) {
-		stdout, _, code := runHelp(t, "help", "list")
+		stdout, _, code := runTick(t, t.TempDir(), "help", "list")
 		want := `Usage: tick list [flags]
 
 Lists tasks with optional filtering by status, priority, parent,
@@ -169,7 +153,7 @@ Flags:
 	})
 
 	t.Run("tick help dep shows subcommands", func(t *testing.T) {
-		stdout, _, code := runHelp(t, "help", "dep")
+		stdout, _, code := runTick(t, t.TempDir(), "help", "dep")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
@@ -182,7 +166,7 @@ Flags:
 	})
 
 	t.Run("it shows <add|remove|tree> in dep help text", func(t *testing.T) {
-		stdout, _, code := runHelp(t, "help", "dep")
+		stdout, _, code := runTick(t, t.TempDir(), "help", "dep")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
@@ -193,7 +177,7 @@ Flags:
 
 	t.Run("tick help names no migrate command", func(t *testing.T) {
 		for _, args := range [][]string{{"help"}, {"help", "--all"}} {
-			stdout, _, code := runHelp(t, args...)
+			stdout, _, code := runTick(t, t.TempDir(), args...)
 			if code != 0 {
 				t.Fatalf("tick %v exit code = %d, want 0", args, code)
 			}
@@ -202,14 +186,14 @@ Flags:
 			}
 		}
 
-		_, stderr, code := runHelp(t, "help", "migrate")
+		_, stderr, code := runTick(t, t.TempDir(), "help", "migrate")
 		if want := "Error: unknown command \"migrate\"\nRun tick help for usage.\n"; code != 2 || stderr != want {
 			t.Errorf("tick help migrate = %d, stderr %q; want 2 and %q", code, stderr, want)
 		}
 	})
 
 	t.Run("tick help unknown errors", func(t *testing.T) {
-		_, stderr, code := runHelp(t, "help", "bogus")
+		_, stderr, code := runTick(t, t.TempDir(), "help", "bogus")
 		if code != 2 {
 			t.Fatalf("exit code = %d, want 2", code)
 		}
@@ -219,8 +203,8 @@ Flags:
 	})
 
 	t.Run("tick create --help shows create help", func(t *testing.T) {
-		helpOut, _, _ := runHelp(t, "help", "create")
-		flagOut, _, code := runHelp(t, "create", "--help")
+		helpOut, _, _ := runTick(t, t.TempDir(), "help", "create")
+		flagOut, _, code := runTick(t, t.TempDir(), "create", "--help")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
@@ -230,8 +214,8 @@ Flags:
 	})
 
 	t.Run("tick create -h shows create help", func(t *testing.T) {
-		helpOut, _, _ := runHelp(t, "help", "create")
-		flagOut, _, code := runHelp(t, "create", "-h")
+		helpOut, _, _ := runTick(t, t.TempDir(), "help", "create")
+		flagOut, _, code := runTick(t, t.TempDir(), "create", "-h")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
@@ -243,7 +227,7 @@ Flags:
 	t.Run("help exists for every registered command", func(t *testing.T) {
 		for _, cmd := range commands {
 			t.Run(cmd.Name, func(t *testing.T) {
-				stdout, _, code := runHelp(t, "help", cmd.Name)
+				stdout, _, code := runTick(t, t.TempDir(), "help", cmd.Name)
 				if code != 0 {
 					t.Fatalf("exit code = %d, want 0", code)
 				}
@@ -255,7 +239,7 @@ Flags:
 	})
 
 	t.Run("tick help --all shows all commands with flags", func(t *testing.T) {
-		stdout, _, code := runHelp(t, "help", "--all")
+		stdout, _, code := runTick(t, t.TempDir(), "help", "--all")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
@@ -274,7 +258,7 @@ Flags:
 	})
 
 	t.Run("tick help --all includes global flags", func(t *testing.T) {
-		stdout, _, code := runHelp(t, "help", "--all")
+		stdout, _, code := runTick(t, t.TempDir(), "help", "--all")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
@@ -286,7 +270,7 @@ Flags:
 	})
 
 	t.Run("tick help --all is more compact than concatenated per-command help", func(t *testing.T) {
-		allOut, _, _ := runHelp(t, "help", "--all")
+		allOut, _, _ := runTick(t, t.TempDir(), "help", "--all")
 		// --all should not contain the verbose "Usage:" prefix per command
 		// that commandHelp uses, instead it uses the bare usage line.
 		if strings.Contains(allOut, "Usage: tick") {
@@ -296,7 +280,7 @@ Flags:
 	})
 
 	t.Run("help output goes to stdout not stderr", func(t *testing.T) {
-		_, stderr, code := runHelp(t, "help")
+		_, stderr, code := runTick(t, t.TempDir(), "help")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
@@ -306,7 +290,7 @@ Flags:
 	})
 
 	t.Run("tick help remove shows flags", func(t *testing.T) {
-		stdout, _, code := runHelp(t, "help", "remove")
+		stdout, _, code := runTick(t, t.TempDir(), "help", "remove")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
@@ -319,7 +303,7 @@ Flags:
 	})
 
 	t.Run("tick help remove mentions cascade", func(t *testing.T) {
-		stdout, _, code := runHelp(t, "help", "remove")
+		stdout, _, code := runTick(t, t.TempDir(), "help", "remove")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
@@ -329,7 +313,7 @@ Flags:
 	})
 
 	t.Run("tick help remove mentions git recovery", func(t *testing.T) {
-		stdout, _, code := runHelp(t, "help", "remove")
+		stdout, _, code := runTick(t, t.TempDir(), "help", "remove")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
@@ -367,7 +351,7 @@ func TestHelpFlagColumn(t *testing.T) {
 			if len(cmd.Flags) == 0 {
 				continue
 			}
-			stdout, _, code := runHelp(t, "help", cmd.Name)
+			stdout, _, code := runTick(t, t.TempDir(), "help", cmd.Name)
 			if code != 0 {
 				t.Fatalf("%s: exit code = %d, want 0", cmd.Name, code)
 			}
@@ -393,14 +377,14 @@ func TestHelpFlagColumn(t *testing.T) {
 
 	t.Run("it prints the show field flag with its description in its own column", func(t *testing.T) {
 		want := "  --field, --fields <name,...>  Select fields by name; a section may be narrowed with .N (e.g. notes.2)\n"
-		stdout, _, code := runHelp(t, "help", "show")
+		stdout, _, code := runTick(t, t.TempDir(), "help", "show")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
 		if !strings.Contains(stdout, want) {
 			t.Errorf("tick help show missing line %q, got:\n%s", want, stdout)
 		}
-		allOut, _, allCode := runHelp(t, "help", "--all")
+		allOut, _, allCode := runTick(t, t.TempDir(), "help", "--all")
 		if allCode != 0 {
 			t.Fatalf("--all exit code = %d, want 0", allCode)
 		}
@@ -410,7 +394,7 @@ func TestHelpFlagColumn(t *testing.T) {
 	})
 
 	t.Run("it renders the same flag block in --all as in per-command help", func(t *testing.T) {
-		allOut, _, code := runHelp(t, "help", "--all")
+		allOut, _, code := runTick(t, t.TempDir(), "help", "--all")
 		if code != 0 {
 			t.Fatalf("--all exit code = %d, want 0", code)
 		}
@@ -418,7 +402,7 @@ func TestHelpFlagColumn(t *testing.T) {
 			if len(cmd.Flags) == 0 {
 				continue
 			}
-			stdout, _, cmdCode := runHelp(t, "help", cmd.Name)
+			stdout, _, cmdCode := runTick(t, t.TempDir(), "help", cmd.Name)
 			if cmdCode != 0 {
 				t.Fatalf("%s: exit code = %d, want 0", cmd.Name, cmdCode)
 			}
@@ -437,7 +421,7 @@ func TestHelpFlagColumn(t *testing.T) {
 			{"create", 33},
 			{"remove", 13},
 		} {
-			stdout, _, code := runHelp(t, "help", tc.command)
+			stdout, _, code := runTick(t, t.TempDir(), "help", tc.command)
 			if code != 0 {
 				t.Fatalf("%s: exit code = %d, want 0", tc.command, code)
 			}
@@ -453,7 +437,7 @@ func TestHelpFlagColumn(t *testing.T) {
 	})
 
 	t.Run("it prints no flags section for a command with no flags", func(t *testing.T) {
-		stdout, _, code := runHelp(t, "help", "init")
+		stdout, _, code := runTick(t, t.TempDir(), "help", "init")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
@@ -467,7 +451,7 @@ func TestHelpFlagColumn(t *testing.T) {
 // block, each the text before its description column.
 func globalFlagLabels(t *testing.T) []string {
 	t.Helper()
-	stdout, _, code := runHelp(t, "help")
+	stdout, _, code := runTick(t, t.TempDir(), "help")
 	if code != 0 {
 		t.Fatalf("exit code = %d, want 0", code)
 	}
@@ -492,7 +476,7 @@ func globalFlagLabels(t *testing.T) []string {
 // --all`'s Global flags line.
 func allHelpGlobalFlagTokens(t *testing.T) []string {
 	t.Helper()
-	stdout, _, code := runHelp(t, "help", "--all")
+	stdout, _, code := runTick(t, t.TempDir(), "help", "--all")
 	if code != 0 {
 		t.Fatalf("exit code = %d, want 0", code)
 	}
@@ -521,7 +505,7 @@ func longFlagsIn(spelling string) []string {
 // Flags block.
 func commandHelpDescription(t *testing.T, command string) string {
 	t.Helper()
-	stdout, _, code := runHelp(t, "help", command)
+	stdout, _, code := runTick(t, t.TempDir(), "help", command)
 	if code != 0 {
 		t.Fatalf("exit code = %d, want 0", code)
 	}
@@ -585,7 +569,7 @@ func TestHelpDocumentsEndOfFlagsMarker(t *testing.T) {
 
 func TestHelpSetupAndAgent(t *testing.T) {
 	t.Run("it lists setup and agent in the root help with their summaries", func(t *testing.T) {
-		stdout, _, code := runHelp(t, "help")
+		stdout, _, code := runTick(t, t.TempDir(), "help")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
@@ -600,7 +584,7 @@ func TestHelpSetupAndAgent(t *testing.T) {
 	t.Run("it points agents to tick agent near the top of the root help", func(t *testing.T) {
 		for name, args := range map[string][]string{"tick help": {"help"}, "tick": nil} {
 			t.Run(name, func(t *testing.T) {
-				stdout, _, code := runHelp(t, args...)
+				stdout, _, code := runTick(t, t.TempDir(), args...)
 				if code != 0 {
 					t.Fatalf("exit code = %d, want 0", code)
 				}
@@ -616,7 +600,7 @@ func TestHelpSetupAndAgent(t *testing.T) {
 	t.Run("it prints detailed help for setup and agent", func(t *testing.T) {
 		for _, name := range []string{"setup", "agent"} {
 			t.Run(name, func(t *testing.T) {
-				stdout, stderr, code := runHelp(t, "help", name)
+				stdout, stderr, code := runTick(t, t.TempDir(), "help", name)
 				if code != 0 {
 					t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
 				}

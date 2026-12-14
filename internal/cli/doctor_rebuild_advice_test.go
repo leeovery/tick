@@ -91,7 +91,7 @@ func TestDoctorRebuildAdvice(t *testing.T) {
 		dir := setupListedProject(t, twoTaskContent())
 		appendToTasks(t, dir, "null\n")
 
-		stdout, _, code := runDoctor(t, dir)
+		stdout, _, code := runTick(t, dir, "doctor")
 
 		if code != 1 {
 			t.Fatalf("doctor exit code = %d, want 1; stdout = %q", code, stdout)
@@ -103,7 +103,7 @@ func TestDoctorRebuildAdvice(t *testing.T) {
 	t.Run("it reports cache.db not found but points at the named lines while a line fails to load", func(t *testing.T) {
 		dir := setupVerbatimProject(t, twoTaskContent()+"null\n")
 
-		stdout, _, _ := runDoctor(t, dir)
+		stdout, _, _ := runTick(t, dir, "doctor")
 
 		assertCacheReport(t, stdout, "✗ Cache: cache.db not found — cache has not been built", fixLinesAdvice)
 		assertNoRebuildAdvice(t, stdout)
@@ -125,11 +125,11 @@ func TestDoctorRebuildAdvice(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				dir := setupListedProject(t, twoTaskContent())
 				appendToTasks(t, dir, tc.line+"\n")
-				if _, _, code := runList(t, dir); code != 1 {
+				if _, _, code := runTick(t, dir, "list"); code != 1 {
 					t.Fatalf("list exit code = %d, want 1", code)
 				}
 
-				stdout, _, code := runDoctor(t, dir)
+				stdout, _, code := runTick(t, dir, "doctor")
 
 				if code != 1 {
 					t.Fatalf("doctor exit code = %d, want 1; stdout = %q", code, stdout)
@@ -197,7 +197,7 @@ func TestDoctorRebuildAdvice(t *testing.T) {
 				dir := setupListedProject(t, twoTaskContent())
 				appendToTasks(t, dir, tc.appended)
 
-				stdout, _, code := runDoctor(t, dir)
+				stdout, _, code := runTick(t, dir, "doctor")
 
 				if code != 1 {
 					t.Fatalf("doctor exit code = %d, want 1; stdout = %q", code, stdout)
@@ -206,7 +206,7 @@ func TestDoctorRebuildAdvice(t *testing.T) {
 				assertNoRebuildAdvice(t, stdout)
 
 				wantStderr := "Error: could not parse tasks.jsonl: " + tc.wantRefusal + "\n"
-				if _, stderr, code := runRebuild(t, dir); code != 1 || stderr != wantStderr {
+				if _, stderr, code := runTick(t, dir, "rebuild"); code != 1 || stderr != wantStderr {
 					t.Errorf("rebuild = (exit %d, stderr %q), want (exit 1, stderr %q)", code, stderr, wantStderr)
 				}
 			})
@@ -216,12 +216,12 @@ func TestDoctorRebuildAdvice(t *testing.T) {
 	t.Run("it gives the usual rebuild advice once the failing line is fixed by hand and the cache is still stale", func(t *testing.T) {
 		dir := setupListedProject(t, twoTaskContent())
 		appendToTasks(t, dir, "null\n")
-		if stdout, _, _ := runDoctor(t, dir); slices.Contains(doctorSuggestions(stdout), rebuildAdvice) {
+		if stdout, _, _ := runTick(t, dir, "doctor"); slices.Contains(doctorSuggestions(stdout), rebuildAdvice) {
 			t.Fatalf("doctor stdout = %q, want no rebuild advice before the fix", stdout)
 		}
 
 		writeTasks(t, dir, twoTaskContent()+plainTaskLine("tick-ccc333")+"\n")
-		stdout, _, code := runDoctor(t, dir)
+		stdout, _, code := runTick(t, dir, "doctor")
 
 		if code != 1 {
 			t.Fatalf("doctor exit code = %d, want 1; stdout = %q", code, stdout)
@@ -244,13 +244,13 @@ func TestDoctorRebuildAdvice(t *testing.T) {
 				dir := setupListedProject(t, twoTaskContent())
 				appendToTasks(t, dir, tc.line+"\n")
 
-				stdout, _, _ := runDoctor(t, dir)
+				stdout, _, _ := runTick(t, dir, "doctor")
 				assertCacheReport(t, stdout, "✗ Cache: "+staleCacheDetails, rebuildAdvice)
 
-				if _, stderr, code := runRebuild(t, dir); code != 0 {
+				if _, stderr, code := runTick(t, dir, "rebuild"); code != 0 {
 					t.Fatalf("rebuild exit code = %d, want 0; stderr = %q", code, stderr)
 				}
-				stdout, _, code := runDoctor(t, dir)
+				stdout, _, code := runTick(t, dir, "doctor")
 				if code != 0 {
 					t.Errorf("doctor exit code after rebuild = %d, want 0; stdout = %q", code, stdout)
 				}

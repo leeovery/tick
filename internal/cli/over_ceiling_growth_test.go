@@ -38,7 +38,7 @@ func setupNearCeilingProject(t *testing.T, grows string, tasks ...task.Task) str
 
 func assertShownStatus(t *testing.T, dir, id string, want task.Status) {
 	t.Helper()
-	doc := decodeToonDoc(t, runToonCommand(t, dir, "show", id))
+	doc := decodeToonDoc(t, runTickOK(t, dir, "show", id))
 	assertToonFields(t, doc, map[string]any{"id": id, "status": string(want)})
 }
 
@@ -70,7 +70,7 @@ func TestStatusAndDependencyGrowthCrossingOldCeiling(t *testing.T) {
 		child.Parent = parent.ID
 		dir := setupNearCeilingProject(t, string(parent.ID), parent, child)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "start", string(child.ID)))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "start", string(child.ID)))
 
 		assertChangedRows(t, doc,
 			map[string]any{"id": string(child.ID), "from": "open", "to": "in_progress", "auto": false},
@@ -86,7 +86,7 @@ func TestStatusAndDependencyGrowthCrossingOldCeiling(t *testing.T) {
 		blocker := plain("tick-bbb222", "Blocker", task.StatusOpen)
 		dir := setupNearCeilingProject(t, string(blocked.ID), blocked, blocker)
 
-		got := runToonCommand(t, dir, "dep", "add", string(blocked.ID), string(blocker.ID))
+		got := runTickOK(t, dir, "dep", "add", string(blocked.ID), string(blocker.ID))
 
 		if want := "Dependency added: tick-aaa111 blocked by tick-bbb222\n"; got != want {
 			t.Errorf("dep add output = %q, want %q", got, want)
@@ -111,7 +111,7 @@ func TestStatusAndDependencyGrowthCrossingOldCeiling(t *testing.T) {
 			neighbour := plain("tick-bbb222", "Neighbour", task.StatusOpen)
 			dir := setupNearCeilingProject(t, string(grows.ID), grows, neighbour)
 
-			doc := decodeToonDoc(t, runToonCommand(t, dir, sc.command, string(grows.ID)))
+			doc := decodeToonDoc(t, runTickOK(t, dir, sc.command, string(grows.ID)))
 
 			assertChangedRows(t, doc, map[string]any{
 				"id": string(grows.ID), "title": "Grows", "from": string(sc.from), "to": string(sc.to), "auto": false,
@@ -126,7 +126,7 @@ func TestStatusAndDependencyGrowthCrossingOldCeiling(t *testing.T) {
 		parent := nearCeiling(t, plain("tick-aaa111", "Parent", task.StatusDone))
 		dir := setupNearCeilingProject(t, string(parent.ID), parent)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "create", "Child", "--parent", string(parent.ID)))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "create", "Child", "--parent", string(parent.ID)))
 
 		childID, _ := doc["id"].(string)
 		assertToonFields(t, doc, map[string]any{"title": "Child", "parent": string(parent.ID)})
@@ -140,13 +140,13 @@ func TestStatusAndDependencyGrowthCrossingOldCeiling(t *testing.T) {
 		target := nearCeiling(t, plain("tick-aaa111", "Target", task.StatusOpen))
 		dir := setupNearCeilingProject(t, string(target.ID), target)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "create", "Blocker", "--blocks", string(target.ID)))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "create", "Blocker", "--blocks", string(target.ID)))
 
 		blockerID, _ := doc["id"].(string)
 		assertToonFields(t, doc, map[string]any{"title": "Blocker"})
 		assertLineAtLeastOldCeiling(t, dir, string(target.ID))
 		assertListedIDs(t, dir, string(target.ID), blockerID)
-		shown := decodeToonDoc(t, runToonCommand(t, dir, "show", string(target.ID)))
+		shown := decodeToonDoc(t, runTickOK(t, dir, "show", string(target.ID)))
 		rows := toonRows(t, shown, "blocked_by")
 		if len(rows) != 1 || rows[0]["id"] != blockerID {
 			t.Errorf("blocked_by rows = %v, want one row for %s", rows, blockerID)

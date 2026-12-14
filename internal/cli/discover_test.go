@@ -751,16 +751,6 @@ func runGit(t *testing.T, dir string, args ...string) {
 	}
 }
 
-// runTickOK runs tick in dir, fails the test unless it exits 0, and returns its stdout.
-func runTickOK(t *testing.T, dir string, args ...string) string {
-	t.Helper()
-	stdout, stderr, exitCode := runTick(t, dir, args...)
-	if exitCode != 0 {
-		t.Fatalf("tick %s in %s exit code = %d, want 0; stderr = %q", strings.Join(args, " "), dir, exitCode, stderr)
-	}
-	return stdout
-}
-
 // gitInit makes dir a new git repository.
 func gitInit(t *testing.T, dir string) {
 	t.Helper()

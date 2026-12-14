@@ -101,7 +101,7 @@ func TestMutateNumbersUnnumberedTasks(t *testing.T) {
 		appendUnnumbered(t, tickDir)
 		assertCachedSeqs(t, tickDir, wantSeqs)
 
-		runToonCommand(t, dir, "rebuild")
+		runTickOK(t, dir, "rebuild")
 		assertCachedSeqs(t, tickDir, wantSeqs)
 
 		for id, got := range readStoreSeqs(t, tickDir) {

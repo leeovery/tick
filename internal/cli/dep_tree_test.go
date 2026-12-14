@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -48,21 +47,14 @@ func TestDepTreeWiring(t *testing.T) {
 
 	t.Run("it dispatches dep tree without error", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
-		var stdout, stderr bytes.Buffer
-		app := &App{
-			Stdout: &stdout,
-			Stderr: &stderr,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
-		exitCode := app.Run(t.Context(), []string{"tick", "--pretty", "dep", "tree"})
+		_, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree")
 		if exitCode != 0 {
-			t.Errorf("exit code = %d, want 0; stderr = %q", exitCode, stderr.String())
+			t.Errorf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 	})
 
 	t.Run("it shows tree in dep help text", func(t *testing.T) {
-		stdout, _, code := runHelp(t, "help", "dep")
+		stdout, _, code := runTick(t, t.TempDir(), "help", "dep")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
@@ -131,37 +123,10 @@ func TestDepTreeWiring(t *testing.T) {
 	})
 }
 
-// runDepTree runs the tick dep tree command with the given args and returns stdout, stderr, and exit code.
-func runDepTree(t *testing.T, dir string, args ...string) (stdout string, stderr string, exitCode int) {
+// depTreeJSON runs dep tree with --json and returns the unmarshalled document.
+func depTreeJSON(t *testing.T, dir string, args ...string) map[string]any {
 	t.Helper()
-	var stdoutBuf, stderrBuf bytes.Buffer
-	app := &App{
-		Stdout: &stdoutBuf,
-		Stderr: &stderrBuf,
-		Getwd:  func() (string, error) { return dir, nil },
-		Clock:  testClock,
-	}
-	fullArgs := append([]string{"tick", "--pretty", "dep", "tree"}, args...)
-	code := app.Run(t.Context(), fullArgs)
-	return stdoutBuf.String(), stderrBuf.String(), code
-}
-
-// runDepTreeJSON runs dep tree with --json and returns the unmarshalled document.
-func runDepTreeJSON(t *testing.T, dir string, args ...string) map[string]any {
-	t.Helper()
-	var stdoutBuf, stderrBuf bytes.Buffer
-	app := &App{
-		Stdout: &stdoutBuf,
-		Stderr: &stderrBuf,
-		Getwd:  func() (string, error) { return dir, nil },
-		Clock:  testClock,
-	}
-	fullArgs := append([]string{"tick", "--json", "dep", "tree"}, args...)
-	if code := app.Run(t.Context(), fullArgs); code != 0 {
-		t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderrBuf.String())
-	}
-
-	output := strings.TrimSpace(stdoutBuf.String())
+	output := strings.TrimSpace(runTickOK(t, dir, append([]string{"--json", "dep", "tree"}, args...)...))
 	var parsed map[string]any
 	if err := json.Unmarshal([]byte(output), &parsed); err != nil {
 		t.Fatalf("invalid JSON: %v\noutput: %s", err, output)
@@ -313,7 +278,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it still prints the no-dependencies sentence in pretty for an empty project", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		stdout, stderr, exitCode := runDepTree(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -326,7 +291,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it still prints the no-dependencies sentence in pretty when no task has dependencies", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, unconnectedTasks(now))
 
-		stdout, stderr, exitCode := runDepTree(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -339,7 +304,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it returns the emptied document for an empty project", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "dep", "tree"))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "dep", "tree"))
 
 		assertToonRowsEmpty(t, doc, "dep_tree")
 		assertToonFields(t, doc, map[string]any{
@@ -352,7 +317,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it returns the emptied document when no task has dependencies", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, unconnectedTasks(now))
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "dep", "tree"))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "dep", "tree"))
 
 		assertToonRowsEmpty(t, doc, "dep_tree")
 		assertToonFields(t, doc, map[string]any{
@@ -365,7 +330,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it emits the cycle's edges beside its counts", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, cycleTasks(now))
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "dep", "tree"))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "dep", "tree"))
 
 		assertToonEdgeRows(t, doc, "dep_tree", []toonEdgeRow{
 			{From: "tick-bbb222", To: "tick-aaa111"},
@@ -381,7 +346,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it emits an edge from a blocker no task carries", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, danglingBlockerTasks(now))
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "dep", "tree"))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "dep", "tree"))
 
 		assertToonEdgeRows(t, doc, "dep_tree", []toonEdgeRow{
 			{From: "tick-ghost1", To: "tick-aaa111"},
@@ -396,7 +361,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it emits two edges for a two-edge dangling chain", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, danglingChainTasks(now))
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "dep", "tree"))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "dep", "tree"))
 
 		assertToonEdgeRows(t, doc, "dep_tree", []toonEdgeRow{
 			{From: "tick-bbb222", To: "tick-aaa111"},
@@ -412,7 +377,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it emits one edge per stored dependency where two blockers converge", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, convergentTasks(now))
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "dep", "tree"))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "dep", "tree"))
 
 		assertToonEdgeRows(t, doc, "dep_tree", []toonEdgeRow{
 			{From: "tick-aaa111", To: "tick-bbb222"},
@@ -429,7 +394,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it emits no repeated edge when a dangling blocker sits above a chain", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, danglingAboveChainTasks(now))
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "dep", "tree"))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "dep", "tree"))
 
 		assertToonEdgeRows(t, doc, "dep_tree", []toonEdgeRow{
 			{From: "tick-aaa111", To: "tick-bbb222"},
@@ -442,7 +407,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it still duplicates the diamond in the pretty and JSON trees", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, diamondTasks(now))
 
-		stdout, stderr, exitCode := runDepTree(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -458,7 +423,7 @@ func TestRunDepTree(t *testing.T) {
 			t.Errorf("stdout = %q, want %q", stdout, wantPretty)
 		}
 
-		tree := jsonDepTreeOnlyTree(t, runDepTreeJSON(t, dir))
+		tree := jsonDepTreeOnlyTree(t, depTreeJSON(t, dir))
 		children, ok := tree["children"].([]any)
 		if !ok || len(children) != 2 {
 			t.Fatalf("children = %#v, want two nodes", tree["children"])
@@ -472,7 +437,7 @@ func TestRunDepTree(t *testing.T) {
 			assertJSONDepTreeTask(t, jsonDepTreeOnlyChild(t, node), "tick-ddd444", "Task D", "open")
 		}
 
-		assertToonEdgeRows(t, decodeToonDoc(t, runToonCommand(t, dir, "dep", "tree")), "dep_tree", []toonEdgeRow{
+		assertToonEdgeRows(t, decodeToonDoc(t, runTickOK(t, dir, "dep", "tree")), "dep_tree", []toonEdgeRow{
 			{From: "tick-aaa111", To: "tick-bbb222"},
 			{From: "tick-aaa111", To: "tick-ccc333"},
 			{From: "tick-bbb222", To: "tick-ddd444"},
@@ -483,7 +448,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it emits one row per stored dependency in the focused blocks section", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, diamondTailTasks(now))
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "dep", "tree", "tick-aaa111"))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "dep", "tree", "tick-aaa111"))
 
 		assertToonEdgeRows(t, doc, "blocks", []toonEdgeRow{
 			{From: "tick-aaa111", To: "tick-bbb222"},
@@ -497,8 +462,8 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it counts each dependency once whether the graph is asked full or focused", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, diamondTailTasks(now))
 
-		focused := decodeToonDoc(t, runToonCommand(t, dir, "dep", "tree", "tick-aaa111"))
-		full := decodeToonDoc(t, runToonCommand(t, dir, "dep", "tree"))
+		focused := decodeToonDoc(t, runTickOK(t, dir, "dep", "tree", "tick-aaa111"))
+		full := decodeToonDoc(t, runTickOK(t, dir, "dep", "tree"))
 
 		assertToonEdgeRows(t, focused, "blocks", decodeToonEdgeRows(t, full, "dep_tree"))
 	})
@@ -506,7 +471,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it emits the focused blocked_by rows in record order", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, diamondTailTasks(now))
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "dep", "tree", "tick-eee555"))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "dep", "tree", "tick-eee555"))
 
 		assertToonEdgeRows(t, doc, "blocked_by", []toonEdgeRow{
 			{From: "tick-aaa111", To: "tick-bbb222"},
@@ -520,7 +485,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it emits both edges of a cycle through the target in each focused section", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, cycleTasks(now))
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "dep", "tree", "tick-aaa111"))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "dep", "tree", "tick-aaa111"))
 
 		want := []toonEdgeRow{
 			{From: "tick-bbb222", To: "tick-aaa111"},
@@ -533,7 +498,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it emits no focused row for a blocker no task record matches", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, danglingAboveChainTasks(now))
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "dep", "tree", "tick-bbb222"))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "dep", "tree", "tick-bbb222"))
 
 		assertToonEdgeRows(t, doc, "blocked_by", []toonEdgeRow{
 			{From: "tick-aaa111", To: "tick-bbb222"},
@@ -543,7 +508,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it still draws the diamond under each blocker in the focused pretty and JSON trees", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, diamondTasks(now))
 
-		stdout, stderr, exitCode := runDepTree(t, dir, "tick-aaa111")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree", "tick-aaa111")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -559,7 +524,7 @@ func TestRunDepTree(t *testing.T) {
 			t.Errorf("stdout = %q, want %q", stdout, wantPretty)
 		}
 
-		blocks, ok := runDepTreeJSON(t, dir, "tick-aaa111")["blocks"].([]any)
+		blocks, ok := depTreeJSON(t, dir, "tick-aaa111")["blocks"].([]any)
 		if !ok || len(blocks) != 2 {
 			t.Fatalf("blocks = %#v, want two nodes", blocks)
 		}
@@ -576,7 +541,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it publishes every full-graph tree under trees", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, chainTasks(now))
 
-		doc := runDepTreeJSON(t, dir)
+		doc := depTreeJSON(t, dir)
 
 		if _, exists := doc["roots"]; exists {
 			t.Errorf("roots key should be absent, got %#v", doc["roots"])
@@ -591,7 +556,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it emits trees as an empty list when no task has dependencies", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, unconnectedTasks(now))
 
-		doc := runDepTreeJSON(t, dir)
+		doc := depTreeJSON(t, dir)
 
 		trees, ok := doc["trees"].([]any)
 		if !ok {
@@ -610,7 +575,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it carries a cycle's participants under trees", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, cycleTasks(now))
 
-		doc := runDepTreeJSON(t, dir)
+		doc := depTreeJSON(t, dir)
 
 		tree := jsonDepTreeOnlyTree(t, doc)
 		assertJSONDepTreeTask(t, tree, "tick-aaa111", "Task A", "open")
@@ -628,7 +593,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it marks a blocker no task carries as missing in JSON", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, danglingBlockerTasks(now))
 
-		doc := runDepTreeJSON(t, dir)
+		doc := depTreeJSON(t, dir)
 
 		tree := jsonDepTreeOnlyTree(t, doc)
 		assertJSONDepTreeTask(t, tree, "tick-ghost1", "", "missing")
@@ -638,7 +603,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it nests a two-level dangling chain under the ghost in JSON", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, danglingChainTasks(now))
 
-		doc := runDepTreeJSON(t, dir)
+		doc := depTreeJSON(t, dir)
 
 		tree := jsonDepTreeOnlyTree(t, doc)
 		assertJSONDepTreeTask(t, tree, "tick-ghost1", "", "missing")
@@ -656,7 +621,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it renders a cycle in the terminal", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, cycleTasks(now))
 
-		stdout, stderr, exitCode := runDepTree(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -675,7 +640,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it renders a dangling blocker as missing in the terminal", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, danglingBlockerTasks(now))
 
-		stdout, stderr, exitCode := runDepTree(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -693,7 +658,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it renders a two-level dangling chain once in the terminal", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, danglingChainTasks(now))
 
-		stdout, stderr, exitCode := runDepTree(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -712,7 +677,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it leaves rooted terminal output unchanged", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, chainTasks(now))
 
-		stdout, stderr, exitCode := runDepTree(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -731,7 +696,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it still renders the populated graph", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, chainTasks(now))
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "dep", "tree"))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "dep", "tree"))
 
 		assertToonEdgeRows(t, doc, "dep_tree", []toonEdgeRow{
 			{From: "tick-aaa111", To: "tick-bbb222"},
@@ -751,7 +716,7 @@ func TestRunDepTree(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runDepTree(t, dir, "tick-aaa111")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree", "tick-aaa111")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -779,7 +744,7 @@ func TestRunDepTree(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runDepTree(t, dir, "tick-zzz999")
+		_, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree", "tick-zzz999")
 		if exitCode == 0 {
 			t.Fatal("expected non-zero exit code for nonexistent task ID")
 		}
@@ -797,7 +762,7 @@ func TestRunDepTree(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
 		// Use partial ID "aaa111" (6 hex chars without tick- prefix) — should resolve to tick-aaa111
-		stdout, stderr, exitCode := runDepTree(t, dir, "aaa111")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree", "aaa111")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -819,7 +784,7 @@ func TestRunDepTree(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runDepTree(t, dir, "--quiet")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree", "--quiet")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -835,7 +800,7 @@ func TestRunDepTree(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		parsed := runDepTreeJSON(t, dir, "tick-aaa111")
+		parsed := depTreeJSON(t, dir, "tick-aaa111")
 
 		if parsed["mode"] != "focused" {
 			t.Errorf("mode = %v, want %q", parsed["mode"], "focused")
@@ -872,7 +837,7 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it emits the emptied full document instead of a message", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, unconnectedTasks(now))
 
-		parsed := runDepTreeJSON(t, dir)
+		parsed := depTreeJSON(t, dir)
 
 		if parsed["mode"] != "full" {
 			t.Errorf("mode = %v, want %q", parsed["mode"], "full")
@@ -904,7 +869,7 @@ func TestRunDepTree(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runDepTree(t, dir, "aaa")
+		_, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree", "aaa")
 		if exitCode == 0 {
 			t.Fatal("expected non-zero exit code for ambiguous partial ID")
 		}
@@ -920,16 +885,9 @@ func TestRunDepTree(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		var stdoutBuf, stderrBuf bytes.Buffer
-		app := &App{
-			Stdout: &stdoutBuf,
-			Stderr: &stderrBuf,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
-		exitCode := app.Run(t.Context(), []string{"tick", "--pretty", "dep", "tree", "tick-aaa111"})
+		_, stderr, exitCode := runTick(t, dir, "--pretty", "dep", "tree", "tick-aaa111")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 	})
 }

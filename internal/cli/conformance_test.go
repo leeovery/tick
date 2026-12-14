@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -577,20 +576,11 @@ var conformanceDocs = []conformanceDoc{
 	},
 }
 
-// runTickConformance runs a tick command under the given format flag. IsTTY is
-// true so the format the driver passes is what resolves the format.
+// runTickConformance runs a tick command under the given format flag, on a
+// terminal so the format the driver passes is what resolves the format.
 func runTickConformance(t *testing.T, dir, format string, args ...string) (stdout, stderr string, exitCode int) {
 	t.Helper()
-	var stdoutBuf, stderrBuf bytes.Buffer
-	app := &App{
-		Stdout: &stdoutBuf,
-		Stderr: &stderrBuf,
-		Getwd:  func() (string, error) { return dir, nil },
-		Clock:  testClock,
-		IsTTY:  true,
-	}
-	code := app.Run(t.Context(), append([]string{"tick", format}, args...))
-	return stdoutBuf.String(), stderrBuf.String(), code
+	return newTestApp(t, inDir(dir), onTTY).run(t, append([]string{format}, args...)...)
 }
 
 // runConformanceCommand runs one inventory entry under a format flag and
@@ -1167,14 +1157,32 @@ func TestToonDetailConformance(t *testing.T) {
 	})
 }
 
-// conformanceFormatSpellings are the four ways a format reaches a command: no
-// flag at all, and each of the three explicit ones.
-var conformanceFormatSpellings = [][]string{nil, {"--toon"}, {"--pretty"}, {"--json"}}
+// conformanceFormatSpelling is one way a format reaches a command: detected
+// from where the output goes, or named by a flag.
+type conformanceFormatSpelling struct {
+	name  string
+	onTTY bool
+	flags []string
+}
 
-// runConformanceShow runs a show command under the given format spelling.
-func runConformanceShow(t *testing.T, dir string, format []string, args ...string) (stdout, stderr string, exitCode int) {
+// conformanceFormatSpellings are the five ways a format reaches a command: no
+// flag off a terminal and on one, and each of the three explicit flags.
+var conformanceFormatSpellings = []conformanceFormatSpelling{
+	{name: "no flag off a terminal"},
+	{name: "no flag on a terminal", onTTY: true},
+	{name: "--toon", flags: []string{"--toon"}},
+	{name: "--pretty", flags: []string{"--pretty"}},
+	{name: "--json", flags: []string{"--json"}},
+}
+
+// run runs `tick args...` against the project in dir under the spelling.
+func (s conformanceFormatSpelling) run(t *testing.T, dir string, args ...string) (stdout, stderr string, exitCode int) {
 	t.Helper()
-	return runTick(t, dir, slices.Concat(format, []string{"show"}, args)...)
+	opts := []testAppOption{inDir(dir)}
+	if s.onTTY {
+		opts = append(opts, onTTY)
+	}
+	return newTestApp(t, opts...).run(t, slices.Concat(s.flags, args)...)
 }
 
 func TestFieldSelectionExemptions(t *testing.T) {
@@ -1188,7 +1196,7 @@ func TestFieldSelectionExemptions(t *testing.T) {
 	t.Run("it prints a bare value as its bytes plus one newline", func(t *testing.T) {
 		dir := setup(t)
 
-		stdout, stderr, code := runConformanceShow(t, dir, nil, conformanceSelectedID, "--field", "description")
+		stdout, stderr, code := runTick(t, dir, "show", conformanceSelectedID, "--field", "description")
 
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
@@ -1202,13 +1210,13 @@ func TestFieldSelectionExemptions(t *testing.T) {
 		dir := setup(t)
 
 		for _, format := range conformanceFormatSpellings {
-			stdout, stderr, code := runConformanceShow(t, dir, format, conformanceSelectedID, "--field", "description")
+			stdout, stderr, code := format.run(t, dir, "show", conformanceSelectedID, "--field", "description")
 
 			if code != 0 {
-				t.Fatalf("exit code under %v = %d, want 0; stderr = %q", format, code, stderr)
+				t.Fatalf("exit code under %s = %d, want 0; stderr = %q", format.name, code, stderr)
 			}
 			if stdout != bareValue {
-				t.Errorf("stdout under %v = %q, want %q", format, stdout, bareValue)
+				t.Errorf("stdout under %s = %q, want %q", format.name, stdout, bareValue)
 			}
 		}
 	})
@@ -1216,7 +1224,7 @@ func TestFieldSelectionExemptions(t *testing.T) {
 	t.Run("it prints zero bytes for a selection that renders nothing", func(t *testing.T) {
 		dir := setup(t)
 
-		stdout, stderr, code := runConformanceShow(t, dir, nil, conformanceSelectedID, "--field", "parent,closed")
+		stdout, stderr, code := runTick(t, dir, "show", conformanceSelectedID, "--field", "parent,closed")
 
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
@@ -1230,13 +1238,13 @@ func TestFieldSelectionExemptions(t *testing.T) {
 		dir := setup(t)
 
 		for _, format := range conformanceFormatSpellings {
-			stdout, stderr, code := runConformanceShow(t, dir, format, conformanceSelectedID, "--field", "parent,closed")
+			stdout, stderr, code := format.run(t, dir, "show", conformanceSelectedID, "--field", "parent,closed")
 
 			if code != 0 {
-				t.Fatalf("exit code under %v = %d, want 0; stderr = %q", format, code, stderr)
+				t.Fatalf("exit code under %s = %d, want 0; stderr = %q", format.name, code, stderr)
 			}
 			if stdout != "" {
-				t.Errorf("stdout under %v = %q, want no bytes at all", format, stdout)
+				t.Errorf("stdout under %s = %q, want no bytes at all", format.name, stdout)
 			}
 		}
 	})
@@ -1244,7 +1252,7 @@ func TestFieldSelectionExemptions(t *testing.T) {
 	t.Run("it refuses quiet alongside a selection", func(t *testing.T) {
 		dir := setup(t)
 
-		stdout, _, code := runConformanceShow(t, dir, nil, conformanceSelectedID, "--quiet", "--field", "title")
+		stdout, _, code := runTick(t, dir, "show", conformanceSelectedID, "--quiet", "--field", "title")
 
 		if code == 0 {
 			t.Errorf("exit code = 0, want non-zero")

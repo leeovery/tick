@@ -63,8 +63,8 @@ func TestStoreLineReading(t *testing.T) {
 
 	t.Run("it lists a CRLF store exactly as the same store with LF endings", func(t *testing.T) {
 		lf := plainTaskLine("tick-aaa111") + "\n" + sizedTaskLine(t, "tick-bbb222", 70000) + "\n"
-		lfOut := runToonCommand(t, setupVerbatimProject(t, lf), "list")
-		crlfOut := runToonCommand(t, setupVerbatimProject(t, strings.ReplaceAll(lf, "\n", "\r\n")), "list")
+		lfOut := runTickOK(t, setupVerbatimProject(t, lf), "list")
+		crlfOut := runTickOK(t, setupVerbatimProject(t, strings.ReplaceAll(lf, "\n", "\r\n")), "list")
 		if crlfOut != lfOut {
 			t.Errorf("CRLF list = %q, want %q", crlfOut, lfOut)
 		}
@@ -93,7 +93,7 @@ func TestStoreLineReading(t *testing.T) {
 
 	t.Run("it fails on a whitespace-only line 3 after an empty line 2, naming line 3", func(t *testing.T) {
 		dir := setupVerbatimProject(t, plainTaskLine("tick-aaa111")+"\n\n   \n"+plainTaskLine("tick-bbb222")+"\n")
-		stdout, stderr, code := runList(t, dir)
+		stdout, stderr, code := runTick(t, dir, "--pretty", "list")
 		if code != 1 {
 			t.Fatalf("exit code = %d, want 1; stdout = %q", code, stdout)
 		}

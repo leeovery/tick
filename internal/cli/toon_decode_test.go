@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"slices"
 	"strings"
 	"testing"
@@ -110,23 +109,6 @@ func assertToonStringList(t *testing.T, doc map[string]any, key string, want []s
 	}
 }
 
-// runToonCommand runs a tick command under --toon and returns its stdout.
-func runToonCommand(t *testing.T, dir string, args ...string) string {
-	t.Helper()
-	var stdoutBuf, stderrBuf bytes.Buffer
-	app := &App{
-		Stdout: &stdoutBuf,
-		Stderr: &stderrBuf,
-		Getwd:  func() (string, error) { return dir, nil },
-		Clock:  testClock,
-	}
-	full := append([]string{"tick", "--toon"}, args...)
-	if code := app.Run(t.Context(), full); code != 0 {
-		t.Fatalf("%v exit code = %d, want 0; stderr = %q", full, code, stderrBuf.String())
-	}
-	return stdoutBuf.String()
-}
-
 func assertToonNoteRows(t *testing.T, doc map[string]any, want []task.Note) {
 	t.Helper()
 	rows := toonRows(t, doc, "notes")
@@ -217,7 +199,7 @@ func TestToonTaskDetailConformance(t *testing.T) {
 	t.Run("it decodes a show document carrying every optional field", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, seed)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "show", "tick-aaa111"))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "show", "tick-aaa111"))
 
 		assertToonFields(t, doc, map[string]any{
 			"id":          "tick-aaa111",
@@ -241,7 +223,7 @@ func TestToonTaskDetailConformance(t *testing.T) {
 	t.Run("it decodes a show document carrying no optional fields", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, seed)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "show", "tick-bbb222"))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "show", "tick-bbb222"))
 
 		assertToonFields(t, doc, map[string]any{
 			"id":       "tick-bbb222",
@@ -258,7 +240,7 @@ func TestToonTaskDetailConformance(t *testing.T) {
 	t.Run("it decodes note add output as the task detail document", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, seed)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "note", "add", "tick-aaa111", "Third note"))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "note", "add", "tick-aaa111", "Third note"))
 
 		assertToonFields(t, doc, map[string]any{"id": "tick-aaa111"})
 		rows := toonRows(t, doc, "notes")
@@ -271,7 +253,7 @@ func TestToonTaskDetailConformance(t *testing.T) {
 	t.Run("it decodes note remove output as the task detail document", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, seed)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "note", "remove", "tick-aaa111", "1"))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "note", "remove", "tick-aaa111", "1"))
 
 		assertToonFields(t, doc, map[string]any{"id": "tick-aaa111"})
 		assertToonNoteRows(t, doc, notes[1:])
@@ -290,7 +272,7 @@ func TestToonStatusChangeConformance(t *testing.T) {
 	t.Run("it renders a single transition as a one-row changed table", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{solo})
 
-		doc := runToonCommand(t, dir, "start", "tick-aaa111")
+		doc := runTickOK(t, dir, "start", "tick-aaa111")
 
 		rows := toonRows(t, decodeToonDoc(t, doc), "changed")
 		if len(rows) != 1 {
@@ -308,7 +290,7 @@ func TestToonStatusChangeConformance(t *testing.T) {
 	t.Run("it renders a cascade as one table with the requested row first", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parent, child})
 
-		doc := runToonCommand(t, dir, "done", "tick-ppp111")
+		doc := runTickOK(t, dir, "done", "tick-ppp111")
 
 		rows := toonRows(t, decodeToonDoc(t, doc), "changed")
 		if len(rows) != 2 {
@@ -321,7 +303,7 @@ func TestToonStatusChangeConformance(t *testing.T) {
 	t.Run("it marks cascaded rows auto true", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parent, child})
 
-		rows := toonRows(t, decodeToonDoc(t, runToonCommand(t, dir, "done", "tick-ppp111")), "changed")
+		rows := toonRows(t, decodeToonDoc(t, runTickOK(t, dir, "done", "tick-ppp111")), "changed")
 
 		if len(rows) != 2 {
 			t.Fatalf("changed has %d rows, want 2", len(rows))
@@ -333,7 +315,7 @@ func TestToonStatusChangeConformance(t *testing.T) {
 	t.Run("it quotes a title containing a comma", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parent, child})
 
-		rows := toonRows(t, decodeToonDoc(t, runToonCommand(t, dir, "done", "tick-ppp111")), "changed")
+		rows := toonRows(t, decodeToonDoc(t, runTickOK(t, dir, "done", "tick-ppp111")), "changed")
 
 		assertToonFields(t, rows[0], map[string]any{"title": "Parse, the header"})
 	})
@@ -341,7 +323,7 @@ func TestToonStatusChangeConformance(t *testing.T) {
 	t.Run("it decodes auto as a boolean", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{solo})
 
-		rows := toonRows(t, decodeToonDoc(t, runToonCommand(t, dir, "start", "tick-aaa111")), "changed")
+		rows := toonRows(t, decodeToonDoc(t, runTickOK(t, dir, "start", "tick-aaa111")), "changed")
 
 		if _, ok := rows[0]["auto"].(bool); !ok {
 			t.Errorf("auto is %T, want bool", rows[0]["auto"])
@@ -362,7 +344,7 @@ func TestToonStatusChangeConformance(t *testing.T) {
 	t.Run("it prints nothing under --quiet", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parent, child})
 
-		stdout, stderr, exitCode := runTransition(t, dir, "done", "tick-ppp111", "--quiet")
+		stdout, stderr, exitCode := runTick(t, dir, "done", "tick-ppp111", "--quiet")
 
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
@@ -412,7 +394,7 @@ func TestToonDepTreeFocusedConformance(t *testing.T) {
 	t.Run("it decodes dep tree output for a task with both directions", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, seed)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "dep", "tree", "tick-bbb222"))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "dep", "tree", "tick-bbb222"))
 
 		assertToonFields(t, doc, map[string]any{
 			"id":     "tick-bbb222",
@@ -426,7 +408,7 @@ func TestToonDepTreeFocusedConformance(t *testing.T) {
 	t.Run("it decodes dep tree output for a task with only upstream", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, seed)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "dep", "tree", "tick-ccc333"))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "dep", "tree", "tick-ccc333"))
 
 		assertToonFields(t, doc, map[string]any{"id": "tick-ccc333", "status": "open"})
 		assertToonRowsEmpty(t, doc, "blocks")
@@ -438,7 +420,7 @@ func TestToonDepTreeFocusedConformance(t *testing.T) {
 	t.Run("it decodes dep tree output for a task with only downstream", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, seed)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "dep", "tree", "tick-aaa111"))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "dep", "tree", "tick-aaa111"))
 
 		assertToonFields(t, doc, map[string]any{"id": "tick-aaa111", "status": "open"})
 		assertToonRowsEmpty(t, doc, "blocked_by")
@@ -450,7 +432,7 @@ func TestToonDepTreeFocusedConformance(t *testing.T) {
 	t.Run("it decodes dep tree output for a task with no dependencies", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, seed)
 
-		out := runToonCommand(t, dir, "dep", "tree", "tick-ddd444")
+		out := runTickOK(t, dir, "dep", "tree", "tick-ddd444")
 
 		if strings.Contains(out, "No dependencies.") {
 			t.Errorf("output should carry no prose, got:\n%s", out)

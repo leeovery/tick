@@ -45,13 +45,13 @@ func assertStoreOperable(t *testing.T, dir, id string, wantIDs ...string) {
 	t.Helper()
 	assertListedIDs(t, dir, wantIDs...)
 
-	shown := decodeToonDoc(t, runToonCommand(t, dir, "show", id))
+	shown := decodeToonDoc(t, runTickOK(t, dir, "show", id))
 	assertToonFields(t, shown, map[string]any{"id": id})
 
-	updated := decodeToonDoc(t, runToonCommand(t, dir, "update", id, "--title", "Retitled"))
+	updated := decodeToonDoc(t, runTickOK(t, dir, "update", id, "--title", "Retitled"))
 	assertToonFields(t, updated, map[string]any{"id": id, "title": "Retitled"})
 
-	if got := runToonCommand(t, dir, "rebuild"); !strings.HasPrefix(got, "Cache rebuilt: ") {
+	if got := runTickOK(t, dir, "rebuild"); !strings.HasPrefix(got, "Cache rebuilt: ") {
 		t.Errorf("rebuild output = %q, want a Cache rebuilt report", got)
 	}
 	assertListedIDs(t, dir, wantIDs...)
@@ -71,7 +71,7 @@ func TestWritesCrossingOldCeiling(t *testing.T) {
 		}
 		description := escapeInflated(11_000)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "update", "tick-aaa111", "--description", description))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "update", "tick-aaa111", "--description", description))
 
 		assertToonFields(t, doc, map[string]any{"id": "tick-aaa111", "description": description})
 		assertLineAtLeastOldCeiling(t, dir, "tick-aaa111")
@@ -82,7 +82,7 @@ func TestWritesCrossingOldCeiling(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, seed)
 		description := escapeInflated(11_000)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "create", "Big", "--description", description))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "create", "Big", "--description", description))
 
 		id, _ := doc["id"].(string)
 		assertToonFields(t, doc, map[string]any{"title": "Big", "description": description})
@@ -102,7 +102,7 @@ func TestWritesCrossingOldCeiling(t *testing.T) {
 			text := escapeInflated(1999) + string(rune('a'+i))
 			added = append(added, text)
 
-			doc := decodeToonDoc(t, runToonCommand(t, dir, "note", "add", "tick-aaa111", text))
+			doc := decodeToonDoc(t, runTickOK(t, dir, "note", "add", "tick-aaa111", text))
 
 			if storedLineLen(t, dir, "tick-aaa111") < oldLineCeiling {
 				continue

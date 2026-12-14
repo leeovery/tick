@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"slices"
 	"strings"
 	"testing"
@@ -57,20 +56,13 @@ func TestHelpCommand(t *testing.T) {
 func TestFlagValidationWiring(t *testing.T) {
 	t.Run("it rejects unknown flag before subcommand", func(t *testing.T) {
 		dir := t.TempDir()
-		var stdout, stderr bytes.Buffer
-		app := &App{
-			Stdout: &stdout,
-			Stderr: &stderr,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
-		exitCode := app.Run(t.Context(), []string{"tick", "--bogus", "list"})
+		_, stderr, exitCode := runTick(t, dir, "--bogus", "list")
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		want := `unknown flag "--bogus"` + "\nRun tick help for usage.\n"
-		if !strings.Contains(stderr.String(), want) {
-			t.Errorf("stderr = %q, want to contain %q", stderr.String(), want)
+		if !strings.Contains(stderr, want) {
+			t.Errorf("stderr = %q, want to contain %q", stderr, want)
 		}
 	})
 }

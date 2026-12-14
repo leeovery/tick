@@ -19,7 +19,7 @@ func TestAttachedFlagValue(t *testing.T) {
 	t.Run("it stores a title of exactly two dashes given in the attached form", func(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		_, stderr, exitCode := runUpdate(t, dir, string(existingTask.ID), "--title=--")
+		_, stderr, exitCode := runTick(t, dir, "update", string(existingTask.ID), "--title=--")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -32,7 +32,7 @@ func TestAttachedFlagValue(t *testing.T) {
 	t.Run("it stores a description of exactly two dashes on create", func(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 
-		_, stderr, exitCode := runCreate(t, dir, "--description=--", "--", "title")
+		_, stderr, exitCode := runTick(t, dir, "create", "--description=--", "--", "title")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -49,7 +49,7 @@ func TestAttachedFlagValue(t *testing.T) {
 	t.Run("it stores a value that spells a global flag", func(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 
-		stdout, stderr, exitCode := runCreate(t, dir, "--description=--json", "--", "title")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create", "--description=--json", "--", "title")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -60,7 +60,7 @@ func TestAttachedFlagValue(t *testing.T) {
 		}
 		assertNotJSON(t, "create", stdout)
 
-		stdout, stderr, exitCode = runUpdate(t, dir, string(created.ID), "--title=--json", "--description=--json")
+		stdout, stderr, exitCode = runTick(t, dir, "--pretty", "update", string(created.ID), "--title=--json", "--description=--json")
 		if exitCode != 0 {
 			t.Fatalf("update exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -78,7 +78,7 @@ func TestAttachedFlagValue(t *testing.T) {
 	t.Run("it still reports a missing value for a trailing separated flag", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		_, stderr, exitCode := runUpdate(t, dir, string(existingTask.ID), "--title")
+		_, stderr, exitCode := runTick(t, dir, "update", string(existingTask.ID), "--title")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
@@ -90,7 +90,7 @@ func TestAttachedFlagValue(t *testing.T) {
 	t.Run("it keeps a positional containing an equals sign whole", func(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
 
-		_, stderr, exitCode := runCreate(t, dir, "--", "a=b")
+		_, stderr, exitCode := runTick(t, dir, "create", "--", "a=b")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -98,7 +98,7 @@ func TestAttachedFlagValue(t *testing.T) {
 			t.Errorf("stored title = %q, want %q", got, "a=b")
 		}
 
-		_, stderr, exitCode = runShow(t, dir, "a=b")
+		_, stderr, exitCode = runTick(t, dir, "show", "a=b")
 		if exitCode != 1 {
 			t.Fatalf("show exit code = %d, want 1; stderr = %q", exitCode, stderr)
 		}
@@ -110,7 +110,7 @@ func TestAttachedFlagValue(t *testing.T) {
 	t.Run("it rejects an unknown flag given in the attached form", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runList(t, dir, "--stauts=open")
+		_, stderr, exitCode := runTick(t, dir, "list", "--stauts=open")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
@@ -123,7 +123,7 @@ func TestAttachedFlagValue(t *testing.T) {
 	t.Run("it still rejects an unknown flag following an attached one", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runList(t, dir, "--status=open", "--stauts=x")
+		_, stderr, exitCode := runTick(t, dir, "list", "--status=open", "--stauts=x")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
@@ -136,7 +136,7 @@ func TestAttachedFlagValue(t *testing.T) {
 	t.Run("it rejects the attached form on a flag that takes no value", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		_, stderr, exitCode := runUpdate(t, dir, string(existingTask.ID), "--clear-tags=x")
+		_, stderr, exitCode := runTick(t, dir, "update", string(existingTask.ID), "--clear-tags=x")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
@@ -149,7 +149,7 @@ func TestAttachedFlagValue(t *testing.T) {
 	t.Run("it rejects an attached value on a global flag", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runList(t, dir, "--json=x")
+		_, stderr, exitCode := runTick(t, dir, "list", "--json=x")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
@@ -171,7 +171,7 @@ func TestAttachedFlagValue(t *testing.T) {
 			t.Errorf("stored priority = %d, want 0", got)
 		}
 
-		_, stderr, exitCode = runUpdate(t, dir, id, "--tags=a,b")
+		_, stderr, exitCode = runTick(t, dir, "update", id, "--tags=a,b")
 		if exitCode != 0 {
 			t.Fatalf("update exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -183,7 +183,7 @@ func TestAttachedFlagValue(t *testing.T) {
 	t.Run("it accepts the attached form on list and show", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
-		stdout, stderr, exitCode := runList(t, dir, "--status=open")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--status=open")
 		if exitCode != 0 {
 			t.Fatalf("list exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -191,7 +191,7 @@ func TestAttachedFlagValue(t *testing.T) {
 			t.Errorf("list stdout = %q, want it to contain %q", stdout, existingTask.ID)
 		}
 
-		stdout, stderr, exitCode = runShow(t, dir, string(existingTask.ID), "--field=title")
+		stdout, stderr, exitCode = runTick(t, dir, "--pretty", "show", string(existingTask.ID), "--field=title")
 		if exitCode != 0 {
 			t.Fatalf("show exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}

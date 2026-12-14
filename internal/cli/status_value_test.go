@@ -22,7 +22,7 @@ func TestStatusValues(t *testing.T) {
 	t.Run("it has doctor report the status as an error and exit 1", func(t *testing.T) {
 		dir := setupListedProject(t, unknownStatusContent())
 
-		stdout, _, code := runDoctor(t, dir)
+		stdout, _, code := runTick(t, dir, "doctor")
 
 		if code != 1 {
 			t.Fatalf("doctor exit code = %d, want 1; stdout = %q", code, stdout)
@@ -43,7 +43,7 @@ func TestStatusValues(t *testing.T) {
 	t.Run("it has doctor pass the check when every status is one of the four", func(t *testing.T) {
 		dir := setupListedProject(t, twoTaskContent())
 
-		stdout, _, code := runDoctor(t, dir)
+		stdout, _, code := runTick(t, dir, "doctor")
 
 		if code != 0 {
 			t.Fatalf("doctor exit code = %d, want 0; stdout = %q", code, stdout)

@@ -132,11 +132,11 @@ func TestBackfillSequence(t *testing.T) {
 
 		assertIDOrder(t, listedIDs(t, dir, "list"), []string{legacyFirstID, legacySecondID, legacyThirdID})
 
-		runToonCommand(t, dir, "update", legacySecondID, "--title", "second renamed")
+		runTickOK(t, dir, "update", legacySecondID, "--title", "second renamed")
 		assertIDOrder(t, listedIDs(t, dir, "list"), []string{legacyFirstID, legacySecondID, legacyThirdID})
 		assertSeqsFollowRecordOrder(t, tickDir)
 
-		runToonCommand(t, dir, "remove", legacySecondID, "--force")
+		runTickOK(t, dir, "remove", legacySecondID, "--force")
 		assertIDOrder(t, listedIDs(t, dir, "list"), []string{legacyFirstID, legacyThirdID})
 		assertSeqsFollowRecordOrder(t, tickDir)
 
@@ -153,7 +153,7 @@ func TestBackfillSequence(t *testing.T) {
 			t.Fatalf("failed to read tasks.jsonl: %v", err)
 		}
 
-		runToonCommand(t, dir, "list")
+		runTickOK(t, dir, "list")
 
 		after, err := os.ReadFile(path)
 		if err != nil {
@@ -212,7 +212,7 @@ func TestBackfillSequence(t *testing.T) {
 		assertIDOrder(t, listedIDs(t, dir, "list"), []string{legacyFirstID, legacySecondID, legacyThirdID})
 		assertCachedSeqs(t, tickDir, map[string]int{legacyFirstID: 1, legacySecondID: 2, legacyThirdID: 3})
 
-		runToonCommand(t, dir, "update", legacyFirstID, "--title", "first renamed")
+		runTickOK(t, dir, "update", legacyFirstID, "--title", "first renamed")
 		if got := rawSeqs(t, tickDir); len(got) != 3 || got[0] != 1 || got[1] != 2 || got[2] != 3 {
 			t.Errorf("tasks.jsonl seqs = %v, want [1 2 3]", got)
 		}
@@ -256,11 +256,11 @@ func TestBackfillSequence(t *testing.T) {
 		}
 
 		rebuildDir, rebuildTickDir := setupRawProject(t, mergeShapeLines()...)
-		runToonCommand(t, rebuildDir, "rebuild")
+		runTickOK(t, rebuildDir, "rebuild")
 		assertCachedSeqs(t, rebuildTickDir, mergeShapeSeqs)
 
 		listDir, listTickDir := setupRawProject(t, mergeShapeLines()...)
-		runToonCommand(t, listDir, "list")
+		runTickOK(t, listDir, "list")
 		assertCachedSeqs(t, listTickDir, mergeShapeSeqs)
 	})
 }

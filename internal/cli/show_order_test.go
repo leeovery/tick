@@ -18,7 +18,7 @@ func childLine(id, title string, seq, priority int, created string) string {
 
 func shownChildIDs(t *testing.T, dir string, args ...string) []string {
 	t.Helper()
-	doc := decodeToonDoc(t, runToonCommand(t, dir, append([]string{"show", showParentID}, args...)...))
+	doc := decodeToonDoc(t, runTickOK(t, dir, append([]string{"show", showParentID}, args...)...))
 	var ids []string
 	for _, row := range toonRows(t, doc, "children") {
 		id, ok := row["id"].(string)

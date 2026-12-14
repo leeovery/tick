@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"errors"
 	"os"
 	"path/filepath"
@@ -122,16 +121,13 @@ func TestAppExitsOneWhenStdoutFails(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			dir := tt.project(t)
-			var stderr bytes.Buffer
-			app := &App{Stdout: failingWriter{}, Stderr: &stderr, Getwd: func() (string, error) { return dir, nil }, Clock: testClock}
-
-			code := app.Run(t.Context(), append([]string{"tick"}, tt.args...))
+			_, stderr, code := newTestApp(t, inDir(dir), withStdout(failingWriter{})).run(t, tt.args...)
 
 			if code != 1 {
 				t.Errorf("tick %s into a failing stdout exited %d, want 1", tt.name, code)
 			}
-			if want := "Error: " + errStdoutFull.Error() + "\n"; stderr.String() != want {
-				t.Errorf("tick %s stderr = %q, want %q", tt.name, stderr.String(), want)
+			if want := "Error: " + errStdoutFull.Error() + "\n"; stderr != want {
+				t.Errorf("tick %s stderr = %q, want %q", tt.name, stderr, want)
 			}
 		})
 	}
@@ -142,20 +138,17 @@ func TestStoreWarningsReachAppStderr(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(tickDir, "cache.db"), []byte("this is not a sqlite database"), 0644); err != nil {
 		t.Fatalf("corrupt cache.db: %v", err)
 	}
-	var stdout, stderr bytes.Buffer
-	app := &App{Stdout: &stdout, Stderr: &stderr, Getwd: func() (string, error) { return dir, nil }, Clock: testClock}
-
-	code := app.Run(t.Context(), []string{"tick", "list"})
+	stdout, stderr, code := runTick(t, dir, "list")
 
 	if code != 0 {
-		t.Fatalf("tick list with a corrupt cache exited %d, want 0; stderr %q", code, stderr.String())
+		t.Fatalf("tick list with a corrupt cache exited %d, want 0; stderr %q", code, stderr)
 	}
-	if !strings.Contains(stdout.String(), "tick-aaa111") {
-		t.Errorf("stdout = %q, want the task listed", stdout.String())
+	if !strings.Contains(stdout, "tick-aaa111") {
+		t.Errorf("stdout = %q, want the task listed", stdout)
 	}
 	const want = "warning: could not open cache.db, recreating it: "
-	lines := strings.Split(strings.TrimSuffix(stderr.String(), "\n"), "\n")
+	lines := strings.Split(strings.TrimSuffix(stderr, "\n"), "\n")
 	if len(lines) != 1 || !strings.HasPrefix(lines[0], want) {
-		t.Errorf("stderr = %q, want one line starting %q", stderr.String(), want)
+		t.Errorf("stderr = %q, want one line starting %q", stderr, want)
 	}
 }

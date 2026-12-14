@@ -12,23 +12,6 @@ import (
 	"github.com/leeovery/tick/internal/task"
 )
 
-// runUpdate runs the tick update command with the given args and returns stdout, stderr, and exit code.
-// Uses IsTTY=true to default to PrettyFormatter for consistent test output.
-func runUpdate(t *testing.T, dir string, args ...string) (stdout string, stderr string, exitCode int) {
-	t.Helper()
-	var stdoutBuf, stderrBuf bytes.Buffer
-	app := &App{
-		Stdout: &stdoutBuf,
-		Stderr: &stderrBuf,
-		Getwd:  func() (string, error) { return dir, nil },
-		Clock:  testClock,
-		IsTTY:  true,
-	}
-	fullArgs := append([]string{"tick", "update"}, args...)
-	code := app.Run(t.Context(), fullArgs)
-	return stdoutBuf.String(), stderrBuf.String(), code
-}
-
 func TestUpdate(t *testing.T) {
 	t.Run("it updates title with --title flag", func(t *testing.T) {
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
@@ -37,7 +20,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--title", "New title")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--title", "New title")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -58,7 +41,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--description", "New description")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--description", "New description")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -76,7 +59,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--description", "")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--description", "")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
@@ -98,7 +81,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--description", "   ")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--description", "   ")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
@@ -119,7 +102,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--clear-description")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--clear-description")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -137,7 +120,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--description", "New desc", "--clear-description")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--description", "New desc", "--clear-description")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
@@ -153,7 +136,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--description", "  Trimmed desc  ")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--description", "  Trimmed desc  ")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -171,7 +154,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--priority", "0")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--priority", "0")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -190,7 +173,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-bbb222", "--parent", "tick-aaa111")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-bbb222", "--parent", "tick-aaa111")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -215,7 +198,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-bbb222", "--parent", "")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-bbb222", "--parent", "")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -241,7 +224,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-bbb222", "--parent", "tick-aaa111")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-bbb222", "--parent", "tick-aaa111")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -259,7 +242,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--blocks", "tick-bbb222", "--title", "Blocker updated")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--blocks", "tick-bbb222", "--title", "Blocker updated")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -288,7 +271,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111",
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111",
 			"--title", "New title",
 			"--description", "New desc",
 			"--priority", "1",
@@ -326,7 +309,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, _, exitCode := runUpdate(t, dir, "tick-aaa111", "--title", "Updated task")
+		_, _, exitCode := runTick(t, dir, "update", "tick-aaa111", "--title", "Updated task")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -348,7 +331,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runUpdate(t, dir, "tick-aaa111", "--title", "Updated task")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "update", "tick-aaa111", "--title", "Updated task")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -378,7 +361,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runUpdate(t, dir, "--quiet", "tick-aaa111", "--title", "Quiet update")
+		stdout, _, exitCode := runTick(t, dir, "update", "--quiet", "tick-aaa111", "--title", "Quiet update")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -396,7 +379,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111")
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
@@ -412,7 +395,7 @@ func TestUpdate(t *testing.T) {
 	t.Run("it errors when task ID is missing", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runUpdate(t, dir)
+		_, stderr, exitCode := runTick(t, dir, "update")
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
@@ -424,7 +407,7 @@ func TestUpdate(t *testing.T) {
 	t.Run("it errors when task ID is not found", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-nonexist", "--title", "New title")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-nonexist", "--title", "New title")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -452,7 +435,7 @@ func TestUpdate(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				dir, _ := setupTickProjectWithTasks(t, tasks)
-				_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--title", tt.title)
+				_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--title", tt.title)
 				if exitCode != 2 {
 					t.Errorf("exit code = %d, want 2", exitCode)
 				}
@@ -482,7 +465,7 @@ func TestUpdate(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				dir, _ := setupTickProjectWithTasks(t, tasks)
-				_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--priority", tt.priority)
+				_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--priority", tt.priority)
 				if exitCode != 2 {
 					t.Errorf("exit code = %d, want 2", exitCode)
 				}
@@ -511,7 +494,7 @@ func TestUpdate(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				dir, _ := setupTickProjectWithTasks(t, tasks)
-				_, stderr, exitCode := runUpdate(t, dir, tt.args...)
+				_, stderr, exitCode := runTick(t, dir, append([]string{"update"}, tt.args...)...)
 				if exitCode != 1 {
 					t.Errorf("exit code = %d, want 1", exitCode)
 				}
@@ -529,7 +512,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--parent", "tick-aaa111")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--parent", "tick-aaa111")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -546,7 +529,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "TICK-BBB222", "--parent", "TICK-AAA111")
+		_, stderr, exitCode := runTick(t, dir, "update", "TICK-BBB222", "--parent", "TICK-AAA111")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -570,7 +553,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, _, exitCode := runUpdate(t, dir, "tick-aaa111", "--title", "New title")
+		_, _, exitCode := runTick(t, dir, "update", "tick-aaa111", "--title", "New title")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -599,7 +582,7 @@ func TestUpdate(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parentTask, childTask})
 
 		// Parent --blocks child => child.blocked_by += [parent_id] => child blocked by parent => rejected
-		_, stderr, exitCode := runUpdate(t, dir, "tick-ppp111", "--blocks", "tick-ccc111", "--title", "Updated parent")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-ppp111", "--blocks", "tick-ccc111", "--title", "Updated parent")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -634,7 +617,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{blocker, target})
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--blocks", "tick-bbb222", "--title", "Blocker updated")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--blocks", "tick-bbb222", "--title", "Blocker updated")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -662,7 +645,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--type", "chore")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--type", "chore")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -680,7 +663,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--clear-type")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--clear-type")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -698,7 +681,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--type", "bug", "--clear-type")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--type", "bug", "--clear-type")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
@@ -714,7 +697,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--type", "")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--type", "")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
@@ -736,7 +719,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--type", "epic")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--type", "epic")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
@@ -758,7 +741,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--tags", "api,frontend")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--tags", "api,frontend")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -782,7 +765,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--clear-tags")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--clear-tags")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -800,7 +783,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--tags", "api", "--clear-tags")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--tags", "api", "--clear-tags")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
@@ -816,7 +799,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--tags", "")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--tags", "")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
@@ -838,7 +821,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--clear-tags")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--clear-tags")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -851,7 +834,7 @@ func TestUpdate(t *testing.T) {
 
 	t.Run("it persists tags to JSONL and shows in output", func(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
-		stdout, stderr, exitCode := runCreate(t, dir, "Tagged task", "--tags", "api,frontend")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create", "Tagged task", "--tags", "api,frontend")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -880,7 +863,7 @@ func TestUpdate(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
 		// --tags alone should be a valid update (no "at least one flag" error)
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--tags", "api")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--tags", "api")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -890,7 +873,7 @@ func TestUpdate(t *testing.T) {
 		}
 
 		// --clear-tags alone should also be a valid update
-		_, stderr, exitCode = runUpdate(t, dir, "tick-aaa111", "--clear-tags")
+		_, stderr, exitCode = runTick(t, dir, "update", "tick-aaa111", "--clear-tags")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -907,7 +890,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--refs", "new-ref")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--refs", "new-ref")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -928,7 +911,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--clear-refs")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--clear-refs")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -946,7 +929,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--refs", "gh-123", "--clear-refs")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--refs", "gh-123", "--clear-refs")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
@@ -962,7 +945,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--refs", "")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--refs", "")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
@@ -984,7 +967,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--clear-refs")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--clear-refs")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -1004,7 +987,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runUpdate(t, dir, "tick-bbb222", "--parent", "tick-aaa111")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "update", "tick-bbb222", "--parent", "tick-aaa111")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -1048,7 +1031,7 @@ func TestUpdate(t *testing.T) {
 
 		// Reparent ccc333 from aaa111 to ddd444. After this, aaa111 has only bbb222 (done) as child.
 		// All children terminal with at least one done -> original parent auto-completes to done.
-		stdout, stderr, exitCode := runUpdate(t, dir, "tick-ccc333", "--parent", "tick-ddd444")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "update", "tick-ccc333", "--parent", "tick-ddd444")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -1084,7 +1067,7 @@ func TestUpdate(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
 		// Reparent ccc333 away. Remaining child bbb222 is cancelled, none done -> parent auto-cancelled.
-		stdout, stderr, exitCode := runUpdate(t, dir, "tick-ccc333", "--parent", "tick-ddd444")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "update", "tick-ccc333", "--parent", "tick-ddd444")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -1121,7 +1104,7 @@ func TestUpdate(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
 		// Reparent ddd444 away. Remaining: bbb222 (done), ccc333 (cancelled) -> done wins.
-		stdout, stderr, exitCode := runUpdate(t, dir, "tick-ddd444", "--parent", "tick-eee555")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "update", "tick-ddd444", "--parent", "tick-eee555")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -1156,7 +1139,7 @@ func TestUpdate(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
 		// Reparent ccc333 away. Remaining: bbb222 (open) -> not all terminal, no cascade.
-		_, stderr, exitCode := runUpdate(t, dir, "tick-ccc333", "--parent", "tick-ddd444")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-ccc333", "--parent", "tick-ddd444")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -1184,7 +1167,7 @@ func TestUpdate(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
 		// Clear parent on ccc333 (--parent ""). Remaining: bbb222 (done) -> auto-done.
-		_, stderr, exitCode := runUpdate(t, dir, "tick-ccc333", "--parent", "")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-ccc333", "--parent", "")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -1214,7 +1197,7 @@ func TestUpdate(t *testing.T) {
 
 		// Reparent ccc333 to done parent ddd444 -> ddd444 reopens (Rule 6).
 		// Original parent aaa111 left with only bbb222 (done) -> auto-done (Rule 3).
-		_, stderr, exitCode := runUpdate(t, dir, "tick-ccc333", "--parent", "tick-ddd444")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-ccc333", "--parent", "tick-ddd444")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -1260,7 +1243,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--blocks", "tick-bbb222", "--title", "Updated A")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--blocks", "tick-bbb222", "--title", "Updated A")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -1293,7 +1276,7 @@ func TestUpdate(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-ccc333", "--parent", "tick-ddd444")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-ccc333", "--parent", "tick-ddd444")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -1342,7 +1325,7 @@ func TestUpdateChangedSection(t *testing.T) {
 	t.Run("it collapses update's rule 6 and rule 3 blocks into one table", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, bothRules())
 
-		stdout, stderr, exitCode := runUpdate(t, dir, "tick-ccc333", "--parent", "tick-ddd444", "--description", "Some description", "--toon")
+		stdout, stderr, exitCode := runTick(t, dir, "update", "tick-ccc333", "--parent", "tick-ddd444", "--description", "Some description", "--toon")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -1374,7 +1357,7 @@ func TestUpdateChangedSection(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runUpdate(t, dir, "tick-ccc333", "--parent", "tick-bbb222", "--toon")
+		stdout, stderr, exitCode := runTick(t, dir, "update", "tick-ccc333", "--parent", "tick-bbb222", "--toon")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -1396,7 +1379,7 @@ func TestUpdateChangedSection(t *testing.T) {
 	t.Run("it emits one JSON object", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, bothRules())
 
-		stdout, stderr, exitCode := runUpdate(t, dir, "tick-ccc333", "--parent", "tick-ddd444", "--json")
+		stdout, stderr, exitCode := runTick(t, dir, "update", "tick-ccc333", "--parent", "tick-ddd444", "--json")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -1420,7 +1403,7 @@ func TestUpdateChangedSection(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--title", "Renamed", "--toon")
+		stdout, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--title", "Renamed", "--toon")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -1431,7 +1414,7 @@ func TestUpdateChangedSection(t *testing.T) {
 	t.Run("it prints only the task ID under --quiet", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, bothRules())
 
-		stdout, stderr, exitCode := runUpdate(t, dir, "tick-ccc333", "--parent", "tick-ddd444", "--quiet")
+		stdout, stderr, exitCode := runTick(t, dir, "update", "tick-ccc333", "--parent", "tick-ddd444", "--quiet")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -1444,7 +1427,7 @@ func TestUpdateChangedSection(t *testing.T) {
 	t.Run("it leaves pretty update output unchanged with both blocks", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, bothRules())
 
-		stdout, stderr, exitCode := runUpdate(t, dir, "tick-ccc333", "--parent", "tick-ddd444")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "update", "tick-ccc333", "--parent", "tick-ddd444")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -1471,7 +1454,7 @@ func TestUpdateDescriptionCap(t *testing.T) {
 	}
 	showDescription := func(t *testing.T, dir string) string {
 		t.Helper()
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "show", "tick-aaa111"))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "show", "tick-aaa111"))
 		desc, ok := doc["description"].(string)
 		if !ok {
 			t.Fatalf("show document has no string description: %#v", doc["description"])
@@ -1504,7 +1487,7 @@ func TestUpdateDescriptionCap(t *testing.T) {
 	for _, tc := range acceptedCases {
 		t.Run(tc.name, func(t *testing.T) {
 			dir, tickDir := setupTickProjectWithTasks(t, []task.Task{seedTask("short")})
-			_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--description", tc.description)
+			_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--description", tc.description)
 			if exitCode != 0 {
 				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 			}
@@ -1527,7 +1510,7 @@ func TestUpdateDescriptionCap(t *testing.T) {
 		jsonlBefore := readFileBytes(t, jsonlPath)
 		cacheBefore := readFileBytes(t, cachePath)
 
-		stdout, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--description", strings.Repeat("a", 50001))
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "update", "tick-aaa111", "--description", strings.Repeat("a", 50001))
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
@@ -1550,7 +1533,7 @@ func TestUpdateDescriptionCap(t *testing.T) {
 
 	t.Run("it refuses a title change carried alongside an over-cap description", func(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{seedTask("short")})
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--title", "New", "--description", strings.Repeat("a", 50001))
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--title", "New", "--description", strings.Repeat("a", 50001))
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
@@ -1569,7 +1552,7 @@ func TestUpdateDescriptionCap(t *testing.T) {
 	t.Run("it reports the trimmed length of a padded over-cap description", func(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{seedTask("short")})
 		description := "  \n\t" + strings.Repeat("a", 50001) + "\t\n  "
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--description", description)
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--description", description)
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
@@ -1588,7 +1571,7 @@ func TestUpdateDescriptionCap(t *testing.T) {
 		if got := showDescription(t, dir); got != overCap {
 			t.Errorf("show description differs: %d characters, want %d", len([]rune(got)), len([]rune(overCap)))
 		}
-		_, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--title", "New")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--title", "New")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -1603,7 +1586,7 @@ func TestUpdateDescriptionCap(t *testing.T) {
 
 	t.Run("it starts and notes a task whose stored description is over the cap", func(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{seedTask(overCap)})
-		if _, stderr, exitCode := runTransition(t, dir, "start", "tick-aaa111"); exitCode != 0 {
+		if _, stderr, exitCode := runTick(t, dir, "start", "tick-aaa111"); exitCode != 0 {
 			t.Fatalf("start exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 		got := persistedTask(t, tickDir)
@@ -1614,7 +1597,7 @@ func TestUpdateDescriptionCap(t *testing.T) {
 			t.Errorf("description changed after start: %d characters, want %d", len([]rune(got.Description)), len([]rune(overCap)))
 		}
 
-		if _, stderr, exitCode := runNote(t, dir, "add", "tick-aaa111", "text"); exitCode != 0 {
+		if _, stderr, exitCode := runTick(t, dir, "note", "add", "tick-aaa111", "text"); exitCode != 0 {
 			t.Fatalf("note add exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 		got = persistedTask(t, tickDir)

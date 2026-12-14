@@ -379,36 +379,20 @@ func TestInit(t *testing.T) {
 		dir := t.TempDir()
 		mkdirTick(t, dir)
 
-		var stdout, stderr bytes.Buffer
-		app := &App{
-			Stdout: &stdout,
-			Stderr: &stderr,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
-		exitCode := app.Run(t.Context(), []string{"tick", "init"})
+		_, stderr, exitCode := runTick(t, dir, "init")
 		if exitCode != 0 {
-			t.Errorf("exit code = %d, want 0; stderr = %q", exitCode, stderr.String())
+			t.Errorf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
-		if stderr.String() != "" {
-			t.Errorf("stderr should be empty, got %q", stderr.String())
+		if stderr != "" {
+			t.Errorf("stderr should be empty, got %q", stderr)
 		}
 	})
 
 	t.Run("it renders the whole report as one JSON document", func(t *testing.T) {
 		dir := t.TempDir()
-		var stdout, stderr bytes.Buffer
-		app := &App{
-			Stdout: &stdout,
-			Stderr: &stderr,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
-		if exitCode := app.Run(t.Context(), []string{"tick", "--json", "init"}); exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr.String())
-		}
+		stdout := runTickOK(t, dir, "--json", "init")
 
-		dec := json.NewDecoder(&stdout)
+		dec := json.NewDecoder(strings.NewReader(stdout))
 		var doc struct {
 			Message string `json:"message"`
 		}
@@ -470,23 +454,16 @@ func assertFileBytes(t *testing.T, path, want string) {
 func TestDispatch(t *testing.T) {
 	t.Run("it routes unknown subcommands to error", func(t *testing.T) {
 		dir := t.TempDir()
-		var stdout, stderr bytes.Buffer
-		app := &App{
-			Stdout: &stdout,
-			Stderr: &stderr,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
-		exitCode := app.Run(t.Context(), []string{"tick", "foobar"})
+		stdout, stderr, exitCode := runTick(t, dir, "foobar")
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		expected := "Error: unknown command \"foobar\"\nRun tick help for usage.\n"
-		if stderr.String() != expected {
-			t.Errorf("stderr = %q, want %q", stderr.String(), expected)
+		if stderr != expected {
+			t.Errorf("stderr = %q, want %q", stderr, expected)
 		}
-		if stdout.String() != "" {
-			t.Errorf("stdout should be empty on error, got %q", stdout.String())
+		if stdout != "" {
+			t.Errorf("stdout should be empty on error, got %q", stdout)
 		}
 	})
 
@@ -509,7 +486,7 @@ func TestDispatch(t *testing.T) {
 	t.Run("it reports an unknown flag on a command whose sub-command is unknown", func(t *testing.T) {
 		for _, parent := range []string{"dep", "note"} {
 			dir, _ := setupTickProject(t)
-			stdout, stderr, exitCode := runTick(t, dir, parent, "bogus", "--x")
+			stdout, stderr, exitCode := runTick(t, dir, "--pretty", parent, "bogus", "--x")
 			want := `Error: unknown flag "--x" for "` + parent + `"` + "\n" + `Run tick help ` + parent + ` for usage.` + "\n"
 			if exitCode != 2 || stdout != "" || stderr != want {
 				t.Errorf("tick %s bogus --x = %d, stdout %q, stderr %q; want 2, nothing and %q", parent, exitCode, stdout, stderr, want)
@@ -519,79 +496,51 @@ func TestDispatch(t *testing.T) {
 
 	t.Run("it prints usage with exit code 0 when no subcommand given", func(t *testing.T) {
 		dir := t.TempDir()
-		var stdout, stderr bytes.Buffer
-		app := &App{
-			Stdout: &stdout,
-			Stderr: &stderr,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
-		exitCode := app.Run(t.Context(), []string{"tick"})
+		stdout, stderr, exitCode := runTick(t, dir)
 		if exitCode != 0 {
 			t.Errorf("exit code = %d, want 0", exitCode)
 		}
-		if stdout.String() == "" {
+		if stdout == "" {
 			t.Error("stdout should contain usage information")
 		}
-		if stderr.String() != "" {
-			t.Errorf("stderr should be empty, got %q", stderr.String())
+		if stderr != "" {
+			t.Errorf("stderr should be empty, got %q", stderr)
 		}
 	})
 
 	t.Run("it passes --quiet flag to init command via dispatch", func(t *testing.T) {
 		dir := t.TempDir()
-		var stdout, stderr bytes.Buffer
-		app := &App{
-			Stdout: &stdout,
-			Stderr: &stderr,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
-		exitCode := app.Run(t.Context(), []string{"tick", "--quiet", "init"})
+		stdout, _, exitCode := runTick(t, dir, "--quiet", "init")
 		if exitCode != 0 {
 			t.Errorf("exit code = %d, want 0", exitCode)
 		}
-		if stdout.String() != "" {
-			t.Errorf("stdout should be empty with --quiet, got %q", stdout.String())
+		if stdout != "" {
+			t.Errorf("stdout should be empty with --quiet, got %q", stdout)
 		}
 	})
 
 	t.Run("it passes -q short flag to init command via dispatch", func(t *testing.T) {
 		dir := t.TempDir()
-		var stdout, stderr bytes.Buffer
-		app := &App{
-			Stdout: &stdout,
-			Stderr: &stderr,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
-		exitCode := app.Run(t.Context(), []string{"tick", "-q", "init"})
+		stdout, _, exitCode := runTick(t, dir, "-q", "init")
 		if exitCode != 0 {
 			t.Errorf("exit code = %d, want 0", exitCode)
 		}
-		if stdout.String() != "" {
-			t.Errorf("stdout should be empty with -q, got %q", stdout.String())
+		if stdout != "" {
+			t.Errorf("stdout should be empty with -q, got %q", stdout)
 		}
 	})
 
 	t.Run("it accepts global flags after subcommand", func(t *testing.T) {
 		dir := t.TempDir()
-		var stdout, stderr bytes.Buffer
-		app := &App{
-			Stdout: &stdout,
-			Stderr: &stderr,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
-		exitCode := app.Run(t.Context(), []string{"tick", "init", "--quiet"})
+		stdout, stderr, exitCode := runTick(t, dir, "init", "--quiet")
 		if exitCode != 0 {
 			t.Errorf("exit code = %d, want 0", exitCode)
 		}
-		if stdout.String() != "" {
-			t.Errorf("stdout should be empty with --quiet after subcommand, got %q", stdout.String())
+		if stdout != "" {
+			t.Errorf("stdout should be empty with --quiet after subcommand, got %q", stdout)
 		}
-		if stderr.String() != "" {
-			t.Errorf("stderr should be empty, got %q", stderr.String())
+		if stderr != "" {
+			t.Errorf("stderr should be empty, got %q", stderr)
 		}
 	})
 }
@@ -798,13 +747,13 @@ func TestTTYDetection(t *testing.T) {
 	})
 
 	t.Run("it defaults to Toon when not TTY", func(t *testing.T) {
-		if got := (&App{}).autoFormat(); got != FormatToon {
+		if got := newTestApp(t).autoFormat(); got != FormatToon {
 			t.Errorf("autoFormat() off a TTY = %v, want %v", got, FormatToon)
 		}
 	})
 
 	t.Run("it defaults to Pretty when TTY", func(t *testing.T) {
-		if got := (&App{IsTTY: true}).autoFormat(); got != FormatPretty {
+		if got := newTestApp(t, onTTY).autoFormat(); got != FormatPretty {
 			t.Errorf("autoFormat() on a TTY = %v, want %v", got, FormatPretty)
 		}
 	})
@@ -846,30 +795,15 @@ func TestVersionFlag(t *testing.T) {
 			name string
 			args []string
 		}{
-			{name: "--version long flag", args: []string{"tick", "--version"}},
-			{name: "-V short alias", args: []string{"tick", "-V"}},
+			{name: "--version long flag", args: []string{"--version"}},
+			{name: "-V short alias", args: []string{"-V"}},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				dir := t.TempDir()
 
-				var flagStdout, flagStderr bytes.Buffer
-				flagApp := &App{
-					Stdout: &flagStdout,
-					Stderr: &flagStderr,
-					Getwd:  func() (string, error) { return dir, nil },
-					Clock:  testClock,
-				}
-				flagExit := flagApp.Run(t.Context(), tt.args)
-
-				var subStdout, subStderr bytes.Buffer
-				subApp := &App{
-					Stdout: &subStdout,
-					Stderr: &subStderr,
-					Getwd:  func() (string, error) { return dir, nil },
-					Clock:  testClock,
-				}
-				subExit := subApp.Run(t.Context(), []string{"tick", "version"})
+				flagStdout, flagStderr, flagExit := runTick(t, dir, tt.args...)
+				subStdout, _, subExit := runTick(t, dir, "version")
 
 				if flagExit != 0 {
 					t.Errorf("%s exit code = %d, want 0", tt.name, flagExit)
@@ -877,15 +811,15 @@ func TestVersionFlag(t *testing.T) {
 				if subExit != 0 {
 					t.Errorf("version subcommand exit code = %d, want 0", subExit)
 				}
-				if !bytes.Equal(flagStdout.Bytes(), subStdout.Bytes()) {
-					t.Errorf("%s stdout = %q, want %q (matching version subcommand)", tt.name, flagStdout.String(), subStdout.String())
+				if flagStdout != subStdout {
+					t.Errorf("%s stdout = %q, want %q (matching version subcommand)", tt.name, flagStdout, subStdout)
 				}
-				if flagStderr.Len() != 0 {
-					t.Errorf("%s stderr should be empty, got %q", tt.name, flagStderr.String())
+				if flagStderr != "" {
+					t.Errorf("%s stderr should be empty, got %q", tt.name, flagStderr)
 				}
 				expected := "tick version " + Version + "\n"
-				if flagStdout.String() != expected {
-					t.Errorf("%s stdout = %q, want %q", tt.name, flagStdout.String(), expected)
+				if flagStdout != expected {
+					t.Errorf("%s stdout = %q, want %q", tt.name, flagStdout, expected)
 				}
 			})
 		}
@@ -893,42 +827,28 @@ func TestVersionFlag(t *testing.T) {
 
 	t.Run("it short-circuits before subcommand dispatch when combined with other flags", func(t *testing.T) {
 		dir := t.TempDir()
-		var stdout, stderr bytes.Buffer
-		app := &App{
-			Stdout: &stdout,
-			Stderr: &stderr,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
-		exit := app.Run(t.Context(), []string{"tick", "--version", "--json"})
+		stdout, stderr, exit := runTick(t, dir, "--version", "--json")
 		if exit != 0 {
 			t.Errorf("exit code = %d, want 0", exit)
 		}
 		expected := "tick version " + Version + "\n"
-		if stdout.String() != expected {
-			t.Errorf("stdout = %q, want %q", stdout.String(), expected)
+		if stdout != expected {
+			t.Errorf("stdout = %q, want %q", stdout, expected)
 		}
-		if stderr.Len() != 0 {
-			t.Errorf("stderr should be empty, got %q", stderr.String())
+		if stderr != "" {
+			t.Errorf("stderr should be empty, got %q", stderr)
 		}
 	})
 
 	t.Run("it prints version when no subcommand is given", func(t *testing.T) {
 		dir := t.TempDir()
-		var stdout, stderr bytes.Buffer
-		app := &App{
-			Stdout: &stdout,
-			Stderr: &stderr,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
-		exit := app.Run(t.Context(), []string{"tick", "--version"})
+		stdout, _, exit := runTick(t, dir, "--version")
 		if exit != 0 {
 			t.Errorf("exit code = %d, want 0", exit)
 		}
 		expected := "tick version " + Version + "\n"
-		if stdout.String() != expected {
-			t.Errorf("stdout = %q, want %q (should not fall through to help)", stdout.String(), expected)
+		if stdout != expected {
+			t.Errorf("stdout = %q, want %q (should not fall through to help)", stdout, expected)
 		}
 	})
 }
