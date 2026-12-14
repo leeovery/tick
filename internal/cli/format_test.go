@@ -7,6 +7,7 @@ import (
 
 	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func TestFormatEnum(t *testing.T) {
@@ -220,7 +221,7 @@ func TestTaskDetailStruct(t *testing.T) {
 	t.Run("it holds task with related context for show output", func(t *testing.T) {
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task:        task.Task{ID: "tick-abc123", Title: "Test task"},
+				Task:        tasktest.New("tick-abc123", tasktest.Titled("Test task")),
 				Blockers:    []task.Summary{{ID: "tick-111111", Title: "blocker", Status: "open"}},
 				Children:    []task.Summary{{ID: "tick-222222", Title: "subtask", Status: "done"}},
 				ParentTitle: "parent",
@@ -249,7 +250,7 @@ func TestTaskDetailStruct(t *testing.T) {
 	t.Run("it works with empty related slices", func(t *testing.T) {
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{ID: "tick-abc123"},
+				Task: tasktest.New("tick-abc123"),
 			},
 		}
 		if len(detail.Blockers) != 0 {

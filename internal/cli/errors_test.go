@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 // assertFix fails t unless err reads wantMsg and carries wantFix as its fix.
@@ -43,10 +43,9 @@ func assertUsageError(t *testing.T, err error, wantMsg, wantFix string) {
 // errorKindsProject seeds a project holding an open task and a done one.
 func errorKindsProject(t *testing.T) string {
 	t.Helper()
-	now := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
 	dir, _ := setupTickProjectWithTasks(t, []task.Task{
-		{ID: "tick-aaa111", Title: "Open", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		{ID: "tick-bbb222", Title: "Done", Status: task.StatusDone, Priority: 2, Created: now, Updated: now, Closed: &now},
+		tasktest.New("tick-aaa111", tasktest.Titled("Open")),
+		tasktest.New("tick-bbb222", tasktest.Titled("Done"), tasktest.Done()),
 	})
 	return dir
 }
@@ -472,7 +471,7 @@ func TestExitCode(t *testing.T) {
 		},
 		{
 			"task's refusal over a cancelled task prints its reopen as its fix",
-			task.ValidateAddChild(&task.Task{ID: "tick-aaa111", Status: task.StatusCancelled}),
+			task.ValidateAddChild(new(tasktest.New("tick-aaa111", tasktest.Cancelled()))),
 			1,
 			"Error: cannot add child to cancelled task\nReopen tick-aaa111 first.\n",
 		},

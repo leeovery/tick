@@ -11,6 +11,7 @@ import (
 
 	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 // awkwardDescription carries a blank line, a two-space indent, a header-shaped
@@ -18,18 +19,13 @@ import (
 const awkwardDescription = "Fix it.\n\n  indented by two\nSteps:\n- read the header\nHe said \"go\" \there\r\nlast line."
 
 func detailWithDescription(description string) TaskDetail {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 	return TaskDetail{
 		Detail: task.Detail{
-			Task: task.Task{
-				ID:          "tick-a1b2",
-				Title:       "With description",
-				Status:      task.StatusOpen,
-				Priority:    2,
-				Description: description,
-				Created:     now,
-				Updated:     now,
-			},
+			Task: tasktest.New(
+				"tick-a1b2",
+				tasktest.Titled("With description"),
+				tasktest.Described(description),
+			),
 			Blockers: []task.Summary{},
 			Children: []task.Summary{},
 		},
@@ -37,18 +33,15 @@ func detailWithDescription(description string) TaskDetail {
 }
 
 func detailWithNotes(notes []task.Note) TaskDetail {
-	now := time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)
 	return TaskDetail{
 		Detail: task.Detail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "Task with notes",
-				Status:   task.StatusInProgress,
-				Priority: 1,
-				Created:  now,
-				Updated:  now,
-				Notes:    notes,
-			},
+			Task: tasktest.New(
+				"tick-a1b2",
+				tasktest.Titled("Task with notes"),
+				tasktest.InProgress(),
+				tasktest.Prioritised(1),
+				tasktest.Noted(notes...),
+			),
 			Blockers: []task.Summary{},
 			Children: []task.Summary{},
 		},
@@ -123,16 +116,16 @@ func TestToonFormatter(t *testing.T) {
 		updated := time.Date(2026, 1, 19, 14, 30, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:          "tick-a1b2",
-					Title:       "Setup Sanctum",
-					Status:      task.StatusInProgress,
-					Priority:    1,
-					Description: "Full task description here.\nCan be multiple lines.",
-					Parent:      "tick-e5f6",
-					Created:     now,
-					Updated:     updated,
-				},
+				Task: tasktest.New(
+					"tick-a1b2",
+					tasktest.Titled("Setup Sanctum"),
+					tasktest.InProgress(),
+					tasktest.Prioritised(1),
+					tasktest.Described("Full task description here.\nCan be multiple lines."),
+					tasktest.ChildOf("tick-e5f6"),
+					tasktest.CreatedAt(now),
+					tasktest.UpdatedAt(updated),
+				),
 				Blockers: []task.Summary{
 					{ID: "tick-c3d4", Title: "Database migrations", Status: "done"},
 					{ID: "tick-g7h8", Title: "Config setup", Status: "in_progress"},
@@ -180,14 +173,7 @@ func TestToonFormatter(t *testing.T) {
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Simple task",
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  now,
-					Updated:  now,
-				},
+				Task:     tasktest.New("tick-a1b2", tasktest.Titled("Simple task"), tasktest.CreatedAt(now)),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -207,17 +193,9 @@ func TestToonFormatter(t *testing.T) {
 
 	t.Run("it renders blocked_by and children with count 0 when empty", func(t *testing.T) {
 		f := &ToonFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "No deps",
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  now,
-					Updated:  now,
-				},
+				Task:     tasktest.New("tick-a1b2", tasktest.Titled("No deps")),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -229,17 +207,9 @@ func TestToonFormatter(t *testing.T) {
 
 	t.Run("it omits the description section when the description is empty", func(t *testing.T) {
 		f := &ToonFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Simple task",
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  now,
-					Updated:  now,
-				},
+				Task:     tasktest.New("tick-a1b2", tasktest.Titled("Simple task")),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -302,21 +272,19 @@ func TestToonFormatter(t *testing.T) {
 
 	t.Run("it decodes the whole document with a description present", func(t *testing.T) {
 		f := &ToonFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
+		now := tasktest.Built
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:          "tick-a1b2",
-					Title:       "Everything",
-					Status:      task.StatusInProgress,
-					Priority:    1,
-					Description: awkwardDescription,
-					Created:     now,
-					Updated:     now,
-					Tags:        []string{"backend"},
-					Refs:        []string{"gh-123"},
-					Notes:       []task.Note{{Text: "Started investigating", Created: now}},
-				},
+				Task: tasktest.New(
+					"tick-a1b2",
+					tasktest.Titled("Everything"),
+					tasktest.InProgress(),
+					tasktest.Prioritised(1),
+					tasktest.Described(awkwardDescription),
+					tasktest.Tagged("backend"),
+					tasktest.Referencing("gh-123"),
+					tasktest.Noted(task.Note{Text: "Started investigating", Created: now}),
+				),
 				Blockers: []task.Summary{{ID: "tick-c3d4", Title: "Migrations", Status: "done"}},
 				Children: []task.Summary{{ID: "tick-g7h8", Title: "Config setup", Status: "open"}},
 			},
@@ -465,15 +433,14 @@ func TestToonFormatter(t *testing.T) {
 		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Done task",
-					Status:   task.StatusDone,
-					Priority: 1,
-					Created:  now,
-					Updated:  now,
-					Closed:   &closed,
-				},
+				Task: tasktest.New(
+					"tick-a1b2",
+					tasktest.Titled("Done task"),
+					tasktest.Done(),
+					tasktest.Prioritised(1),
+					tasktest.CreatedAt(now),
+					tasktest.ClosedAt(closed),
+				),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -524,15 +491,13 @@ func TestToonFormatter(t *testing.T) {
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Fix login bug",
-					Status:   task.StatusOpen,
-					Priority: 1,
-					Type:     "bug",
-					Created:  now,
-					Updated:  now,
-				},
+				Task: tasktest.New(
+					"tick-a1b2",
+					tasktest.Titled("Fix login bug"),
+					tasktest.Prioritised(1),
+					tasktest.OfType("bug"),
+					tasktest.CreatedAt(now),
+				),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -552,17 +517,9 @@ func TestToonFormatter(t *testing.T) {
 
 	t.Run("it omits type from toon show when empty", func(t *testing.T) {
 		f := &ToonFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Simple task",
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  now,
-					Updated:  now,
-				},
+				Task:     tasktest.New("tick-a1b2", tasktest.Titled("Simple task")),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -573,19 +530,14 @@ func TestToonFormatter(t *testing.T) {
 	})
 
 	detailWith := func(tags, refs []string) TaskDetail {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		return TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Tagged task",
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  now,
-					Updated:  now,
-					Tags:     tags,
-					Refs:     refs,
-				},
+				Task: tasktest.New(
+					"tick-a1b2",
+					tasktest.Titled("Tagged task"),
+					tasktest.Tagged(tags...),
+					tasktest.Referencing(refs...),
+				),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -653,21 +605,18 @@ func TestToonFormatter(t *testing.T) {
 
 	t.Run("it includes type, parent and closed when the task carries them", func(t *testing.T) {
 		f := &ToonFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Done child",
-					Status:   task.StatusDone,
-					Priority: 1,
-					Type:     "feature",
-					Parent:   "tick-e5f6",
-					Created:  now,
-					Updated:  now,
-					Closed:   &closed,
-				},
+				Task: tasktest.New(
+					"tick-a1b2",
+					tasktest.Titled("Done child"),
+					tasktest.Done(),
+					tasktest.Prioritised(1),
+					tasktest.OfType("feature"),
+					tasktest.ChildOf("tick-e5f6"),
+					tasktest.ClosedAt(closed),
+				),
 				Blockers:    []task.Summary{},
 				Children:    []task.Summary{},
 				ParentTitle: "Parent task",
@@ -749,17 +698,16 @@ func TestToonFormatter(t *testing.T) {
 		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Add retry to the sync worker",
-					Status:   task.StatusDone,
-					Priority: 0,
-					Type:     "feature",
-					Parent:   "tick-e5f6",
-					Created:  now,
-					Updated:  now,
-					Closed:   &closed,
-				},
+				Task: tasktest.New(
+					"tick-a1b2",
+					tasktest.Titled("Add retry to the sync worker"),
+					tasktest.Done(),
+					tasktest.Prioritised(0),
+					tasktest.OfType("feature"),
+					tasktest.ChildOf("tick-e5f6"),
+					tasktest.CreatedAt(now),
+					tasktest.ClosedAt(closed),
+				),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -790,18 +738,10 @@ func TestToonFormatter(t *testing.T) {
 
 	t.Run("it round-trips a title containing a comma, a colon and a leading dash", func(t *testing.T) {
 		f := &ToonFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		title := "- fix: retries, backoff and jitter"
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    title,
-					Status:   task.StatusOpen,
-					Priority: 1,
-					Created:  now,
-					Updated:  now,
-				},
+				Task:     tasktest.New("tick-a1b2", tasktest.Titled(title), tasktest.Prioritised(1)),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -818,14 +758,13 @@ func TestToonFormatter(t *testing.T) {
 		updated := time.Date(2026, 1, 19, 14, 30, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Timestamps",
-					Status:   task.StatusOpen,
-					Priority: 1,
-					Created:  created,
-					Updated:  updated,
-				},
+				Task: tasktest.New(
+					"tick-a1b2",
+					tasktest.Titled("Timestamps"),
+					tasktest.Prioritised(1),
+					tasktest.CreatedAt(created),
+					tasktest.UpdatedAt(updated),
+				),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -848,18 +787,16 @@ func TestToonFormatter(t *testing.T) {
 
 	t.Run("it decodes the whole document when sections are joined by blank lines", func(t *testing.T) {
 		f := &ToonFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
+		now := tasktest.Built
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Everything",
-					Status:   task.StatusInProgress,
-					Priority: 1,
-					Created:  now,
-					Updated:  now,
-					Notes:    []task.Note{{Text: "Started investigating", Created: now}},
-				},
+				Task: tasktest.New(
+					"tick-a1b2",
+					tasktest.Titled("Everything"),
+					tasktest.InProgress(),
+					tasktest.Prioritised(1),
+					tasktest.Noted(task.Note{Text: "Started investigating", Created: now}),
+				),
 				Blockers: []task.Summary{{ID: "tick-c3d4", Title: "Migrations", Status: "done"}},
 				Children: []task.Summary{{ID: "tick-g7h8", Title: "Config setup", Status: "open"}},
 			},
@@ -920,7 +857,7 @@ func TestToonFormatter(t *testing.T) {
 	})
 
 	t.Run("it omits the head rather than emitting a blank line when no top-level field is selected", func(t *testing.T) {
-		head, err := buildTaskSection(task.Task{ID: "tick-a1b2", Title: "Anything"}, fieldSelection(t, "notes"))
+		head, err := buildTaskSection(tasktest.New("tick-a1b2", tasktest.Titled("Anything")), fieldSelection(t, "notes"))
 		if err != nil {
 			t.Fatalf("buildTaskSection error = %v, want nil", err)
 		}
@@ -1227,21 +1164,20 @@ func richDetail() TaskDetail {
 	closed := time.Date(2026, 3, 2, 9, 0, 0, 0, time.UTC)
 	return TaskDetail{
 		Detail: task.Detail{
-			Task: task.Task{
-				ID:          "tick-a1b2",
-				Title:       "Add retry to the sync worker",
-				Status:      task.StatusInProgress,
-				Priority:    1,
-				Type:        "bug",
-				Parent:      "tick-p4r3",
-				Description: "Fix the parser.\n\nSteps:\n  - read the header",
-				Created:     created,
-				Updated:     created,
-				Closed:      &closed,
-				Tags:        []string{"api"},
-				Refs:        []string{"https://example.com"},
-				Notes:       []task.Note{{Text: "Retried twice before it stuck", Created: created}},
-			},
+			Task: tasktest.New(
+				"tick-a1b2",
+				tasktest.Titled("Add retry to the sync worker"),
+				tasktest.InProgress(),
+				tasktest.Prioritised(1),
+				tasktest.OfType("bug"),
+				tasktest.Described("Fix the parser.\n\nSteps:\n  - read the header"),
+				tasktest.ChildOf("tick-p4r3"),
+				tasktest.Tagged("api"),
+				tasktest.Referencing("https://example.com"),
+				tasktest.Noted(task.Note{Text: "Retried twice before it stuck", Created: created}),
+				tasktest.CreatedAt(created),
+				tasktest.ClosedAt(closed),
+			),
 			Blockers: []task.Summary{{ID: "tick-c3d4", Title: "Blocker", Status: "open"}},
 			Children: []task.Summary{{ID: "tick-e5f6", Title: "Child", Status: "open"}},
 		},

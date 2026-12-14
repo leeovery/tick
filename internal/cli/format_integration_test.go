@@ -7,10 +7,11 @@ import (
 	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func TestFormatIntegration(t *testing.T) {
-	now := time.Date(2026, 2, 10, 10, 0, 0, 0, time.UTC)
+	now := tasktest.Built
 
 	t.Run("it formats create as full task detail in each format", func(t *testing.T) {
 		tests := []struct {
@@ -128,10 +129,7 @@ func TestFormatIntegration(t *testing.T) {
 
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
-				openTask := task.Task{
-					ID: "tick-aaa111", Title: "Open task", Status: task.StatusOpen,
-					Priority: 2, Created: now, Updated: now,
-				}
+				openTask := tasktest.New("tick-aaa111", tasktest.Titled("Open task"))
 				dir, _ := setupTickProjectWithTasks(t, []task.Task{openTask})
 				stdout, stderr, exitCode := runTick(t, dir, tt.flag, "start", "tick-aaa111")
 				if exitCode != 0 {
@@ -187,14 +185,8 @@ func TestFormatIntegration(t *testing.T) {
 
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
-				taskA := task.Task{
-					ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-					Priority: 2, Created: now, Updated: now,
-				}
-				taskB := task.Task{
-					ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen,
-					Priority: 2, Created: now, Updated: now,
-				}
+				taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"))
+				taskB := tasktest.New("tick-bbb222", tasktest.Titled("Task B"))
 				dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 				stdout, stderr, exitCode := runTick(t, dir, tt.flag, "dep", "add", "tick-aaa111", "tick-bbb222")
 				if exitCode != 0 {
@@ -207,8 +199,8 @@ func TestFormatIntegration(t *testing.T) {
 
 	t.Run("it formats list in each format", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "First task", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Second task", Status: task.StatusOpen, Priority: 2, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			tasktest.New("tick-aaa111", tasktest.Titled("First task"), tasktest.Prioritised(1)),
+			tasktest.New("tick-bbb222", tasktest.Titled("Second task"), tasktest.CreatedAt(now.Add(time.Second))),
 		}
 
 		tests := []struct {
@@ -270,7 +262,7 @@ func TestFormatIntegration(t *testing.T) {
 
 	t.Run("it formats show in each format", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Show task", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Show task"), tasktest.Prioritised(1)),
 		}
 
 		tests := []struct {
@@ -398,10 +390,7 @@ func TestFormatIntegration(t *testing.T) {
 		})
 
 		t.Run("transition outputs nothing when quiet", func(t *testing.T) {
-			openTask := task.Task{
-				ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen,
-				Priority: 2, Created: now, Updated: now,
-			}
+			openTask := tasktest.New("tick-aaa111", tasktest.Titled("Task"))
 			dir, _ := setupTickProjectWithTasks(t, []task.Task{openTask})
 			stdout, stderr, exitCode := runTick(t, dir, "--quiet", "start", "tick-aaa111")
 			if exitCode != 0 {
@@ -413,14 +402,8 @@ func TestFormatIntegration(t *testing.T) {
 		})
 
 		t.Run("dep add outputs nothing when quiet", func(t *testing.T) {
-			taskA := task.Task{
-				ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-				Priority: 2, Created: now, Updated: now,
-			}
-			taskB := task.Task{
-				ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen,
-				Priority: 2, Created: now, Updated: now,
-			}
+			taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"))
+			taskB := tasktest.New("tick-bbb222", tasktest.Titled("Task B"))
 			dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 			stdout, stderr, exitCode := runTick(t, dir, "--quiet", "dep", "add", "tick-aaa111", "tick-bbb222")
 			if exitCode != 0 {
@@ -433,8 +416,8 @@ func TestFormatIntegration(t *testing.T) {
 
 		t.Run("list outputs IDs only when quiet", func(t *testing.T) {
 			tasks := []task.Task{
-				{ID: "tick-aaa111", Title: "First", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
-				{ID: "tick-bbb222", Title: "Second", Status: task.StatusOpen, Priority: 2, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+				tasktest.New("tick-aaa111", tasktest.Titled("First"), tasktest.Prioritised(1)),
+				tasktest.New("tick-bbb222", tasktest.Titled("Second"), tasktest.CreatedAt(now.Add(time.Second))),
 			}
 			dir, _ := setupTickProjectWithTasks(t, tasks)
 			stdout, stderr, exitCode := runTick(t, dir, "--quiet", "list")
@@ -449,7 +432,7 @@ func TestFormatIntegration(t *testing.T) {
 
 		t.Run("show outputs ID only when quiet", func(t *testing.T) {
 			tasks := []task.Task{
-				{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
+				tasktest.New("tick-aaa111", tasktest.Titled("Task"), tasktest.Prioritised(1)),
 			}
 			dir, _ := setupTickProjectWithTasks(t, tasks)
 			stdout, stderr, exitCode := runTick(t, dir, "--quiet", "show", "tick-aaa111")
@@ -523,7 +506,7 @@ func TestFormatIntegration(t *testing.T) {
 
 	t.Run("it defaults to TOON when piped, Pretty when TTY", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task"), tasktest.Prioritised(1)),
 		}
 
 		t.Run("non-TTY defaults to toon", func(t *testing.T) {
@@ -552,7 +535,7 @@ func TestFormatIntegration(t *testing.T) {
 
 	t.Run("it respects --toon/--pretty/--json overrides", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task"), tasktest.Prioritised(1)),
 		}
 
 		t.Run("--toon overrides TTY default", func(t *testing.T) {
@@ -591,10 +574,7 @@ func TestFormatIntegration(t *testing.T) {
 	})
 
 	t.Run("quiet plus json: quiet wins, no JSON wrapping", func(t *testing.T) {
-		openTask := task.Task{
-			ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		openTask := tasktest.New("tick-aaa111", tasktest.Titled("Task"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{openTask})
 		// --quiet + --json on a transition => quiet wins, no output
 		stdout, stderr, exitCode := runTick(t, dir, "--quiet", "--json", "start", "tick-aaa111")

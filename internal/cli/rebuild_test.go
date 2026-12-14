@@ -14,15 +14,23 @@ import (
 	"github.com/gofrs/flock"
 	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func TestRebuild(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
+	now := tasktest.Built
 
 	t.Run("it rebuilds cache from JSONL", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task one", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Task two", Status: task.StatusDone, Priority: 1, Created: now.Add(time.Second), Updated: now.Add(time.Second), Closed: &now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task one")),
+			tasktest.New(
+				"tick-bbb222",
+				tasktest.Titled("Task two"),
+				tasktest.Done(),
+				tasktest.Prioritised(1),
+				tasktest.CreatedAt(now.Add(time.Second)),
+				tasktest.ClosedAt(now),
+			),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -61,7 +69,7 @@ func TestRebuild(t *testing.T) {
 
 	t.Run("it handles missing cache.db (fresh build)", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task one", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task one")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -89,7 +97,7 @@ func TestRebuild(t *testing.T) {
 
 	t.Run("it overwrites valid existing cache", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task one", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task one")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -100,10 +108,12 @@ func TestRebuild(t *testing.T) {
 		}
 
 		// Add another task to JSONL.
-		tasks = append(tasks, task.Task{
-			ID: "tick-bbb222", Title: "Task two", Status: task.StatusOpen, Priority: 1,
-			Created: now.Add(time.Second), Updated: now.Add(time.Second),
-		})
+		tasks = append(tasks, tasktest.New(
+			"tick-bbb222",
+			tasktest.Titled("Task two"),
+			tasktest.Prioritised(1),
+			tasktest.CreatedAt(now.Add(time.Second)),
+		))
 		jsonlPath := filepath.Join(tickDir, "tasks.jsonl")
 		data, err := storage.MarshalJSONL(tasks)
 		if err != nil {
@@ -138,7 +148,7 @@ func TestRebuild(t *testing.T) {
 
 	t.Run("it updates hash in metadata table after rebuild", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task one", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task one")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -171,7 +181,7 @@ func TestRebuild(t *testing.T) {
 
 	t.Run("it acquires exclusive lock during rebuild", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task one", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task one")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -196,9 +206,20 @@ func TestRebuild(t *testing.T) {
 
 	t.Run("it outputs confirmation message with task count", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task one", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Task two", Status: task.StatusOpen, Priority: 1, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-ccc333", Title: "Task three", Status: task.StatusDone, Priority: 2, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second), Closed: &now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task one")),
+			tasktest.New(
+				"tick-bbb222",
+				tasktest.Titled("Task two"),
+				tasktest.Prioritised(1),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-ccc333",
+				tasktest.Titled("Task three"),
+				tasktest.Done(),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+				tasktest.ClosedAt(now),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -215,7 +236,7 @@ func TestRebuild(t *testing.T) {
 
 	t.Run("it suppresses output with --quiet", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task one", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task one")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -237,7 +258,7 @@ func TestRebuild(t *testing.T) {
 
 	t.Run("it logs rebuild steps with --verbose", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task one", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task one")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -286,7 +307,7 @@ func TestRebuild(t *testing.T) {
 
 	t.Run("it exits 1 and leaves cache.db unchanged when tasks.jsonl fails to parse", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task one", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task one")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -329,7 +350,7 @@ func TestRebuild(t *testing.T) {
 
 	t.Run("it replaces a corrupt cache.db and the rebuilt cache answers queries", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task one", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task one")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 

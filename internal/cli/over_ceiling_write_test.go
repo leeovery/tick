@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 const oldLineCeiling = 65536
@@ -58,10 +58,9 @@ func assertStoreOperable(t *testing.T, dir, id string, wantIDs ...string) {
 }
 
 func TestWritesCrossingOldCeiling(t *testing.T) {
-	now := time.Date(2026, 4, 1, 9, 0, 0, 0, time.UTC)
 	seed := []task.Task{
-		{ID: "tick-aaa111", Title: "Grows", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		{ID: "tick-bbb222", Title: "Neighbour", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+		tasktest.New("tick-aaa111", tasktest.Titled("Grows")),
+		tasktest.New("tick-bbb222", tasktest.Titled("Neighbour")),
 	}
 
 	t.Run("it reports an update whose description takes the line past the old ceiling", func(t *testing.T) {

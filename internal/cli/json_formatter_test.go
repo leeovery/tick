@@ -9,6 +9,7 @@ import (
 
 	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func TestJSONFormatter(t *testing.T) {
@@ -65,17 +66,17 @@ func TestJSONFormatter(t *testing.T) {
 		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:          "tick-a1b2",
-					Title:       "Setup Sanctum",
-					Status:      task.StatusInProgress,
-					Priority:    1,
-					Description: "Full description here.",
-					Parent:      "tick-e5f6",
-					Created:     now,
-					Updated:     updated,
-					Closed:      &closed,
-				},
+				Task: tasktest.New(
+					"tick-a1b2",
+					tasktest.Titled("Setup Sanctum"),
+					tasktest.InProgress(),
+					tasktest.Prioritised(1),
+					tasktest.Described("Full description here."),
+					tasktest.ChildOf("tick-e5f6"),
+					tasktest.CreatedAt(now),
+					tasktest.UpdatedAt(updated),
+					tasktest.ClosedAt(closed),
+				),
 				Blockers: []task.Summary{
 					{ID: "tick-c3d4", Title: "Database migrations", Status: "done"},
 				},
@@ -150,18 +151,9 @@ func TestJSONFormatter(t *testing.T) {
 
 	t.Run("it omits parent/closed when null", func(t *testing.T) {
 		f := &JSONFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Simple task",
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  now,
-					Updated:  now,
-					// Parent empty, Closed nil
-				},
+				Task:     tasktest.New("tick-a1b2", tasktest.Titled("Simple task")),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -185,17 +177,9 @@ func TestJSONFormatter(t *testing.T) {
 
 	t.Run("it includes blocked_by/children as empty arrays", func(t *testing.T) {
 		f := &JSONFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "No deps",
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  now,
-					Updated:  now,
-				},
+				Task:     tasktest.New("tick-a1b2", tasktest.Titled("No deps")),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -228,17 +212,9 @@ func TestJSONFormatter(t *testing.T) {
 
 	t.Run("it includes blocked_by/children as empty arrays even with nil input", func(t *testing.T) {
 		f := &JSONFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Nil deps",
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  now,
-					Updated:  now,
-				},
+				Task: tasktest.New("tick-a1b2", tasktest.Titled("Nil deps")),
 				// BlockedBy and Children are nil (not initialized)
 			},
 		}
@@ -269,18 +245,9 @@ func TestJSONFormatter(t *testing.T) {
 
 	t.Run("it formats description as empty string not null", func(t *testing.T) {
 		f := &JSONFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "No description",
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  now,
-					Updated:  now,
-					// Description is empty string (zero value)
-				},
+				Task:     tasktest.New("tick-a1b2", tasktest.Titled("No description")),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -308,21 +275,18 @@ func TestJSONFormatter(t *testing.T) {
 
 	t.Run("it uses snake_case for all keys", func(t *testing.T) {
 		f := &JSONFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:          "tick-a1b2",
-					Title:       "Test task",
-					Status:      task.StatusDone,
-					Priority:    1,
-					Description: "desc",
-					Parent:      "tick-e5f6",
-					Created:     now,
-					Updated:     now,
-					Closed:      &closed,
-				},
+				Task: tasktest.New(
+					"tick-a1b2",
+					tasktest.Titled("Test task"),
+					tasktest.Done(),
+					tasktest.Prioritised(1),
+					tasktest.Described("desc"),
+					tasktest.ChildOf("tick-e5f6"),
+					tasktest.ClosedAt(closed),
+				),
 				Blockers: []task.Summary{
 					{ID: "tick-c3d4", Title: "Blocker", Status: "open"},
 				},
@@ -502,7 +466,6 @@ func TestJSONFormatter(t *testing.T) {
 
 	t.Run("it produces valid parseable JSON", func(t *testing.T) {
 		f := &JSONFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
 
 		outputs := []struct {
@@ -515,11 +478,15 @@ func TestJSONFormatter(t *testing.T) {
 			{"empty list", formatted(t).of(f.FormatTaskList(nil))},
 			{"detail", formatted(t).of(f.FormatTaskDetail(TaskDetail{
 				Detail: task.Detail{
-					Task: task.Task{
-						ID: "tick-a1b2", Title: "Full task", Status: task.StatusDone,
-						Priority: 1, Description: "desc", Parent: "tick-e5f6",
-						Created: now, Updated: now, Closed: &closed,
-					},
+					Task: tasktest.New(
+						"tick-a1b2",
+						tasktest.Titled("Full task"),
+						tasktest.Done(),
+						tasktest.Prioritised(1),
+						tasktest.Described("desc"),
+						tasktest.ChildOf("tick-e5f6"),
+						tasktest.ClosedAt(closed),
+					),
 					Blockers: []task.Summary{{ID: "tick-c3d4", Title: "B", Status: "open"}},
 					Children: []task.Summary{{ID: "tick-g7h8", Title: "C", Status: "done"}},
 				},
@@ -718,18 +685,13 @@ func TestJSONFormatter(t *testing.T) {
 
 	t.Run("it displays tags in json format show output", func(t *testing.T) {
 		f := &JSONFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Tagged task",
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  now,
-					Updated:  now,
-					Tags:     []string{"backend", "ui"},
-				},
+				Task: tasktest.New(
+					"tick-a1b2",
+					tasktest.Titled("Tagged task"),
+					tasktest.Tagged("backend", "ui"),
+				),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -758,17 +720,9 @@ func TestJSONFormatter(t *testing.T) {
 
 	t.Run("it shows empty tags array in json format when task has no tags", func(t *testing.T) {
 		f := &JSONFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "No tags",
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  now,
-					Updated:  now,
-				},
+				Task:     tasktest.New("tick-a1b2", tasktest.Titled("No tags")),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -791,18 +745,14 @@ func TestJSONFormatter(t *testing.T) {
 
 	t.Run("it includes type in json show output", func(t *testing.T) {
 		f := &JSONFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Fix login bug",
-					Status:   task.StatusOpen,
-					Priority: 1,
-					Type:     "bug",
-					Created:  now,
-					Updated:  now,
-				},
+				Task: tasktest.New(
+					"tick-a1b2",
+					tasktest.Titled("Fix login bug"),
+					tasktest.Prioritised(1),
+					tasktest.OfType("bug"),
+				),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -861,18 +811,13 @@ func TestJSONFormatter(t *testing.T) {
 
 	t.Run("it displays refs in json show output", func(t *testing.T) {
 		f := &JSONFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Task with refs",
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  now,
-					Updated:  now,
-					Refs:     []string{"gh-123", "JIRA-456"},
-				},
+				Task: tasktest.New(
+					"tick-a1b2",
+					tasktest.Titled("Task with refs"),
+					tasktest.Referencing("gh-123", "JIRA-456"),
+				),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -901,17 +846,9 @@ func TestJSONFormatter(t *testing.T) {
 
 	t.Run("it shows empty refs array in json when no refs", func(t *testing.T) {
 		f := &JSONFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "No refs",
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  now,
-					Updated:  now,
-				},
+				Task:     tasktest.New("tick-a1b2", tasktest.Titled("No refs")),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -934,21 +871,18 @@ func TestJSONFormatter(t *testing.T) {
 
 	t.Run("it numbers notes from 1 in json output", func(t *testing.T) {
 		f := &JSONFormatter{}
-		now := time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Task with notes",
-					Status:   task.StatusInProgress,
-					Priority: 1,
-					Created:  now,
-					Updated:  now,
-					Notes: []task.Note{
-						{Text: "Started investigating the auth flow", Created: time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)},
-						{Text: "Root cause found", Created: time.Date(2026, 2, 27, 14, 30, 0, 0, time.UTC)},
-					},
-				},
+				Task: tasktest.New(
+					"tick-a1b2",
+					tasktest.Titled("Task with notes"),
+					tasktest.InProgress(),
+					tasktest.Prioritised(1),
+					tasktest.Noted(
+						task.Note{Text: "Started investigating the auth flow", Created: time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)},
+						task.Note{Text: "Root cause found", Created: time.Date(2026, 2, 27, 14, 30, 0, 0, time.UTC)},
+					),
+				),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -993,17 +927,9 @@ func TestJSONFormatter(t *testing.T) {
 
 	t.Run("it shows empty notes array in json when no notes", func(t *testing.T) {
 		f := &JSONFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "No notes",
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  now,
-					Updated:  now,
-				},
+				Task:     tasktest.New("tick-a1b2", tasktest.Titled("No notes")),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},

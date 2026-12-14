@@ -8,10 +8,10 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 // setupTickProject creates a .tick/ directory with an empty tasks.jsonl file
@@ -116,23 +116,8 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it creates a task with all optional fields specified", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		existingTask := task.Task{
-			ID:       "tick-aaa111",
-			Title:    "Blocker task",
-			Status:   task.StatusOpen,
-			Priority: 2,
-			Created:  now,
-			Updated:  now,
-		}
-		parentTask := task.Task{
-			ID:       "tick-bbb222",
-			Title:    "Parent task",
-			Status:   task.StatusOpen,
-			Priority: 2,
-			Created:  now,
-			Updated:  now,
-		}
+		existingTask := tasktest.New("tick-aaa111", tasktest.Titled("Blocker task"))
+		parentTask := tasktest.New("tick-bbb222", tasktest.Titled("Parent task"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{existingTask, parentTask})
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create",
@@ -305,11 +290,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it sets blocked_by from --blocked-by flag (single ID)", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		existingTask := task.Task{
-			ID: "tick-aaa111", Title: "Blocker", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		existingTask := tasktest.New("tick-aaa111", tasktest.Titled("Blocker"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
 		_, _, exitCode := runTick(t, dir, "create", "Blocked task", "--blocked-by", "tick-aaa111")
@@ -324,10 +305,9 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it sets blocked_by from --blocked-by flag (multiple comma-separated IDs)", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Blocker 1", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Blocker 2", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Blocker 1")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Blocker 2")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -346,11 +326,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it updates target tasks' blocked_by when --blocks is used", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		existingTask := task.Task{
-			ID: "tick-aaa111", Title: "Target task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		existingTask := tasktest.New("tick-aaa111", tasktest.Titled("Target task"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
 		_, _, exitCode := runTick(t, dir, "create", "Blocking task", "--blocks", "tick-aaa111")
@@ -379,11 +355,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it sets parent from --parent flag", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		parentTask := task.Task{
-			ID: "tick-ppp111", Title: "Parent", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		parentTask := tasktest.New("tick-ppp111", tasktest.Titled("Parent"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parentTask})
 
 		_, _, exitCode := runTick(t, dir, "create", "Child task", "--parent", "tick-ppp111")
@@ -464,12 +436,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it blocks creating a task with cancelled parent", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		closedAt := now
-		parentTask := task.Task{
-			ID: "tick-ppp111", Title: "Cancelled parent", Status: task.StatusCancelled,
-			Priority: 2, Created: now, Updated: now, Closed: &closedAt,
-		}
+		parentTask := tasktest.New("tick-ppp111", tasktest.Titled("Cancelled parent"), tasktest.Cancelled())
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parentTask})
 
 		_, stderr, exitCode := runTick(t, dir, "create", "Child task", "--parent", "tick-ppp111")
@@ -549,11 +516,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it normalizes input IDs to lowercase", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		existingTask := task.Task{
-			ID: "tick-aaa111", Title: "Blocker", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		existingTask := tasktest.New("tick-aaa111", tasktest.Titled("Blocker"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{existingTask})
 
 		_, _, exitCode := runTick(t, dir, "create", "Normalized", "--blocked-by", "TICK-AAA111")
@@ -583,11 +546,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it rejects --blocked-by that would create child-blocked-by-parent dependency", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		parentTask := task.Task{
-			ID: "tick-ppp111", Title: "Parent", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		parentTask := tasktest.New("tick-ppp111", tasktest.Titled("Parent"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parentTask})
 
 		_, stderr, exitCode := runTick(t, dir, "create", "Child task", "--parent", "tick-ppp111", "--blocked-by", "tick-ppp111")
@@ -605,7 +564,6 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it rejects --blocked-by that would create a cycle", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		// taskA is blocked by taskB. If we create taskC blocked-by taskA,
 		// then taskC -> taskA is not itself a cycle.
 		// We need: taskA blocked by taskB. Create new task with --blocked-by taskB,
@@ -624,10 +582,7 @@ func TestCreate(t *testing.T) {
 		// Create taskC --blocked-by taskA --blocks taskA
 		// => taskC.blocked_by = [taskA], taskA.blocked_by += [taskC]
 		// => cycle: taskC -> taskA -> taskC
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := runTick(t, dir, "create", "Task C", "--blocked-by", "tick-aaa111", "--blocks", "tick-aaa111")
@@ -654,7 +609,6 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it rejects --blocks that would create a cycle", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		// taskA blocked by taskB. Create taskC --blocks taskB.
 		// => taskB.blocked_by += [taskC_id]
 		// => chain: taskA -> taskB -> taskC (no cycle, fine)
@@ -662,15 +616,8 @@ func TestCreate(t *testing.T) {
 		// For cycle: taskA blocked by taskB. Create taskC --blocked-by taskA --blocks taskB.
 		// => taskC.blocked_by = [taskA], taskB.blocked_by += [taskC]
 		// => chain: taskC -> taskA -> taskB -> taskC => CYCLE
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []task.ID{"tick-bbb222"},
-			Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-bbb222"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Task B"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		_, stderr, exitCode := runTick(t, dir, "create", "Task C", "--blocked-by", "tick-aaa111", "--blocks", "tick-bbb222")
@@ -688,11 +635,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it shows blocker title and status in output when created with --blocked-by", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		blocker := task.Task{
-			ID: "tick-aaa111", Title: "Blocker task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		blocker := tasktest.New("tick-aaa111", tasktest.Titled("Blocker task"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{blocker})
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create", "Blocked task", "--blocked-by", "tick-aaa111")
@@ -716,11 +659,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it shows parent title in output when created with --parent", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		parent := task.Task{
-			ID: "tick-ppp111", Title: "Parent task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		parent := tasktest.New("tick-ppp111", tasktest.Titled("Parent task"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parent})
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create", "Child task", "--parent", "tick-ppp111")
@@ -741,11 +680,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it shows relationship context when created with --blocks", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		target := task.Task{
-			ID: "tick-aaa111", Title: "Target task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		target := tasktest.New("tick-aaa111", tasktest.Titled("Target task"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{target})
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create", "Blocking task", "--blocks", "tick-aaa111")
@@ -770,11 +705,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it outputs only task ID with --quiet flag after create with relationships", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		blocker := task.Task{
-			ID: "tick-aaa111", Title: "Blocker", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		blocker := tasktest.New("tick-aaa111", tasktest.Titled("Blocker"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{blocker})
 
 		stdout, stderr, exitCode := runTick(t, dir, "create", "--quiet", "Quiet blocked", "--blocked-by", "tick-aaa111")
@@ -1074,12 +1005,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it reopens done parent when adding child", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		closedAt := now
-		parentTask := task.Task{
-			ID: "tick-ppp111", Title: "Done parent", Status: task.StatusDone,
-			Priority: 2, Created: now, Updated: now, Closed: &closedAt,
-		}
+		parentTask := tasktest.New("tick-ppp111", tasktest.Titled("Done parent"), tasktest.Done())
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parentTask})
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create", "Child task", "--parent", "tick-ppp111")
@@ -1124,16 +1050,8 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it cascades reopen to done grandparent", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		closedAt := now
-		grandparent := task.Task{
-			ID: "tick-ggg111", Title: "Done grandparent", Status: task.StatusDone,
-			Priority: 2, Created: now, Updated: now, Closed: &closedAt,
-		}
-		parent := task.Task{
-			ID: "tick-ppp111", Title: "Done parent", Status: task.StatusDone,
-			Priority: 2, Parent: "tick-ggg111", Created: now, Updated: now, Closed: &closedAt,
-		}
+		grandparent := tasktest.New("tick-ggg111", tasktest.Titled("Done grandparent"), tasktest.Done())
+		parent := tasktest.New("tick-ppp111", tasktest.Titled("Done parent"), tasktest.Done(), tasktest.ChildOf("tick-ggg111"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{grandparent, parent})
 
 		_, stderr, exitCode := runTick(t, dir, "create", "Child task", "--parent", "tick-ppp111")
@@ -1162,11 +1080,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it does not cascade when parent is open", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		parentTask := task.Task{
-			ID: "tick-ppp111", Title: "Open parent", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		parentTask := tasktest.New("tick-ppp111", tasktest.Titled("Open parent"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parentTask})
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create", "Child task", "--parent", "tick-ppp111")
@@ -1190,11 +1104,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it does not cascade when parent is in_progress", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		parentTask := task.Task{
-			ID: "tick-ppp111", Title: "In progress parent", Status: task.StatusInProgress,
-			Priority: 2, Created: now, Updated: now,
-		}
+		parentTask := tasktest.New("tick-ppp111", tasktest.Titled("In progress parent"), tasktest.InProgress())
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parentTask})
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create", "Child task", "--parent", "tick-ppp111")
@@ -1218,12 +1128,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it persists new task and reopened parent atomically", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		closedAt := now
-		parentTask := task.Task{
-			ID: "tick-ppp111", Title: "Done parent", Status: task.StatusDone,
-			Priority: 2, Created: now, Updated: now, Closed: &closedAt,
-		}
+		parentTask := tasktest.New("tick-ppp111", tasktest.Titled("Done parent"), tasktest.Done())
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parentTask})
 
 		_, stderr, exitCode := runTick(t, dir, "create", "Child task", "--parent", "tick-ppp111")
@@ -1259,12 +1164,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it displays cascade output after created task detail", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		closedAt := now
-		parentTask := task.Task{
-			ID: "tick-ppp111", Title: "Done parent", Status: task.StatusDone,
-			Priority: 2, Created: now, Updated: now, Closed: &closedAt,
-		}
+		parentTask := tasktest.New("tick-ppp111", tasktest.Titled("Done parent"), tasktest.Done())
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parentTask})
 
 		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create", "Child task", "--parent", "tick-ppp111")
@@ -1287,15 +1187,8 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it allows valid dependencies through create --blocked-by and --blocks", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Task B"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		_, stderr, exitCode := runTick(t, dir, "create", "Task C", "--blocked-by", "tick-aaa111", "--blocks", "tick-bbb222")
@@ -1336,12 +1229,7 @@ func TestCreate(t *testing.T) {
 	})
 
 	t.Run("it records auto=true on parent reopen when creating child under done parent", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		closedAt := now
-		parentTask := task.Task{
-			ID: "tick-ppp111", Title: "Done parent", Status: task.StatusDone,
-			Priority: 2, Created: now, Updated: now, Closed: &closedAt,
-		}
+		parentTask := tasktest.New("tick-ppp111", tasktest.Titled("Done parent"), tasktest.Done())
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parentTask})
 
 		_, stderr, exitCode := runTick(t, dir, "create", "New child", "--parent", "tick-ppp111")
@@ -1376,11 +1264,9 @@ func TestCreate(t *testing.T) {
 }
 
 func TestCreateChangedSection(t *testing.T) {
-	now := time.Date(2026, 4, 1, 9, 0, 0, 0, time.UTC)
 	doneParent := func() []task.Task {
-		closedAt := now
 		return []task.Task{
-			{ID: "tick-ppp111", Title: "Done parent", Status: task.StatusDone, Priority: 2, Created: now, Updated: now, Closed: &closedAt},
+			tasktest.New("tick-ppp111", tasktest.Titled("Done parent"), tasktest.Done()),
 		}
 	}
 
@@ -1420,10 +1306,14 @@ func TestCreateChangedSection(t *testing.T) {
 	})
 
 	t.Run("it cascades a reopen to a done grandparent in one table", func(t *testing.T) {
-		closedAt := now
 		tasks := []task.Task{
-			{ID: "tick-ggg111", Title: "Done grandparent", Status: task.StatusDone, Priority: 2, Created: now, Updated: now, Closed: &closedAt},
-			{ID: "tick-ppp111", Title: "Done parent", Status: task.StatusDone, Priority: 2, Parent: "tick-ggg111", Created: now, Updated: now, Closed: &closedAt},
+			tasktest.New("tick-ggg111", tasktest.Titled("Done grandparent"), tasktest.Done()),
+			tasktest.New(
+				"tick-ppp111",
+				tasktest.Titled("Done parent"),
+				tasktest.Done(),
+				tasktest.ChildOf("tick-ggg111"),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -1617,9 +1507,8 @@ func TestCreateDescriptionCap(t *testing.T) {
 	})
 
 	t.Run("it keeps the note refusal message", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task")),
 		})
 		_, stderr, exitCode := runTick(t, dir, "note", "add", "tick-aaa111", strings.Repeat("a", 2001))
 		if exitCode != 2 {

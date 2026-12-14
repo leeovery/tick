@@ -7,6 +7,7 @@ import (
 
 	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func TestPrettyFormatter(t *testing.T) {
@@ -85,16 +86,16 @@ func TestPrettyFormatter(t *testing.T) {
 		updated := time.Date(2026, 1, 19, 14, 30, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:          "tick-c3d4",
-					Title:       "Login endpoint",
-					Status:      task.StatusInProgress,
-					Priority:    1,
-					Description: "Implement the login endpoint with validation...",
-					Parent:      "tick-e5f6",
-					Created:     now,
-					Updated:     updated,
-				},
+				Task: tasktest.New(
+					"tick-c3d4",
+					tasktest.Titled("Login endpoint"),
+					tasktest.InProgress(),
+					tasktest.Prioritised(1),
+					tasktest.Described("Implement the login endpoint with validation..."),
+					tasktest.ChildOf("tick-e5f6"),
+					tasktest.CreatedAt(now),
+					tasktest.UpdatedAt(updated),
+				),
 				Blockers: []task.Summary{
 					{ID: "tick-a1b2", Title: "Setup Sanctum", Status: "done"},
 				},
@@ -133,14 +134,7 @@ func TestPrettyFormatter(t *testing.T) {
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Simple task",
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  now,
-					Updated:  now,
-				},
+				Task:     tasktest.New("tick-a1b2", tasktest.Titled("Simple task"), tasktest.CreatedAt(now)),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -171,19 +165,16 @@ func TestPrettyFormatter(t *testing.T) {
 
 	t.Run("it includes closed timestamp when present in show", func(t *testing.T) {
 		f := &PrettyFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Done task",
-					Status:   task.StatusDone,
-					Priority: 1,
-					Created:  now,
-					Updated:  now,
-					Closed:   &closed,
-				},
+				Task: tasktest.New(
+					"tick-a1b2",
+					tasktest.Titled("Done task"),
+					tasktest.Done(),
+					tasktest.Prioritised(1),
+					tasktest.ClosedAt(closed),
+				),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -316,18 +307,10 @@ func TestPrettyFormatter(t *testing.T) {
 
 	t.Run("it does not truncate in show", func(t *testing.T) {
 		f := &PrettyFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		longTitle := "This is a very long title that exceeds the maximum display width for list output"
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    longTitle,
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  now,
-					Updated:  now,
-				},
+				Task:     tasktest.New("tick-a1b2", tasktest.Titled(longTitle)),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -437,18 +420,14 @@ func TestPrettyFormatter(t *testing.T) {
 
 	t.Run("it shows type in pretty show output", func(t *testing.T) {
 		f := &PrettyFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Fix login bug",
-					Status:   task.StatusOpen,
-					Priority: 1,
-					Type:     "bug",
-					Created:  now,
-					Updated:  now,
-				},
+				Task: tasktest.New(
+					"tick-a1b2",
+					tasktest.Titled("Fix login bug"),
+					tasktest.Prioritised(1),
+					tasktest.OfType("bug"),
+				),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -467,17 +446,9 @@ func TestPrettyFormatter(t *testing.T) {
 
 	t.Run("it shows dash for unset type in pretty show output", func(t *testing.T) {
 		f := &PrettyFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "No type task",
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  now,
-					Updated:  now,
-				},
+				Task:     tasktest.New("tick-a1b2", tasktest.Titled("No type task")),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -490,18 +461,13 @@ func TestPrettyFormatter(t *testing.T) {
 
 	t.Run("it displays tags in pretty format show output", func(t *testing.T) {
 		f := &PrettyFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Tagged task",
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  now,
-					Updated:  now,
-					Tags:     []string{"backend", "ui", "urgent"},
-				},
+				Task: tasktest.New(
+					"tick-a1b2",
+					tasktest.Titled("Tagged task"),
+					tasktest.Tagged("backend", "ui", "urgent"),
+				),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -520,17 +486,9 @@ func TestPrettyFormatter(t *testing.T) {
 
 	t.Run("it omits tags section in pretty format when task has no tags", func(t *testing.T) {
 		f := &PrettyFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "No tags task",
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  now,
-					Updated:  now,
-				},
+				Task:     tasktest.New("tick-a1b2", tasktest.Titled("No tags task")),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -552,18 +510,13 @@ func TestPrettyFormatter(t *testing.T) {
 
 	t.Run("it displays refs in pretty show output", func(t *testing.T) {
 		f := &PrettyFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Task with refs",
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  now,
-					Updated:  now,
-					Refs:     []string{"gh-123", "JIRA-456"},
-				},
+				Task: tasktest.New(
+					"tick-a1b2",
+					tasktest.Titled("Task with refs"),
+					tasktest.Referencing("gh-123", "JIRA-456"),
+				),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -588,22 +541,17 @@ func TestPrettyFormatter(t *testing.T) {
 
 	t.Run("it displays all 10 refs when task has maximum", func(t *testing.T) {
 		f := &PrettyFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		refs := []string{
 			"gh-1", "gh-2", "gh-3", "gh-4", "gh-5",
 			"gh-6", "gh-7", "gh-8", "gh-9", "gh-10",
 		}
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Max refs task",
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  now,
-					Updated:  now,
-					Refs:     refs,
-				},
+				Task: tasktest.New(
+					"tick-a1b2",
+					tasktest.Titled("Max refs task"),
+					tasktest.Referencing(refs...),
+				),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -618,17 +566,9 @@ func TestPrettyFormatter(t *testing.T) {
 
 	t.Run("it omits refs section in pretty when no refs", func(t *testing.T) {
 		f := &PrettyFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "No refs task",
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  now,
-					Updated:  now,
-				},
+				Task:     tasktest.New("tick-a1b2", tasktest.Titled("No refs task")),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -641,20 +581,17 @@ func TestPrettyFormatter(t *testing.T) {
 
 	t.Run("it displays notes in pretty show output with timestamps", func(t *testing.T) {
 		f := &PrettyFormatter{}
-		now := time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Task with notes",
-					Status:   task.StatusInProgress,
-					Priority: 1,
-					Created:  now,
-					Updated:  now,
-					Notes: []task.Note{
-						{Text: "Started investigating the auth flow", Created: time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)},
-					},
-				},
+				Task: tasktest.New(
+					"tick-a1b2",
+					tasktest.Titled("Task with notes"),
+					tasktest.InProgress(),
+					tasktest.Prioritised(1),
+					tasktest.Noted(
+						task.Note{Text: "Started investigating the auth flow", Created: time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)},
+					),
+				),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -670,17 +607,9 @@ func TestPrettyFormatter(t *testing.T) {
 
 	t.Run("it omits notes section in pretty when no notes", func(t *testing.T) {
 		f := &PrettyFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "No notes task",
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  now,
-					Updated:  now,
-				},
+				Task:     tasktest.New("tick-a1b2", tasktest.Titled("No notes task")),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -693,21 +622,18 @@ func TestPrettyFormatter(t *testing.T) {
 
 	t.Run("it displays multiple notes chronologically in pretty", func(t *testing.T) {
 		f := &PrettyFormatter{}
-		now := time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Task with notes",
-					Status:   task.StatusInProgress,
-					Priority: 1,
-					Created:  now,
-					Updated:  now,
-					Notes: []task.Note{
-						{Text: "Started investigating the auth flow", Created: time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)},
-						{Text: "Root cause found -- token refresh race condition", Created: time.Date(2026, 2, 27, 14, 30, 0, 0, time.UTC)},
-					},
-				},
+				Task: tasktest.New(
+					"tick-a1b2",
+					tasktest.Titled("Task with notes"),
+					tasktest.InProgress(),
+					tasktest.Prioritised(1),
+					tasktest.Noted(
+						task.Note{Text: "Started investigating the auth flow", Created: time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)},
+						task.Note{Text: "Root cause found -- token refresh race condition", Created: time.Date(2026, 2, 27, 14, 30, 0, 0, time.UTC)},
+					),
+				),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -723,21 +649,17 @@ func TestPrettyFormatter(t *testing.T) {
 
 	t.Run("it displays note with long text without truncation", func(t *testing.T) {
 		f := &PrettyFormatter{}
-		now := time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)
+		now := tasktest.Built
 		longText := "This is a very long note that contains detailed information about the investigation process and findings that should not be truncated in any way whatsoever because users need to see the full context of their notes regardless of length"
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Task with long note",
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  now,
-					Updated:  now,
-					Notes: []task.Note{
-						{Text: longText, Created: now},
-					},
-				},
+				Task: tasktest.New(
+					"tick-a1b2",
+					tasktest.Titled("Task with long note"),
+					tasktest.Noted(
+						task.Note{Text: longText, Created: now},
+					),
+				),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -1116,14 +1038,7 @@ func TestPrettyFilteredTaskDetail(t *testing.T) {
 		created := time.Date(2026, 3, 1, 9, 0, 0, 0, time.UTC)
 		return TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{
-					ID:       "tick-a1b2",
-					Title:    "Add retry to the sync worker",
-					Status:   task.StatusOpen,
-					Priority: 2,
-					Created:  created,
-					Updated:  created,
-				},
+				Task: tasktest.New("tick-a1b2", tasktest.Titled("Add retry to the sync worker"), tasktest.CreatedAt(created)),
 			},
 		}
 	}

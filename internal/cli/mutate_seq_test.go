@@ -7,6 +7,7 @@ import (
 
 	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 // Three records numbered in authoring order; IDs descend, and the appended
@@ -32,7 +33,7 @@ func unnumberedTask(t *testing.T, id string) task.Task {
 	if err != nil {
 		t.Fatalf("failed to parse %q: %v", sameSecond, err)
 	}
-	return task.Task{ID: task.ID(id), Title: id, Status: task.StatusOpen, Priority: 2, Created: created, Updated: created}
+	return tasktest.New(task.ID(id), tasktest.Titled(id), tasktest.CreatedAt(created))
 }
 
 func mutateStore(t *testing.T, tickDir string, fn func(tasks []task.Task) ([]task.Task, error)) {

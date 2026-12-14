@@ -2,22 +2,18 @@ package cli
 
 import (
 	"testing"
-	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func makeTask(id, title string, status task.Status, blockedBy ...task.ID) task.Task {
-	now := time.Date(2026, 3, 27, 12, 0, 0, 0, time.UTC)
-	return task.Task{
-		ID:        task.ID(id),
-		Title:     title,
-		Status:    status,
-		Priority:  2,
-		BlockedBy: blockedBy,
-		Created:   now,
-		Updated:   now,
-	}
+	return tasktest.New(
+		task.ID(id),
+		tasktest.Titled(title),
+		tasktest.InStatus(status),
+		tasktest.BlockedBy(blockedBy...),
+	)
 }
 
 func TestBuildFullDepTree(t *testing.T) {
@@ -292,7 +288,7 @@ func TestBuildFullDepTree(t *testing.T) {
 	})
 
 	t.Run("it seeds a participant with no task record with status missing", func(t *testing.T) {
-		now := time.Date(2026, 3, 27, 12, 0, 0, 0, time.UTC)
+		now := tasktest.Built
 
 		result := BuildFullDepTree(danglingBlockerTasks(now))
 
@@ -314,7 +310,7 @@ func TestBuildFullDepTree(t *testing.T) {
 	})
 
 	t.Run("it seeds the dangling blocker rather than the chain beneath it", func(t *testing.T) {
-		now := time.Date(2026, 3, 27, 12, 0, 0, 0, time.UTC)
+		now := tasktest.Built
 
 		result := BuildFullDepTree(danglingChainTasks(now))
 
@@ -347,7 +343,7 @@ func TestBuildFullDepTree(t *testing.T) {
 	})
 
 	t.Run("it still covers a cycle where every participant is blocked", func(t *testing.T) {
-		now := time.Date(2026, 3, 27, 12, 0, 0, 0, time.UTC)
+		now := tasktest.Built
 
 		result := BuildFullDepTree(cycleTasks(now))
 
@@ -371,7 +367,7 @@ func TestBuildFullDepTree(t *testing.T) {
 	})
 
 	t.Run("it seeds a second cycle the first cycle's seed does not reach", func(t *testing.T) {
-		now := time.Date(2026, 3, 27, 12, 0, 0, 0, time.UTC)
+		now := tasktest.Built
 
 		result := BuildFullDepTree(twoCycleTasks(now))
 
@@ -393,7 +389,7 @@ func TestBuildFullDepTree(t *testing.T) {
 	})
 
 	t.Run("it keeps real statuses on a cycle's participants", func(t *testing.T) {
-		now := time.Date(2026, 3, 27, 12, 0, 0, 0, time.UTC)
+		now := tasktest.Built
 
 		result := BuildFullDepTree(cycleTasks(now))
 

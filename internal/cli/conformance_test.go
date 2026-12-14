@@ -14,6 +14,7 @@ import (
 	toon "github.com/toon-format/toon-go"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 // conformanceDoc is one document the tool can produce. Its command is the
@@ -40,15 +41,14 @@ const (
 var conformanceTime = time.Date(2026, 5, 4, 9, 0, 0, 0, time.UTC)
 
 func conformanceTask(id, title string, status task.Status, priority task.Priority, taskType task.Type) task.Task {
-	return task.Task{
-		ID:       task.ID(id),
-		Title:    title,
-		Status:   status,
-		Priority: priority,
-		Type:     taskType,
-		Created:  conformanceTime,
-		Updated:  conformanceTime,
-	}
+	return tasktest.New(
+		task.ID(id),
+		tasktest.Titled(title),
+		tasktest.InStatus(status),
+		tasktest.Prioritised(priority),
+		tasktest.OfType(taskType),
+		tasktest.CreatedAt(conformanceTime),
+	)
 }
 
 var conformanceListTasks = []task.Task{

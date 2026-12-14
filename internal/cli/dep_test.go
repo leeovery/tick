@@ -6,20 +6,15 @@ import (
 	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func TestDepAdd(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
+	now := tasktest.Built
 
 	t.Run("it adds a dependency between two existing tasks", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Task B"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		_, _, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111", "tick-bbb222")
@@ -41,14 +36,8 @@ func TestDepAdd(t *testing.T) {
 	})
 
 	t.Run("it outputs confirmation on success (add)", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Task B"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "dep", "add", "tick-aaa111", "tick-bbb222")
@@ -64,14 +53,8 @@ func TestDepAdd(t *testing.T) {
 
 	t.Run("it updates task's updated timestamp (add)", func(t *testing.T) {
 		pastTime := now.Add(-1 * time.Hour)
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: pastTime, Updated: pastTime,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: pastTime, Updated: pastTime,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.CreatedAt(pastTime))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.CreatedAt(pastTime))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		_, _, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111", "tick-bbb222")
@@ -93,10 +76,7 @@ func TestDepAdd(t *testing.T) {
 	})
 
 	t.Run("it errors when task_id not found (add)", func(t *testing.T) {
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Task B"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskB})
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-nonexist", "tick-bbb222")
@@ -109,10 +89,7 @@ func TestDepAdd(t *testing.T) {
 	})
 
 	t.Run("it errors when blocked_by_id not found (add)", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111", "tick-nonexist")
@@ -125,15 +102,8 @@ func TestDepAdd(t *testing.T) {
 	})
 
 	t.Run("it errors on duplicate dependency (add)", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []task.ID{"tick-bbb222"},
-			Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-bbb222"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Task B"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111", "tick-bbb222")
@@ -146,10 +116,7 @@ func TestDepAdd(t *testing.T) {
 	})
 
 	t.Run("it errors on self-reference (add)", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111", "tick-aaa111")
@@ -163,15 +130,8 @@ func TestDepAdd(t *testing.T) {
 
 	t.Run("it errors when add creates cycle", func(t *testing.T) {
 		// A blocked by B, now trying to add B blocked by A => cycle
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []task.ID{"tick-bbb222"},
-			Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-bbb222"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Task B"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-bbb222", "tick-aaa111")
@@ -184,15 +144,8 @@ func TestDepAdd(t *testing.T) {
 	})
 
 	t.Run("it errors when add creates child-blocked-by-parent", func(t *testing.T) {
-		parentTask := task.Task{
-			ID: "tick-ppp111", Title: "Parent", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		childTask := task.Task{
-			ID: "tick-ccc111", Title: "Child", Status: task.StatusOpen,
-			Priority: 2, Parent: "tick-ppp111",
-			Created: now, Updated: now,
-		}
+		parentTask := tasktest.New("tick-ppp111", tasktest.Titled("Parent"))
+		childTask := tasktest.New("tick-ccc111", tasktest.Titled("Child"), tasktest.ChildOf("tick-ppp111"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parentTask, childTask})
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-ccc111", "tick-ppp111")
@@ -205,15 +158,8 @@ func TestDepAdd(t *testing.T) {
 	})
 
 	t.Run("it blocks adding dependency on cancelled task", func(t *testing.T) {
-		closedAt := now
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Task B", Status: task.StatusCancelled,
-			Priority: 2, Created: now, Updated: now, Closed: &closedAt,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.Cancelled())
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111", "tick-bbb222")
@@ -227,14 +173,8 @@ func TestDepAdd(t *testing.T) {
 	})
 
 	t.Run("it normalizes IDs to lowercase (add)", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Task B"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "dep", "add", "TICK-AAA111", "TICK-BBB222")
@@ -260,14 +200,8 @@ func TestDepAdd(t *testing.T) {
 	})
 
 	t.Run("it suppresses output with --quiet (add)", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Task B"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		stdout, stderr, exitCode := runTick(t, dir, "dep", "add", "--quiet", "tick-aaa111", "tick-bbb222")
@@ -307,14 +241,8 @@ func TestDepAdd(t *testing.T) {
 	})
 
 	t.Run("it persists via atomic write (add)", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Task B"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		_, _, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111", "tick-bbb222")
@@ -341,18 +269,11 @@ func TestDepAdd(t *testing.T) {
 }
 
 func TestDepRemove(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
+	now := tasktest.Built
 
 	t.Run("it removes an existing dependency", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []task.ID{"tick-bbb222"},
-			Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-bbb222"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Task B"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		_, _, exitCode := runTick(t, dir, "dep", "remove", "tick-aaa111", "tick-bbb222")
@@ -374,15 +295,8 @@ func TestDepRemove(t *testing.T) {
 	})
 
 	t.Run("it outputs confirmation on success (remove)", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []task.ID{"tick-bbb222"},
-			Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-bbb222"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Task B"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "dep", "remove", "tick-aaa111", "tick-bbb222")
@@ -398,15 +312,13 @@ func TestDepRemove(t *testing.T) {
 
 	t.Run("it updates task's updated timestamp (remove)", func(t *testing.T) {
 		pastTime := now.Add(-1 * time.Hour)
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []task.ID{"tick-bbb222"},
-			Created: pastTime, Updated: pastTime,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: pastTime, Updated: pastTime,
-		}
+		taskA := tasktest.New(
+			"tick-aaa111",
+			tasktest.Titled("Task A"),
+			tasktest.BlockedBy("tick-bbb222"),
+			tasktest.CreatedAt(pastTime),
+		)
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.CreatedAt(pastTime))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		_, _, exitCode := runTick(t, dir, "dep", "remove", "tick-aaa111", "tick-bbb222")
@@ -428,10 +340,7 @@ func TestDepRemove(t *testing.T) {
 	})
 
 	t.Run("it errors when task_id not found (remove)", func(t *testing.T) {
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Task B"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskB})
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "remove", "tick-nonexist", "tick-bbb222")
@@ -444,14 +353,8 @@ func TestDepRemove(t *testing.T) {
 	})
 
 	t.Run("it errors when dependency not found in blocked_by (remove)", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Task B"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "remove", "tick-aaa111", "tick-bbb222")
@@ -464,15 +367,8 @@ func TestDepRemove(t *testing.T) {
 	})
 
 	t.Run("it normalizes IDs to lowercase (remove)", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []task.ID{"tick-bbb222"},
-			Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-bbb222"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Task B"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "dep", "remove", "TICK-AAA111", "TICK-BBB222")
@@ -498,15 +394,8 @@ func TestDepRemove(t *testing.T) {
 	})
 
 	t.Run("it suppresses output with --quiet (remove)", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []task.ID{"tick-bbb222"},
-			Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-bbb222"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Task B"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		stdout, stderr, exitCode := runTick(t, dir, "dep", "remove", "--quiet", "tick-aaa111", "tick-bbb222")
@@ -546,15 +435,8 @@ func TestDepRemove(t *testing.T) {
 	})
 
 	t.Run("it persists via atomic write (remove)", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []task.ID{"tick-bbb222"},
-			Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-bbb222"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Task B"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		_, _, exitCode := runTick(t, dir, "dep", "remove", "tick-aaa111", "tick-bbb222")
@@ -582,11 +464,7 @@ func TestDepRemove(t *testing.T) {
 	t.Run("remove errors when blocked_by_id is a stale reference", func(t *testing.T) {
 		// Task has a stale ref in blocked_by that no longer exists as a task.
 		// ResolveID catches this before the mutation.
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []task.ID{"tick-delete"},
-			Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-delete"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "remove", "tick-aaa111", "tick-delete")
@@ -600,17 +478,10 @@ func TestDepRemove(t *testing.T) {
 }
 
 func TestDepAddPartialID(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
 	t.Run("it adds a dependency using partial IDs for both args", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-a3f1b2", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-b2c3d4", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-a3f1b2", tasktest.Titled("Task A"))
+		taskB := tasktest.New("tick-b2c3d4", tasktest.Titled("Task B"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		_, _, exitCode := runTick(t, dir, "dep", "add", "a3f", "b2c")
@@ -632,14 +503,8 @@ func TestDepAddPartialID(t *testing.T) {
 	})
 
 	t.Run("it resolves mixed full and partial IDs in dep add", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-a3f1b2", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-b2c3d4", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-a3f1b2", tasktest.Titled("Task A"))
+		taskB := tasktest.New("tick-b2c3d4", tasktest.Titled("Task B"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		_, _, exitCode := runTick(t, dir, "dep", "add", "tick-a3f1b2", "b2c")
@@ -661,10 +526,7 @@ func TestDepAddPartialID(t *testing.T) {
 	})
 
 	t.Run("it errors when both partial IDs resolve to the same task", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-a3f1b2", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-a3f1b2", tasktest.Titled("Task A"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "a3f", "a3f")
@@ -677,18 +539,9 @@ func TestDepAddPartialID(t *testing.T) {
 	})
 
 	t.Run("it errors with ambiguous prefix in first arg of dep add", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-a3f1b2", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskA2 := task.Task{
-			ID: "tick-a3f9c8", Title: "Task A2", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-b2c3d4", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-a3f1b2", tasktest.Titled("Task A"))
+		taskA2 := tasktest.New("tick-a3f9c8", tasktest.Titled("Task A2"))
+		taskB := tasktest.New("tick-b2c3d4", tasktest.Titled("Task B"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskA2, taskB})
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "a3f", "b2c")
@@ -701,18 +554,9 @@ func TestDepAddPartialID(t *testing.T) {
 	})
 
 	t.Run("it errors with ambiguous prefix in second arg of dep add", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-a3f1b2", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-b2c3d4", Title: "Task B1", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB2 := task.Task{
-			ID: "tick-b2c9e8", Title: "Task B2", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-a3f1b2", tasktest.Titled("Task A"))
+		taskB := tasktest.New("tick-b2c3d4", tasktest.Titled("Task B1"))
+		taskB2 := tasktest.New("tick-b2c9e8", tasktest.Titled("Task B2"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB, taskB2})
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "a3f", "b2c")
@@ -725,10 +569,7 @@ func TestDepAddPartialID(t *testing.T) {
 	})
 
 	t.Run("it errors with not-found prefix in dep add first arg", func(t *testing.T) {
-		taskB := task.Task{
-			ID: "tick-b2c3d4", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskB := tasktest.New("tick-b2c3d4", tasktest.Titled("Task B"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskB})
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "add", "zzz", "b2c")
@@ -741,14 +582,8 @@ func TestDepAddPartialID(t *testing.T) {
 	})
 
 	t.Run("it still works with full IDs in dep add", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-a3f1b2", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-b2c3d4", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-a3f1b2", tasktest.Titled("Task A"))
+		taskB := tasktest.New("tick-b2c3d4", tasktest.Titled("Task B"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		_, _, exitCode := runTick(t, dir, "dep", "add", "tick-a3f1b2", "tick-b2c3d4")
@@ -771,18 +606,10 @@ func TestDepAddPartialID(t *testing.T) {
 }
 
 func TestDepRemovePartialID(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
 	t.Run("it removes a dependency using partial IDs for both args", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-a3f1b2", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []task.ID{"tick-b2c3d4"},
-			Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-b2c3d4", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-a3f1b2", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-b2c3d4"))
+		taskB := tasktest.New("tick-b2c3d4", tasktest.Titled("Task B"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		_, _, exitCode := runTick(t, dir, "dep", "remove", "a3f", "b2c")
@@ -804,15 +631,8 @@ func TestDepRemovePartialID(t *testing.T) {
 	})
 
 	t.Run("it errors with not-found prefix in dep remove", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-a3f1b2", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []task.ID{"tick-b2c3d4"},
-			Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-b2c3d4", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-a3f1b2", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-b2c3d4"))
+		taskB := tasktest.New("tick-b2c3d4", tasktest.Titled("Task B"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "remove", "zzz", "b2c")
@@ -825,15 +645,8 @@ func TestDepRemovePartialID(t *testing.T) {
 	})
 
 	t.Run("it still works with full IDs in dep remove", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-a3f1b2", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []task.ID{"tick-b2c3d4"},
-			Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-b2c3d4", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-a3f1b2", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-b2c3d4"))
+		taskB := tasktest.New("tick-b2c3d4", tasktest.Titled("Task B"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		_, _, exitCode := runTick(t, dir, "dep", "remove", "tick-a3f1b2", "tick-b2c3d4")
@@ -857,16 +670,8 @@ func TestDepRemovePartialID(t *testing.T) {
 
 func TestDepRmReturnsError(t *testing.T) {
 	t.Run("it returns unknown sub-command error for dep rm", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []task.ID{"tick-bbb222"},
-			Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-bbb222"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Task B"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		_, stderr, exitCode := runTick(t, dir, "dep", "rm", "tick-aaa111", "tick-bbb222")

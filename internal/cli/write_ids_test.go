@@ -6,9 +6,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 // shortIDCommands each give a too-short ID: the project is found first, then
@@ -58,9 +58,8 @@ func TestNoProjectWinsOverATooShortID(t *testing.T) {
 }
 
 func TestCreateStoresATaskGivenTwiceOnce(t *testing.T) {
-	now := time.Date(2026, 3, 7, 12, 0, 0, 0, time.UTC)
 	dir, tickDir := setupTickProjectWithTasks(t, []task.Task{
-		{ID: "tick-eee001", Title: "Blocker", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+		tasktest.New("tick-eee001", tasktest.Titled("Blocker")),
 	})
 
 	_, stderr, code := runTick(t, dir, "create", "T", "--blocked-by", "eee001,EEE,tick-eee001", "--quiet")

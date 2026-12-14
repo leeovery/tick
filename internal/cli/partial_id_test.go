@@ -3,18 +3,17 @@ package cli
 import (
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func TestPartialIDIntegration(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
 	t.Run("it shows a task using a 3-char partial ID", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-a3f1b2", Title: "Target task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-b12345", Title: "Other task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-a3f1b2", tasktest.Titled("Target task")),
+			tasktest.New("tick-b12345", tasktest.Titled("Other task")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -32,8 +31,8 @@ func TestPartialIDIntegration(t *testing.T) {
 
 	t.Run("it transitions a task using a partial ID (start)", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-a3f1b2", Title: "Target task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-b12345", Title: "Other task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-a3f1b2", tasktest.Titled("Target task")),
+			tasktest.New("tick-b12345", tasktest.Titled("Other task")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -59,8 +58,8 @@ func TestPartialIDIntegration(t *testing.T) {
 
 	t.Run("it transitions a task using a partial ID (done)", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-a3f1b2", Title: "Target task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-b12345", Title: "Other task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-a3f1b2", tasktest.Titled("Target task")),
+			tasktest.New("tick-b12345", tasktest.Titled("Other task")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -83,8 +82,8 @@ func TestPartialIDIntegration(t *testing.T) {
 
 	t.Run("it transitions a task using a partial ID (cancel)", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-a3f1b2", Title: "Target task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-b12345", Title: "Other task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-a3f1b2", tasktest.Titled("Target task")),
+			tasktest.New("tick-b12345", tasktest.Titled("Other task")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -106,10 +105,9 @@ func TestPartialIDIntegration(t *testing.T) {
 	})
 
 	t.Run("it transitions a task using a partial ID (reopen)", func(t *testing.T) {
-		closedAt := now
 		tasks := []task.Task{
-			{ID: "tick-a3f1b2", Title: "Target task", Status: task.StatusDone, Priority: 2, Created: now, Updated: now, Closed: &closedAt},
-			{ID: "tick-b12345", Title: "Other task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-a3f1b2", tasktest.Titled("Target task"), tasktest.Done()),
+			tasktest.New("tick-b12345", tasktest.Titled("Other task")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -132,8 +130,8 @@ func TestPartialIDIntegration(t *testing.T) {
 
 	t.Run("it removes a task using a partial ID with --force", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-a3f1b2", Title: "Target task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-b12345", Title: "Other task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-a3f1b2", tasktest.Titled("Target task")),
+			tasktest.New("tick-b12345", tasktest.Titled("Other task")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -153,9 +151,9 @@ func TestPartialIDIntegration(t *testing.T) {
 
 	t.Run("it removes multiple tasks using partial IDs", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-a3f1b2", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-b12345", Title: "Task B", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-c99887", Title: "Task C", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-a3f1b2", tasktest.Titled("Task A")),
+			tasktest.New("tick-b12345", tasktest.Titled("Task B")),
+			tasktest.New("tick-c99887", tasktest.Titled("Task C")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -175,8 +173,8 @@ func TestPartialIDIntegration(t *testing.T) {
 
 	t.Run("it errors with ambiguous prefix on show", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-a3f1b2", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-a3f1b3", Title: "Task B", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-a3f1b2", tasktest.Titled("Task A")),
+			tasktest.New("tick-a3f1b3", tasktest.Titled("Task B")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -197,7 +195,7 @@ func TestPartialIDIntegration(t *testing.T) {
 
 	t.Run("it errors with not found prefix on start", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-a3f1b2", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-a3f1b2", tasktest.Titled("Task A")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -212,8 +210,8 @@ func TestPartialIDIntegration(t *testing.T) {
 
 	t.Run("it updates a task using partial ID as positional arg", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-a3f1b2", Title: "Old title", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-b12345", Title: "Other task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-a3f1b2", tasktest.Titled("Old title")),
+			tasktest.New("tick-b12345", tasktest.Titled("Other task")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -236,8 +234,8 @@ func TestPartialIDIntegration(t *testing.T) {
 
 	t.Run("it resolves partial ID in --parent flag on update", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-a3f1b2", Title: "Parent task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-b12345", Title: "Child task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-a3f1b2", tasktest.Titled("Parent task")),
+			tasktest.New("tick-b12345", tasktest.Titled("Child task")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -260,9 +258,9 @@ func TestPartialIDIntegration(t *testing.T) {
 
 	t.Run("it resolves partial IDs in --blocks flag on update", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-a3f1b2", Title: "Blocker", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-b12345", Title: "Target 1", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-c99887", Title: "Target 2", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-a3f1b2", tasktest.Titled("Blocker")),
+			tasktest.New("tick-b12345", tasktest.Titled("Target 1")),
+			tasktest.New("tick-c99887", tasktest.Titled("Target 2")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -288,7 +286,7 @@ func TestPartialIDIntegration(t *testing.T) {
 
 	t.Run("it resolves partial ID in --parent flag on create", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-a3f1b2", Title: "Parent task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-a3f1b2", tasktest.Titled("Parent task")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -306,8 +304,8 @@ func TestPartialIDIntegration(t *testing.T) {
 
 	t.Run("it resolves partial IDs in --blocked-by flag on create", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-a3f1b2", Title: "Blocker 1", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-b12345", Title: "Blocker 2", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-a3f1b2", tasktest.Titled("Blocker 1")),
+			tasktest.New("tick-b12345", tasktest.Titled("Blocker 2")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -328,7 +326,7 @@ func TestPartialIDIntegration(t *testing.T) {
 
 	t.Run("it resolves partial IDs in --blocks flag on create", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-a3f1b2", Title: "Target task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-a3f1b2", tasktest.Titled("Target task")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -354,7 +352,7 @@ func TestPartialIDIntegration(t *testing.T) {
 
 	t.Run("it detects self-reference when partial --parent resolves to same task on update", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-a3f1b2", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-a3f1b2", tasktest.Titled("Task")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -369,8 +367,8 @@ func TestPartialIDIntegration(t *testing.T) {
 
 	t.Run("it errors on ambiguous partial in --blocked-by on create", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-a3f1b2", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-a3f1b3", Title: "Task B", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-a3f1b2", tasktest.Titled("Task A")),
+			tasktest.New("tick-a3f1b3", tasktest.Titled("Task B")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -391,7 +389,7 @@ func TestPartialIDIntegration(t *testing.T) {
 
 	t.Run("it errors on not-found partial in --parent on update", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-a3f1b2", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-a3f1b2", tasktest.Titled("Task")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -406,7 +404,7 @@ func TestPartialIDIntegration(t *testing.T) {
 
 	t.Run("it still works with full IDs on all commands", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-a3f1b2", Title: "Target task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-a3f1b2", tasktest.Titled("Target task")),
 		}
 
 		// show with full ID

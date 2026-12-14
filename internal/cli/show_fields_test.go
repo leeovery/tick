@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 // parseSelection parses args and fails the test if parsing returns an error.
@@ -228,11 +229,10 @@ func TestParseShowArgs(t *testing.T) {
 }
 
 func TestShowFieldFlag(t *testing.T) {
-	now := time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
 	newProject := func(t *testing.T) string {
 		t.Helper()
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{
-			{ID: "tick-a1b2c3", Title: "Add login", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-a1b2c3", tasktest.Titled("Add login")),
 		})
 		return dir
 	}
@@ -410,21 +410,20 @@ func TestBareFieldValue(t *testing.T) {
 	closed := time.Date(2026, 2, 12, 8, 0, 0, 0, time.UTC)
 	detail := TaskDetail{
 		Detail: task.Detail{
-			Task: task.Task{
-				ID:          "tick-a1b2c3",
-				Title:       "Add login",
-				Status:      task.StatusDone,
-				Priority:    2,
-				Type:        "feature",
-				Description: "Fix the parser.\n\nSteps:\n  - read the header",
-				Parent:      "tick-ffee00",
-				Created:     created,
-				Updated:     updated,
-				Closed:      &closed,
-				Tags:        []string{"api", "ui"},
-				Refs:        []string{"https://example.com", "https://example.org"},
-				Notes:       []task.Note{{Text: "looked at it", Created: created}, {Text: "and again", Created: created}},
-			},
+			Task: tasktest.New(
+				"tick-a1b2c3",
+				tasktest.Titled("Add login"),
+				tasktest.Done(),
+				tasktest.OfType("feature"),
+				tasktest.Described("Fix the parser.\n\nSteps:\n  - read the header"),
+				tasktest.ChildOf("tick-ffee00"),
+				tasktest.Tagged("api", "ui"),
+				tasktest.Referencing("https://example.com", "https://example.org"),
+				tasktest.Noted(task.Note{Text: "looked at it", Created: created}, task.Note{Text: "and again", Created: created}),
+				tasktest.CreatedAt(created),
+				tasktest.UpdatedAt(updated),
+				tasktest.ClosedAt(closed),
+			),
 		},
 	}
 
@@ -629,13 +628,13 @@ func TestValidatePositions(t *testing.T) {
 	created := time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
 	detail := TaskDetail{
 		Detail: task.Detail{
-			Task: task.Task{
-				ID:    "tick-a1b2c3",
-				Title: "Add login",
-				Tags:  []string{"api", "ui"},
-				Refs:  []string{"https://example.com"},
-				Notes: []task.Note{{Text: "looked at it", Created: created}, {Text: "and again", Created: created}},
-			},
+			Task: tasktest.New(
+				"tick-a1b2c3",
+				tasktest.Titled("Add login"),
+				tasktest.Tagged("api", "ui"),
+				tasktest.Referencing("https://example.com"),
+				tasktest.Noted(task.Note{Text: "looked at it", Created: created}, task.Note{Text: "and again", Created: created}),
+			),
 			Children: []task.Summary{{ID: "tick-c1c1c1", Title: "Child one", Status: "open"}},
 			Blockers: []task.Summary{{ID: "tick-b1b1b1", Title: "Blocker", Status: "open"}},
 		},
@@ -658,7 +657,7 @@ func TestValidatePositions(t *testing.T) {
 	t.Run("it accepts a whole section the task does not carry", func(t *testing.T) {
 		empty := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{ID: "tick-a1b2c3"},
+				Task: tasktest.New("tick-a1b2c3"),
 			},
 		}
 		_, sel := parseSelection(t, "tick-a1b2c3", "--field", "tags,notes,refs")
@@ -699,7 +698,7 @@ func TestValidatePositions(t *testing.T) {
 	t.Run("it rejects a position on a section the task does not carry", func(t *testing.T) {
 		empty := TaskDetail{
 			Detail: task.Detail{
-				Task: task.Task{ID: "tick-a1b2c3"},
+				Task: tasktest.New("tick-a1b2c3"),
 			},
 		}
 		_, sel := parseSelection(t, "tick-a1b2c3", "--field", "tags.1")
@@ -736,13 +735,13 @@ func TestFieldSelectionNilReceiver(t *testing.T) {
 	created := time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
 	detail := TaskDetail{
 		Detail: task.Detail{
-			Task: task.Task{
-				ID:    "tick-a1b2c3",
-				Title: "Add login",
-				Tags:  []string{"api", "ui"},
-				Refs:  []string{"https://example.com"},
-				Notes: []task.Note{{Text: "looked at it", Created: created}},
-			},
+			Task: tasktest.New(
+				"tick-a1b2c3",
+				tasktest.Titled("Add login"),
+				tasktest.Tagged("api", "ui"),
+				tasktest.Referencing("https://example.com"),
+				tasktest.Noted(task.Note{Text: "looked at it", Created: created}),
+			),
 			Children: []task.Summary{{ID: "tick-c1c1c1", Title: "Child one", Status: "open"}},
 			Blockers: []task.Summary{{ID: "tick-b1b1b1", Title: "Blocker", Status: "open"}},
 		},
@@ -780,18 +779,16 @@ func TestTaskDetailWithoutFieldSelection(t *testing.T) {
 	created := time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
 	detail := TaskDetail{
 		Detail: task.Detail{
-			Task: task.Task{
-				ID:          "tick-a1b2c3",
-				Title:       "Add login",
-				Status:      task.StatusOpen,
-				Type:        "feature",
-				Description: "a login form",
-				Created:     created,
-				Updated:     created,
-				Tags:        []string{"api"},
-				Refs:        []string{"https://example.com"},
-				Notes:       []task.Note{{Text: "looked at it", Created: created}},
-			},
+			Task: tasktest.New(
+				"tick-a1b2c3",
+				tasktest.Titled("Add login"),
+				tasktest.OfType("feature"),
+				tasktest.Described("a login form"),
+				tasktest.Tagged("api"),
+				tasktest.Referencing("https://example.com"),
+				tasktest.Noted(task.Note{Text: "looked at it", Created: created}),
+				tasktest.CreatedAt(created),
+			),
 			Children: []task.Summary{{ID: "tick-c1c1c1", Title: "Child one", Status: "open"}},
 			Blockers: []task.Summary{{ID: "tick-b1b1b1", Title: "Blocker", Status: "open"}},
 		},

@@ -5,17 +5,13 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func TestEndOfFlagsMarker(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-	existingTask := task.Task{
-		ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-		Priority: 2, Created: now, Updated: now,
-	}
+	existingTask := tasktest.New("tick-aaa111", tasktest.Titled("Task A"))
 
 	t.Run("it accepts a dash-leading title after the marker", func(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
@@ -93,10 +89,7 @@ func TestEndOfFlagsMarker(t *testing.T) {
 	})
 
 	t.Run("it keeps the marker working on a command with a sub-subcommand", func(t *testing.T) {
-		blocker := task.Task{
-			ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		blocker := tasktest.New("tick-bbb222", tasktest.Titled("Task B"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{existingTask, blocker})
 
 		_, stderr, exitCode := runTick(t, dir, "note", "add", string(existingTask.ID), "--", "- text")
@@ -354,12 +347,9 @@ func TestSplitLiteralArgs(t *testing.T) {
 }
 
 func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
+	now := tasktest.Built
 	newTask := func(id, title string) task.Task {
-		return task.Task{
-			ID: task.ID(id), Title: title, Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		return tasktest.New(task.ID(id), tasktest.Titled(title))
 	}
 	existingTask := newTask("tick-aaa111", "Task A")
 

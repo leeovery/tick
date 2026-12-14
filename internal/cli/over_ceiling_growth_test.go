@@ -7,6 +7,7 @@ import (
 
 	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 // nearCeilingGap is smaller than any transition record or blocked_by entry,
@@ -54,10 +55,10 @@ func assertChangedRows(t *testing.T, doc map[string]any, want ...map[string]any)
 }
 
 func TestStatusAndDependencyGrowthCrossingOldCeiling(t *testing.T) {
-	now := time.Date(2026, 4, 1, 9, 0, 0, 0, time.UTC)
+	now := tasktest.Built
 	closed := now.Add(time.Hour)
 	plain := func(id, title string, status task.Status) task.Task {
-		tk := task.Task{ID: task.ID(id), Title: title, Status: status, Priority: 2, Created: now, Updated: now}
+		tk := tasktest.New(task.ID(id), tasktest.Titled(title), tasktest.InStatus(status))
 		if status == task.StatusDone || status == task.StatusCancelled {
 			tk.Closed = &closed
 		}

@@ -14,6 +14,7 @@ import (
 	toon "github.com/toon-format/toon-go"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 	"github.com/leeovery/tick/internal/testutil"
 )
 
@@ -265,72 +266,165 @@ func readmeSampleGroups(t *testing.T) []readmeSampleGroup {
 	at := func(value string) time.Time { return readmeTimestamp(t, value) }
 
 	depTreeTasks := []task.Task{
-		{ID: "tick-a1b2", Title: "Setup auth", Status: task.StatusDone, Priority: 1, Type: "feature", Created: at("2026-01-19T10:00:00Z"), Updated: at("2026-01-19T10:00:00Z")},
-		{ID: "tick-c3d4", Title: "Login endpoint", Status: task.StatusOpen, Priority: 1, Type: "task", BlockedBy: []task.ID{"tick-a1b2"}, Created: at("2026-01-19T10:01:00Z"), Updated: at("2026-01-19T10:01:00Z")},
-		{ID: "tick-f3e4", Title: "Write tests", Status: task.StatusOpen, Priority: 2, Type: "task", BlockedBy: []task.ID{"tick-c3d4"}, Created: at("2026-01-19T10:02:00Z"), Updated: at("2026-01-19T10:02:00Z")},
+		tasktest.New(
+			"tick-a1b2",
+			tasktest.Titled("Setup auth"),
+			tasktest.Done(),
+			tasktest.Prioritised(1),
+			tasktest.OfType("feature"),
+			tasktest.CreatedAt(at("2026-01-19T10:00:00Z")),
+		),
+		tasktest.New(
+			"tick-c3d4",
+			tasktest.Titled("Login endpoint"),
+			tasktest.Prioritised(1),
+			tasktest.OfType("task"),
+			tasktest.BlockedBy("tick-a1b2"),
+			tasktest.CreatedAt(at("2026-01-19T10:01:00Z")),
+		),
+		tasktest.New(
+			"tick-f3e4",
+			tasktest.Titled("Write tests"),
+			tasktest.OfType("task"),
+			tasktest.BlockedBy("tick-c3d4"),
+			tasktest.CreatedAt(at("2026-01-19T10:02:00Z")),
+		),
 	}
 
 	threeTaskList := []task.Task{
-		{ID: "tick-a1b2", Title: "Auth middleware", Status: task.StatusInProgress, Priority: 1, Type: "feature", Created: at("2026-01-19T10:00:00Z"), Updated: at("2026-01-19T10:00:00Z")},
-		{ID: "tick-f3e4", Title: "Write tests", Status: task.StatusOpen, Priority: 2, Type: "task", Created: at("2026-01-19T10:01:00Z"), Updated: at("2026-01-19T10:01:00Z")},
-		{ID: "tick-d5c6", Title: "Update docs", Status: task.StatusOpen, Priority: 3, Created: at("2026-01-19T10:02:00Z"), Updated: at("2026-01-19T10:02:00Z")},
+		tasktest.New(
+			"tick-a1b2",
+			tasktest.Titled("Auth middleware"),
+			tasktest.InProgress(),
+			tasktest.Prioritised(1),
+			tasktest.OfType("feature"),
+			tasktest.CreatedAt(at("2026-01-19T10:00:00Z")),
+		),
+		tasktest.New(
+			"tick-f3e4",
+			tasktest.Titled("Write tests"),
+			tasktest.OfType("task"),
+			tasktest.CreatedAt(at("2026-01-19T10:01:00Z")),
+		),
+		tasktest.New(
+			"tick-d5c6",
+			tasktest.Titled("Update docs"),
+			tasktest.Prioritised(3),
+			tasktest.CreatedAt(at("2026-01-19T10:02:00Z")),
+		),
 	}
 
 	twoTaskList := []task.Task{
-		{ID: "tick-a1b2", Title: "Setup auth", Status: task.StatusDone, Priority: 1, Type: "feature", Created: at("2026-01-19T10:00:00Z"), Updated: at("2026-01-19T10:00:00Z")},
-		{ID: "tick-c3d4", Title: "Login endpoint", Status: task.StatusOpen, Priority: 1, Type: "task", Created: at("2026-01-19T10:01:00Z"), Updated: at("2026-01-19T10:01:00Z")},
+		tasktest.New(
+			"tick-a1b2",
+			tasktest.Titled("Setup auth"),
+			tasktest.Done(),
+			tasktest.Prioritised(1),
+			tasktest.OfType("feature"),
+			tasktest.CreatedAt(at("2026-01-19T10:00:00Z")),
+		),
+		tasktest.New(
+			"tick-c3d4",
+			tasktest.Titled("Login endpoint"),
+			tasktest.Prioritised(1),
+			tasktest.OfType("task"),
+			tasktest.CreatedAt(at("2026-01-19T10:01:00Z")),
+		),
 	}
 
 	showTasks := []task.Task{
-		{
-			ID:          "tick-a1b2",
-			Title:       "Setup auth",
-			Status:      task.StatusInProgress,
-			Priority:    1,
-			Type:        "feature",
-			Tags:        []string{"auth", "backend"},
-			Refs:        []string{"https://github.com/org/repo/issues/42"},
-			Description: "Full task description here.\nCan be multiple lines.",
-			Notes:       []task.Note{{Text: "Discussed approach with team", Created: at("2026-01-19T14:00:00Z")}},
-			BlockedBy:   []task.ID{"tick-c3d4"},
-			Created:     at("2026-01-19T10:00:00Z"),
-			Updated:     at("2026-01-19T14:30:00Z"),
-		},
-		{ID: "tick-c3d4", Title: "Database migrations", Status: task.StatusDone, Priority: 1, Type: "task", Created: at("2026-01-19T09:00:00Z"), Updated: at("2026-01-19T09:30:00Z")},
+		tasktest.New(
+			"tick-a1b2",
+			tasktest.Titled("Setup auth"),
+			tasktest.InProgress(),
+			tasktest.Prioritised(1),
+			tasktest.OfType("feature"),
+			tasktest.Described("Full task description here.\nCan be multiple lines."),
+			tasktest.BlockedBy("tick-c3d4"),
+			tasktest.Tagged("auth", "backend"),
+			tasktest.Referencing("https://github.com/org/repo/issues/42"),
+			tasktest.Noted(task.Note{Text: "Discussed approach with team", Created: at("2026-01-19T14:00:00Z")}),
+			tasktest.CreatedAt(at("2026-01-19T10:00:00Z")),
+			tasktest.UpdatedAt(at("2026-01-19T14:30:00Z")),
+		),
+		tasktest.New(
+			"tick-c3d4",
+			tasktest.Titled("Database migrations"),
+			tasktest.Done(),
+			tasktest.Prioritised(1),
+			tasktest.OfType("task"),
+			tasktest.CreatedAt(at("2026-01-19T09:00:00Z")),
+			tasktest.UpdatedAt(at("2026-01-19T09:30:00Z")),
+		),
 	}
 
 	startTasks := []task.Task{
-		{ID: "tick-a1b2", Title: "Setup auth", Status: task.StatusOpen, Priority: 1, Type: "feature", Created: at("2026-01-19T10:00:00Z"), Updated: at("2026-01-19T10:00:00Z")},
+		tasktest.New(
+			"tick-a1b2",
+			tasktest.Titled("Setup auth"),
+			tasktest.Prioritised(1),
+			tasktest.OfType("feature"),
+			tasktest.CreatedAt(at("2026-01-19T10:00:00Z")),
+		),
 	}
 
 	cascadeTasks := []task.Task{
-		{ID: "tick-a1b2", Title: "Setup auth", Status: task.StatusInProgress, Priority: 1, Type: "feature", Created: at("2026-01-19T10:00:00Z"), Updated: at("2026-01-19T10:00:00Z")},
-		{ID: "tick-c3d4", Title: "Subtask one", Status: task.StatusOpen, Priority: 1, Type: "task", Parent: "tick-a1b2", Created: at("2026-01-19T10:01:00Z"), Updated: at("2026-01-19T10:01:00Z")},
+		tasktest.New(
+			"tick-a1b2",
+			tasktest.Titled("Setup auth"),
+			tasktest.InProgress(),
+			tasktest.Prioritised(1),
+			tasktest.OfType("feature"),
+			tasktest.CreatedAt(at("2026-01-19T10:00:00Z")),
+		),
+		tasktest.New(
+			"tick-c3d4",
+			tasktest.Titled("Subtask one"),
+			tasktest.Prioritised(1),
+			tasktest.OfType("task"),
+			tasktest.ChildOf("tick-a1b2"),
+			tasktest.CreatedAt(at("2026-01-19T10:01:00Z")),
+		),
 	}
 
 	fieldSelectionTasks := []task.Task{
-		{
-			ID:          "tick-a1b2",
-			Title:       "Setup auth",
-			Status:      task.StatusInProgress,
-			Priority:    1,
-			Type:        "feature",
-			Tags:        []string{"auth", "backend"},
-			Refs:        []string{"https://github.com/org/repo/issues/42"},
-			Description: "Full task description here.\nCan be multiple lines.",
-			Notes: []task.Note{
-				{Text: "Discussed approach with team", Created: at("2026-01-19T14:00:00Z")},
-				{Text: "Blocked on the migration landing", Created: at("2026-01-19T15:00:00Z")},
-			},
-			BlockedBy: []task.ID{"tick-c3d4"},
-			Created:   at("2026-01-19T10:00:00Z"),
-			Updated:   at("2026-01-19T14:30:00Z"),
-		},
-		{ID: "tick-c3d4", Title: "Database migrations", Status: task.StatusDone, Priority: 1, Type: "task", Created: at("2026-01-19T09:00:00Z"), Updated: at("2026-01-19T09:30:00Z")},
+		tasktest.New(
+			"tick-a1b2",
+			tasktest.Titled("Setup auth"),
+			tasktest.InProgress(),
+			tasktest.Prioritised(1),
+			tasktest.OfType("feature"),
+			tasktest.Described("Full task description here.\nCan be multiple lines."),
+			tasktest.BlockedBy("tick-c3d4"),
+			tasktest.Tagged("auth", "backend"),
+			tasktest.Referencing("https://github.com/org/repo/issues/42"),
+			tasktest.Noted(
+				task.Note{Text: "Discussed approach with team", Created: at("2026-01-19T14:00:00Z")},
+				task.Note{Text: "Blocked on the migration landing", Created: at("2026-01-19T15:00:00Z")},
+			),
+			tasktest.CreatedAt(at("2026-01-19T10:00:00Z")),
+			tasktest.UpdatedAt(at("2026-01-19T14:30:00Z")),
+		),
+		tasktest.New(
+			"tick-c3d4",
+			tasktest.Titled("Database migrations"),
+			tasktest.Done(),
+			tasktest.Prioritised(1),
+			tasktest.OfType("task"),
+			tasktest.CreatedAt(at("2026-01-19T09:00:00Z")),
+			tasktest.UpdatedAt(at("2026-01-19T09:30:00Z")),
+		),
 	}
 
 	jsonListTasks := []task.Task{
-		{ID: "tick-a1b2", Title: "Setup auth", Status: task.StatusInProgress, Priority: 1, Type: "feature", Created: at("2026-01-19T10:00:00Z"), Updated: at("2026-01-19T10:00:00Z")},
+		tasktest.New(
+			"tick-a1b2",
+			tasktest.Titled("Setup auth"),
+			tasktest.InProgress(),
+			tasktest.Prioritised(1),
+			tasktest.OfType("feature"),
+			tasktest.CreatedAt(at("2026-01-19T10:00:00Z")),
+		),
 	}
 
 	return []readmeSampleGroup{

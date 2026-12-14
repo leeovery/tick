@@ -4,9 +4,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 // parentCycleProject is a project whose store holds a parent cycle, as a hand
@@ -14,11 +14,18 @@ import (
 // with tick-kid001 under the first.
 func parentCycleProject(t *testing.T) string {
 	t.Helper()
-	now := time.Date(2026, 3, 7, 12, 0, 0, 0, time.UTC)
 	tasks := []task.Task{
-		{ID: "tick-cy1001", Title: "First", Status: task.StatusOpen, Priority: 2, Parent: "tick-cy2001", Created: now, Updated: now},
-		{ID: "tick-cy2001", Title: "Second", Status: task.StatusOpen, Priority: 2, Parent: "tick-cy1001", Created: now, Updated: now},
-		{ID: "tick-kid001", Title: "Kid", Status: task.StatusOpen, Priority: 2, Parent: "tick-cy1001", Created: now, Updated: now},
+		tasktest.New(
+			"tick-cy1001",
+			tasktest.Titled("First"),
+			tasktest.ChildOf("tick-cy2001"),
+		),
+		tasktest.New(
+			"tick-cy2001",
+			tasktest.Titled("Second"),
+			tasktest.ChildOf("tick-cy1001"),
+		),
+		tasktest.New("tick-kid001", tasktest.Titled("Kid"), tasktest.ChildOf("tick-cy1001")),
 	}
 	dir, _ := setupTickProjectWithTasks(t, tasks)
 	return dir
@@ -61,11 +68,18 @@ func TestDoctorReportsAStoredParentCycle(t *testing.T) {
 }
 
 func TestUpdateRefusesToWriteAParentCycle(t *testing.T) {
-	now := time.Date(2026, 3, 7, 12, 0, 0, 0, time.UTC)
 	tasks := []task.Task{
-		{ID: "tick-aaa111", Title: "Top", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		{ID: "tick-bbb222", Title: "Middle", Status: task.StatusOpen, Priority: 2, Parent: "tick-aaa111", Created: now, Updated: now},
-		{ID: "tick-ccc333", Title: "Bottom", Status: task.StatusOpen, Priority: 2, Parent: "tick-bbb222", Created: now, Updated: now},
+		tasktest.New("tick-aaa111", tasktest.Titled("Top")),
+		tasktest.New(
+			"tick-bbb222",
+			tasktest.Titled("Middle"),
+			tasktest.ChildOf("tick-aaa111"),
+		),
+		tasktest.New(
+			"tick-ccc333",
+			tasktest.Titled("Bottom"),
+			tasktest.ChildOf("tick-bbb222"),
+		),
 	}
 	dir, tickDir := setupTickProjectWithTasks(t, tasks)
 

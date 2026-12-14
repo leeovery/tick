@@ -10,10 +10,10 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 // promptRefusingWriter refuses its first write, the prompt, and accepts the
@@ -41,17 +41,10 @@ func readJSONLBytes(t *testing.T, tickDir string) []byte {
 }
 
 func TestRunRemove(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
 	t.Run("it removes a single task from JSONL when --force is provided", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "Task to remove", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-def456", Title: "Task to keep", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("Task to remove"))
+		taskB := tasktest.New("tick-def456", tasktest.Titled("Task to keep"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		_, _, exitCode := runTick(t, dir, "remove", "tick-abc123", "--force")
@@ -69,10 +62,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it matches task ID case-insensitively", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "Task to remove", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("Task to remove"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, _, exitCode := runTick(t, dir, "remove", "TICK-ABC123", "--force")
@@ -87,20 +77,9 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it cleans up BlockedBy references on surviving tasks", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "Blocker task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-def456", Title: "Blocked task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-			BlockedBy: []task.ID{"tick-abc123"},
-		}
-		taskC := task.Task{
-			ID: "tick-ghi789", Title: "Also blocked", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-			BlockedBy: []task.ID{"tick-abc123", "tick-def456"},
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("Blocker task"))
+		taskB := tasktest.New("tick-def456", tasktest.Titled("Blocked task"), tasktest.BlockedBy("tick-abc123"))
+		taskC := tasktest.New("tick-ghi789", tasktest.Titled("Also blocked"), tasktest.BlockedBy("tick-abc123", "tick-def456"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB, taskC})
 
 		_, _, exitCode := runTick(t, dir, "remove", "tick-abc123", "--force")
@@ -135,20 +114,9 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it reports dependency-updated tasks in RemovalResult", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "Blocker", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-def456", Title: "Blocked one", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-			BlockedBy: []task.ID{"tick-abc123"},
-		}
-		taskC := task.Task{
-			ID: "tick-ghi789", Title: "Blocked two", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-			BlockedBy: []task.ID{"tick-abc123"},
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("Blocker"))
+		taskB := tasktest.New("tick-def456", tasktest.Titled("Blocked one"), tasktest.BlockedBy("tick-abc123"))
+		taskC := tasktest.New("tick-ghi789", tasktest.Titled("Blocked two"), tasktest.BlockedBy("tick-abc123"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB, taskC})
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "remove", "tick-abc123", "--force")
@@ -169,10 +137,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it outputs removal through formatter when not quiet", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "My task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("My task"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "remove", "tick-abc123", "--force")
@@ -189,10 +154,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it suppresses output with --quiet flag", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "My task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("My task"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		stdout, stderr, exitCode := runTick(t, dir, "remove", "--quiet", "tick-abc123", "--force")
@@ -208,10 +170,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it aborts when --force is omitted and stdin is empty (EOF)", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "My task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("My task"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := runTick(t, dir, "remove", "tick-abc123")
@@ -248,10 +207,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it dispatches remove command through App.Run", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "Dispatch test", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("Dispatch test"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, code := runTick(t, dir, "remove", "tick-abc123", "--force")
@@ -266,10 +222,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it removes nothing when the confirmation prompt cannot be shown", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "Unseen prompt", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("Unseen prompt"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		app := newTestApp(t, inDir(dir), withStdin(strings.NewReader("y\n")), withStderr(&promptRefusingWriter{}))
@@ -313,10 +266,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it includes Stdin field on App struct and threads to RunRemove", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "Stdin test", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("Stdin test"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		app := newTestApp(t, inDir(dir), withStdin(strings.NewReader("y\n")))
@@ -355,15 +305,14 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it does not modify other tasks when removing one", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "Task to remove", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-def456", Title: "Untouched task", Status: task.StatusInProgress,
-			Priority: 3, Created: now, Updated: now,
-			Description: "Keep me intact",
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("Task to remove"))
+		taskB := tasktest.New(
+			"tick-def456",
+			tasktest.Titled("Untouched task"),
+			tasktest.InProgress(),
+			tasktest.Prioritised(3),
+			tasktest.Described("Keep me intact"),
+		)
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		_, _, exitCode := runTick(t, dir, "remove", "tick-abc123", "--force")
@@ -393,10 +342,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it prompts for confirmation on stderr when --force is not provided", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "My task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("My task"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, _ := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-abc123")
@@ -407,10 +353,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it proceeds with removal when user enters y", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "Confirm me", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("Confirm me"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		stdout, _, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("y\n"))).run(t, "--pretty", "remove", "tick-abc123")
@@ -428,10 +371,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it proceeds with removal when user enters Y (uppercase)", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "Upper Y", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("Upper Y"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, _, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("Y\n"))).run(t, "remove", "tick-abc123")
@@ -446,10 +386,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it proceeds with removal when user enters yes", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "Yes test", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("Yes test"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, _, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("yes\n"))).run(t, "remove", "tick-abc123")
@@ -464,10 +401,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it proceeds with removal when user enters YES (case-insensitive)", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "YES test", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("YES test"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, _, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("YES\n"))).run(t, "remove", "tick-abc123")
@@ -482,10 +416,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it aborts when user presses Enter (empty input)", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "Empty enter", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("Empty enter"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("\n"))).run(t, "remove", "tick-abc123")
@@ -503,10 +434,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it aborts when user enters n", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "No test", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("No test"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-abc123")
@@ -524,10 +452,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it aborts when user enters arbitrary text", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "Arbitrary test", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("Arbitrary test"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("maybe\n"))).run(t, "remove", "tick-abc123")
@@ -540,10 +465,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it trims whitespace from user input before comparing", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "Trim test", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("Trim test"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, _, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("  y  \n"))).run(t, "remove", "tick-abc123")
@@ -558,10 +480,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it writes Aborted message to stderr on decline", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "Abort stderr test", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("Abort stderr test"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-abc123")
@@ -574,10 +493,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it does not write to stdout on abort", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "No stdout test", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("No stdout test"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		stdout, _, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "--pretty", "remove", "tick-abc123")
@@ -590,10 +506,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it skips prompt entirely when --force is provided", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "Force test", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("Force test"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := runTick(t, dir, "remove", "tick-abc123", "--force")
@@ -613,10 +526,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it returns exit code 1 on abort without Error prefix via App.Run", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "Exit code test", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("Exit code test"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-abc123")
@@ -629,18 +539,9 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it removes multiple tasks when all IDs are valid", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "First task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Second task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskC := task.Task{
-			ID: "tick-ccc333", Title: "Survivor", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("First task"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Second task"))
+		taskC := tasktest.New("tick-ccc333", tasktest.Titled("Survivor"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB, taskC})
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "remove", "tick-aaa111", "tick-bbb222", "--force")
@@ -666,10 +567,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it fails with not-found error when first ID is valid but second is invalid", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Valid task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Valid task"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := runTick(t, dir, "remove", "tick-aaa111", "tick-nonexist", "--force")
@@ -691,10 +589,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it fails with not-found error when all IDs are invalid", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Existing task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Existing task"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := runTick(t, dir, "remove", "tick-nonexist", "tick-alsofake", "--force")
@@ -713,14 +608,8 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it removes zero tasks when any ID is invalid (all-or-nothing)", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Keep me A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Keep me B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Keep me A"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Keep me B"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		_, _, exitCode := runTick(t, dir, "remove", "tick-aaa111", "tick-bbb222", "tick-fake99", "--force")
@@ -735,10 +624,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it reports the first invalid ID in the error message", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Valid", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Valid"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := runTick(t, dir, "remove", "tick-aaa111", "tick-bad111", "tick-bad222", "--force")
@@ -752,24 +638,14 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it cleans up BlockedBy references for all removed task IDs", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Blocker A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Blocker B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskC := task.Task{
-			ID: "tick-ccc333", Title: "Survivor blocked by both", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-			BlockedBy: []task.ID{"tick-aaa111", "tick-bbb222", "tick-ddd444"},
-		}
-		taskD := task.Task{
-			ID: "tick-ddd444", Title: "Another survivor", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-			BlockedBy: []task.ID{"tick-aaa111"},
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Blocker A"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Blocker B"))
+		taskC := tasktest.New(
+			"tick-ccc333",
+			tasktest.Titled("Survivor blocked by both"),
+			tasktest.BlockedBy("tick-aaa111", "tick-bbb222", "tick-ddd444"),
+		)
+		taskD := tasktest.New("tick-ddd444", tasktest.Titled("Another survivor"), tasktest.BlockedBy("tick-aaa111"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB, taskC, taskD})
 
 		_, _, exitCode := runTick(t, dir, "remove", "tick-aaa111", "tick-bbb222", "--force")
@@ -810,14 +686,8 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it preserves single-ID removal behavior", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Single remove", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Unrelated", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Single remove"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Unrelated"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "remove", "tick-aaa111", "--force")
@@ -840,22 +710,10 @@ func TestRunRemove(t *testing.T) {
 	// === Cascade integration tests (task 3-4) ===
 
 	t.Run("it removes parent and all descendants when removing a parent with --force", func(t *testing.T) {
-		parent := task.Task{
-			ID: "tick-parent", Title: "Parent task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		child1 := task.Task{
-			ID: "tick-child1", Title: "Child one", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-parent",
-		}
-		child2 := task.Task{
-			ID: "tick-child2", Title: "Child two", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-parent",
-		}
-		survivor := task.Task{
-			ID: "tick-surviv", Title: "Survivor", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		parent := tasktest.New("tick-parent", tasktest.Titled("Parent task"))
+		child1 := tasktest.New("tick-child1", tasktest.Titled("Child one"), tasktest.ChildOf("tick-parent"))
+		child2 := tasktest.New("tick-child2", tasktest.Titled("Child two"), tasktest.ChildOf("tick-parent"))
+		survivor := tasktest.New("tick-surviv", tasktest.Titled("Survivor"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child1, child2, survivor})
 
 		_, _, exitCode := runTick(t, dir, "remove", "tick-parent", "--force")
@@ -873,22 +731,10 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it removes 3-level hierarchy (parent -> child -> grandchild) with --force", func(t *testing.T) {
-		parent := task.Task{
-			ID: "tick-parent", Title: "Parent", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		child := task.Task{
-			ID: "tick-child0", Title: "Child", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-parent",
-		}
-		grandchild := task.Task{
-			ID: "tick-grndch", Title: "Grandchild", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-child0",
-		}
-		survivor := task.Task{
-			ID: "tick-surviv", Title: "Survivor", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		parent := tasktest.New("tick-parent", tasktest.Titled("Parent"))
+		child := tasktest.New("tick-child0", tasktest.Titled("Child"), tasktest.ChildOf("tick-parent"))
+		grandchild := tasktest.New("tick-grndch", tasktest.Titled("Grandchild"), tasktest.ChildOf("tick-child0"))
+		survivor := tasktest.New("tick-surviv", tasktest.Titled("Survivor"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child, grandchild, survivor})
 
 		_, _, exitCode := runTick(t, dir, "remove", "tick-parent", "--force")
@@ -906,14 +752,8 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it does not remove parent when removing a child with --force", func(t *testing.T) {
-		parent := task.Task{
-			ID: "tick-parent", Title: "Parent", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		child := task.Task{
-			ID: "tick-child0", Title: "Child", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-parent",
-		}
+		parent := tasktest.New("tick-parent", tasktest.Titled("Parent"))
+		child := tasktest.New("tick-child0", tasktest.Titled("Child"), tasktest.ChildOf("tick-parent"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child})
 
 		_, _, exitCode := runTick(t, dir, "remove", "tick-child0", "--force")
@@ -931,18 +771,9 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it does not remove siblings when removing a child with --force", func(t *testing.T) {
-		parent := task.Task{
-			ID: "tick-parent", Title: "Parent", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		child1 := task.Task{
-			ID: "tick-child1", Title: "Child one", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-parent",
-		}
-		child2 := task.Task{
-			ID: "tick-child2", Title: "Child two", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-parent",
-		}
+		parent := tasktest.New("tick-parent", tasktest.Titled("Parent"))
+		child1 := tasktest.New("tick-child1", tasktest.Titled("Child one"), tasktest.ChildOf("tick-parent"))
+		child2 := tasktest.New("tick-child2", tasktest.Titled("Child two"), tasktest.ChildOf("tick-parent"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child1, child2})
 
 		_, _, exitCode := runTick(t, dir, "remove", "tick-child1", "--force")
@@ -968,18 +799,9 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it shows descendants in confirmation prompt when removing parent without --force", func(t *testing.T) {
-		parent := task.Task{
-			ID: "tick-parent", Title: "Parent task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		child1 := task.Task{
-			ID: "tick-child1", Title: "Child one", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-parent",
-		}
-		child2 := task.Task{
-			ID: "tick-child2", Title: "Child two", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-parent",
-		}
+		parent := tasktest.New("tick-parent", tasktest.Titled("Parent task"))
+		child1 := tasktest.New("tick-child1", tasktest.Titled("Child one"), tasktest.ChildOf("tick-parent"))
+		child2 := tasktest.New("tick-child2", tasktest.Titled("Child two"), tasktest.ChildOf("tick-parent"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parent, child1, child2})
 
 		_, stderr, _ := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-parent")
@@ -1004,19 +826,14 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it leaves a descendant blocked by another descendant out of the dependencies it will update", func(t *testing.T) {
-		parent := task.Task{
-			ID: "tick-parent", Title: "Parent task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		child1 := task.Task{
-			ID: "tick-child1", Title: "Child one", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-parent",
-		}
-		child2 := task.Task{
-			ID: "tick-child2", Title: "Child two", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-parent",
-			BlockedBy: []task.ID{"tick-child1"},
-		}
+		parent := tasktest.New("tick-parent", tasktest.Titled("Parent task"))
+		child1 := tasktest.New("tick-child1", tasktest.Titled("Child one"), tasktest.ChildOf("tick-parent"))
+		child2 := tasktest.New(
+			"tick-child2",
+			tasktest.Titled("Child two"),
+			tasktest.ChildOf("tick-parent"),
+			tasktest.BlockedBy("tick-child1"),
+		)
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parent, child1, child2})
 
 		_, stderr, _ := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-parent")
@@ -1032,15 +849,8 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it shows affected dependency tasks in confirmation prompt", func(t *testing.T) {
-		blocker := task.Task{
-			ID: "tick-blockr", Title: "Blocker", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		blocked := task.Task{
-			ID: "tick-blkd01", Title: "Blocked task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-			BlockedBy: []task.ID{"tick-blockr"},
-		}
+		blocker := tasktest.New("tick-blockr", tasktest.Titled("Blocker"))
+		blocked := tasktest.New("tick-blkd01", tasktest.Titled("Blocked task"), tasktest.BlockedBy("tick-blockr"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{blocker, blocked})
 
 		_, stderr, _ := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-blockr")
@@ -1055,18 +865,9 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it proceeds with cascade removal when user confirms with y", func(t *testing.T) {
-		parent := task.Task{
-			ID: "tick-parent", Title: "Parent", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		child := task.Task{
-			ID: "tick-child0", Title: "Child", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-parent",
-		}
-		survivor := task.Task{
-			ID: "tick-surviv", Title: "Survivor", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		parent := tasktest.New("tick-parent", tasktest.Titled("Parent"))
+		child := tasktest.New("tick-child0", tasktest.Titled("Child"), tasktest.ChildOf("tick-parent"))
+		survivor := tasktest.New("tick-surviv", tasktest.Titled("Survivor"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child, survivor})
 
 		stdout, _, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("y\n"))).run(t, "--pretty", "remove", "tick-parent")
@@ -1091,14 +892,8 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it aborts cascade removal when user declines", func(t *testing.T) {
-		parent := task.Task{
-			ID: "tick-parent", Title: "Parent", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		child := task.Task{
-			ID: "tick-child0", Title: "Child", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-parent",
-		}
+		parent := tasktest.New("tick-parent", tasktest.Titled("Parent"))
+		child := tasktest.New("tick-child0", tasktest.Titled("Child"), tasktest.ChildOf("tick-parent"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child})
 
 		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-parent")
@@ -1117,14 +912,8 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it skips prompt entirely with --force for cascade removal", func(t *testing.T) {
-		parent := task.Task{
-			ID: "tick-parent", Title: "Parent", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		child := task.Task{
-			ID: "tick-child0", Title: "Child", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-parent",
-		}
+		parent := tasktest.New("tick-parent", tasktest.Titled("Parent"))
+		child := tasktest.New("tick-child0", tasktest.Titled("Child"), tasktest.ChildOf("tick-parent"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child})
 
 		_, stderr, exitCode := runTick(t, dir, "remove", "tick-parent", "--force")
@@ -1144,23 +933,14 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it cleans BlockedBy references for all cascaded descendant IDs on surviving tasks", func(t *testing.T) {
-		parent := task.Task{
-			ID: "tick-parent", Title: "Parent", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		child := task.Task{
-			ID: "tick-child0", Title: "Child", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-parent",
-		}
-		survivor := task.Task{
-			ID: "tick-surviv", Title: "Survivor", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-			BlockedBy: []task.ID{"tick-parent", "tick-child0", "tick-other0"},
-		}
-		other := task.Task{
-			ID: "tick-other0", Title: "Other blocker", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		parent := tasktest.New("tick-parent", tasktest.Titled("Parent"))
+		child := tasktest.New("tick-child0", tasktest.Titled("Child"), tasktest.ChildOf("tick-parent"))
+		survivor := tasktest.New(
+			"tick-surviv",
+			tasktest.Titled("Survivor"),
+			tasktest.BlockedBy("tick-parent", "tick-child0", "tick-other0"),
+		)
+		other := tasktest.New("tick-other0", tasktest.Titled("Other blocker"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child, survivor, other})
 
 		_, _, exitCode := runTick(t, dir, "remove", "tick-parent", "--force")
@@ -1185,14 +965,8 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it reports all cascade-removed tasks in RemovalResult.Removed", func(t *testing.T) {
-		parent := task.Task{
-			ID: "tick-parent", Title: "Parent", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		child := task.Task{
-			ID: "tick-child0", Title: "Child", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-parent",
-		}
+		parent := tasktest.New("tick-parent", tasktest.Titled("Parent"))
+		child := tasktest.New("tick-child0", tasktest.Titled("Child"), tasktest.ChildOf("tick-parent"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parent, child})
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "remove", "tick-parent", "--force")
@@ -1210,19 +984,9 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it reports dep-updated tasks in RemovalResult.DepsUpdated for cascade-removed IDs", func(t *testing.T) {
-		parent := task.Task{
-			ID: "tick-parent", Title: "Parent", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		child := task.Task{
-			ID: "tick-child0", Title: "Child", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-parent",
-		}
-		survivor := task.Task{
-			ID: "tick-surviv", Title: "Survivor", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-			BlockedBy: []task.ID{"tick-child0"},
-		}
+		parent := tasktest.New("tick-parent", tasktest.Titled("Parent"))
+		child := tasktest.New("tick-child0", tasktest.Titled("Child"), tasktest.ChildOf("tick-parent"))
+		survivor := tasktest.New("tick-surviv", tasktest.Titled("Survivor"), tasktest.BlockedBy("tick-child0"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parent, child, survivor})
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "remove", "tick-parent", "--force")
@@ -1240,10 +1004,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it retains simple prompt format for single target with no children and no dep impact", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-abc123", Title: "Solo task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-abc123", tasktest.Titled("Solo task"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, _ := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-abc123")
@@ -1261,14 +1022,8 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it writes cascade prompt to stderr not stdout", func(t *testing.T) {
-		parent := task.Task{
-			ID: "tick-parent", Title: "Parent", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		child := task.Task{
-			ID: "tick-child0", Title: "Child", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-parent",
-		}
+		parent := tasktest.New("tick-parent", tasktest.Titled("Parent"))
+		child := tasktest.New("tick-child0", tasktest.Titled("Child"), tasktest.ChildOf("tick-parent"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parent, child})
 
 		stdout, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "--pretty", "remove", "tick-parent")
@@ -1290,10 +1045,7 @@ func TestRunRemove(t *testing.T) {
 	})
 
 	t.Run("it does not modify JSONL when validation fails", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Protected", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Protected"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		// Read JSONL content before the failed remove attempt.
@@ -1313,27 +1065,14 @@ func TestRunRemove(t *testing.T) {
 }
 
 func TestBulkCascadeInteraction(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
 	t.Run("explicit arg that is also a cascaded descendant is removed once", func(t *testing.T) {
 		// A -> B -> C, plus unrelated D.
 		// Remove [A, B, --force]. Expect: A, B, C removed; D survives.
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Root A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Child B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-aaa111",
-		}
-		taskC := task.Task{
-			ID: "tick-ccc333", Title: "Grandchild C", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-bbb222",
-		}
-		taskD := task.Task{
-			ID: "tick-ddd444", Title: "Unrelated D", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Root A"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Child B"), tasktest.ChildOf("tick-aaa111"))
+		taskC := tasktest.New("tick-ccc333", tasktest.Titled("Grandchild C"), tasktest.ChildOf("tick-bbb222"))
+		taskD := tasktest.New("tick-ddd444", tasktest.Titled("Unrelated D"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB, taskC, taskD})
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "remove", "tick-aaa111", "tick-bbb222", "--force")
@@ -1358,18 +1097,9 @@ func TestBulkCascadeInteraction(t *testing.T) {
 
 	t.Run("two targets where one is ancestor of the other", func(t *testing.T) {
 		// A -> B -> C. Remove [A, C, --force]. All three removed once.
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Root A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Child B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-aaa111",
-		}
-		taskC := task.Task{
-			ID: "tick-ccc333", Title: "Grandchild C", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-bbb222",
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Root A"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Child B"), tasktest.ChildOf("tick-aaa111"))
+		taskC := tasktest.New("tick-ccc333", tasktest.Titled("Grandchild C"), tasktest.ChildOf("tick-bbb222"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB, taskC})
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "remove", "tick-aaa111", "tick-ccc333", "--force")
@@ -1391,22 +1121,10 @@ func TestBulkCascadeInteraction(t *testing.T) {
 
 	t.Run("bulk removal of unrelated leaf tasks", func(t *testing.T) {
 		// A, B, C, D (all leaves). Remove [A, C, --force]. A and C removed; B and D survive.
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Leaf A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Leaf B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskC := task.Task{
-			ID: "tick-ccc333", Title: "Leaf C", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskD := task.Task{
-			ID: "tick-ddd444", Title: "Leaf D", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Leaf A"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Leaf B"))
+		taskC := tasktest.New("tick-ccc333", tasktest.Titled("Leaf C"))
+		taskD := tasktest.New("tick-ddd444", tasktest.Titled("Leaf D"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB, taskC, taskD})
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "remove", "tick-aaa111", "tick-ccc333", "--force")
@@ -1440,23 +1158,10 @@ func TestBulkCascadeInteraction(t *testing.T) {
 	t.Run("dependency cleanup covers all expanded cascade IDs", func(t *testing.T) {
 		// Parent -> Child1, Parent -> Child2. Survivor blocked by [Child1, Child2].
 		// Remove [Parent, --force]. Parent, Child1, Child2 removed. Survivor.BlockedBy empty.
-		parent := task.Task{
-			ID: "tick-parent", Title: "Parent", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		child1 := task.Task{
-			ID: "tick-chld01", Title: "Child1", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-parent",
-		}
-		child2 := task.Task{
-			ID: "tick-chld02", Title: "Child2", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-parent",
-		}
-		survivor := task.Task{
-			ID: "tick-surviv", Title: "Survivor", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-			BlockedBy: []task.ID{"tick-chld01", "tick-chld02"},
-		}
+		parent := tasktest.New("tick-parent", tasktest.Titled("Parent"))
+		child1 := tasktest.New("tick-chld01", tasktest.Titled("Child1"), tasktest.ChildOf("tick-parent"))
+		child2 := tasktest.New("tick-chld02", tasktest.Titled("Child2"), tasktest.ChildOf("tick-parent"))
+		survivor := tasktest.New("tick-surviv", tasktest.Titled("Survivor"), tasktest.BlockedBy("tick-chld01", "tick-chld02"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child1, child2, survivor})
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "remove", "tick-parent", "--force")
@@ -1487,22 +1192,10 @@ func TestBulkCascadeInteraction(t *testing.T) {
 	t.Run("confirmation prompt shows deduplicated blast radius for bulk+cascade", func(t *testing.T) {
 		// A -> B -> C, plus leaf D. Remove [A, B, D] (no --force), stdin "y\n".
 		// Prompt should mention A, B, C, D. B not listed twice. All four removed.
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Root A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Child B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-aaa111",
-		}
-		taskC := task.Task{
-			ID: "tick-ccc333", Title: "Grandchild C", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-bbb222",
-		}
-		taskD := task.Task{
-			ID: "tick-ddd444", Title: "Leaf D", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Root A"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Child B"), tasktest.ChildOf("tick-aaa111"))
+		taskC := tasktest.New("tick-ccc333", tasktest.Titled("Grandchild C"), tasktest.ChildOf("tick-bbb222"))
+		taskD := tasktest.New("tick-ddd444", tasktest.Titled("Leaf D"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB, taskC, taskD})
 
 		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("y\n"))).run(t, "remove", "tick-aaa111", "tick-bbb222", "tick-ddd444")
@@ -1534,18 +1227,9 @@ func TestBulkCascadeInteraction(t *testing.T) {
 	t.Run("confirmation prompt abort prevents any removal for bulk+cascade", func(t *testing.T) {
 		// A -> B, C (leaf). Remove [A, C] (no --force), stdin "n\n".
 		// All tasks survive. stderr contains "Aborted."
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Parent A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Child B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now, Parent: "tick-aaa111",
-		}
-		taskC := task.Task{
-			ID: "tick-ccc333", Title: "Leaf C", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Parent A"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Child B"), tasktest.ChildOf("tick-aaa111"))
+		taskC := tasktest.New("tick-ccc333", tasktest.Titled("Leaf C"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB, taskC})
 
 		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-aaa111", "tick-ccc333")
@@ -1716,31 +1400,13 @@ func (r *changingStdin) Read(p []byte) (int, error) {
 
 // TestRunRemoveConfirmedSet verifies the write changes only what the prompt showed.
 func TestRunRemoveConfirmedSet(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-	parent := task.Task{
-		ID: "tick-abc123", Title: "Parent", Status: task.StatusOpen,
-		Priority: 2, Created: now, Updated: now,
-	}
-	child := task.Task{
-		ID: "tick-def456", Title: "Child", Status: task.StatusOpen,
-		Priority: 2, Parent: "tick-abc123", Created: now, Updated: now,
-	}
-	lateChild := task.Task{
-		ID: "tick-fed987", Title: "Added after the prompt", Status: task.StatusOpen,
-		Priority: 2, Parent: "tick-abc123", Created: now, Updated: now,
-	}
-	lateDependent := task.Task{
-		ID: "tick-aaa111", Title: "Blocked after the prompt", Status: task.StatusOpen,
-		Priority: 2, BlockedBy: []task.ID{"tick-abc123"}, Created: now, Updated: now,
-	}
-	otherBlocker := task.Task{
-		ID: "tick-bbb222", Title: "Other blocker", Status: task.StatusOpen,
-		Priority: 2, Created: now, Updated: now,
-	}
-	dependent := task.Task{
-		ID: "tick-ccc333", Title: "Dependent", Status: task.StatusOpen,
-		Priority: 2, BlockedBy: []task.ID{"tick-abc123", "tick-bbb222"}, Created: now, Updated: now,
-	}
+	now := tasktest.Built
+	parent := tasktest.New("tick-abc123", tasktest.Titled("Parent"))
+	child := tasktest.New("tick-def456", tasktest.Titled("Child"), tasktest.ChildOf("tick-abc123"))
+	lateChild := tasktest.New("tick-fed987", tasktest.Titled("Added after the prompt"), tasktest.ChildOf("tick-abc123"))
+	lateDependent := tasktest.New("tick-aaa111", tasktest.Titled("Blocked after the prompt"), tasktest.BlockedBy("tick-abc123"))
+	otherBlocker := tasktest.New("tick-bbb222", tasktest.Titled("Other blocker"))
+	dependent := tasktest.New("tick-ccc333", tasktest.Titled("Dependent"), tasktest.BlockedBy("tick-abc123", "tick-bbb222"))
 	assertDependentCleaned := func(t *testing.T, tickDir string) {
 		t.Helper()
 		tasks := readPersistedTasks(t, tickDir)
@@ -1949,9 +1615,8 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 // TestRunRemoveRemovesTheConfirmedTargets verifies the write works from the
 // tasks the prompt showed, by their full IDs, not from the IDs as typed.
 func TestRunRemoveRemovesTheConfirmedTargets(t *testing.T) {
-	now := time.Date(2026, 3, 7, 12, 0, 0, 0, time.UTC)
-	confirmed := task.Task{ID: "tick-hhh111", Title: "Confirmed", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now}
-	newcomer := task.Task{ID: "tick-hhh222", Title: "Added while the prompt waits", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now}
+	confirmed := tasktest.New("tick-hhh111", tasktest.Titled("Confirmed"))
+	newcomer := tasktest.New("tick-hhh222", tasktest.Titled("Added while the prompt waits"))
 
 	t.Run("it removes the confirmed task when its typed ID names another too by the answer", func(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{confirmed})
@@ -1994,12 +1659,11 @@ func TestRunRemoveRemovesTheConfirmedTargets(t *testing.T) {
 // childrenOutOfIDOrder is a parent whose three children are stored in an order
 // their IDs don't sort to, so a listing in either ID or map order shows up.
 func childrenOutOfIDOrder() []task.Task {
-	now := time.Date(2026, 3, 7, 12, 0, 0, 0, time.UTC)
 	child := func(id, title string) task.Task {
-		return task.Task{ID: task.ID(id), Title: title, Status: task.StatusOpen, Priority: 2, Created: now, Updated: now, Parent: "tick-parent"}
+		return tasktest.New(task.ID(id), tasktest.Titled(title), tasktest.ChildOf("tick-parent"))
 	}
 	return []task.Task{
-		{ID: "tick-parent", Title: "Parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+		tasktest.New("tick-parent", tasktest.Titled("Parent")),
 		child("tick-ccc333", "Third by ID"),
 		child("tick-aaa111", "First by ID"),
 		child("tick-bbb222", "Second by ID"),
@@ -2067,10 +1731,9 @@ func removedIDs(t *testing.T, stdout string) []string {
 }
 
 func TestRemoveNamesEachTaskOnce(t *testing.T) {
-	now := time.Date(2026, 3, 7, 12, 0, 0, 0, time.UTC)
 	tasks := []task.Task{
-		{ID: "tick-531e6e", Title: "Doomed", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		{ID: "tick-aaa111", Title: "Kept", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+		tasktest.New("tick-531e6e", tasktest.Titled("Doomed")),
+		tasktest.New("tick-aaa111", tasktest.Titled("Kept")),
 	}
 	args := [][]string{
 		{"tick-531e", "tick-531e6e"},
@@ -2106,12 +1769,15 @@ func TestRemoveNamesEachTaskOnce(t *testing.T) {
 }
 
 func TestRemoveListsTargetsInTheOrderGiven(t *testing.T) {
-	now := time.Date(2026, 3, 7, 12, 0, 0, 0, time.UTC)
 	tasks := []task.Task{
-		{ID: "tick-aaa111", Title: "A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		{ID: "tick-bbb222", Title: "B", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		{ID: "tick-ccc333", Title: "C", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		{ID: "tick-ddd444", Title: "Child of A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now, Parent: "tick-aaa111"},
+		tasktest.New("tick-aaa111", tasktest.Titled("A")),
+		tasktest.New("tick-bbb222", tasktest.Titled("B")),
+		tasktest.New("tick-ccc333", tasktest.Titled("C")),
+		tasktest.New(
+			"tick-ddd444",
+			tasktest.Titled("Child of A"),
+			tasktest.ChildOf("tick-aaa111"),
+		),
 	}
 
 	t.Run("it prompts with the targets as given, then the descendants", func(t *testing.T) {

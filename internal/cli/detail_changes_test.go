@@ -6,9 +6,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 // toonSectionKeys returns the key of each section of a TOON document in order.
@@ -26,19 +26,16 @@ func toonSectionKeys(t *testing.T, doc string) []string {
 }
 
 func detailWithChanges(changes *StatusChanges) TaskDetail {
-	now := time.Date(2026, 4, 1, 9, 0, 0, 0, time.UTC)
+	now := tasktest.Built
 	return TaskDetail{
 		Detail: task.Detail{
-			Task: task.Task{
-				ID:          "tick-aaa111",
-				Title:       "Parent task",
-				Status:      task.StatusInProgress,
-				Priority:    2,
-				Description: "Some description",
-				Created:     now,
-				Updated:     now,
-				Notes:       []task.Note{{Text: "A note", Created: now}},
-			},
+			Task: tasktest.New(
+				"tick-aaa111",
+				tasktest.Titled("Parent task"),
+				tasktest.InProgress(),
+				tasktest.Described("Some description"),
+				tasktest.Noted(task.Note{Text: "A note", Created: now}),
+			),
 		},
 		Changes: changes,
 	}
@@ -205,8 +202,7 @@ func TestTaskDetailChangedSectionPretty(t *testing.T) {
 }
 
 func TestDetailCommandsCarryNoChangedSection(t *testing.T) {
-	now := time.Date(2026, 4, 1, 9, 0, 0, 0, time.UTC)
-	seed := []task.Task{{ID: "tick-aaa111", Title: "Solo task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now}}
+	seed := []task.Task{tasktest.New("tick-aaa111", tasktest.Titled("Solo task"))}
 
 	t.Run("it carries no changed section on note add", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, seed)
@@ -235,8 +231,7 @@ func TestDetailCommandsCarryNoChangedSection(t *testing.T) {
 }
 
 func TestOutputMutationResultChanges(t *testing.T) {
-	now := time.Date(2026, 4, 1, 9, 0, 0, 0, time.UTC)
-	seed := []task.Task{{ID: "tick-aaa111", Title: "Solo task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now}}
+	seed := []task.Task{tasktest.New("tick-aaa111", tasktest.Titled("Solo task"))}
 
 	t.Run("it passes the changes through to the rendered detail", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, seed)

@@ -5,9 +5,9 @@ import (
 	"maps"
 	"slices"
 	"testing"
-	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func TestToonFormatterCascadeTransition(t *testing.T) {
@@ -232,12 +232,11 @@ func TestJSONFormatterCascadeTransition(t *testing.T) {
 }
 
 func TestBuildCascadeResult(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
 	t.Run("it populates ParentID on cascade entries", func(t *testing.T) {
-		parent := task.Task{ID: "tick-parent1", Title: "Parent", Status: task.StatusCancelled, Created: now, Updated: now}
-		child1 := task.Task{ID: "tick-child1", Title: "Login", Status: task.StatusCancelled, Parent: "tick-parent1", Created: now, Updated: now}
-		child2 := task.Task{ID: "tick-child2", Title: "Signup", Status: task.StatusCancelled, Parent: "tick-parent1", Created: now, Updated: now}
+		parent := tasktest.New("tick-parent1", tasktest.Titled("Parent"), tasktest.Cancelled())
+		child1 := tasktest.New("tick-child1", tasktest.Titled("Login"), tasktest.Cancelled(), tasktest.ChildOf("tick-parent1"))
+		child2 := tasktest.New("tick-child2", tasktest.Titled("Signup"), tasktest.Cancelled(), tasktest.ChildOf("tick-parent1"))
 		tasks := []task.Task{parent, child1, child2}
 
 		cascades := []task.CascadeChange{
