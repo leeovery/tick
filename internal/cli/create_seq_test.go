@@ -10,7 +10,6 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/leeovery/tick/internal/storage/storagetest"
 	"github.com/leeovery/tick/internal/task"
 )
 
@@ -36,17 +35,6 @@ func persistedSeqs(t *testing.T, tickDir string) map[string]int {
 		seqs[record.ID] = record.Seq
 	}
 	return seqs
-}
-
-// cachedSeq is the creation sequence the project's cache holds for the task
-// id.
-func cachedSeq(t *testing.T, tickDir, id string) int {
-	t.Helper()
-	seq, ok := storagetest.CachedSeqs(t, filepath.Join(tickDir, "cache.db"))[task.ID(id)]
-	if !ok {
-		t.Fatalf("cache.db holds no task %s", id)
-	}
-	return seq
 }
 
 func assertUniqueSeqs(t *testing.T, records []storedRecord) {
@@ -138,9 +126,6 @@ func TestCreateAssignsSequence(t *testing.T) {
 			t.Helper()
 			if got := persistedSeqs(t, tickDir)[keptID]; got != wantSeq {
 				t.Errorf("after %s: tasks.jsonl seq = %d, want %d", step, got, wantSeq)
-			}
-			if got := cachedSeq(t, tickDir, keptID); got != wantSeq {
-				t.Errorf("after %s: cache seq = %d, want %d", step, got, wantSeq)
 			}
 		}
 

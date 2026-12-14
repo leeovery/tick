@@ -1,6 +1,6 @@
-// Package storagetest builds and reads cache.db files for the tests of
-// packages outside storage, which hold no SQL and know nothing of the cache's
-// tables. Only tests import it.
+// Package storagetest builds cache.db files for the tests of packages outside
+// storage, which hold no SQL and know nothing of the cache's tables. Only
+// tests import it.
 package storagetest
 
 import (
@@ -11,14 +11,18 @@ import (
 	"testing"
 
 	"github.com/leeovery/tick/internal/storage"
-	"github.com/leeovery/tick/internal/task"
 )
 
-// WriteCacheStamp writes a cache.db at path that holds no tasks and records
-// stamp, as storage.ReadCacheStamp reads one: built by the store, so its
-// tables are the store's own, then stamped. A zero Hash records no hash, and a
-// zero SchemaVersion no schema version, as a cache from before versioning.
-func WriteCacheStamp(t *testing.T, path string, stamp storage.CacheStamp) {
+// WriteStampedEmptyCache writes a cache.db at path that holds no tasks and
+// records stamp, as storage.ReadCacheStamp reads one: built by the store, so
+// its tables are the store's own, then stamped. A zero Hash records no hash,
+// and a zero SchemaVersion no schema version, as a cache from before
+// versioning. The store never writes this: stamped with the hash of a
+// tasks.jsonl that holds tasks, it is a cache the store takes as fresh and
+// answers from with none of them. It is for a test of what judges a cache by
+// its stamp alone, as doctor does, and never for one that reads tasks through
+// the store after it.
+func WriteStampedEmptyCache(t *testing.T, path string, stamp storage.CacheStamp) {
 	t.Helper()
 	built := emptyCache(t)
 	db, err := sql.Open("sqlite", built)
@@ -77,33 +81,4 @@ func schemaVersionValue(version int) string {
 		return ""
 	}
 	return strconv.Itoa(version)
-}
-
-// CachedSeqs reads the creation sequence the cache.db at path holds for each
-// task, by ID: what the cache orders by, which no command shows.
-func CachedSeqs(t *testing.T, path string) map[task.ID]int {
-	t.Helper()
-	db, err := sql.Open("sqlite", path)
-	if err != nil {
-		t.Fatalf("open %s: %v", path, err)
-	}
-	defer func() { _ = db.Close() }()
-	rows, err := db.QueryContext(t.Context(), `SELECT id, seq FROM tasks`)
-	if err != nil {
-		t.Fatalf("read the cached sequences in %s: %v", path, err)
-	}
-	defer func() { _ = rows.Close() }()
-	seqs := map[task.ID]int{}
-	for rows.Next() {
-		var id task.ID
-		var seq int
-		if err := rows.Scan(&id, &seq); err != nil {
-			t.Fatalf("read a cached sequence in %s: %v", path, err)
-		}
-		seqs[id] = seq
-	}
-	if err := rows.Err(); err != nil {
-		t.Fatalf("read the cached sequences in %s: %v", path, err)
-	}
-	return seqs
 }

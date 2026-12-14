@@ -142,7 +142,7 @@ linters:
             - pkg: github.com/leeovery/tick/internal/task/tasktest
               desc: "it builds tasks for tests; keep it out of every binary"
             - pkg: github.com/leeovery/tick/internal/storage/storagetest
-              desc: "it builds and reads caches for tests; keep it out of every binary"
+              desc: "it builds caches for tests; keep it out of every binary"
         tests-only-testutil:
           # tasktest is itself kept out of every binary, and builds its
           # tasks at testutil.Stamp's day before.
@@ -154,8 +154,9 @@ linters:
             - pkg: github.com/leeovery/tick/internal/testutil
               desc: "it holds helpers for tests; keep it out of every binary"
         sql:
-          # The cache is storage's alone: another package's test that must
-          # build or read a cache asks storagetest.
+          # The cache is storage's alone, tests included: a test of what the
+          # cache holds is storage's own; another package's test that judges a
+          # cache by its stamp builds one through storagetest.
           files:
             - "$all"
             - "!**/internal/storage/**"

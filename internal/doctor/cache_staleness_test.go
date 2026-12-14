@@ -38,7 +38,7 @@ func writeJSONL(t *testing.T, tickDir string, content []byte) {
 // writeCacheStamp writes the tick directory's cache.db, recording stamp.
 func writeCacheStamp(t *testing.T, tickDir string, stamp storage.CacheStamp) {
 	t.Helper()
-	storagetest.WriteCacheStamp(t, filepath.Join(tickDir, "cache.db"), stamp)
+	storagetest.WriteStampedEmptyCache(t, filepath.Join(tickDir, "cache.db"), stamp)
 }
 
 // createCacheWithHash writes a cache.db recording hash, built for the current

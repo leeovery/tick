@@ -29,7 +29,7 @@ func setupDoctorProjectCached(t *testing.T, content, hash string) (string, strin
 	if err := os.WriteFile(filepath.Join(tickDir, "tasks.jsonl"), []byte(content), 0644); err != nil {
 		t.Fatalf("failed to create tasks.jsonl: %v", err)
 	}
-	storagetest.WriteCacheStamp(t, filepath.Join(tickDir, "cache.db"), storage.CacheStamp{
+	storagetest.WriteStampedEmptyCache(t, filepath.Join(tickDir, "cache.db"), storage.CacheStamp{
 		Hash:          hash,
 		SchemaVersion: storage.CurrentSchemaVersion(),
 	})
@@ -218,7 +218,7 @@ func TestDoctorChangesNothingInTheTickDirectory(t *testing.T) {
 	}
 }
 
-func TestDoctorExitCode(t *testing.T) {
+func TestDoctorReportsEachCheckAndExits(t *testing.T) {
 	const (
 		task1      = `{"id":"tick-aaa111","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`
 		badID      = `{"id":"bad-id","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`
@@ -230,106 +230,77 @@ func TestDoctorExitCode(t *testing.T) {
 		doneParent = `{"id":"tick-aaa111","title":"Parent","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"done"}
 {"id":"tick-bbb222","title":"Child","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-aaa111"}`
 		orphanAndDoneParent = doneParent + "\n" + `{"id":"tick-ccc333","title":"Orphan","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-ffffff"}`
+		orphanTaskLines     = "✗ Orphaned parents: tick-aaa111 references non-existent parent tick-ffffff\n  → Manual fix required\n"
+		depCycleLines       = "✗ Dependency cycles: Dependency cycle: tick-aaa111 → tick-bbb222 → tick-aaa111\n  → Manual fix required\n"
+		syntaxLines         = "✗ JSONL syntax: Line 1: invalid character 'o' in literal null (expecting 'u') — not valid json\n  → Manual fix required\n"
 	)
+	mixed := "not valid json\n" + badID + "\n" + duplicates
+	mixedLines := map[string]string{
+		"JSONL syntax":  syntaxLines,
+		"ID format":     "✗ ID format: Line 2: invalid ID 'bad-id' — expected format tick-{6 hex}\n  → Manual fix required\n",
+		"ID uniqueness": "✗ ID uniqueness: Duplicate ID tick-bbb222: tick-bbb222 (line 3), tick-bbb222 (line 4)\n  → Manual fix required\n",
+	}
+	withStaleCache := func(lines map[string]string, suggestion string) map[string]string {
+		all := maps.Clone(lines)
+		all["Cache"] = "✗ Cache: cache.db is stale — hash mismatch between tasks.jsonl and cache\n  → " + suggestion + "\n"
+		return all
+	}
 	tests := []struct {
 		name     string
 		seed     func(t *testing.T, content string) (string, string)
 		content  string
+		wantOut  string
 		wantCode int
 	}{
-		{"it exits 0 when every check passes", setupDoctorProjectWithContent, task1, 0},
-		{"it exits 0 on a store every check passes, parents and done tasks among it", setupDoctorProjectWithContent, healthyAllChecksContent(), 0},
-		{"it exits 1 when only the JSONL syntax check fails", setupDoctorProjectWithContent, "not valid json", 1},
-		{"it exits 1 when only the ID format check fails", setupDoctorProjectWithContent, badID, 1},
-		{"it exits 1 when only the duplicate ID check fails", setupDoctorProjectWithContent, `{"id":"tick-aaa111","title":"Test1","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}
-{"id":"tick-aaa111","title":"Test2","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`, 1},
-		{"it exits 1 when the syntax, ID format and duplicate ID checks fail but the cache check passes", setupDoctorProjectWithContent, "not valid json\n" + badID + "\n" + duplicates, 1},
-		{"it exits 1 when the cache, syntax, ID format and duplicate ID checks all fail", setupDoctorProjectWithContentStale, "not valid json\n" + badID + "\n" + duplicates, 1},
-		{"it exits 1 when only the cache check fails", setupDoctorProjectWithContentStale, task1, 1},
-		{"it exits 1 when only the orphaned parent check fails", setupDoctorProjectWithContent, orphan, 1},
-		{"it exits 1 when only the orphaned dependency check fails", setupDoctorProjectWithContent, `{"id":"tick-aaa111","title":"Task","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","blocked_by":["tick-ffffff"]}`, 1},
-		{"it exits 1 when only the self-referential dependency check fails", setupDoctorProjectWithContent, `{"id":"tick-aaa111","title":"Task","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","blocked_by":["tick-aaa111"]}`, 1},
-		{"it exits 1 when only the dependency cycle check fails", setupDoctorProjectWithContent, depCycle, 1},
-		{"it exits 1 when only the child-blocked-by-parent check fails", setupDoctorProjectWithContent, `{"id":"tick-aaa111","title":"Parent","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}
-{"id":"tick-bbb222","title":"Child","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-aaa111","blocked_by":["tick-aaa111"]}`, 1},
-		{"it exits 0 when only the parent-done-with-open-children warning fires", setupDoctorProjectWithContent, doneParent, 0},
-		{"it exits 1 when an error check and the warning check both fail", setupDoctorProjectWithContent, orphanAndDoneParent, 1},
-		{"it exits 1 when a stale cache and an orphaned parent both fire", setupDoctorProjectWithContentStale, orphan, 1},
-		{"it exits 1 when a duplicate ID and a dependency cycle both fire", setupDoctorProjectWithContent, depCycle + "\n" + `{"id":"tick-aaa111","title":"Dup","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`, 1},
+		{"it passes every check on one healthy task", setupDoctorProjectWithContent, task1, healthyReport, 0},
+		{"it passes every check on a store with parents and done tasks", setupDoctorProjectWithContent, healthyAllChecksContent(), healthyReport, 0},
+		{"it fails only the JSONL syntax check on a line that is no JSON", setupDoctorProjectWithContent, "not valid json",
+			doctorReport("1 issue found.", map[string]string{"JSONL syntax": syntaxLines}), 1},
+		{"it fails only the ID format check on a malformed ID", setupDoctorProjectWithContent, badID,
+			doctorReport("1 issue found.", map[string]string{"ID format": badIDLines}), 1},
+		{"it fails only the ID uniqueness check on a shared ID", setupDoctorProjectWithContent, `{"id":"tick-aaa111","title":"Test1","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}
+{"id":"tick-aaa111","title":"Test2","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`,
+			doctorReport("1 issue found.", map[string]string{"ID uniqueness": "✗ ID uniqueness: Duplicate ID tick-aaa111: tick-aaa111 (line 1), tick-aaa111 (line 2)\n  → Manual fix required\n"}), 1},
+		{"it fails the syntax, ID format and ID uniqueness checks together, counting each", setupDoctorProjectWithContent, mixed,
+			doctorReport("3 issues found.", mixedLines), 1},
+		{"it fails the cache check beside the syntax, ID format and ID uniqueness checks", setupDoctorProjectWithContentStale, mixed,
+			doctorReport("4 issues found.", withStaleCache(mixedLines, "Fix the tasks.jsonl lines the JSONL syntax check names, then run tick doctor again")), 1},
+		{"it fails only the cache check on a stale cache", setupDoctorProjectWithContentStale, task1,
+			doctorReport("1 issue found.", map[string]string{"Cache": staleCacheLines}), 1},
+		{"it runs every check after the cache check fails", setupDoctorProjectWithContentStale, healthyAllChecksContent(),
+			doctorReport("1 issue found.", map[string]string{"Cache": staleCacheLines}), 1},
+		{"it fails only the orphaned parents check on a missing parent", setupDoctorProjectWithContent, orphan,
+			doctorReport("1 issue found.", map[string]string{"Orphaned parents": orphanTaskLines}), 1},
+		{"it fails only the orphaned dependencies check on a missing blocker", setupDoctorProjectWithContent, `{"id":"tick-aaa111","title":"Task","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","blocked_by":["tick-ffffff"]}`,
+			doctorReport("1 issue found.", map[string]string{"Orphaned dependencies": "✗ Orphaned dependencies: tick-aaa111 depends on non-existent task tick-ffffff\n  → Manual fix required\n"}), 1},
+		{"it fails only the self-referential dependencies check on a task blocking itself", setupDoctorProjectWithContent, `{"id":"tick-aaa111","title":"Task","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","blocked_by":["tick-aaa111"]}`,
+			doctorReport("1 issue found.", map[string]string{"Self-referential dependencies": "✗ Self-referential dependencies: tick-aaa111 depends on itself\n  → Manual fix required\n"}), 1},
+		{"it fails only the dependency cycles check on two tasks blocking each other", setupDoctorProjectWithContent, depCycle,
+			doctorReport("1 issue found.", map[string]string{"Dependency cycles": depCycleLines}), 1},
+		{"it fails only the child blocked by parent check on a child its parent blocks", setupDoctorProjectWithContent, `{"id":"tick-aaa111","title":"Parent","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}
+{"id":"tick-bbb222","title":"Child","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-aaa111","blocked_by":["tick-aaa111"]}`,
+			doctorReport("1 issue found.", map[string]string{"Child blocked by parent": "✗ Child blocked by parent: tick-bbb222 is blocked by its parent tick-aaa111\n" +
+				"  → Manual fix required — child blocked by parent creates deadlock with leaf-only ready rule\n"}), 1},
+		{"it warns only on a done parent with an open child, and exits 0", setupDoctorProjectWithContent, doneParent,
+			doctorReport("1 issue found.", map[string]string{"Parent done with open children": doneParentLines}), 0},
+		{"it fails an error check and warns together, counting both", setupDoctorProjectWithContent, orphanAndDoneParent,
+			doctorReport("2 issues found.", map[string]string{"Orphaned parents": orphanLines, "Parent done with open children": doneParentLines}), 1},
+		{"it fails the cache check beside the orphaned parents check", setupDoctorProjectWithContentStale, orphan,
+			doctorReport("2 issues found.", map[string]string{"Cache": staleCacheLines, "Orphaned parents": orphanTaskLines}), 1},
+		{"it fails the ID uniqueness check beside the dependency cycles check", setupDoctorProjectWithContent, depCycle + "\n" + `{"id":"tick-aaa111","title":"Dup","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`,
+			doctorReport("2 issues found.", map[string]string{"ID uniqueness": "✗ ID uniqueness: Duplicate ID tick-aaa111: tick-aaa111 (line 1), tick-aaa111 (line 3)\n  → Manual fix required\n", "Dependency cycles": depCycleLines}), 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			dir, _ := tt.seed(t, tt.content)
 
-			_, stderr, exitCode := runTick(t, dir, "doctor")
+			stdout, stderr, exitCode := runTick(t, dir, "doctor")
 
+			if stdout != tt.wantOut {
+				t.Errorf("doctor over %q stdout = %q, want %q", tt.content, stdout, tt.wantOut)
+			}
 			if exitCode != tt.wantCode {
 				t.Errorf("doctor over %q exit code = %d, want %d; stderr = %q", tt.content, exitCode, tt.wantCode, stderr)
-			}
-		})
-	}
-}
-
-func TestDoctorReport(t *testing.T) {
-	const (
-		task1      = `{"id":"tick-aaa111","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`
-		badID      = `{"id":"bad-id","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`
-		duplicates = `{"id":"tick-bbb222","title":"Dup1","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}
-{"id":"tick-bbb222","title":"Dup2","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`
-		orphanAndDoneParent = `{"id":"tick-aaa111","title":"Parent","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"done"}
-{"id":"tick-bbb222","title":"Child","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-aaa111"}
-{"id":"tick-ccc333","title":"Orphan","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-ffffff"}`
-	)
-	tests := []struct {
-		name    string
-		seed    func(t *testing.T, content string) (string, string)
-		content string
-		want    string
-	}{
-		{
-			"it reports every check passing on one healthy task",
-			setupDoctorProjectWithContent, task1, healthyReport,
-		},
-		{
-			"it reports every check passing on a store with parents and done tasks",
-			setupDoctorProjectWithContent, healthyAllChecksContent(), healthyReport,
-		},
-		{
-			"it shows the failing ID format check with its details among the passing checks",
-			setupDoctorProjectWithContent, badID,
-			doctorReport("1 issue found.", map[string]string{"ID format": badIDLines}),
-		},
-		{
-			"it counts the issues of every check together",
-			setupDoctorProjectWithContent, "not valid json\n" + badID + "\n" + duplicates,
-			doctorReport("3 issues found.", map[string]string{
-				"JSONL syntax":  "✗ JSONL syntax: Line 1: invalid character 'o' in literal null (expecting 'u') — not valid json\n  → Manual fix required\n",
-				"ID format":     "✗ ID format: Line 2: invalid ID 'bad-id' — expected format tick-{6 hex}\n  → Manual fix required\n",
-				"ID uniqueness": "✗ ID uniqueness: Duplicate ID tick-bbb222: tick-bbb222 (line 3), tick-bbb222 (line 4)\n  → Manual fix required\n",
-			}),
-		},
-		{
-			"it runs every check after the cache check fails",
-			setupDoctorProjectWithContentStale, healthyAllChecksContent(),
-			doctorReport("1 issue found.", map[string]string{"Cache": staleCacheLines}),
-		},
-		{
-			"it shows an error and a warning failing among the passing checks, counting both",
-			setupDoctorProjectWithContent, orphanAndDoneParent,
-			doctorReport("2 issues found.", map[string]string{
-				"Orphaned parents":               orphanLines,
-				"Parent done with open children": doneParentLines,
-			}),
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			dir, _ := tt.seed(t, tt.content)
-
-			stdout, _, _ := runTick(t, dir, "doctor")
-
-			if stdout != tt.want {
-				t.Errorf("doctor over %q stdout = %q, want %q", tt.content, stdout, tt.want)
 			}
 		})
 	}
@@ -409,7 +380,7 @@ func TestDoctorDuplicateSequence(t *testing.T) {
 		}
 	})
 
-	t.Run("it passes the sequence check alongside the thirteen other checks when sequences are distinct", func(t *testing.T) {
+	t.Run("it passes the sequence check alongside every other check when sequences are distinct", func(t *testing.T) {
 		content := `{"id":"tick-aaa111","title":"First","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","seq":1}
 {"id":"tick-bbb222","title":"Second","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","seq":2}
 {"id":"tick-ccc333","title":"Third","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"done","seq":3}`
