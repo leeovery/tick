@@ -1,17 +1,45 @@
+# golangci-lint v2, from the go-quality skill's config
+# (.claude/skills/go-quality/references/golangci.yml).
+#
+# Each linter carries its reason. A new one joins with its reason, once its
+# findings are fixed or excluded here with theirs. Never loosen a setting to get
+# a run green: fix the code, or nolint the one line and say why. The only
+# exclusions to add are those the skill's gates.md prescribes, each narrow,
+# with its reason.
 version: "2"
 
+run:
+  # Exclusion paths below are from the module's root, wherever lint runs from.
+  relative-path-mode: gomod
+
+issues:
+  # Report every finding. By default a repeat past the third, a linter's
+  # findings past fifty, and a second finding on one line are hidden.
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false
+
+formatters:
+  enable:
+    - gofmt      # one format, reported by `golangci-lint run` as well as `gofmt -l`
+
 linters:
-  # Standard set: errcheck, govet, ineffassign, staticcheck, unused.
+  # errcheck, govet, ineffassign, staticcheck, unused.
   default: standard
   enable:
-    - modernize
-  exclusions:
-    rules:
-      # Tests routinely ignore cleanup errors (defer store.Close(), etc.).
-      - path: _test\.go
-        linters:
-          - errcheck
+    # Hygiene
+    - modernize       # the go fix suite as a lint: the idioms the go line allows
+
   settings:
+    staticcheck:
+      # The default set, plus ST1000 (a package doc), ST1003 (initialisms,
+      # no underscores), ST1005 (error strings lower case, no closing
+      # punctuation) and ST1016 (one receiver name per type). revive's
+      # exported rule checks a doc comment's form, so ST1020 to ST1022 are off.
+      checks: ["all", "-ST1020", "-ST1021", "-ST1022"]
+
+    # 5.2 removes exclude-functions and the test-file exclusion, discarding
+    # with `_ =` instead.
     errcheck:
       exclude-functions:
         # Best-effort closes (mostly deferred) and writes to stdout/stderr.
@@ -25,19 +53,10 @@ linters:
         - fmt.Fprint
         - fmt.Fprintf
         - fmt.Fprintln
-    staticcheck:
-      checks:
-        - all
-        # Defaults preserved from golangci-lint's standard exclusions.
-        - -ST1000
-        - -ST1003
-        - -ST1016
-        - -ST1020
-        - -ST1021
-        - -ST1022
-        # CLI error messages are deliberate full sentences ("... Run 'tick help' for usage.").
-        - -ST1005
 
-formatters:
-  enable:
-    - gofmt
+  exclusions:
+    rules:
+      # Tests routinely ignore cleanup errors (defer store.Close(), etc.).
+      - path: _test\.go
+        linters:
+          - errcheck
