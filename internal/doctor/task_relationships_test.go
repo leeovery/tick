@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 // parseTaskRelationships reads tasks.jsonl from tickDir and returns the
@@ -254,9 +255,9 @@ func TestParseTaskRelationships(t *testing.T) {
 func TestTaskRelationshipsFromLines(t *testing.T) {
 	t.Run("it skips lines that do not load", func(t *testing.T) {
 		lines := []JSONLine{
-			{LineNum: 1, Task: task.Task{ID: "tick-aaa111", Status: task.StatusOpen}},
+			{LineNum: 1, Task: tasktest.New("tick-aaa111")},
 			{LineNum: 2, Raw: "not json", LoadErr: errors.New("invalid character")},
-			{LineNum: 3, Task: task.Task{ID: "tick-bbb222"}},
+			{LineNum: 3, Task: tasktest.New("tick-bbb222")},
 		}
 
 		result := taskRelationshipsFromLines(lines)
@@ -297,12 +298,7 @@ func TestTaskRelationshipsFromLines(t *testing.T) {
 		lines := []JSONLine{
 			{
 				LineNum: 5,
-				Task: task.Task{
-					ID:        "tick-aaa111",
-					Parent:    "tick-bbb222",
-					BlockedBy: []task.ID{"tick-ccc333"},
-					Status:    task.StatusOpen,
-				},
+				Task:    tasktest.New("tick-aaa111", tasktest.ChildOf("tick-bbb222"), tasktest.BlockedBy("tick-ccc333")),
 			},
 		}
 
@@ -341,7 +337,7 @@ func TestTaskRelationshipsFromLines(t *testing.T) {
 
 	t.Run("it initializes BlockedBy to empty slice when absent", func(t *testing.T) {
 		lines := []JSONLine{
-			{LineNum: 1, Task: task.Task{ID: "tick-aaa111"}},
+			{LineNum: 1, Task: tasktest.New("tick-aaa111")},
 		}
 
 		result := taskRelationshipsFromLines(lines)
