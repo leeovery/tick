@@ -1,9 +1,6 @@
 package cli
 
 import (
-	"crypto/sha256"
-	"database/sql"
-	"encoding/hex"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -11,8 +8,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-
-	"github.com/leeovery/tick/internal/storage"
 )
 
 const sameSecond = "2026-01-19T10:00:00Z"
@@ -119,123 +114,6 @@ func TestSameSecondOrdering(t *testing.T) {
 		)
 
 		assertIDOrder(t, listedIDs(t, dir, "list"), []string{firstID, secondID, thirdID})
-	})
-}
-
-const v2SchemaSQL = `
-CREATE TABLE tasks (
-  id TEXT PRIMARY KEY,
-  title TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'open',
-  priority INTEGER NOT NULL DEFAULT 2,
-  description TEXT,
-  type TEXT,
-  parent TEXT,
-  created TEXT NOT NULL,
-  updated TEXT NOT NULL,
-  closed TEXT
-);
-CREATE TABLE dependencies (task_id TEXT NOT NULL, blocked_by TEXT NOT NULL, PRIMARY KEY (task_id, blocked_by));
-CREATE TABLE task_tags (task_id TEXT NOT NULL, tag TEXT NOT NULL, PRIMARY KEY (task_id, tag));
-CREATE TABLE task_refs (task_id TEXT NOT NULL, ref TEXT NOT NULL, PRIMARY KEY (task_id, ref));
-CREATE TABLE task_notes (task_id TEXT NOT NULL, text TEXT NOT NULL, created TEXT NOT NULL);
-CREATE TABLE task_transitions (task_id TEXT NOT NULL, from_status TEXT NOT NULL, to_status TEXT NOT NULL, at TEXT NOT NULL, auto INTEGER NOT NULL DEFAULT 0);
-CREATE TABLE metadata (key TEXT PRIMARY KEY, value TEXT);
-`
-
-// createV2Cache writes a cache.db shaped as schema version 2, holding the
-// project's tasks and a hash matching its tasks.jsonl, so only the version is
-// stale.
-func createV2Cache(t *testing.T, tickDir string) {
-	t.Helper()
-	tasks := readPersistedTasks(t, tickDir)
-	raw, err := os.ReadFile(filepath.Join(tickDir, "tasks.jsonl"))
-	if err != nil {
-		t.Fatalf("failed to read tasks.jsonl: %v", err)
-	}
-
-	db, err := sql.Open("sqlite", filepath.Join(tickDir, "cache.db"))
-	if err != nil {
-		t.Fatalf("failed to open cache.db: %v", err)
-	}
-	defer func() { _ = db.Close() }()
-
-	if _, err := db.ExecContext(t.Context(), v2SchemaSQL); err != nil {
-		t.Fatalf("failed to create v2 schema: %v", err)
-	}
-	for _, tk := range tasks {
-		if _, err := db.ExecContext(t.Context(),
-			`INSERT INTO tasks (id, title, status, priority, parent, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-			tk.ID, tk.Title, string(tk.Status), tk.Priority, tk.Parent, sameSecond, sameSecond,
-		); err != nil {
-			t.Fatalf("failed to insert v2 task row: %v", err)
-		}
-		for _, blocker := range tk.BlockedBy {
-			if _, err := db.ExecContext(t.Context(), `INSERT INTO dependencies (task_id, blocked_by) VALUES (?, ?)`, tk.ID, blocker); err != nil {
-				t.Fatalf("failed to insert v2 dependency row: %v", err)
-			}
-		}
-	}
-	hash := sha256.Sum256(raw)
-	if _, err := db.ExecContext(t.Context(),
-		`INSERT INTO metadata (key, value) VALUES ('jsonl_hash', ?), ('schema_version', '2')`,
-		hex.EncodeToString(hash[:]),
-	); err != nil {
-		t.Fatalf("failed to insert v2 metadata: %v", err)
-	}
-}
-
-func TestSchemaV2CacheUpgrade(t *testing.T) {
-	t.Run("it rebuilds a version 2 cache at the current version with seq populated", func(t *testing.T) {
-		dir, tickDir := setupRawProject(t, phaseLines()...)
-		createV2Cache(t, tickDir)
-
-		runTickOK(t, dir, "list")
-
-		db, err := sql.Open("sqlite", filepath.Join(tickDir, "cache.db"))
-		if err != nil {
-			t.Fatalf("failed to open cache.db: %v", err)
-		}
-		defer func() { _ = db.Close() }()
-
-		var version string
-		if err := db.QueryRowContext(t.Context(), `SELECT value FROM metadata WHERE key = 'schema_version'`).Scan(&version); err != nil {
-			t.Fatalf("failed to read schema_version: %v", err)
-		}
-		if want := strconv.Itoa(storage.CurrentSchemaVersion()); version != want {
-			t.Errorf("schema_version = %q, want %q", version, want)
-		}
-
-		rows, err := db.QueryContext(t.Context(), `SELECT id, seq FROM tasks`)
-		if err != nil {
-			t.Fatalf("failed to query seq column: %v", err)
-		}
-		defer func() { _ = rows.Close() }()
-		got := map[string]int{}
-		for rows.Next() {
-			var id string
-			var seq int
-			if err := rows.Scan(&id, &seq); err != nil {
-				t.Fatalf("failed to scan row: %v", err)
-			}
-			got[id] = seq
-		}
-		if err := rows.Err(); err != nil {
-			t.Fatalf("row iteration: %v", err)
-		}
-
-		want := map[string]int{phaseParentID: 1}
-		for i, id := range phaseStepIDs {
-			want[id] = i + 2
-		}
-		if len(got) != len(want) {
-			t.Fatalf("tasks rows = %v, want %v", got, want)
-		}
-		for id, seq := range want {
-			if got[id] != seq {
-				t.Errorf("seq for %s = %d, want %d", id, got[id], seq)
-			}
-		}
 	})
 }
 

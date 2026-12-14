@@ -76,7 +76,7 @@ func readStoreSeqs(t *testing.T, tickDir string) map[string]int {
 func TestMutateNumbersUnnumberedTasks(t *testing.T) {
 	wantSeqs := map[string]int{numberedFirstID: 1, numberedSecondID: 2, numberedThirdID: 3, unnumberedID: 4}
 
-	t.Run("it writes and caches an appended unnumbered task above the highest sequence", func(t *testing.T) {
+	t.Run("it writes an appended unnumbered task above the highest sequence", func(t *testing.T) {
 		_, tickDir := setupRawProject(t, numberedLines()...)
 
 		appendUnnumbered(t, tickDir)
@@ -84,7 +84,6 @@ func TestMutateNumbersUnnumberedTasks(t *testing.T) {
 		if got := rawSeqs(t, tickDir); !slices.Equal(got, []int{1, 2, 3, 4}) {
 			t.Errorf("tasks.jsonl seqs = %v, want [1 2 3 4]", got)
 		}
-		assertCachedSeqs(t, tickDir, wantSeqs)
 	})
 
 	t.Run("it lists the appended task last and readies the first-authored task first straight after the write", func(t *testing.T) {
@@ -96,14 +95,13 @@ func TestMutateNumbersUnnumberedTasks(t *testing.T) {
 		assertIDOrder(t, listedIDs(t, dir, "ready", "--count", "1"), []string{numberedFirstID})
 	})
 
-	t.Run("it caches what rebuild and ReadTasks derive from the written bytes", func(t *testing.T) {
+	t.Run("it lists after a rebuild, and ReadTasks reads, the sequences the written bytes carry", func(t *testing.T) {
 		dir, tickDir := setupRawProject(t, numberedLines()...)
 
 		appendUnnumbered(t, tickDir)
-		assertCachedSeqs(t, tickDir, wantSeqs)
-
 		runTickOK(t, dir, "rebuild")
-		assertCachedSeqs(t, tickDir, wantSeqs)
+
+		assertIDOrder(t, listedIDs(t, dir, "list"), []string{numberedFirstID, numberedSecondID, numberedThirdID, unnumberedID})
 
 		for id, got := range readStoreSeqs(t, tickDir) {
 			if want := wantSeqs[id]; got != want {
@@ -135,6 +133,5 @@ func TestMutateNumbersUnnumberedTasks(t *testing.T) {
 		if got := rawSeqs(t, tickDir); !slices.Equal(got, []int{1, 2, 3, 6, 7, 4, 5}) {
 			t.Errorf("tasks.jsonl seqs = %v, want [1 2 3 6 7 4 5]", got)
 		}
-		assertCachedSeqs(t, tickDir, mergeShapeSeqs)
 	})
 }

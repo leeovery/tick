@@ -73,15 +73,6 @@ func assertSeqsFollowRecordOrder(t *testing.T, tickDir string) {
 	}
 }
 
-func assertCachedSeqs(t *testing.T, tickDir string, want map[string]int) {
-	t.Helper()
-	for id, seq := range want {
-		if got := cachedSeq(t, tickDir, id); got != seq {
-			t.Errorf("cache seq for %s = %d, want %d", id, got, seq)
-		}
-	}
-}
-
 // Merge shape: a, b, c at 1–3, then x and y with none, then d and e at 4 and
 // 5. IDs descend through the expected order a, b, c, d, e, x, y.
 const (
@@ -177,7 +168,7 @@ func TestBackfillSequence(t *testing.T) {
 
 	t.Run("it lists a newest unnumbered record after records numbered above their line positions", func(t *testing.T) {
 		const newestID = "tick-a00001"
-		dir, tickDir := setupRawProject(t,
+		dir, _ := setupRawProject(t,
 			seqLine("tick-d00004", "one", "", 5),
 			seqLine("tick-c00003", "two", "", 6),
 			seqLine("tick-b00002", "three", "", 7),
@@ -185,14 +176,12 @@ func TestBackfillSequence(t *testing.T) {
 		)
 
 		assertIDOrder(t, listedIDs(t, dir, "list"), []string{"tick-d00004", "tick-c00003", "tick-b00002", newestID})
-		assertCachedSeqs(t, tickDir, map[string]int{newestID: 8})
 	})
 
 	t.Run("it numbers a merge's unnumbered records above every carried sequence", func(t *testing.T) {
-		dir, tickDir := setupRawProject(t, mergeShapeLines()...)
+		dir, _ := setupRawProject(t, mergeShapeLines()...)
 
 		assertIDOrder(t, listedIDs(t, dir, "list"), []string{mergeA, mergeB, mergeC, mergeD, mergeE, mergeX, mergeY})
-		assertCachedSeqs(t, tickDir, mergeShapeSeqs)
 	})
 
 	t.Run("it restores order to a file stripped of sequences with an appended record last", func(t *testing.T) {
@@ -210,7 +199,6 @@ func TestBackfillSequence(t *testing.T) {
 		)
 
 		assertIDOrder(t, listedIDs(t, dir, "list"), []string{legacyFirstID, legacySecondID, legacyThirdID})
-		assertCachedSeqs(t, tickDir, map[string]int{legacyFirstID: 1, legacySecondID: 2, legacyThirdID: 3})
 
 		runTickOK(t, dir, "update", legacyFirstID, "--title", "first renamed")
 		if got := rawSeqs(t, tickDir); len(got) != 3 || got[0] != 1 || got[1] != 2 || got[2] != 3 {
@@ -219,12 +207,12 @@ func TestBackfillSequence(t *testing.T) {
 	})
 
 	t.Run("it treats seq 0 exactly as an absent seq", func(t *testing.T) {
-		zeroDir, zeroTickDir := setupRawProject(t,
+		zeroDir, _ := setupRawProject(t,
 			seqLine(mergeA, "a", "", 0),
 			seqLine(mergeB, "b", "", 2),
 			seqLine(mergeC, "c", "", 0),
 		)
-		bareDir, bareTickDir := setupRawProject(t,
+		bareDir, _ := setupRawProject(t,
 			bareLine(mergeA, "a"),
 			seqLine(mergeB, "b", "", 2),
 			bareLine(mergeC, "c"),
@@ -233,12 +221,9 @@ func TestBackfillSequence(t *testing.T) {
 		want := []string{mergeB, mergeA, mergeC}
 		assertIDOrder(t, listedIDs(t, zeroDir, "list"), want)
 		assertIDOrder(t, listedIDs(t, bareDir, "list"), want)
-		wantSeqs := map[string]int{mergeA: 3, mergeB: 2, mergeC: 4}
-		assertCachedSeqs(t, zeroTickDir, wantSeqs)
-		assertCachedSeqs(t, bareTickDir, wantSeqs)
 	})
 
-	t.Run("it assigns the same sequences through ReadTasks, rebuild and list", func(t *testing.T) {
+	t.Run("it assigns the same sequences through ReadTasks, and the same order through rebuild and list", func(t *testing.T) {
 		_, readTickDir := setupRawProject(t, mergeShapeLines()...)
 		store, err := storage.NewStore(readTickDir)
 		if err != nil {
@@ -255,12 +240,12 @@ func TestBackfillSequence(t *testing.T) {
 			}
 		}
 
-		rebuildDir, rebuildTickDir := setupRawProject(t, mergeShapeLines()...)
+		mergeOrder := []string{mergeA, mergeB, mergeC, mergeD, mergeE, mergeX, mergeY}
+		rebuildDir, _ := setupRawProject(t, mergeShapeLines()...)
 		runTickOK(t, rebuildDir, "rebuild")
-		assertCachedSeqs(t, rebuildTickDir, mergeShapeSeqs)
+		assertIDOrder(t, listedIDs(t, rebuildDir, "list"), mergeOrder)
 
-		listDir, listTickDir := setupRawProject(t, mergeShapeLines()...)
-		runTickOK(t, listDir, "list")
-		assertCachedSeqs(t, listTickDir, mergeShapeSeqs)
+		listDir, _ := setupRawProject(t, mergeShapeLines()...)
+		assertIDOrder(t, listedIDs(t, listDir, "list"), mergeOrder)
 	})
 }

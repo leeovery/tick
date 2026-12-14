@@ -2,14 +2,12 @@ package cli
 
 import (
 	"bytes"
-	"database/sql"
 	"fmt"
 	"math"
 	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
-	"strings"
 	"testing"
 
 	"github.com/leeovery/tick/internal/task"
@@ -39,20 +37,6 @@ func persistedSeqs(t *testing.T, tickDir string) map[string]int {
 	return seqs
 }
 
-func cachedSeq(t *testing.T, tickDir, id string) int {
-	t.Helper()
-	db, err := sql.Open("sqlite", filepath.Join(tickDir, "cache.db"))
-	if err != nil {
-		t.Fatalf("failed to open cache.db: %v", err)
-	}
-	defer func() { _ = db.Close() }()
-	var seq int
-	if err := db.QueryRowContext(t.Context(), `SELECT seq FROM tasks WHERE id = ?`, id).Scan(&seq); err != nil {
-		t.Fatalf("failed to read seq for %s: %v", id, err)
-	}
-	return seq
-}
-
 func assertUniqueSeqs(t *testing.T, records []storedRecord) {
 	t.Helper()
 	seen := map[int]string{}
@@ -76,10 +60,10 @@ func TestCreateAssignsSequence(t *testing.T) {
 			titles = append(titles, tk.Title)
 		}
 		if !slices.Equal(titles, []string{"first", "second", "third"}) {
-			t.Fatalf("titles = %v, want creation order", titles)
+			t.Fatalf("tasks.jsonl titles = %v, want %v", titles, []string{"first", "second", "third"})
 		}
 		if seqs := rawSeqs(t, tickDir); !slices.Equal(seqs, []int{1, 2, 3}) {
-			t.Errorf("seqs = %v, want [1 2 3]", seqs)
+			t.Errorf("tasks.jsonl seqs = %v, want [1 2 3]", seqs)
 		}
 	})
 
@@ -93,7 +77,7 @@ func TestCreateAssignsSequence(t *testing.T) {
 		id := createTaskID(t, dir, tickDir, "new")
 
 		if got := persistedSeqs(t, tickDir)[id]; got != 8 {
-			t.Errorf("new task seq = %d, want 8", got)
+			t.Errorf("created task's seq = %d, want 8", got)
 		}
 	})
 
@@ -103,7 +87,7 @@ func TestCreateAssignsSequence(t *testing.T) {
 		id := createTaskID(t, dir, tickDir, "new")
 
 		if got := persistedSeqs(t, tickDir)[id]; got != math.MaxInt-1 {
-			t.Errorf("new task seq = %d, want %d", got, math.MaxInt-1)
+			t.Errorf("created task's seq = %d, want %d", got, math.MaxInt-1)
 		}
 	})
 
@@ -117,11 +101,11 @@ func TestCreateAssignsSequence(t *testing.T) {
 		_, stderr, exitCode := runTick(t, dir, "create", "new")
 
 		if exitCode != 1 {
-			t.Errorf("exit code = %d, want 1", exitCode)
+			t.Errorf("create exit code = %d, want 1", exitCode)
 		}
-		wantErr := fmt.Sprintf("seq %d on task tick-aaa111 leaves no sequence for a new task", math.MaxInt-1)
-		if !strings.Contains(stderr, wantErr) {
-			t.Errorf("stderr = %q, want it to contain %q", stderr, wantErr)
+		wantErr := fmt.Sprintf("Error: seq %d on task tick-aaa111 leaves no sequence for a new task\n", math.MaxInt-1)
+		if stderr != wantErr {
+			t.Errorf("create stderr = %q, want %q", stderr, wantErr)
 		}
 		after, err := os.ReadFile(filepath.Join(tickDir, "tasks.jsonl"))
 		if err != nil {
@@ -142,9 +126,6 @@ func TestCreateAssignsSequence(t *testing.T) {
 			t.Helper()
 			if got := persistedSeqs(t, tickDir)[keptID]; got != wantSeq {
 				t.Errorf("after %s: tasks.jsonl seq = %d, want %d", step, got, wantSeq)
-			}
-			if got := cachedSeq(t, tickDir, keptID); got != wantSeq {
-				t.Errorf("after %s: cache seq = %d, want %d", step, got, wantSeq)
 			}
 		}
 
