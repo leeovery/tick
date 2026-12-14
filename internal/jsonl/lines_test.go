@@ -28,14 +28,14 @@ func assertLines(t *testing.T, input string, want []gotLine) {
 	t.Helper()
 	got, err := collectLines(t, strings.NewReader(input))
 	if err != nil {
-		t.Fatalf("Lines returned error: %v", err)
+		t.Fatalf("Lines() error = %v", err)
 	}
 	if len(got) != len(want) {
-		t.Fatalf("got %d lines %v, want %d lines %v", len(got), got, len(want), want)
+		t.Fatalf("Lines() gave %d lines %v, want %d lines %v", len(got), got, len(want), want)
 	}
 	for i := range want {
 		if got[i] != want[i] {
-			t.Errorf("line %d = {%d, %q}, want {%d, %q}", i, got[i].num, got[i].text, want[i].num, want[i].text)
+			t.Errorf("Lines() line %d = {%d, %q}, want {%d, %q}", i, got[i].num, got[i].text, want[i].num, want[i].text)
 		}
 	}
 }
@@ -56,9 +56,19 @@ func (r *failingReader) Read(p []byte) (int, error) {
 
 func TestLines(t *testing.T) {
 	t.Run("it returns lines of any length whole", func(t *testing.T) {
-		for _, size := range []int{65535, 65536, 1 << 20} {
-			long := strings.Repeat("x", size)
-			assertLines(t, "a\n"+long+"\nb\n", []gotLine{{1, "a"}, {2, long}, {3, "b"}})
+		tests := []struct {
+			name string
+			size int
+		}{
+			{"one byte under the scanner's old ceiling", 65535},
+			{"at the scanner's old ceiling", 65536},
+			{"a megabyte", 1 << 20},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				long := strings.Repeat("x", tt.size)
+				assertLines(t, "a\n"+long+"\nb\n", []gotLine{{1, "a"}, {2, long}, {3, "b"}})
+			})
 		}
 	})
 
