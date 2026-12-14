@@ -15,7 +15,7 @@ func TestWorkflowIntegration(t *testing.T) {
 	dir, _ := setupTickProject(t)
 
 	// Step 2: Create a parent/epic task.
-	stdout, stderr, exitCode := runCreate(t, dir, "--quiet", "Build authentication system")
+	stdout, stderr, exitCode := runTick(t, dir, "create", "--quiet", "Build authentication system")
 	if exitCode != 0 {
 		t.Fatalf("create epic failed: exit=%d stderr=%q", exitCode, stderr)
 	}
@@ -23,28 +23,28 @@ func TestWorkflowIntegration(t *testing.T) {
 
 	// Step 3: Create child tasks under the epic.
 	// Child A: "Setup database schema" - no dependencies, should be ready immediately.
-	stdout, stderr, exitCode = runCreate(t, dir, "--quiet", "Setup database schema", "--parent", epicID)
+	stdout, stderr, exitCode = runTick(t, dir, "create", "--quiet", "Setup database schema", "--parent", epicID)
 	if exitCode != 0 {
 		t.Fatalf("create child A failed: exit=%d stderr=%q", exitCode, stderr)
 	}
 	childA := strings.TrimSpace(stdout)
 
 	// Child B: "Implement login endpoint" - blocked by child A.
-	stdout, stderr, exitCode = runCreate(t, dir, "--quiet", "Implement login endpoint", "--parent", epicID, "--blocked-by", childA)
+	stdout, stderr, exitCode = runTick(t, dir, "create", "--quiet", "Implement login endpoint", "--parent", epicID, "--blocked-by", childA)
 	if exitCode != 0 {
 		t.Fatalf("create child B failed: exit=%d stderr=%q", exitCode, stderr)
 	}
 	childB := strings.TrimSpace(stdout)
 
 	// Child C: "Add session management" - blocked by child B (chain: A -> B -> C).
-	stdout, stderr, exitCode = runCreate(t, dir, "--quiet", "Add session management", "--parent", epicID, "--blocked-by", childB)
+	stdout, stderr, exitCode = runTick(t, dir, "create", "--quiet", "Add session management", "--parent", epicID, "--blocked-by", childB)
 	if exitCode != 0 {
 		t.Fatalf("create child C failed: exit=%d stderr=%q", exitCode, stderr)
 	}
 	childC := strings.TrimSpace(stdout)
 
 	// Child D: "Write auth tests" - blocked by both child B and child C.
-	stdout, stderr, exitCode = runCreate(t, dir, "--quiet", "Write auth tests", "--parent", epicID, "--blocked-by", childB+","+childC)
+	stdout, stderr, exitCode = runTick(t, dir, "create", "--quiet", "Write auth tests", "--parent", epicID, "--blocked-by", childB+","+childC)
 	if exitCode != 0 {
 		t.Fatalf("create child D failed: exit=%d stderr=%q", exitCode, stderr)
 	}
@@ -54,7 +54,7 @@ func TestWorkflowIntegration(t *testing.T) {
 	// Only child A should be ready (no blockers, leaf task).
 	// The epic should NOT be ready (has open children).
 	// Children B, C, D should NOT be ready (blocked).
-	stdout, stderr, exitCode = runReady(t, dir, "--quiet")
+	stdout, stderr, exitCode = runTick(t, dir, "ready", "--quiet")
 	if exitCode != 0 {
 		t.Fatalf("ready (step 4) failed: exit=%d stderr=%q", exitCode, stderr)
 	}
@@ -67,7 +67,7 @@ func TestWorkflowIntegration(t *testing.T) {
 	assertNotContains(t, readyIDs, childD, "child D should NOT be ready (blocked by B and C)")
 
 	// Step 5: Start and complete child A (the blocker).
-	_, stderr, exitCode = runTransition(t, dir, "start", childA)
+	_, stderr, exitCode = runTick(t, dir, "start", childA)
 	if exitCode != 0 {
 		t.Fatalf("start child A failed: exit=%d stderr=%q", exitCode, stderr)
 	}
@@ -75,7 +75,7 @@ func TestWorkflowIntegration(t *testing.T) {
 	// While child A is in_progress, it is an unblocked leaf, so under live-ready
 	// semantics it IS ready ("resume this"). Child B remains blocked because its
 	// blocker A is not yet done — an in_progress blocker does not unblock dependents.
-	stdout, stderr, exitCode = runReady(t, dir, "--quiet")
+	stdout, stderr, exitCode = runTick(t, dir, "ready", "--quiet")
 	if exitCode != 0 {
 		t.Fatalf("ready (A in_progress) failed: exit=%d stderr=%q", exitCode, stderr)
 	}
@@ -84,13 +84,13 @@ func TestWorkflowIntegration(t *testing.T) {
 	assertNotContains(t, readyIDs, childB, "child B should NOT be ready (A still in_progress)")
 
 	// Complete child A.
-	_, stderr, exitCode = runTransition(t, dir, "done", childA)
+	_, stderr, exitCode = runTick(t, dir, "done", childA)
 	if exitCode != 0 {
 		t.Fatalf("done child A failed: exit=%d stderr=%q", exitCode, stderr)
 	}
 
 	// Step 6: Verify unblocking - child B should now be ready.
-	stdout, stderr, exitCode = runReady(t, dir, "--quiet")
+	stdout, stderr, exitCode = runTick(t, dir, "ready", "--quiet")
 	if exitCode != 0 {
 		t.Fatalf("ready (step 6) failed: exit=%d stderr=%q", exitCode, stderr)
 	}
@@ -103,12 +103,12 @@ func TestWorkflowIntegration(t *testing.T) {
 	assertNotContains(t, readyIDs, childD, "child D should NOT be ready (blocked by B and C)")
 
 	// Step 7: Complete child B - this should unblock child C.
-	_, stderr, exitCode = runTransition(t, dir, "done", childB)
+	_, stderr, exitCode = runTick(t, dir, "done", childB)
 	if exitCode != 0 {
 		t.Fatalf("done child B failed: exit=%d stderr=%q", exitCode, stderr)
 	}
 
-	stdout, stderr, exitCode = runReady(t, dir, "--quiet")
+	stdout, stderr, exitCode = runTick(t, dir, "ready", "--quiet")
 	if exitCode != 0 {
 		t.Fatalf("ready (after B done) failed: exit=%d stderr=%q", exitCode, stderr)
 	}
@@ -119,12 +119,12 @@ func TestWorkflowIntegration(t *testing.T) {
 	assertNotContains(t, readyIDs, epicID, "epic should NOT be ready (has open children)")
 
 	// Step 8: Complete child C - this should unblock child D.
-	_, stderr, exitCode = runTransition(t, dir, "done", childC)
+	_, stderr, exitCode = runTick(t, dir, "done", childC)
 	if exitCode != 0 {
 		t.Fatalf("done child C failed: exit=%d stderr=%q", exitCode, stderr)
 	}
 
-	stdout, stderr, exitCode = runReady(t, dir, "--quiet")
+	stdout, stderr, exitCode = runTick(t, dir, "ready", "--quiet")
 	if exitCode != 0 {
 		t.Fatalf("ready (after C done) failed: exit=%d stderr=%q", exitCode, stderr)
 	}
@@ -135,13 +135,13 @@ func TestWorkflowIntegration(t *testing.T) {
 
 	// Step 9: Complete child D - all children now closed.
 	// With auto-cascade (Rule 3), the epic auto-completes to done when all children are terminal.
-	_, stderr, exitCode = runTransition(t, dir, "done", childD)
+	_, stderr, exitCode = runTick(t, dir, "done", childD)
 	if exitCode != 0 {
 		t.Fatalf("done child D failed: exit=%d stderr=%q", exitCode, stderr)
 	}
 
 	// No tasks should be ready now — epic was auto-cascaded to done.
-	stdout, stderr, exitCode = runReady(t, dir)
+	stdout, stderr, exitCode = runTick(t, dir, "--pretty", "ready")
 	if exitCode != 0 {
 		t.Fatalf("ready (final) failed: exit=%d stderr=%q", exitCode, stderr)
 	}
@@ -150,7 +150,7 @@ func TestWorkflowIntegration(t *testing.T) {
 	}
 
 	// Step 11: Verify stats reflect the final state.
-	stdout, stderr, exitCode = runStats(t, dir, "--json")
+	stdout, stderr, exitCode = runTick(t, dir, "stats", "--json")
 	if exitCode != 0 {
 		t.Fatalf("stats failed: exit=%d stderr=%q", exitCode, stderr)
 	}

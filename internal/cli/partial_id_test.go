@@ -18,7 +18,7 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runShow(t, dir, "a3f")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "a3f")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -37,7 +37,7 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runTransition(t, dir, "start", "a3f")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "start", "a3f")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -64,7 +64,7 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, _, exitCode := runTransition(t, dir, "done", "a3f")
+		_, _, exitCode := runTick(t, dir, "done", "a3f")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -88,7 +88,7 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, _, exitCode := runTransition(t, dir, "cancel", "a3f")
+		_, _, exitCode := runTick(t, dir, "cancel", "a3f")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -113,7 +113,7 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, _, exitCode := runTransition(t, dir, "reopen", "a3f")
+		_, _, exitCode := runTick(t, dir, "reopen", "a3f")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -137,7 +137,7 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, _, exitCode := runRemove(t, dir, "a3f", "--force")
+		_, _, exitCode := runTick(t, dir, "remove", "a3f", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -159,7 +159,7 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, _, exitCode := runRemove(t, dir, "a3f", "b12", "--force")
+		_, _, exitCode := runTick(t, dir, "remove", "a3f", "b12", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -180,7 +180,7 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runShow(t, dir, "a3f")
+		_, stderr, exitCode := runTick(t, dir, "show", "a3f")
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
 		}
@@ -201,7 +201,7 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runTransition(t, dir, "start", "zzz")
+		_, stderr, exitCode := runTick(t, dir, "start", "zzz")
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
 		}
@@ -217,7 +217,7 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "a3f", "--title", "New title")
+		_, stderr, exitCode := runTick(t, dir, "update", "a3f", "--title", "New title")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -241,7 +241,7 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-b12345", "--parent", "a3f")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-b12345", "--parent", "a3f")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -266,7 +266,7 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-a3f1b2", "--blocks", "b12,c99", "--title", "Blocker updated")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-a3f1b2", "--blocks", "b12,c99", "--title", "Blocker updated")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -292,7 +292,7 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runCreate(t, dir, "Child task", "--parent", "a3f")
+		_, stderr, exitCode := runTick(t, dir, "create", "Child task", "--parent", "a3f")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -311,7 +311,7 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runCreate(t, dir, "Blocked task", "--blocked-by", "a3f,b12")
+		_, stderr, exitCode := runTick(t, dir, "create", "Blocked task", "--blocked-by", "a3f,b12")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -332,7 +332,7 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runCreate(t, dir, "Blocking task", "--blocks", "a3f")
+		_, stderr, exitCode := runTick(t, dir, "create", "Blocking task", "--blocks", "a3f")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -358,7 +358,7 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "a3f", "--parent", "a3f")
+		_, stderr, exitCode := runTick(t, dir, "update", "a3f", "--parent", "a3f")
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
 		}
@@ -374,7 +374,7 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runCreate(t, dir, "New task", "--blocked-by", "a3f")
+		_, stderr, exitCode := runTick(t, dir, "create", "New task", "--blocked-by", "a3f")
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
 		}
@@ -395,7 +395,7 @@ func TestPartialIDIntegration(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runUpdate(t, dir, "tick-a3f1b2", "--parent", "zzz")
+		_, stderr, exitCode := runTick(t, dir, "update", "tick-a3f1b2", "--parent", "zzz")
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
 		}
@@ -411,7 +411,7 @@ func TestPartialIDIntegration(t *testing.T) {
 
 		// show with full ID
 		dir, _ := setupTickProjectWithTasks(t, tasks)
-		stdout, _, exitCode := runShow(t, dir, "tick-a3f1b2")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-a3f1b2")
 		if exitCode != 0 {
 			t.Fatalf("show with full ID: exit code = %d, want 0", exitCode)
 		}
@@ -421,7 +421,7 @@ func TestPartialIDIntegration(t *testing.T) {
 
 		// start with full ID
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
-		_, _, exitCode = runTransition(t, dir, "start", "tick-a3f1b2")
+		_, _, exitCode = runTick(t, dir, "start", "tick-a3f1b2")
 		if exitCode != 0 {
 			t.Fatalf("start with full ID: exit code = %d, want 0", exitCode)
 		}
@@ -432,7 +432,7 @@ func TestPartialIDIntegration(t *testing.T) {
 
 		// remove with full ID
 		dir, tickDir = setupTickProjectWithTasks(t, tasks)
-		_, _, exitCode = runRemove(t, dir, "tick-a3f1b2", "--force")
+		_, _, exitCode = runTick(t, dir, "remove", "tick-a3f1b2", "--force")
 		if exitCode != 0 {
 			t.Fatalf("remove with full ID: exit code = %d, want 0", exitCode)
 		}

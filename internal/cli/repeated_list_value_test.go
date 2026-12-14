@@ -50,7 +50,7 @@ func TestRepeatedListValues(t *testing.T) {
 		dir := setupVerbatimProject(t, repeatingContent())
 
 		assertListedIDs(t, dir, "tick-aaa111", "tick-bbb222", "tick-ccc333")
-		if stdout, stderr, code := runShow(t, dir, "tick-ccc333"); code != 0 {
+		if stdout, stderr, code := runTick(t, dir, "--pretty", "show", "tick-ccc333"); code != 0 {
 			t.Fatalf("show exit code = %d; stdout = %q, stderr = %q", code, stdout, stderr)
 		}
 	})
@@ -58,7 +58,7 @@ func TestRepeatedListValues(t *testing.T) {
 	t.Run("it saves the line without the repeats on the next write", func(t *testing.T) {
 		dir := setupVerbatimProject(t, repeatingContent())
 
-		if stdout, stderr, code := runTick(t, dir, "create", "D"); code != 0 {
+		if stdout, stderr, code := runTick(t, dir, "--pretty", "create", "D"); code != 0 {
 			t.Fatalf("create exit code = %d; stdout = %q, stderr = %q", code, stdout, stderr)
 		}
 
@@ -77,7 +77,7 @@ func TestRepeatedListValues(t *testing.T) {
 	t.Run("it has doctor warn of each repeat and exit 0", func(t *testing.T) {
 		dir := setupListedProject(t, repeatingContent())
 
-		stdout, _, code := runDoctor(t, dir)
+		stdout, _, code := runTick(t, dir, "doctor")
 
 		if code != 0 {
 			t.Fatalf("doctor exit code = %d, want 0; stdout = %q", code, stdout)
@@ -100,7 +100,7 @@ func TestRepeatedListValues(t *testing.T) {
 			t.Fatalf("create exit code = %d; stderr = %q", code, stderr)
 		}
 
-		stdout, _, code := runDoctor(t, dir)
+		stdout, _, code := runTick(t, dir, "doctor")
 
 		if code != 0 {
 			t.Fatalf("doctor exit code = %d, want 0; stdout = %q", code, stdout)

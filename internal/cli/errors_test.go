@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"os"
@@ -305,21 +304,12 @@ func TestErrorKinds(t *testing.T) {
 				project = errorKindsProject
 			}
 			dir := project(t)
-			var stdout, stderr bytes.Buffer
-			app := &App{
-				Stdout: &stdout,
-				Stderr: &stderr,
-				Stdin:  strings.NewReader(tt.stdin),
-				Getwd:  func() (string, error) { return dir, nil },
-				Clock:  testClock,
-				IsTTY:  true,
-			}
-			code := app.Run(t.Context(), append([]string{"tick"}, tt.args...))
+			_, stderr, code := newTestApp(t, inDir(dir), withStdin(strings.NewReader(tt.stdin))).run(t, tt.args...)
 			if code != tt.wantCode {
 				t.Errorf("tick %s exit code = %d, want %d", strings.Join(tt.args, " "), code, tt.wantCode)
 			}
-			if stderr.String() != tt.wantStderr {
-				t.Errorf("tick %s stderr = %q, want %q", strings.Join(tt.args, " "), stderr.String(), tt.wantStderr)
+			if stderr != tt.wantStderr {
+				t.Errorf("tick %s stderr = %q, want %q", strings.Join(tt.args, " "), stderr, tt.wantStderr)
 			}
 		})
 	}
@@ -442,9 +432,8 @@ func TestArgumentLimitsMatchHelp(t *testing.T) {
 
 func TestExitCode(t *testing.T) {
 	render := func(err error) (int, string) {
-		var stderr bytes.Buffer
-		app := &App{Stderr: &stderr}
-		return app.exitCode(t.Context(), err), stderr.String()
+		app := newTestApp(t)
+		return app.exitCode(t.Context(), err), app.stderr.String()
 	}
 
 	tests := []struct {
@@ -501,19 +490,13 @@ func TestExitCode(t *testing.T) {
 	}
 
 	t.Run("a working directory doctor can't read goes through the one renderer", func(t *testing.T) {
-		var stderr bytes.Buffer
-		app := &App{
-			Stdout: &bytes.Buffer{},
-			Stderr: &stderr,
-			Getwd:  func() (string, error) { return "", errors.New("gone") },
-			Clock:  testClock,
-		}
-		code := app.Run(t.Context(), []string{"tick", "doctor"})
+		gone := func() (string, error) { return "", errors.New("gone") }
+		_, stderr, code := newTestApp(t, withGetwd(gone)).run(t, "doctor")
 		if code != 1 {
 			t.Errorf("exit code = %d, want 1", code)
 		}
-		if want := "Error: could not determine working directory: gone\n"; stderr.String() != want {
-			t.Errorf("stderr = %q, want %q", stderr.String(), want)
+		if want := "Error: could not determine working directory: gone\n"; stderr != want {
+			t.Errorf("stderr = %q, want %q", stderr, want)
 		}
 	})
 }

@@ -20,7 +20,7 @@ func TestParentScope(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--parent", "tick-parent")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--parent", "tick-parent")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -45,7 +45,7 @@ func TestParentScope(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--parent", "tick-root01")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--parent", "tick-root01")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -68,7 +68,7 @@ func TestParentScope(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--parent", "tick-parent")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--parent", "tick-parent")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -87,7 +87,7 @@ func TestParentScope(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--parent", "tick-lonely")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--parent", "tick-lonely")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -101,7 +101,7 @@ func TestParentScope(t *testing.T) {
 	t.Run("it errors with task not found for non-existent parent ID", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runList(t, dir, "--parent", "tick-nope01")
+		_, stderr, exitCode := runTick(t, dir, "list", "--parent", "tick-nope01")
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
 		}
@@ -124,7 +124,7 @@ func TestParentScope(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runReady(t, dir, "--parent", "tick-parent")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "ready", "--parent", "tick-parent")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -153,7 +153,7 @@ func TestParentScope(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runBlocked(t, dir, "--parent", "tick-parent")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "blocked", "--parent", "tick-parent")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -178,7 +178,7 @@ func TestParentScope(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--parent", "tick-parent", "--status", "done")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--parent", "tick-parent", "--status", "done")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -199,7 +199,7 @@ func TestParentScope(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--parent", "tick-parent", "--priority", "1")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--parent", "tick-parent", "--priority", "1")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -222,7 +222,7 @@ func TestParentScope(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--parent", "tick-parent", "--ready", "--priority", "1")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--parent", "tick-parent", "--ready", "--priority", "1")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -249,7 +249,7 @@ func TestParentScope(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
 		// --parent + --blocked + --status open should find blocked descendants
-		stdout, stderr, exitCode := runList(t, dir, "--parent", "tick-parent", "--blocked", "--status", "open")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--parent", "tick-parent", "--blocked", "--status", "open")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -266,7 +266,7 @@ func TestParentScope(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--parent", "TICK-PARENT")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--parent", "TICK-PARENT")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -286,7 +286,7 @@ func TestParentScope(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--parent", "tick-par001")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--parent", "tick-par001")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -311,7 +311,7 @@ func TestParentScope(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--quiet", "--parent", "tick-parent")
+		stdout, stderr, exitCode := runTick(t, dir, "list", "--quiet", "--parent", "tick-parent")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -331,7 +331,7 @@ func TestParentScope(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--parent", "a3f")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--parent", "a3f")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -355,7 +355,7 @@ func TestParentScope(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runList(t, dir, "--parent", "a3f")
+		_, stderr, exitCode := runTick(t, dir, "list", "--parent", "a3f")
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
 		}
@@ -377,7 +377,7 @@ func TestParentScope(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, exitCode := runList(t, dir, "--parent", "zzz")
+		_, stderr, exitCode := runTick(t, dir, "list", "--parent", "zzz")
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
 		}
@@ -397,7 +397,7 @@ func TestParentScope(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
 		// All descendants are open or done, none are cancelled
-		stdout, stderr, exitCode := runList(t, dir, "--parent", "tick-parent", "--status", "cancelled")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--parent", "tick-parent", "--status", "cancelled")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}

@@ -43,7 +43,7 @@ func sectionIDs(t *testing.T, doc map[string]any, key string) []string {
 func assertSubListsMatchShow(t *testing.T, dir, output string) {
 	t.Helper()
 	doc := decodeToonDoc(t, output)
-	shown := decodeToonDoc(t, runToonCommand(t, dir, "show", mutationParentID))
+	shown := decodeToonDoc(t, runTickOK(t, dir, "show", mutationParentID))
 
 	assertIDOrder(t, sectionIDs(t, doc, "children"), mutationAuthoredChildren)
 	assertIDOrder(t, sectionIDs(t, doc, "blocked_by"), mutationDeclaredBlockers)
@@ -55,7 +55,7 @@ func TestMutationDetailSubListOrder(t *testing.T) {
 	t.Run("it lists children in creation order and blockers in declaration order after update", func(t *testing.T) {
 		dir, _ := setupRawProject(t, mutationSubListLines(t)...)
 
-		output := runToonCommand(t, dir, "update", mutationParentID, "--title", "Renamed")
+		output := runTickOK(t, dir, "update", mutationParentID, "--title", "Renamed")
 
 		assertSubListsMatchShow(t, dir, output)
 	})
@@ -63,16 +63,16 @@ func TestMutationDetailSubListOrder(t *testing.T) {
 	t.Run("it lists children in creation order and blockers in declaration order after note add", func(t *testing.T) {
 		dir, _ := setupRawProject(t, mutationSubListLines(t)...)
 
-		output := runToonCommand(t, dir, "note", "add", mutationParentID, "text")
+		output := runTickOK(t, dir, "note", "add", mutationParentID, "text")
 
 		assertSubListsMatchShow(t, dir, output)
 	})
 
 	t.Run("it lists children in creation order and blockers in declaration order after note remove", func(t *testing.T) {
 		dir, _ := setupRawProject(t, mutationSubListLines(t)...)
-		runToonCommand(t, dir, "note", "add", mutationParentID, "text")
+		runTickOK(t, dir, "note", "add", mutationParentID, "text")
 
-		output := runToonCommand(t, dir, "note", "remove", mutationParentID, "1")
+		output := runTickOK(t, dir, "note", "remove", mutationParentID, "1")
 
 		assertSubListsMatchShow(t, dir, output)
 	})
@@ -83,7 +83,7 @@ func TestMutationDetailSubListOrder(t *testing.T) {
 			fixtureTask{id: mutationLateBlocker, status: "open", seq: 2},
 		)...)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "create", "T", "--blocked-by", mutationLateBlocker+","+mutationEarlyBlocker))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "create", "T", "--blocked-by", mutationLateBlocker+","+mutationEarlyBlocker))
 		createdID, ok := doc["id"].(string)
 		if !ok {
 			t.Fatalf("id = %#v, want a string", doc["id"])

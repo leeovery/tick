@@ -240,7 +240,7 @@ func TestShowFieldFlag(t *testing.T) {
 	t.Run("it renders the named fields for a recognised selection", func(t *testing.T) {
 		dir := newProject(t)
 
-		selected, stderr, code := runShow(t, dir, "tick-a1b2c3", "--field", "title,status")
+		selected, stderr, code := runTick(t, dir, "--pretty", "show", "tick-a1b2c3", "--field", "title,status")
 		if code != 0 {
 			t.Fatalf("exit code with --field = %d, want 0; stderr = %q", code, stderr)
 		}
@@ -253,7 +253,7 @@ func TestShowFieldFlag(t *testing.T) {
 	t.Run("it resolves the task with the flag before the ID", func(t *testing.T) {
 		dir := newProject(t)
 
-		stdout, stderr, code := runShow(t, dir, "--field", "title", "tick-a1b2c3")
+		stdout, stderr, code := runTick(t, dir, "--pretty", "show", "--field", "title", "tick-a1b2c3")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
 		}
@@ -265,7 +265,7 @@ func TestShowFieldFlag(t *testing.T) {
 	t.Run("it recognises a name the task does not carry", func(t *testing.T) {
 		dir := newProject(t)
 
-		_, stderr, code := runShow(t, dir, "tick-a1b2c3", "--field", "closed")
+		_, stderr, code := runTick(t, dir, "show", "tick-a1b2c3", "--field", "closed")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
 		}
@@ -274,7 +274,7 @@ func TestShowFieldFlag(t *testing.T) {
 	t.Run("it rejects an unrecognised field name", func(t *testing.T) {
 		dir := newProject(t)
 
-		stdout, stderr, code := runShow(t, dir, "tick-a1b2c3", "--field", "titel")
+		stdout, stderr, code := runTick(t, dir, "--pretty", "show", "tick-a1b2c3", "--field", "titel")
 		if code == 0 {
 			t.Fatal("exit code = 0, want non-zero")
 		}
@@ -289,7 +289,7 @@ func TestShowFieldFlag(t *testing.T) {
 	t.Run("it rejects a blank name from an empty value", func(t *testing.T) {
 		dir := newProject(t)
 
-		stdout, stderr, code := runShow(t, dir, "tick-a1b2c3", "--field", "")
+		stdout, stderr, code := runTick(t, dir, "--pretty", "show", "tick-a1b2c3", "--field", "")
 		if code == 0 {
 			t.Fatal("exit code = 0, want non-zero")
 		}
@@ -304,7 +304,7 @@ func TestShowFieldFlag(t *testing.T) {
 	t.Run("it rejects a blank name from a doubled comma", func(t *testing.T) {
 		dir := newProject(t)
 
-		stdout, _, code := runShow(t, dir, "tick-a1b2c3", "--field", "title,,status")
+		stdout, _, code := runTick(t, dir, "--pretty", "show", "tick-a1b2c3", "--field", "title,,status")
 		if code == 0 {
 			t.Fatal("exit code = 0, want non-zero")
 		}
@@ -316,7 +316,7 @@ func TestShowFieldFlag(t *testing.T) {
 	t.Run("it rejects a trailing comma", func(t *testing.T) {
 		dir := newProject(t)
 
-		stdout, _, code := runShow(t, dir, "tick-a1b2c3", "--field", "title,")
+		stdout, _, code := runTick(t, dir, "--pretty", "show", "tick-a1b2c3", "--field", "title,")
 		if code == 0 {
 			t.Fatal("exit code = 0, want non-zero")
 		}
@@ -328,7 +328,7 @@ func TestShowFieldFlag(t *testing.T) {
 	t.Run("it rejects a flag with no value", func(t *testing.T) {
 		dir := newProject(t)
 
-		stdout, stderr, code := runShow(t, dir, "tick-a1b2c3", "--field")
+		stdout, stderr, code := runTick(t, dir, "--pretty", "show", "tick-a1b2c3", "--field")
 		if code == 0 {
 			t.Fatal("exit code = 0, want non-zero")
 		}
@@ -343,7 +343,7 @@ func TestShowFieldFlag(t *testing.T) {
 	t.Run("it reports a missing value when a global flag follows the flag", func(t *testing.T) {
 		dir := newProject(t)
 
-		_, stderr, code := runShow(t, dir, "tick-a1b2c3", "--field", "--json")
+		_, stderr, code := runTick(t, dir, "show", "tick-a1b2c3", "--field", "--json")
 		if code == 0 {
 			t.Fatal("exit code = 0, want non-zero")
 		}
@@ -355,7 +355,7 @@ func TestShowFieldFlag(t *testing.T) {
 	t.Run("it refuses quiet alongside a selection", func(t *testing.T) {
 		dir := newProject(t)
 
-		stdout, stderr, code := runShow(t, dir, "tick-a1b2c3", "--quiet", "--field", "title")
+		stdout, stderr, code := runTick(t, dir, "show", "tick-a1b2c3", "--quiet", "--field", "title")
 		if code == 0 {
 			t.Fatal("exit code = 0, want non-zero")
 		}
@@ -370,7 +370,7 @@ func TestShowFieldFlag(t *testing.T) {
 	t.Run("it still prints the ID under quiet with no selection", func(t *testing.T) {
 		dir := newProject(t)
 
-		stdout, stderr, code := runShow(t, dir, "tick-a1b2c3", "--quiet")
+		stdout, stderr, code := runTick(t, dir, "show", "tick-a1b2c3", "--quiet")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
 		}
@@ -382,7 +382,7 @@ func TestShowFieldFlag(t *testing.T) {
 	t.Run("it requires a task ID", func(t *testing.T) {
 		dir := newProject(t)
 
-		_, stderr, code := runShow(t, dir, "--field", "title")
+		_, stderr, code := runTick(t, dir, "show", "--field", "title")
 		if code == 0 {
 			t.Fatal("exit code = 0, want non-zero")
 		}
@@ -394,7 +394,7 @@ func TestShowFieldFlag(t *testing.T) {
 	t.Run("it keeps the flag off other commands", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, code := runCreate(t, dir, "New task", "--field", "title")
+		_, stderr, code := runTick(t, dir, "create", "New task", "--field", "title")
 		if code == 0 {
 			t.Fatal("exit code = 0, want non-zero")
 		}

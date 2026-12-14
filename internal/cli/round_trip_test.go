@@ -123,7 +123,7 @@ func TestAwkwardFixtureRoundTrip(t *testing.T) {
 	t.Run("it decodes the stored title out of the show document", func(t *testing.T) {
 		dir, tickDir, id := setupFixtureTask(t)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "show", id))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "show", id))
 		if got := toonString(t, doc, "title"); got != storedFixture(t, tickDir).Title {
 			t.Errorf("decoded title = %q, want %q", got, storedFixture(t, tickDir).Title)
 		}
@@ -132,7 +132,7 @@ func TestAwkwardFixtureRoundTrip(t *testing.T) {
 	t.Run("it decodes the stored description out of the show document", func(t *testing.T) {
 		dir, tickDir, id := setupFixtureTask(t)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "show", id))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "show", id))
 		want := storedFixture(t, tickDir).Description
 		if got := toonString(t, doc, "description"); got != want {
 			t.Errorf("decoded description = %q, want %q", got, want)
@@ -142,7 +142,7 @@ func TestAwkwardFixtureRoundTrip(t *testing.T) {
 	t.Run("it decodes the stored note text out of the show document", func(t *testing.T) {
 		dir, tickDir, id := setupFixtureTask(t)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "show", id))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "show", id))
 		rows := toonRows(t, doc, "notes")
 		if len(rows) != 1 {
 			t.Fatalf("decoded note count = %d, want 1", len(rows))
@@ -156,7 +156,7 @@ func TestAwkwardFixtureRoundTrip(t *testing.T) {
 	t.Run("it decodes the stored tags out of the show document", func(t *testing.T) {
 		dir, tickDir, id := setupFixtureTask(t)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "show", id))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "show", id))
 		// The detail query orders tags alphabetically.
 		assertToonStringList(t, doc, "tags", slices.Sorted(slices.Values(storedFixture(t, tickDir).Tags)))
 	})
@@ -164,7 +164,7 @@ func TestAwkwardFixtureRoundTrip(t *testing.T) {
 	t.Run("it decodes the stored refs out of the show document", func(t *testing.T) {
 		dir, tickDir, id := setupFixtureTask(t)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "show", id))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "show", id))
 		assertToonStringList(t, doc, "refs", storedFixture(t, tickDir).Refs)
 	})
 
@@ -189,7 +189,7 @@ func TestAwkwardFixtureRoundTrip(t *testing.T) {
 	t.Run("it writes the decoded title back unchanged", func(t *testing.T) {
 		dir, tickDir, id := setupFixtureTask(t)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "show", id))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "show", id))
 		decoded := toonString(t, doc, "title")
 
 		_, stderr, exitCode := runTick(t, dir, "update", id, "--title", decoded)
@@ -204,7 +204,7 @@ func TestAwkwardFixtureRoundTrip(t *testing.T) {
 	t.Run("it writes the decoded description back unchanged", func(t *testing.T) {
 		dir, tickDir, id := setupFixtureTask(t)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "show", id))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "show", id))
 		decoded := toonString(t, doc, "description")
 
 		_, stderr, exitCode := runTick(t, dir, "update", id, "--description", decoded)
@@ -219,7 +219,7 @@ func TestAwkwardFixtureRoundTrip(t *testing.T) {
 	t.Run("it writes the decoded note back as a second note with identical text", func(t *testing.T) {
 		dir, tickDir, id := setupFixtureTask(t)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "show", id))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "show", id))
 		rows := toonRows(t, doc, "notes")
 		decoded, ok := rows[0]["text"].(string)
 		if !ok {
@@ -261,7 +261,7 @@ func TestAwkwardFixtureRoundTrip(t *testing.T) {
 			t.Errorf("stored description = %q, want %q", stored.Description, wantDescription)
 		}
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "show", id))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "show", id))
 		_, stderr, exitCode = runTick(t, dir, "update", id,
 			"--title", toonString(t, doc, "title"),
 			"--description", toonString(t, doc, "description"))
@@ -367,7 +367,7 @@ func assertBareField(t *testing.T, dir, id, field, want string) {
 // single trailing newline removed.
 func bareField(t *testing.T, dir, id, field string) string {
 	t.Helper()
-	stdout, stderr, exitCode := runTick(t, dir, "show", id, "--field", field)
+	stdout, stderr, exitCode := runTick(t, dir, "--pretty", "show", id, "--field", field)
 	if exitCode != 0 {
 		t.Fatalf("show --field %s exit code = %d, want 0; stderr = %q", field, exitCode, stderr)
 	}
@@ -420,7 +420,7 @@ func refusedCarriers() []refusedCarrier {
 func createTaskWithRefusedNote(t *testing.T, dir string) string {
 	t.Helper()
 	id := createCarryingValue(t, dir, "title", "carrier title")
-	if _, _, exitCode := runToon(t, dir, "note", "add", id, "--", refusedNoteText); exitCode != 1 {
+	if _, _, exitCode := runTick(t, dir, "note", "add", id, "--", refusedNoteText); exitCode != 1 {
 		t.Fatalf("note add exit code = %d, want 1", exitCode)
 	}
 	return id
@@ -448,7 +448,7 @@ func TestRefusedCharacterRoundTrip(t *testing.T) {
 			dir, _ := setupTickProject(t)
 			id := carrier.seed(t, dir)
 
-			stdout, stderr, exitCode := runToon(t, dir, "show", id)
+			stdout, stderr, exitCode := runTick(t, dir, "show", id)
 
 			assertRefused(t, stdout, stderr, exitCode, id)
 		})

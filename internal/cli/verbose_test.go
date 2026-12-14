@@ -69,30 +69,22 @@ func TestVerboseLogger(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		var stdoutBuf, stderrBuf bytes.Buffer
-		app := &App{
-			Stdout: &stdoutBuf,
-			Stderr: &stderrBuf,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
 		// --quiet + --verbose: quiet silences stdout, verbose writes debug to stderr.
-		exitCode := app.Run(t.Context(), []string{"tick", "--quiet", "--verbose", "list"})
+		stdout, stderr, exitCode := runTick(t, dir, "--quiet", "--verbose", "list")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		// Quiet: stdout should only have task IDs (quiet list behavior).
-		if stdoutBuf.String() != "tick-aaa111\n" {
-			t.Errorf("stdout = %q, want %q", stdoutBuf.String(), "tick-aaa111\n")
+		if stdout != "tick-aaa111\n" {
+			t.Errorf("stdout = %q, want %q", stdout, "tick-aaa111\n")
 		}
 
 		// Verbose: stderr should contain verbose-prefixed lines.
-		stderrStr := stderrBuf.String()
-		if stderrStr == "" {
+		if stderr == "" {
 			t.Error("stderr should contain verbose output when --verbose is set")
 		}
-		for line := range strings.SplitSeq(strings.TrimSpace(stderrStr), "\n") {
+		for line := range strings.SplitSeq(strings.TrimSpace(stderr), "\n") {
 			if !strings.HasPrefix(line, "verbose: ") {
 				t.Errorf("verbose line %q does not have 'verbose: ' prefix", line)
 			}
@@ -109,29 +101,21 @@ func TestVerboseLogger(t *testing.T) {
 		for _, flag := range formats {
 			t.Run(flag, func(t *testing.T) {
 				dir, _ := setupTickProjectWithTasks(t, tasks)
-				var stdoutBuf, stderrBuf bytes.Buffer
-				app := &App{
-					Stdout: &stdoutBuf,
-					Stderr: &stderrBuf,
-					Getwd:  func() (string, error) { return dir, nil },
-					Clock:  testClock,
-				}
-				exitCode := app.Run(t.Context(), []string{"tick", "--verbose", flag, "list"})
+				stdout, stderr, exitCode := runTick(t, dir, "--verbose", flag, "list")
 				if exitCode != 0 {
-					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 				}
 
 				// Stdout should contain only formatted output, no "verbose:" lines.
-				if strings.Contains(stdoutBuf.String(), "verbose:") {
-					t.Errorf("stdout should not contain verbose lines, got %q", stdoutBuf.String())
+				if strings.Contains(stdout, "verbose:") {
+					t.Errorf("stdout should not contain verbose lines, got %q", stdout)
 				}
 
 				// Stderr should have verbose lines.
-				stderrStr := stderrBuf.String()
-				if stderrStr == "" {
+				if stderr == "" {
 					t.Errorf("stderr should contain verbose output with %s flag", flag)
 				}
-				for line := range strings.SplitSeq(strings.TrimSpace(stderrStr), "\n") {
+				for line := range strings.SplitSeq(strings.TrimSpace(stderr), "\n") {
 					if !strings.HasPrefix(line, "verbose: ") {
 						t.Errorf("verbose line %q does not have 'verbose: ' prefix", line)
 					}
@@ -148,34 +132,25 @@ func TestVerboseLogger(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		var stdoutBuf, stderrBuf bytes.Buffer
-		app := &App{
-			Stdout: &stdoutBuf,
-			Stderr: &stderrBuf,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-			IsTTY:  false, // Simulates pipe
-		}
-		exitCode := app.Run(t.Context(), []string{"tick", "--verbose", "list"})
+		stdout, stderr, exitCode := runTick(t, dir, "--verbose", "list")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		// Piped stdout should be pure TOON format — no verbose contamination.
-		stdoutStr := stdoutBuf.String()
-		if strings.Contains(stdoutStr, "verbose:") {
-			t.Errorf("piped stdout should not contain verbose lines, got %q", stdoutStr)
+		if strings.Contains(stdout, "verbose:") {
+			t.Errorf("piped stdout should not contain verbose lines, got %q", stdout)
 		}
 
 		// Count non-empty lines in stdout — these are the task lines only.
-		stdoutLines := strings.Split(strings.TrimSpace(stdoutStr), "\n")
+		stdoutLines := strings.Split(strings.TrimSpace(stdout), "\n")
 		// TOON list format: header line + 2 data lines = 3 lines.
 		if len(stdoutLines) < 2 {
-			t.Errorf("expected at least 2 stdout lines (header + tasks), got %d: %q", len(stdoutLines), stdoutStr)
+			t.Errorf("expected at least 2 stdout lines (header + tasks), got %d: %q", len(stdoutLines), stdout)
 		}
 
 		// Verbose goes to stderr.
-		if stderrBuf.String() == "" {
+		if stderr == "" {
 			t.Error("stderr should contain verbose output")
 		}
 	})
@@ -187,22 +162,15 @@ func TestVerboseLogger(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		var stdoutBuf, stderrBuf bytes.Buffer
-		app := &App{
-			Stdout: &stdoutBuf,
-			Stderr: &stderrBuf,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
 		// No --verbose flag.
-		exitCode := app.Run(t.Context(), []string{"tick", "list"})
+		_, stderr, exitCode := runTick(t, dir, "list")
 		if exitCode != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		// Stderr should be completely empty when verbose is off.
-		if stderrBuf.String() != "" {
-			t.Errorf("stderr should be empty when verbose off, got %q", stderrBuf.String())
+		if stderr != "" {
+			t.Errorf("stderr should be empty when verbose off, got %q", stderr)
 		}
 	})
 

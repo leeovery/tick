@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -9,23 +8,6 @@ import (
 
 	"github.com/leeovery/tick/internal/task"
 )
-
-// runBlocked runs the tick blocked command with the given args and returns stdout, stderr, and exit code.
-// Uses IsTTY=true to default to PrettyFormatter for consistent test output.
-func runBlocked(t *testing.T, dir string, args ...string) (stdout string, stderr string, exitCode int) {
-	t.Helper()
-	var stdoutBuf, stderrBuf bytes.Buffer
-	app := &App{
-		Stdout: &stdoutBuf,
-		Stderr: &stderrBuf,
-		Getwd:  func() (string, error) { return dir, nil },
-		Clock:  testClock,
-		IsTTY:  true,
-	}
-	fullArgs := append([]string{"tick", "blocked"}, args...)
-	code := app.Run(t.Context(), fullArgs)
-	return stdoutBuf.String(), stderrBuf.String(), code
-}
 
 func TestBlocked(t *testing.T) {
 	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
@@ -37,7 +19,7 @@ func TestBlocked(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runBlocked(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -61,7 +43,7 @@ func TestBlocked(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runBlocked(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -78,7 +60,7 @@ func TestBlocked(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runBlocked(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -95,7 +77,7 @@ func TestBlocked(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runBlocked(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -114,7 +96,7 @@ func TestBlocked(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runBlocked(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -134,7 +116,7 @@ func TestBlocked(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runBlocked(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -151,7 +133,7 @@ func TestBlocked(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runBlocked(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -168,7 +150,7 @@ func TestBlocked(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runBlocked(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -185,7 +167,7 @@ func TestBlocked(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runBlocked(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -199,7 +181,7 @@ func TestBlocked(t *testing.T) {
 	t.Run("it returns empty when no tasks exist", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		stdout, _, exitCode := runBlocked(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -221,7 +203,7 @@ func TestBlocked(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runBlocked(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -255,7 +237,7 @@ func TestBlocked(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runBlocked(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -283,7 +265,7 @@ func TestBlocked(t *testing.T) {
 	t.Run("it prints 'No tasks found.' when empty", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		stdout, _, exitCode := runBlocked(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -302,7 +284,7 @@ func TestBlocked(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runBlocked(t, dir, "--quiet")
+		stdout, _, exitCode := runTick(t, dir, "blocked", "--quiet")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -324,7 +306,7 @@ func TestBlocked(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runBlocked(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -347,7 +329,7 @@ func TestBlocked(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runBlocked(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -370,7 +352,7 @@ func TestBlocked(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runBlocked(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -392,7 +374,7 @@ func TestBlocked(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runBlocked(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -417,7 +399,7 @@ func TestBlocked(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
 		// Count ready tasks from list --ready
-		readyStdout, _, exitCode := runReady(t, dir, "--quiet")
+		readyStdout, _, exitCode := runTick(t, dir, "ready", "--quiet")
 		if exitCode != 0 {
 			t.Fatalf("ready exit code = %d, want 0", exitCode)
 		}
@@ -428,7 +410,7 @@ func TestBlocked(t *testing.T) {
 		}
 
 		// Get stats
-		statsStdout, _, exitCode := runStats(t, dir, "--json")
+		statsStdout, _, exitCode := runTick(t, dir, "stats", "--json")
 		if exitCode != 0 {
 			t.Fatalf("stats exit code = %d, want 0", exitCode)
 		}
@@ -464,7 +446,7 @@ func TestBlocked(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runBlocked(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -486,7 +468,7 @@ func TestCancelUnblocksDependents(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
 		// Before cancel: dependent should be in blocked
-		stdout, _, exitCode := runBlocked(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -495,21 +477,12 @@ func TestCancelUnblocksDependents(t *testing.T) {
 		}
 
 		// Cancel the blocker
-		var stdoutBuf, stderrBuf bytes.Buffer
-		app := &App{
-			Stdout: &stdoutBuf,
-			Stderr: &stderrBuf,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-			IsTTY:  true,
-		}
-		exitCode = app.Run(t.Context(), []string{"tick", "cancel", "tick-blk111"})
-		if exitCode != 0 {
-			t.Fatalf("cancel exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+		if _, stderr, exitCode := runTick(t, dir, "cancel", "tick-blk111"); exitCode != 0 {
+			t.Fatalf("cancel exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		// After cancel: dependent should NOT be in blocked
-		stdout, _, exitCode = runBlocked(t, dir)
+		stdout, _, exitCode = runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -518,7 +491,7 @@ func TestCancelUnblocksDependents(t *testing.T) {
 		}
 
 		// After cancel: dependent should be in ready
-		stdout, _, exitCode = runReady(t, dir)
+		stdout, _, exitCode = runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -536,20 +509,13 @@ func TestCancelUnblocksDependents(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
 		// Cancel the blocker
-		var stdoutBuf, stderrBuf bytes.Buffer
-		app := &App{
-			Stdout: &stdoutBuf,
-			Stderr: &stderrBuf,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
-		exitCode := app.Run(t.Context(), []string{"tick", "cancel", "tick-blk111"})
+		_, stderr, exitCode := runTick(t, dir, "cancel", "tick-blk111")
 		if exitCode != 0 {
-			t.Fatalf("cancel exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+			t.Fatalf("cancel exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		// Both dependents should appear in ready
-		stdout, _, exitCode := runReady(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -561,7 +527,7 @@ func TestCancelUnblocksDependents(t *testing.T) {
 		}
 
 		// Neither should be in blocked
-		stdout, _, exitCode = runBlocked(t, dir)
+		stdout, _, exitCode = runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -582,20 +548,13 @@ func TestCancelUnblocksDependents(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
 		// Cancel only blocker 1
-		var stdoutBuf, stderrBuf bytes.Buffer
-		app := &App{
-			Stdout: &stdoutBuf,
-			Stderr: &stderrBuf,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
-		exitCode := app.Run(t.Context(), []string{"tick", "cancel", "tick-blk111"})
+		_, stderr, exitCode := runTick(t, dir, "cancel", "tick-blk111")
 		if exitCode != 0 {
-			t.Fatalf("cancel exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
+			t.Fatalf("cancel exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 
 		// Dependent should still be in blocked (blocker 2 still open)
-		stdout, _, exitCode := runBlocked(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -604,7 +563,7 @@ func TestCancelUnblocksDependents(t *testing.T) {
 		}
 
 		// Dependent should NOT be in ready
-		stdout, _, exitCode = runReady(t, dir)
+		stdout, _, exitCode = runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}

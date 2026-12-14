@@ -211,16 +211,16 @@ func TestDetailCommandsCarryNoChangedSection(t *testing.T) {
 	t.Run("it carries no changed section on note add", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, seed)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "note", "add", "tick-aaa111", "A note"))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "note", "add", "tick-aaa111", "A note"))
 
 		assertToonKeysAbsent(t, doc, "changed")
 	})
 
 	t.Run("it carries no changed section on note remove", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, seed)
-		runToonCommand(t, dir, "note", "add", "tick-aaa111", "A note")
+		runTickOK(t, dir, "note", "add", "tick-aaa111", "A note")
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "note", "remove", "tick-aaa111", "1"))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "note", "remove", "tick-aaa111", "1"))
 
 		assertToonKeysAbsent(t, doc, "changed")
 	})
@@ -228,7 +228,7 @@ func TestDetailCommandsCarryNoChangedSection(t *testing.T) {
 	t.Run("it carries no changed section on show", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, seed)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "show", "tick-aaa111"))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "show", "tick-aaa111"))
 
 		assertToonKeysAbsent(t, doc, "changed")
 	})

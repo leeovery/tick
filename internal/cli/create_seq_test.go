@@ -18,7 +18,7 @@ import (
 // createTaskID runs tick create with title and returns the new task's ID.
 func createTaskID(t *testing.T, dir, tickDir, title string) string {
 	t.Helper()
-	runToonCommand(t, dir, "create", title)
+	runTickOK(t, dir, "create", title)
 	for _, tk := range readPersistedTasks(t, tickDir) {
 		if tk.Title == title {
 			return string(tk.ID)
@@ -114,7 +114,7 @@ func TestCreateAssignsSequence(t *testing.T) {
 			t.Fatalf("failed to read tasks.jsonl: %v", err)
 		}
 
-		_, stderr, exitCode := runCreate(t, dir, "new")
+		_, stderr, exitCode := runTick(t, dir, "create", "new")
 
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
@@ -149,14 +149,14 @@ func TestCreateAssignsSequence(t *testing.T) {
 		}
 
 		assertKept("create")
-		runToonCommand(t, dir, "remove", otherID, "--force")
+		runTickOK(t, dir, "remove", otherID, "--force")
 		assertKept("remove")
-		runToonCommand(t, dir, "update", keptID, "--title", "kept renamed")
+		runTickOK(t, dir, "update", keptID, "--title", "kept renamed")
 		assertKept("update")
 		createTaskID(t, dir, tickDir, "later-1")
 		createTaskID(t, dir, tickDir, "later-2")
 		assertKept("further creates")
-		runToonCommand(t, dir, "rebuild")
+		runTickOK(t, dir, "rebuild")
 		assertKept("rebuild")
 	})
 
@@ -171,7 +171,7 @@ func TestCreateAssignsSequence(t *testing.T) {
 			t.Fatalf("A, B, C seqs = %v, want [1 2 3]", got)
 		}
 
-		runToonCommand(t, dir, "remove", idC, "--force")
+		runTickOK(t, dir, "remove", idC, "--force")
 		idD := createTaskID(t, dir, tickDir, "D")
 
 		if got := persistedSeqs(t, tickDir)[idD]; got != 3 {

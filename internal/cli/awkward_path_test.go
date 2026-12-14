@@ -22,15 +22,15 @@ func TestProjectUnderAnAwkwardPath(t *testing.T) {
 		}
 
 		id := strings.TrimSpace(runTickOK(t, dir, "create", "Awkward", "--quiet"))
-		runTickOK(t, dir, "update", id, "--title", "Still awkward")
-		if out := runTickOK(t, dir, "show", id, "--field", "title"); out != "Still awkward\n" {
+		runTickOK(t, dir, "--pretty", "update", id, "--title", "Still awkward")
+		if out := runTickOK(t, dir, "--pretty", "show", id, "--field", "title"); out != "Still awkward\n" {
 			t.Errorf("show title = %q, want %q", out, "Still awkward\n")
 		}
 		if out := runTickOK(t, dir, "list", "--quiet"); out != id+"\n" {
 			t.Errorf("list = %q, want %q", out, id+"\n")
 		}
-		runTickOK(t, dir, "stats")
-		if out := runTickOK(t, dir, "doctor"); !strings.Contains(out, "✓ Cache: OK") {
+		runTickOK(t, dir, "--pretty", "stats")
+		if out := runTickOK(t, dir, "--pretty", "doctor"); !strings.Contains(out, "✓ Cache: OK") {
 			t.Errorf("doctor on a fresh cache = %q, want Cache OK", out)
 		}
 

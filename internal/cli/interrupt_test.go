@@ -13,21 +13,6 @@ import (
 	"github.com/leeovery/tick/internal/task"
 )
 
-// runInterruptible runs tick with args under ctx, reading stdin, and returns
-// what it printed and its exit code.
-func runInterruptible(ctx context.Context, dir string, stdin io.Reader, args ...string) (stdout, stderr string, code int) {
-	var stdoutBuf, stderrBuf bytes.Buffer
-	app := &App{
-		Stdout: &stdoutBuf,
-		Stderr: &stderrBuf,
-		Stdin:  stdin,
-		Getwd:  func() (string, error) { return dir, nil },
-		Clock:  testClock,
-	}
-	code = app.Run(ctx, append([]string{"tick"}, args...))
-	return stdoutBuf.String(), stderrBuf.String(), code
-}
-
 // interruptedContext is a context already ended, as an interrupt ends a run's.
 func interruptedContext(t *testing.T) context.Context {
 	t.Helper()
@@ -78,7 +63,7 @@ func TestInterruptExits130AndPrintsNothing(t *testing.T) {
 			dir, tickDir := setupTickProjectWithTasks(t, seeded)
 			before := readJSONLBytes(t, tickDir)
 
-			stdout, stderr, code := runInterruptible(interruptedContext(t), dir, strings.NewReader(""), tt.args...)
+			stdout, stderr, code := newTestApp(t, inDir(dir)).runIn(interruptedContext(t), tt.args...)
 
 			if code != exitInterrupted {
 				t.Errorf("tick %s, interrupted: exit code = %d, want %d", strings.Join(tt.args, " "), code, exitInterrupted)
@@ -93,7 +78,7 @@ func TestInterruptExits130AndPrintsNothing(t *testing.T) {
 	}
 
 	t.Run("it keeps the outcome of a command the interrupt cut nothing short of", func(t *testing.T) {
-		stdout, stderr, code := runInterruptible(interruptedContext(t), t.TempDir(), strings.NewReader(""), "version")
+		stdout, stderr, code := newTestApp(t).runIn(interruptedContext(t), "version")
 
 		if code != 0 || stdout != "tick version "+Version+"\n" || stderr != "" {
 			t.Errorf("tick version, interrupted: exit %d, stdout %q, stderr %q; want 0, the version, nothing", code, stdout, stderr)
@@ -106,7 +91,7 @@ func TestInterruptExits130AndPrintsNothing(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
 
-		stdout, stderr, code := runInterruptible(ctx, dir, newInterruptingReader(t, cancel), "remove", "tick-aaa111")
+		stdout, stderr, code := newTestApp(t, inDir(dir), withStdin(newInterruptingReader(t, cancel))).runIn(ctx, "remove", "tick-aaa111")
 
 		if code != exitInterrupted {
 			t.Errorf("tick remove, interrupted at the prompt: exit code = %d, want %d", code, exitInterrupted)
@@ -167,17 +152,9 @@ func runInterruptedAt(t *testing.T, dir, at string, args ...string) (stdout, std
 	t.Helper()
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	var stdoutBuf bytes.Buffer
 	stderrBuf := &interruptingStderr{interrupt: cancel, at: at}
-	app := &App{
-		Stdout: &stdoutBuf,
-		Stderr: stderrBuf,
-		Stdin:  strings.NewReader(""),
-		Getwd:  func() (string, error) { return dir, nil },
-		Clock:  testClock,
-	}
-	code = app.Run(ctx, append([]string{"tick", "--verbose"}, args...))
-	return stdoutBuf.String(), stderrBuf.String(), code
+	stdout, _, code = newTestApp(t, inDir(dir), withStderr(stderrBuf)).runIn(ctx, append([]string{"--verbose"}, args...)...)
+	return stdout, stderrBuf.String(), code
 }
 
 func TestInterruptDuringTheWriteReportsTheWrite(t *testing.T) {

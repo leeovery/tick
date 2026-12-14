@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -416,18 +415,7 @@ func findREADMEBlock(fences []readmeFence, sample readmeSample) (string, error) 
 
 func runREADMECommand(t *testing.T, dir string, format string, args []string) string {
 	t.Helper()
-	var stdoutBuf, stderrBuf bytes.Buffer
-	app := &App{
-		Stdout: &stdoutBuf,
-		Stderr: &stderrBuf,
-		Getwd:  func() (string, error) { return dir, nil },
-		Clock:  testClock,
-	}
-	full := append([]string{"tick", format}, args...)
-	if code := app.Run(t.Context(), full); code != 0 {
-		t.Fatalf("%v exit code = %d, want 0; stderr = %q", full, code, stderrBuf.String())
-	}
-	return stdoutBuf.String()
+	return runTickOK(t, dir, append([]string{format}, args...)...)
 }
 
 func TestREADMESamplesMatchRenderedOutput(t *testing.T) {

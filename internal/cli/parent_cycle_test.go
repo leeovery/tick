@@ -50,7 +50,7 @@ func TestCommandsEndAtAStoredParentCycle(t *testing.T) {
 }
 
 func TestDoctorReportsAStoredParentCycle(t *testing.T) {
-	stdout, _, code := runDoctor(t, parentCycleProject(t))
+	stdout, _, code := runTick(t, parentCycleProject(t), "doctor")
 
 	if code != 1 {
 		t.Errorf("tick doctor exit code = %d, want 1", code)

@@ -12,7 +12,7 @@ func TestAgent(t *testing.T) {
 	t.Run("it prints the agent guide alone in a project", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		stdout, stderr, exitCode := runTick(t, dir, "agent")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "agent")
 
 		if exitCode != 0 || stdout != agentGuide || stderr != "" {
 			t.Errorf("tick agent = %d, stdout %q, stderr %q; want 0, the guide alone and nothing", exitCode, stdout, stderr)
@@ -29,7 +29,7 @@ func TestAgent(t *testing.T) {
 	})
 
 	t.Run("it says the project isn't set up, then prints the guide, outside a project", func(t *testing.T) {
-		stdout, stderr, exitCode := runTick(t, t.TempDir(), "agent")
+		stdout, stderr, exitCode := runTick(t, t.TempDir(), "--pretty", "agent")
 
 		want := "This project isn't set up for Tick: run `tick setup` and follow it.\n\n" + agentGuide
 		if exitCode != 0 || stdout != want || stderr != "" {

@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"encoding/json"
 	"slices"
 	"strings"
@@ -10,40 +9,6 @@ import (
 
 	"github.com/leeovery/tick/internal/task"
 )
-
-// runList runs the tick list command with the given args and returns stdout, stderr, and exit code.
-// Uses IsTTY=true to default to PrettyFormatter for consistent test output.
-func runList(t *testing.T, dir string, args ...string) (stdout string, stderr string, exitCode int) {
-	t.Helper()
-	var stdoutBuf, stderrBuf bytes.Buffer
-	app := &App{
-		Stdout: &stdoutBuf,
-		Stderr: &stderrBuf,
-		Getwd:  func() (string, error) { return dir, nil },
-		Clock:  testClock,
-		IsTTY:  true,
-	}
-	fullArgs := append([]string{"tick", "list"}, args...)
-	code := app.Run(t.Context(), fullArgs)
-	return stdoutBuf.String(), stderrBuf.String(), code
-}
-
-// runShow runs the tick show command with the given args and returns stdout, stderr, and exit code.
-// Uses IsTTY=true to default to PrettyFormatter for consistent test output.
-func runShow(t *testing.T, dir string, args ...string) (stdout string, stderr string, exitCode int) {
-	t.Helper()
-	var stdoutBuf, stderrBuf bytes.Buffer
-	app := &App{
-		Stdout: &stdoutBuf,
-		Stderr: &stderrBuf,
-		Getwd:  func() (string, error) { return dir, nil },
-		Clock:  testClock,
-		IsTTY:  true,
-	}
-	fullArgs := append([]string{"tick", "show"}, args...)
-	code := app.Run(t.Context(), fullArgs)
-	return stdoutBuf.String(), stderrBuf.String(), code
-}
 
 func TestList(t *testing.T) {
 	t.Run("it lists all tasks with aligned columns", func(t *testing.T) {
@@ -54,7 +19,7 @@ func TestList(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -91,7 +56,7 @@ func TestList(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runList(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "list")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -120,7 +85,7 @@ func TestList(t *testing.T) {
 	t.Run("it prints 'No tasks found.' when no tasks exist", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		stdout, _, exitCode := runList(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "list")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -139,7 +104,7 @@ func TestList(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runList(t, dir, "--quiet")
+		stdout, _, exitCode := runTick(t, dir, "list", "--quiet")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -159,11 +124,11 @@ func TestList(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
 		// Run list twice — second call should still work (cache built on first, fresh on second)
-		stdout1, _, exitCode1 := runList(t, dir)
+		stdout1, _, exitCode1 := runTick(t, dir, "--pretty", "list")
 		if exitCode1 != 0 {
 			t.Fatalf("first list: exit code = %d, want 0", exitCode1)
 		}
-		stdout2, _, exitCode2 := runList(t, dir)
+		stdout2, _, exitCode2 := runTick(t, dir, "--pretty", "list")
 		if exitCode2 != 0 {
 			t.Fatalf("second list: exit code = %d, want 0", exitCode2)
 		}
@@ -180,7 +145,7 @@ func TestList(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -201,7 +166,7 @@ func TestShow(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runShow(t, dir, "tick-c3d4c3")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-c3d4c3")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -227,7 +192,7 @@ func TestShow(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runShow(t, dir, "tick-bbb222")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-bbb222")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -248,7 +213,7 @@ func TestShow(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runShow(t, dir, "tick-parent")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-parent")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -268,7 +233,7 @@ func TestShow(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runShow(t, dir, "tick-aaa111")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -288,7 +253,7 @@ func TestShow(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runShow(t, dir, "tick-aaa111")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -305,7 +270,7 @@ func TestShow(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runShow(t, dir, "tick-aaa111")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -322,7 +287,7 @@ func TestShow(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runShow(t, dir, "tick-aaa111")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -340,7 +305,7 @@ func TestShow(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runShow(t, dir, "tick-child1")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-child1")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -357,7 +322,7 @@ func TestShow(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runShow(t, dir, "tick-aaa111")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -375,7 +340,7 @@ func TestShow(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runShow(t, dir, "tick-done11")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-done11")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -392,7 +357,7 @@ func TestShow(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runShow(t, dir, "tick-open11")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-open11")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -405,7 +370,7 @@ func TestShow(t *testing.T) {
 	t.Run("it errors when task ID not found", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runShow(t, dir, "tick-xyz123")
+		_, stderr, exitCode := runTick(t, dir, "show", "tick-xyz123")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -417,7 +382,7 @@ func TestShow(t *testing.T) {
 	t.Run("it errors when no ID argument provided to show", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runShow(t, dir)
+		_, stderr, exitCode := runTick(t, dir, "show")
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
@@ -433,7 +398,7 @@ func TestShow(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runShow(t, dir, "TICK-AAA111")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "TICK-AAA111")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -450,7 +415,7 @@ func TestShow(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runShow(t, dir, "--quiet", "tick-aaa111")
+		stdout, _, exitCode := runTick(t, dir, "show", "--quiet", "tick-aaa111")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -469,11 +434,11 @@ func TestShow(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
 		// Run show twice — second call should still work (cache built on first, fresh on second)
-		stdout1, _, exitCode1 := runShow(t, dir, "tick-aaa111")
+		stdout1, _, exitCode1 := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode1 != 0 {
 			t.Fatalf("first show: exit code = %d, want 0", exitCode1)
 		}
-		stdout2, _, exitCode2 := runShow(t, dir, "tick-aaa111")
+		stdout2, _, exitCode2 := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode2 != 0 {
 			t.Fatalf("second show: exit code = %d, want 0", exitCode2)
 		}
@@ -489,7 +454,7 @@ func TestShow(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runShow(t, dir, "tick-aaa111")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -506,7 +471,7 @@ func TestShow(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runShow(t, dir, "tick-aaa111")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -523,7 +488,7 @@ func TestShow(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runShow(t, dir, "tick-aaa111")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -541,7 +506,7 @@ func TestShow(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runShow(t, dir, "tick-aaa111")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -561,7 +526,7 @@ func TestShow(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runShow(t, dir, "tick-aaa111")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -585,7 +550,7 @@ func TestShow(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runShow(t, dir, "tick-aaa111")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -607,7 +572,7 @@ func TestShow(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runShow(t, dir, "tick-aaa111")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -631,7 +596,7 @@ func TestShow(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runShow(t, dir, "tick-aaa111")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -649,7 +614,7 @@ func TestShow(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runShow(t, dir, "tick-aaa111")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -667,7 +632,7 @@ func TestShow(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runShow(t, dir, "tick-aaa111")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "show", "tick-aaa111")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -680,7 +645,7 @@ func TestShow(t *testing.T) {
 	t.Run("it displays type in post-mutation output after create with --type", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		stdout, stderr, exitCode := runCreate(t, dir, "Feature task", "--type", "feature")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "create", "Feature task", "--type", "feature")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -698,7 +663,7 @@ func TestShow(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runUpdate(t, dir, "tick-aaa111", "--title", "Updated title")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "update", "tick-aaa111", "--title", "Updated title")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -726,7 +691,7 @@ func TestShowBareField(t *testing.T) {
 
 	bare := func(t *testing.T, dir string, args ...string) string {
 		t.Helper()
-		stdout, stderr, code := runShow(t, dir, args...)
+		stdout, stderr, code := newTestApp(t, inDir(dir), onTTY).run(t, append([]string{"show"}, args...)...)
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
 		}
@@ -871,7 +836,7 @@ func TestShowFilteredDocument(t *testing.T) {
 
 	show := func(t *testing.T, dir string, args ...string) string {
 		t.Helper()
-		stdout, stderr, code := runShow(t, dir, args...)
+		stdout, stderr, code := newTestApp(t, inDir(dir), onTTY).run(t, append([]string{"show"}, args...)...)
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
 		}
@@ -1079,7 +1044,7 @@ func TestShowFieldPositions(t *testing.T) {
 
 	show := func(t *testing.T, dir string, args ...string) string {
 		t.Helper()
-		stdout, stderr, code := runShow(t, dir, args...)
+		stdout, stderr, code := newTestApp(t, inDir(dir), onTTY).run(t, append([]string{"show"}, args...)...)
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
 		}
@@ -1298,7 +1263,7 @@ func TestShowFieldPositionOutOfRange(t *testing.T) {
 
 	assertRejected := func(t *testing.T, dir string, field string, want string, wantCode int) {
 		t.Helper()
-		stdout, stderr, code := runShow(t, dir, "tick-a1b2c3", "--field", field)
+		stdout, stderr, code := runTick(t, dir, "--pretty", "show", "tick-a1b2c3", "--field", field)
 		if code != wantCode {
 			t.Fatalf("exit code = %d for --field %s, want %d; stdout = %q", code, field, wantCode, stdout)
 		}
@@ -1350,7 +1315,7 @@ func TestShowFieldPositionOutOfRange(t *testing.T) {
 	})
 
 	t.Run("it keeps the unrecognised-name error for a non-numeric suffix", func(t *testing.T) {
-		_, stderr, code := runShow(t, richProject(t), "tick-a1b2c3", "--field", "notes.x")
+		_, stderr, code := runTick(t, richProject(t), "show", "tick-a1b2c3", "--field", "notes.x")
 		if code == 0 {
 			t.Fatalf("exit code = 0, want non-zero")
 		}
@@ -1361,7 +1326,7 @@ func TestShowFieldPositionOutOfRange(t *testing.T) {
 	})
 
 	t.Run("it still succeeds for a whole section the task does not carry", func(t *testing.T) {
-		stdout, stderr, code := runShow(t, bareProject(t), "tick-a1b2c3", "--field", "tags")
+		stdout, stderr, code := runTick(t, bareProject(t), "--pretty", "show", "tick-a1b2c3", "--field", "tags")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
 		}
@@ -1371,7 +1336,7 @@ func TestShowFieldPositionOutOfRange(t *testing.T) {
 	})
 
 	t.Run("it still succeeds for a whole always-present section that is empty", func(t *testing.T) {
-		stdout, stderr, code := runShow(t, bareProject(t), "tick-a1b2c3", "--toon", "--field", "notes")
+		stdout, stderr, code := runTick(t, bareProject(t), "show", "tick-a1b2c3", "--toon", "--field", "notes")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
 		}
@@ -1382,7 +1347,7 @@ func TestShowFieldPositionOutOfRange(t *testing.T) {
 	t.Run("it renders an in-range position normally", func(t *testing.T) {
 		dir := richProject(t)
 
-		stdout, stderr, code := runShow(t, dir, "tick-a1b2c3", "--field", "notes.2")
+		stdout, stderr, code := runTick(t, dir, "--pretty", "show", "tick-a1b2c3", "--field", "notes.2")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
 		}
@@ -1391,7 +1356,7 @@ func TestShowFieldPositionOutOfRange(t *testing.T) {
 		}
 
 		for _, format := range []string{"--toon", "--pretty", "--json"} {
-			_, stderr, code := runShow(t, dir, "tick-a1b2c3", format, "--field", "title,notes.2")
+			_, stderr, code := runTick(t, dir, "show", "tick-a1b2c3", format, "--field", "title,notes.2")
 			if code != 0 {
 				t.Fatalf("exit code = %d for %s, want 0; stderr = %q", code, format, stderr)
 			}

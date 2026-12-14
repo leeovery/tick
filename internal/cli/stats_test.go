@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -9,22 +8,6 @@ import (
 
 	"github.com/leeovery/tick/internal/task"
 )
-
-// runStats runs the tick stats command with the given args and returns stdout, stderr, and exit code.
-func runStats(t *testing.T, dir string, args ...string) (stdout string, stderr string, exitCode int) {
-	t.Helper()
-	var stdoutBuf, stderrBuf bytes.Buffer
-	app := &App{
-		Stdout: &stdoutBuf,
-		Stderr: &stderrBuf,
-		Getwd:  func() (string, error) { return dir, nil },
-		Clock:  testClock,
-		IsTTY:  false, // default to TOON format
-	}
-	fullArgs := append([]string{"tick", "stats"}, args...)
-	code := app.Run(t.Context(), fullArgs)
-	return stdoutBuf.String(), stderrBuf.String(), code
-}
 
 func TestStats(t *testing.T) {
 	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
@@ -43,7 +26,7 @@ func TestStats(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
 		// Use --json for structured parsing.
-		stdout, stderr, exitCode := runStats(t, dir, "--json")
+		stdout, stderr, exitCode := runTick(t, dir, "stats", "--json")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -90,7 +73,7 @@ func TestStats(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runStats(t, dir, "--json")
+		stdout, stderr, exitCode := runTick(t, dir, "stats", "--json")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -128,7 +111,7 @@ func TestStats(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runStats(t, dir, "--json")
+		stdout, stderr, exitCode := runTick(t, dir, "stats", "--json")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -177,7 +160,7 @@ func TestStats(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runStats(t, dir, "--json")
+		stdout, stderr, exitCode := runTick(t, dir, "stats", "--json")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -207,7 +190,7 @@ func TestStats(t *testing.T) {
 	t.Run("it returns all zeros for empty project", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		stdout, stderr, exitCode := runStats(t, dir, "--json")
+		stdout, stderr, exitCode := runTick(t, dir, "stats", "--json")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -256,7 +239,7 @@ func TestStats(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
 		// IsTTY=false defaults to TOON
-		stdout, stderr, exitCode := runStats(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "stats")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -291,7 +274,7 @@ func TestStats(t *testing.T) {
 	t.Run("it decodes stats for a project with no tasks", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		stdout, stderr, exitCode := runStats(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "stats")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -321,7 +304,7 @@ func TestStats(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runStats(t, dir, "--pretty")
+		stdout, stderr, exitCode := runTick(t, dir, "stats", "--pretty")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -359,7 +342,7 @@ func TestStats(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runStats(t, dir, "--json")
+		stdout, stderr, exitCode := runTick(t, dir, "stats", "--json")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -408,7 +391,7 @@ func TestStats(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runStats(t, dir, "--quiet")
+		stdout, stderr, exitCode := runTick(t, dir, "stats", "--quiet")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}

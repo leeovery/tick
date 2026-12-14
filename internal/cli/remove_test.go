@@ -16,30 +16,6 @@ import (
 	"github.com/leeovery/tick/internal/task"
 )
 
-// runRemoveWithStdin runs a tick remove command with custom stdin and returns stdout, stderr, and exit code.
-// Uses IsTTY=true to default to PrettyFormatter for consistent test output.
-func runRemoveWithStdin(t *testing.T, dir string, stdin string, args ...string) (stdout string, stderr string, exitCode int) {
-	t.Helper()
-	return runRemoveWithReader(t, dir, strings.NewReader(stdin), args...)
-}
-
-// runRemoveWithReader runs a tick remove command reading stdin from the given reader.
-func runRemoveWithReader(t *testing.T, dir string, stdin io.Reader, args ...string) (stdout string, stderr string, exitCode int) {
-	t.Helper()
-	var stdoutBuf, stderrBuf bytes.Buffer
-	app := &App{
-		Stdout: &stdoutBuf,
-		Stderr: &stderrBuf,
-		Stdin:  stdin,
-		Getwd:  func() (string, error) { return dir, nil },
-		Clock:  testClock,
-		IsTTY:  true,
-	}
-	fullArgs := append([]string{"tick", "remove"}, args...)
-	code := app.Run(t.Context(), fullArgs)
-	return stdoutBuf.String(), stderrBuf.String(), code
-}
-
 // promptRefusingWriter refuses its first write, the prompt, and records the
 // rest.
 type promptRefusingWriter struct {
@@ -53,14 +29,6 @@ func (w *promptRefusingWriter) Write(p []byte) (int, error) {
 		return 0, errStdoutFull
 	}
 	return w.Buffer.Write(p)
-}
-
-// runRemove runs a tick remove command and returns stdout, stderr, and exit code.
-// Uses IsTTY=true to default to PrettyFormatter for consistent test output.
-// Provides empty stdin — for tests that need custom stdin, use runRemoveWithStdin.
-func runRemove(t *testing.T, dir string, args ...string) (stdout string, stderr string, exitCode int) {
-	t.Helper()
-	return runRemoveWithStdin(t, dir, "", args...)
 }
 
 // readJSONLBytes reads the raw bytes of the tasks.jsonl file.
@@ -87,7 +55,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		_, _, exitCode := runRemove(t, dir, "tick-abc123", "--force")
+		_, _, exitCode := runTick(t, dir, "remove", "tick-abc123", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -108,7 +76,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		_, _, exitCode := runRemove(t, dir, "TICK-ABC123", "--force")
+		_, _, exitCode := runTick(t, dir, "remove", "TICK-ABC123", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -136,7 +104,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB, taskC})
 
-		_, _, exitCode := runRemove(t, dir, "tick-abc123", "--force")
+		_, _, exitCode := runTick(t, dir, "remove", "tick-abc123", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -184,7 +152,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB, taskC})
 
-		stdout, _, exitCode := runRemove(t, dir, "tick-abc123", "--force")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "remove", "tick-abc123", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -208,7 +176,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		stdout, _, exitCode := runRemove(t, dir, "tick-abc123", "--force")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "remove", "tick-abc123", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -228,7 +196,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		stdout, stderr, exitCode := runRemove(t, dir, "--quiet", "tick-abc123", "--force")
+		stdout, stderr, exitCode := runTick(t, dir, "remove", "--quiet", "tick-abc123", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -247,7 +215,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		_, stderr, exitCode := runRemove(t, dir, "tick-abc123")
+		_, stderr, exitCode := runTick(t, dir, "remove", "tick-abc123")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -259,7 +227,7 @@ func TestRunRemove(t *testing.T) {
 	t.Run("it errors when no task ID is provided", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runRemove(t, dir, "--force")
+		_, stderr, exitCode := runTick(t, dir, "remove", "--force")
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
@@ -271,7 +239,7 @@ func TestRunRemove(t *testing.T) {
 	t.Run("it errors when task ID is not found", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runRemove(t, dir, "tick-nonexist", "--force")
+		_, stderr, exitCode := runTick(t, dir, "remove", "tick-nonexist", "--force")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -287,18 +255,9 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		var stdoutBuf, stderrBuf bytes.Buffer
-		app := &App{
-			Stdout: &stdoutBuf,
-			Stderr: &stderrBuf,
-			Stdin:  strings.NewReader(""),
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-			IsTTY:  true,
-		}
-		code := app.Run(t.Context(), []string{"tick", "remove", "tick-abc123", "--force"})
+		_, stderr, code := runTick(t, dir, "remove", "tick-abc123", "--force")
 		if code != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderrBuf.String())
+			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -315,15 +274,8 @@ func TestRunRemove(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		stderr := &promptRefusingWriter{}
-		app := &App{
-			Stdout: io.Discard,
-			Stderr: stderr,
-			Stdin:  strings.NewReader("y\n"),
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-			IsTTY:  true,
-		}
-		if code := app.Run(t.Context(), []string{"tick", "remove", "tick-abc123"}); code != 1 {
+		app := newTestApp(t, inDir(dir), withStdin(strings.NewReader("y\n")), withStderr(stderr))
+		if _, _, code := app.run(t, "remove", "tick-abc123"); code != 1 {
 			t.Errorf("exit code = %d, want 1", code)
 		}
 		if want := "Error: could not show the confirmation prompt: no space left on device\n"; stderr.String() != want {
@@ -338,7 +290,7 @@ func TestRunRemove(t *testing.T) {
 	t.Run("it returns exact spec-mandated message when no arguments provided", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runRemove(t, dir)
+		_, stderr, exitCode := runTick(t, dir, "remove")
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
@@ -351,7 +303,7 @@ func TestRunRemove(t *testing.T) {
 	t.Run("it returns not-found error for nonexistent task ID", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runRemove(t, dir, "tick-nonexist", "--force")
+		_, stderr, exitCode := runTick(t, dir, "remove", "tick-nonexist", "--force")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -368,19 +320,9 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		var stdoutBuf, stderrBuf bytes.Buffer
-		stdinReader := strings.NewReader("")
-		app := &App{
-			Stdout: &stdoutBuf,
-			Stderr: &stderrBuf,
-			Stdin:  stdinReader,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-			IsTTY:  true,
-		}
-		code := app.Run(t.Context(), []string{"tick", "remove", "tick-abc123", "--force"})
+		_, stderr, code := runTick(t, dir, "remove", "tick-abc123", "--force")
 		if code != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderrBuf.String())
+			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -392,25 +334,17 @@ func TestRunRemove(t *testing.T) {
 	t.Run("it passes nil stdin safely for non-remove commands", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		var stdoutBuf, stderrBuf bytes.Buffer
-		app := &App{
-			Stdout: &stdoutBuf,
-			Stderr: &stderrBuf,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-			IsTTY:  true,
-		}
 		// Run a non-remove command (list) with nil Stdin — should not panic or error.
-		code := app.Run(t.Context(), []string{"tick", "list"})
+		_, stderr, code := newTestApp(t, inDir(dir), withStdin(nil)).run(t, "list")
 		if code != 0 {
-			t.Errorf("exit code = %d, want 0; stderr = %q", code, stderrBuf.String())
+			t.Errorf("exit code = %d, want 0; stderr = %q", code, stderr)
 		}
 	})
 
 	t.Run("it returns exact spec-mandated message when only --force provided without ID", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runRemove(t, dir, "--force")
+		_, stderr, exitCode := runTick(t, dir, "remove", "--force")
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
@@ -432,7 +366,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		_, _, exitCode := runRemove(t, dir, "tick-abc123", "--force")
+		_, _, exitCode := runTick(t, dir, "remove", "tick-abc123", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -465,7 +399,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		_, stderr, _ := runRemoveWithStdin(t, dir, "n\n", "tick-abc123")
+		_, stderr, _ := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-abc123")
 		wantPrompt := `Remove task tick-abc123 "My task"? [y/N] `
 		if !strings.Contains(stderr, wantPrompt) {
 			t.Errorf("stderr should contain prompt %q, got %q", wantPrompt, stderr)
@@ -479,7 +413,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		stdout, _, exitCode := runRemoveWithStdin(t, dir, "y\n", "tick-abc123")
+		stdout, _, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("y\n"))).run(t, "--pretty", "remove", "tick-abc123")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -500,7 +434,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		_, _, exitCode := runRemoveWithStdin(t, dir, "Y\n", "tick-abc123")
+		_, _, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("Y\n"))).run(t, "remove", "tick-abc123")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -518,7 +452,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		_, _, exitCode := runRemoveWithStdin(t, dir, "yes\n", "tick-abc123")
+		_, _, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("yes\n"))).run(t, "remove", "tick-abc123")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -536,7 +470,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		_, _, exitCode := runRemoveWithStdin(t, dir, "YES\n", "tick-abc123")
+		_, _, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("YES\n"))).run(t, "remove", "tick-abc123")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -554,7 +488,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		_, stderr, exitCode := runRemoveWithStdin(t, dir, "\n", "tick-abc123")
+		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("\n"))).run(t, "remove", "tick-abc123")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -575,7 +509,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		_, stderr, exitCode := runRemoveWithStdin(t, dir, "n\n", "tick-abc123")
+		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-abc123")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -596,7 +530,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		_, stderr, exitCode := runRemoveWithStdin(t, dir, "maybe\n", "tick-abc123")
+		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("maybe\n"))).run(t, "remove", "tick-abc123")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -612,7 +546,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		_, _, exitCode := runRemoveWithStdin(t, dir, "  y  \n", "tick-abc123")
+		_, _, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("  y  \n"))).run(t, "remove", "tick-abc123")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -630,7 +564,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		_, stderr, exitCode := runRemoveWithStdin(t, dir, "n\n", "tick-abc123")
+		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-abc123")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -646,7 +580,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		stdout, _, exitCode := runRemoveWithStdin(t, dir, "n\n", "tick-abc123")
+		stdout, _, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "--pretty", "remove", "tick-abc123")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -662,7 +596,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		_, stderr, exitCode := runRemove(t, dir, "tick-abc123", "--force")
+		_, stderr, exitCode := runTick(t, dir, "remove", "tick-abc123", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -685,7 +619,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		_, stderr, exitCode := runRemoveWithStdin(t, dir, "n\n", "tick-abc123")
+		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-abc123")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -709,7 +643,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB, taskC})
 
-		stdout, _, exitCode := runRemove(t, dir, "tick-aaa111", "tick-bbb222", "--force")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "remove", "tick-aaa111", "tick-bbb222", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -738,7 +672,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		_, stderr, exitCode := runRemove(t, dir, "tick-aaa111", "tick-nonexist", "--force")
+		_, stderr, exitCode := runTick(t, dir, "remove", "tick-aaa111", "tick-nonexist", "--force")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -763,7 +697,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		_, stderr, exitCode := runRemove(t, dir, "tick-nonexist", "tick-alsofake", "--force")
+		_, stderr, exitCode := runTick(t, dir, "remove", "tick-nonexist", "tick-alsofake", "--force")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -789,7 +723,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		_, _, exitCode := runRemove(t, dir, "tick-aaa111", "tick-bbb222", "tick-fake99", "--force")
+		_, _, exitCode := runTick(t, dir, "remove", "tick-aaa111", "tick-bbb222", "tick-fake99", "--force")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -807,7 +741,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		_, stderr, exitCode := runRemove(t, dir, "tick-aaa111", "tick-bad111", "tick-bad222", "--force")
+		_, stderr, exitCode := runTick(t, dir, "remove", "tick-aaa111", "tick-bad111", "tick-bad222", "--force")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -838,7 +772,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB, taskC, taskD})
 
-		_, _, exitCode := runRemove(t, dir, "tick-aaa111", "tick-bbb222", "--force")
+		_, _, exitCode := runTick(t, dir, "remove", "tick-aaa111", "tick-bbb222", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -886,7 +820,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		stdout, _, exitCode := runRemove(t, dir, "tick-aaa111", "--force")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "remove", "tick-aaa111", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -924,7 +858,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child1, child2, survivor})
 
-		_, _, exitCode := runRemove(t, dir, "tick-parent", "--force")
+		_, _, exitCode := runTick(t, dir, "remove", "tick-parent", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -957,7 +891,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child, grandchild, survivor})
 
-		_, _, exitCode := runRemove(t, dir, "tick-parent", "--force")
+		_, _, exitCode := runTick(t, dir, "remove", "tick-parent", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -982,7 +916,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child})
 
-		_, _, exitCode := runRemove(t, dir, "tick-child0", "--force")
+		_, _, exitCode := runTick(t, dir, "remove", "tick-child0", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -1011,7 +945,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child1, child2})
 
-		_, _, exitCode := runRemove(t, dir, "tick-child1", "--force")
+		_, _, exitCode := runTick(t, dir, "remove", "tick-child1", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -1048,7 +982,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parent, child1, child2})
 
-		_, stderr, _ := runRemoveWithStdin(t, dir, "n\n", "tick-parent")
+		_, stderr, _ := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-parent")
 
 		// Prompt should mention target.
 		if !strings.Contains(stderr, "tick-parent") {
@@ -1085,7 +1019,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parent, child1, child2})
 
-		_, stderr, _ := runRemoveWithStdin(t, dir, "n\n", "tick-parent")
+		_, stderr, _ := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-parent")
 
 		want := "Remove task tick-parent \"Parent task\"?\n" +
 			"Will also remove descendants:\n" +
@@ -1109,7 +1043,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{blocker, blocked})
 
-		_, stderr, _ := runRemoveWithStdin(t, dir, "n\n", "tick-blockr")
+		_, stderr, _ := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-blockr")
 
 		// Prompt should mention the affected dependency.
 		if !strings.Contains(stderr, "dependencies") {
@@ -1135,7 +1069,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child, survivor})
 
-		stdout, _, exitCode := runRemoveWithStdin(t, dir, "y\n", "tick-parent")
+		stdout, _, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("y\n"))).run(t, "--pretty", "remove", "tick-parent")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -1167,7 +1101,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child})
 
-		_, stderr, exitCode := runRemoveWithStdin(t, dir, "n\n", "tick-parent")
+		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-parent")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -1193,7 +1127,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child})
 
-		_, stderr, exitCode := runRemove(t, dir, "tick-parent", "--force")
+		_, stderr, exitCode := runTick(t, dir, "remove", "tick-parent", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -1229,7 +1163,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child, survivor, other})
 
-		_, _, exitCode := runRemove(t, dir, "tick-parent", "--force")
+		_, _, exitCode := runTick(t, dir, "remove", "tick-parent", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -1261,7 +1195,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parent, child})
 
-		stdout, _, exitCode := runRemove(t, dir, "tick-parent", "--force")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "remove", "tick-parent", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -1291,7 +1225,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parent, child, survivor})
 
-		stdout, _, exitCode := runRemove(t, dir, "tick-parent", "--force")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "remove", "tick-parent", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -1312,7 +1246,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		_, stderr, _ := runRemoveWithStdin(t, dir, "n\n", "tick-abc123")
+		_, stderr, _ := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-abc123")
 		wantPrompt := `Remove task tick-abc123 "Solo task"? [y/N] `
 		if !strings.Contains(stderr, wantPrompt) {
 			t.Errorf("stderr should contain simple prompt %q, got %q", wantPrompt, stderr)
@@ -1337,7 +1271,7 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parent, child})
 
-		stdout, stderr, exitCode := runRemoveWithStdin(t, dir, "n\n", "tick-parent")
+		stdout, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "--pretty", "remove", "tick-parent")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -1365,7 +1299,7 @@ func TestRunRemove(t *testing.T) {
 		// Read JSONL content before the failed remove attempt.
 		jsonlBefore := readJSONLBytes(t, tickDir)
 
-		_, _, exitCode := runRemove(t, dir, "tick-aaa111", "tick-nonexist", "--force")
+		_, _, exitCode := runTick(t, dir, "remove", "tick-aaa111", "tick-nonexist", "--force")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -1402,7 +1336,7 @@ func TestBulkCascadeInteraction(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB, taskC, taskD})
 
-		stdout, _, exitCode := runRemove(t, dir, "tick-aaa111", "tick-bbb222", "--force")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "remove", "tick-aaa111", "tick-bbb222", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -1438,7 +1372,7 @@ func TestBulkCascadeInteraction(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB, taskC})
 
-		stdout, _, exitCode := runRemove(t, dir, "tick-aaa111", "tick-ccc333", "--force")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "remove", "tick-aaa111", "tick-ccc333", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -1475,7 +1409,7 @@ func TestBulkCascadeInteraction(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB, taskC, taskD})
 
-		stdout, _, exitCode := runRemove(t, dir, "tick-aaa111", "tick-ccc333", "--force")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "remove", "tick-aaa111", "tick-ccc333", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -1525,7 +1459,7 @@ func TestBulkCascadeInteraction(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child1, child2, survivor})
 
-		stdout, _, exitCode := runRemove(t, dir, "tick-parent", "--force")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "remove", "tick-parent", "--force")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -1571,7 +1505,7 @@ func TestBulkCascadeInteraction(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB, taskC, taskD})
 
-		_, stderr, exitCode := runRemoveWithStdin(t, dir, "y\n", "tick-aaa111", "tick-bbb222", "tick-ddd444")
+		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("y\n"))).run(t, "remove", "tick-aaa111", "tick-bbb222", "tick-ddd444")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -1614,7 +1548,7 @@ func TestBulkCascadeInteraction(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB, taskC})
 
-		_, stderr, exitCode := runRemoveWithStdin(t, dir, "n\n", "tick-aaa111", "tick-ccc333")
+		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-aaa111", "tick-ccc333")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -1962,7 +1896,7 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 	t.Run("it removes and updates dependents when the prompt is answered y and nothing changed", func(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child, otherBlocker, dependent})
 
-		_, stderr, exitCode := runRemoveWithStdin(t, dir, "y\n", "tick-abc123")
+		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("y\n"))).run(t, "remove", "tick-abc123")
 
 		if exitCode != 0 {
 			t.Fatalf("tick remove exit code = %d, want 0; stderr = %q", exitCode, stderr)
@@ -1997,7 +1931,7 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 			dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parent, child})
 			stdin := &changingStdin{t: t, tickDir: tickDir, change: addTask(tt.added)}
 
-			_, stderr, exitCode := runRemoveWithReader(t, dir, stdin, "tick-abc123")
+			_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(stdin)).run(t, "remove", "tick-abc123")
 
 			if exitCode != 1 {
 				t.Errorf("tick remove exit code = %d, want 1", exitCode)
@@ -2025,7 +1959,7 @@ func TestRunRemoveRemovesTheConfirmedTargets(t *testing.T) {
 			return append(tasks, newcomer), nil
 		}}
 
-		_, stderr, exitCode := runRemoveWithReader(t, dir, stdin, "hhh")
+		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(stdin)).run(t, "remove", "hhh")
 
 		if exitCode != 0 {
 			t.Fatalf("tick remove exit code = %d, want 0; stderr = %q", exitCode, stderr)
@@ -2042,7 +1976,7 @@ func TestRunRemoveRemovesTheConfirmedTargets(t *testing.T) {
 			return []task.Task{newcomer}, nil
 		}}
 
-		_, stderr, exitCode := runRemoveWithReader(t, dir, stdin, "hhh")
+		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(stdin)).run(t, "remove", "hhh")
 
 		if exitCode != 1 {
 			t.Errorf("tick remove exit code = %d, want 1", exitCode)
@@ -2076,7 +2010,7 @@ func TestRemoveListsDescendantsInStoreOrder(t *testing.T) {
 	t.Run("it prompts with and reports the descendants in the store's order", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, childrenOutOfIDOrder())
 
-		stdout, stderr, exitCode := runRemoveWithStdin(t, dir, "y\n", "tick-parent")
+		stdout, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("y\n"))).run(t, "--pretty", "remove", "tick-parent")
 
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr %q", exitCode, stderr)
@@ -2102,7 +2036,7 @@ func TestRemoveListsDescendantsInStoreOrder(t *testing.T) {
 	t.Run("it reports the descendants in the store's order in JSON", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, childrenOutOfIDOrder())
 
-		stdout, stderr, exitCode := runRemove(t, dir, "tick-parent", "--force", "--json")
+		stdout, stderr, exitCode := runTick(t, dir, "remove", "tick-parent", "--force", "--json")
 
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr %q", exitCode, stderr)
@@ -2147,7 +2081,7 @@ func TestRemoveNamesEachTaskOnce(t *testing.T) {
 		t.Run("it prompts for and removes "+strings.Join(given, " ")+" once", func(t *testing.T) {
 			dir, _ := setupTickProjectWithTasks(t, tasks)
 
-			_, stderr, exitCode := runRemoveWithStdin(t, dir, "y\n", given...)
+			_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("y\n"))).run(t, append([]string{"remove"}, given...)...)
 
 			if exitCode != 0 {
 				t.Fatalf("exit code = %d, want 0; stderr %q", exitCode, stderr)
@@ -2159,7 +2093,7 @@ func TestRemoveNamesEachTaskOnce(t *testing.T) {
 		t.Run("it reports "+strings.Join(given, " ")+" once in JSON", func(t *testing.T) {
 			dir, _ := setupTickProjectWithTasks(t, tasks)
 
-			stdout, stderr, exitCode := runRemove(t, dir, append([]string{"--force", "--json"}, given...)...)
+			stdout, stderr, exitCode := runTick(t, dir, append([]string{"remove", "--force", "--json"}, given...)...)
 
 			if exitCode != 0 {
 				t.Fatalf("exit code = %d, want 0; stderr %q", exitCode, stderr)
@@ -2183,7 +2117,7 @@ func TestRemoveListsTargetsInTheOrderGiven(t *testing.T) {
 	t.Run("it prompts with the targets as given, then the descendants", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		_, stderr, _ := runRemoveWithStdin(t, dir, "n\n", "tick-ccc333", "tick-aaa111")
+		_, stderr, _ := newTestApp(t, inDir(dir), withStdin(strings.NewReader("n\n"))).run(t, "remove", "tick-ccc333", "tick-aaa111")
 
 		want := "Remove 2 tasks?\n" +
 			"  tick-ccc333 \"C\"\n" +
@@ -2199,7 +2133,7 @@ func TestRemoveListsTargetsInTheOrderGiven(t *testing.T) {
 	t.Run("it reports the targets as given, then the descendants, in JSON", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runRemove(t, dir, "--force", "--json", "tick-ccc333", "tick-aaa111")
+		stdout, stderr, exitCode := runTick(t, dir, "remove", "--force", "--json", "tick-ccc333", "tick-aaa111")
 
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr %q", exitCode, stderr)

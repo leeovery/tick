@@ -1,30 +1,12 @@
 package cli
 
 import (
-	"bytes"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/leeovery/tick/internal/task"
 )
-
-// runDep runs a tick dep command and returns stdout, stderr, and exit code.
-// Uses IsTTY=true to default to PrettyFormatter for consistent test output.
-func runDep(t *testing.T, dir string, args ...string) (stdout string, stderr string, exitCode int) {
-	t.Helper()
-	var stdoutBuf, stderrBuf bytes.Buffer
-	app := &App{
-		Stdout: &stdoutBuf,
-		Stderr: &stderrBuf,
-		Getwd:  func() (string, error) { return dir, nil },
-		Clock:  testClock,
-		IsTTY:  true,
-	}
-	fullArgs := append([]string{"tick", "dep"}, args...)
-	code := app.Run(t.Context(), fullArgs)
-	return stdoutBuf.String(), stderrBuf.String(), code
-}
 
 func TestDepAdd(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Second)
@@ -40,7 +22,7 @@ func TestDepAdd(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		_, _, exitCode := runDep(t, dir, "add", "tick-aaa111", "tick-bbb222")
+		_, _, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111", "tick-bbb222")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -69,7 +51,7 @@ func TestDepAdd(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		stdout, _, exitCode := runDep(t, dir, "add", "tick-aaa111", "tick-bbb222")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "dep", "add", "tick-aaa111", "tick-bbb222")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -92,7 +74,7 @@ func TestDepAdd(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		_, _, exitCode := runDep(t, dir, "add", "tick-aaa111", "tick-bbb222")
+		_, _, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111", "tick-bbb222")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -117,7 +99,7 @@ func TestDepAdd(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskB})
 
-		_, stderr, exitCode := runDep(t, dir, "add", "tick-nonexist", "tick-bbb222")
+		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-nonexist", "tick-bbb222")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -133,7 +115,7 @@ func TestDepAdd(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		_, stderr, exitCode := runDep(t, dir, "add", "tick-aaa111", "tick-nonexist")
+		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111", "tick-nonexist")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -154,7 +136,7 @@ func TestDepAdd(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		_, stderr, exitCode := runDep(t, dir, "add", "tick-aaa111", "tick-bbb222")
+		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111", "tick-bbb222")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -170,7 +152,7 @@ func TestDepAdd(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		_, stderr, exitCode := runDep(t, dir, "add", "tick-aaa111", "tick-aaa111")
+		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111", "tick-aaa111")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -192,7 +174,7 @@ func TestDepAdd(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		_, stderr, exitCode := runDep(t, dir, "add", "tick-bbb222", "tick-aaa111")
+		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-bbb222", "tick-aaa111")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -213,7 +195,7 @@ func TestDepAdd(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parentTask, childTask})
 
-		_, stderr, exitCode := runDep(t, dir, "add", "tick-ccc111", "tick-ppp111")
+		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-ccc111", "tick-ppp111")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -234,7 +216,7 @@ func TestDepAdd(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		_, stderr, exitCode := runDep(t, dir, "add", "tick-aaa111", "tick-bbb222")
+		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111", "tick-bbb222")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -255,7 +237,7 @@ func TestDepAdd(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		stdout, _, exitCode := runDep(t, dir, "add", "TICK-AAA111", "TICK-BBB222")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "dep", "add", "TICK-AAA111", "TICK-BBB222")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -288,7 +270,7 @@ func TestDepAdd(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		stdout, stderr, exitCode := runDep(t, dir, "add", "--quiet", "tick-aaa111", "tick-bbb222")
+		stdout, stderr, exitCode := runTick(t, dir, "dep", "add", "--quiet", "tick-aaa111", "tick-bbb222")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -303,7 +285,7 @@ func TestDepAdd(t *testing.T) {
 	t.Run("it errors when fewer than two IDs provided (add)", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runDep(t, dir, "add", "tick-aaa111")
+		_, stderr, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111")
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
@@ -315,7 +297,7 @@ func TestDepAdd(t *testing.T) {
 	t.Run("it errors when no IDs provided (add)", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runDep(t, dir, "add")
+		_, stderr, exitCode := runTick(t, dir, "dep", "add")
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
@@ -335,7 +317,7 @@ func TestDepAdd(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		_, _, exitCode := runDep(t, dir, "add", "tick-aaa111", "tick-bbb222")
+		_, _, exitCode := runTick(t, dir, "dep", "add", "tick-aaa111", "tick-bbb222")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -373,7 +355,7 @@ func TestDepRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		_, _, exitCode := runDep(t, dir, "remove", "tick-aaa111", "tick-bbb222")
+		_, _, exitCode := runTick(t, dir, "dep", "remove", "tick-aaa111", "tick-bbb222")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -403,7 +385,7 @@ func TestDepRemove(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		stdout, _, exitCode := runDep(t, dir, "remove", "tick-aaa111", "tick-bbb222")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "dep", "remove", "tick-aaa111", "tick-bbb222")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -427,7 +409,7 @@ func TestDepRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		_, _, exitCode := runDep(t, dir, "remove", "tick-aaa111", "tick-bbb222")
+		_, _, exitCode := runTick(t, dir, "dep", "remove", "tick-aaa111", "tick-bbb222")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -452,7 +434,7 @@ func TestDepRemove(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskB})
 
-		_, stderr, exitCode := runDep(t, dir, "remove", "tick-nonexist", "tick-bbb222")
+		_, stderr, exitCode := runTick(t, dir, "dep", "remove", "tick-nonexist", "tick-bbb222")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -472,7 +454,7 @@ func TestDepRemove(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		_, stderr, exitCode := runDep(t, dir, "remove", "tick-aaa111", "tick-bbb222")
+		_, stderr, exitCode := runTick(t, dir, "dep", "remove", "tick-aaa111", "tick-bbb222")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -493,7 +475,7 @@ func TestDepRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		stdout, _, exitCode := runDep(t, dir, "remove", "TICK-AAA111", "TICK-BBB222")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "dep", "remove", "TICK-AAA111", "TICK-BBB222")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -527,7 +509,7 @@ func TestDepRemove(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		stdout, stderr, exitCode := runDep(t, dir, "remove", "--quiet", "tick-aaa111", "tick-bbb222")
+		stdout, stderr, exitCode := runTick(t, dir, "dep", "remove", "--quiet", "tick-aaa111", "tick-bbb222")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -542,7 +524,7 @@ func TestDepRemove(t *testing.T) {
 	t.Run("it errors when fewer than two IDs provided (remove)", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runDep(t, dir, "remove", "tick-aaa111")
+		_, stderr, exitCode := runTick(t, dir, "dep", "remove", "tick-aaa111")
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
@@ -554,7 +536,7 @@ func TestDepRemove(t *testing.T) {
 	t.Run("it errors when no IDs provided (remove)", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runDep(t, dir, "remove")
+		_, stderr, exitCode := runTick(t, dir, "dep", "remove")
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
@@ -575,7 +557,7 @@ func TestDepRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		_, _, exitCode := runDep(t, dir, "remove", "tick-aaa111", "tick-bbb222")
+		_, _, exitCode := runTick(t, dir, "dep", "remove", "tick-aaa111", "tick-bbb222")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -607,7 +589,7 @@ func TestDepRemove(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		_, stderr, exitCode := runDep(t, dir, "remove", "tick-aaa111", "tick-delete")
+		_, stderr, exitCode := runTick(t, dir, "dep", "remove", "tick-aaa111", "tick-delete")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -631,7 +613,7 @@ func TestDepAddPartialID(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		_, _, exitCode := runDep(t, dir, "add", "a3f", "b2c")
+		_, _, exitCode := runTick(t, dir, "dep", "add", "a3f", "b2c")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -660,7 +642,7 @@ func TestDepAddPartialID(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		_, _, exitCode := runDep(t, dir, "add", "tick-a3f1b2", "b2c")
+		_, _, exitCode := runTick(t, dir, "dep", "add", "tick-a3f1b2", "b2c")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -685,7 +667,7 @@ func TestDepAddPartialID(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		_, stderr, exitCode := runDep(t, dir, "add", "a3f", "a3f")
+		_, stderr, exitCode := runTick(t, dir, "dep", "add", "a3f", "a3f")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -709,7 +691,7 @@ func TestDepAddPartialID(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskA2, taskB})
 
-		_, stderr, exitCode := runDep(t, dir, "add", "a3f", "b2c")
+		_, stderr, exitCode := runTick(t, dir, "dep", "add", "a3f", "b2c")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -733,7 +715,7 @@ func TestDepAddPartialID(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB, taskB2})
 
-		_, stderr, exitCode := runDep(t, dir, "add", "a3f", "b2c")
+		_, stderr, exitCode := runTick(t, dir, "dep", "add", "a3f", "b2c")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -749,7 +731,7 @@ func TestDepAddPartialID(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskB})
 
-		_, stderr, exitCode := runDep(t, dir, "add", "zzz", "b2c")
+		_, stderr, exitCode := runTick(t, dir, "dep", "add", "zzz", "b2c")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -769,7 +751,7 @@ func TestDepAddPartialID(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		_, _, exitCode := runDep(t, dir, "add", "tick-a3f1b2", "tick-b2c3d4")
+		_, _, exitCode := runTick(t, dir, "dep", "add", "tick-a3f1b2", "tick-b2c3d4")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -803,7 +785,7 @@ func TestDepRemovePartialID(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		_, _, exitCode := runDep(t, dir, "remove", "a3f", "b2c")
+		_, _, exitCode := runTick(t, dir, "dep", "remove", "a3f", "b2c")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -833,7 +815,7 @@ func TestDepRemovePartialID(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		_, stderr, exitCode := runDep(t, dir, "remove", "zzz", "b2c")
+		_, stderr, exitCode := runTick(t, dir, "dep", "remove", "zzz", "b2c")
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
@@ -854,7 +836,7 @@ func TestDepRemovePartialID(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		_, _, exitCode := runDep(t, dir, "remove", "tick-a3f1b2", "tick-b2c3d4")
+		_, _, exitCode := runTick(t, dir, "dep", "remove", "tick-a3f1b2", "tick-b2c3d4")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -887,7 +869,7 @@ func TestDepRmReturnsError(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
-		_, stderr, exitCode := runDep(t, dir, "rm", "tick-aaa111", "tick-bbb222")
+		_, stderr, exitCode := runTick(t, dir, "dep", "rm", "tick-aaa111", "tick-bbb222")
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
@@ -901,7 +883,7 @@ func TestDepNoSubcommand(t *testing.T) {
 	t.Run("it errors when no sub-subcommand given", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runDep(t, dir)
+		_, stderr, exitCode := runTick(t, dir, "dep")
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}

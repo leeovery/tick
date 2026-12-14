@@ -714,7 +714,7 @@ func TestVerboseNamesTickDirInUse(t *testing.T) {
 
 	t.Run("it names the .tick/ doctor checks", func(t *testing.T) {
 		worktree, mainTick := newWorktreeProject(t)
-		runTickOK(t, worktree, "list")
+		runTickOK(t, worktree, "--pretty", "list")
 
 		_, stderr, exitCode := runTick(t, worktree, "--verbose", "doctor")
 		if exitCode != 0 {
@@ -751,16 +751,6 @@ func runGit(t *testing.T, dir string, args ...string) {
 	}
 }
 
-// runTickOK runs tick in dir, fails the test unless it exits 0, and returns its stdout.
-func runTickOK(t *testing.T, dir string, args ...string) string {
-	t.Helper()
-	stdout, stderr, exitCode := runTick(t, dir, args...)
-	if exitCode != 0 {
-		t.Fatalf("tick %s in %s exit code = %d, want 0; stderr = %q", strings.Join(args, " "), dir, exitCode, stderr)
-	}
-	return stdout
-}
-
 // gitInit makes dir a new git repository.
 func gitInit(t *testing.T, dir string) {
 	t.Helper()
@@ -780,7 +770,7 @@ func newGitProject(t *testing.T, main string) string {
 // title, commits dir's .tick/tasks.jsonl, and returns the task's ID.
 func commitTickList(t *testing.T, dir, title string) string {
 	t.Helper()
-	runTickOK(t, dir, "init")
+	runTickOK(t, dir, "--pretty", "init")
 	id := strings.TrimSpace(runTickOK(t, dir, "--quiet", "create", title))
 	runGit(t, dir, "add", ".tick/tasks.jsonl")
 	runGit(t, dir, "commit", "--quiet", "-m", "Track tasks")
@@ -890,7 +880,7 @@ func TestLinkedWorktreeSharesMainList(t *testing.T) {
 				main, worktree, committedID := newGitWorktree(t)
 				nested := filepath.Join(main, "vendor", "lib")
 				gitInit(t, nested)
-				runTickOK(t, nested, "init")
+				runTickOK(t, nested, "--pretty", "init")
 				nestedJSONL := filepath.Join(nested, ".tick", "tasks.jsonl")
 				nestedList := readFileBytes(t, nestedJSONL)
 				if tc.worktreeRepo != "" {
@@ -999,7 +989,7 @@ func TestLinkedWorktreeSharesMainList(t *testing.T) {
 		main, worktree, committedID := newGitWorktree(t)
 		repo := filepath.Join(worktree, "vendor", "lib")
 		gitInit(t, repo)
-		runTickOK(t, repo, "init")
+		runTickOK(t, repo, "--pretty", "init")
 
 		repoID := strings.TrimSpace(runTickOK(t, repo, "--quiet", "create", "Library task"))
 
@@ -1019,7 +1009,7 @@ func TestLinkedWorktreeSharesMainList(t *testing.T) {
 		gitInit(t, repo)
 
 		mainID := strings.TrimSpace(runTickOK(t, repo, "--quiet", "create", "Main task"))
-		runTickOK(t, repo, "init")
+		runTickOK(t, repo, "--pretty", "init")
 		repoID := strings.TrimSpace(runTickOK(t, repo, "--quiet", "create", "Library task"))
 
 		if got := parseQuietIDs(runTickOK(t, main, "--quiet", "list")); !slices.Equal(got, []string{committedID, mainID}) {
@@ -1064,7 +1054,7 @@ func TestLinkedWorktreeSharesMainList(t *testing.T) {
 
 		for _, name := range []string{"main", "feat"} {
 			worktree := filepath.Join(proj, name)
-			runTickOK(t, worktree, "init")
+			runTickOK(t, worktree, "--pretty", "init")
 			assertDiscovers(t, worktree, filepath.Join(worktree, ".tick"))
 		}
 		if _, err := os.Stat(filepath.Join(proj, ".tick")); !errors.Is(err, fs.ErrNotExist) {

@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
@@ -65,7 +64,7 @@ func phaseLines() []string {
 
 func listedIDs(t *testing.T, dir string, args ...string) []string {
 	t.Helper()
-	doc := decodeToonDoc(t, runToonCommand(t, dir, args...))
+	doc := decodeToonDoc(t, runTickOK(t, dir, args...))
 	var ids []string
 	for _, row := range toonRows(t, doc, "tasks") {
 		id, ok := row["id"].(string)
@@ -191,7 +190,7 @@ func TestSchemaV2CacheUpgrade(t *testing.T) {
 		dir, tickDir := setupRawProject(t, phaseLines()...)
 		createV2Cache(t, tickDir)
 
-		runToonCommand(t, dir, "list")
+		runTickOK(t, dir, "list")
 
 		db, err := sql.Open("sqlite", filepath.Join(tickDir, "cache.db"))
 		if err != nil {
@@ -263,7 +262,7 @@ func TestSequenceNotSurfaced(t *testing.T) {
 	t.Run("it carries no seq key in toon show output", func(t *testing.T) {
 		dir, _ := setupRawProject(t, phaseLines()...)
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "show", phaseStep1ID))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "show", phaseStep1ID))
 		if hasKey(doc, "seq") {
 			t.Errorf("toon show output carries a seq key: %v", doc)
 		}
@@ -272,17 +271,7 @@ func TestSequenceNotSurfaced(t *testing.T) {
 	t.Run("it carries no seq key in JSON show output", func(t *testing.T) {
 		dir, _ := setupRawProject(t, phaseLines()...)
 
-		var stdoutBuf, stderrBuf bytes.Buffer
-		app := &App{
-			Stdout: &stdoutBuf,
-			Stderr: &stderrBuf,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
-		if code := app.Run(t.Context(), []string{"tick", "--json", "show", phaseStep1ID}); code != 0 {
-			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderrBuf.String())
-		}
-		stdout := stdoutBuf.String()
+		stdout := runTickOK(t, dir, "--json", "show", phaseStep1ID)
 		var doc any
 		if err := json.Unmarshal([]byte(stdout), &doc); err != nil {
 			t.Fatalf("show --json output is not JSON: %v\n%s", err, stdout)
@@ -295,7 +284,7 @@ func TestSequenceNotSurfaced(t *testing.T) {
 	t.Run("it carries no seq line in pretty show output", func(t *testing.T) {
 		dir, _ := setupRawProject(t, phaseLines()...)
 
-		stdout, stderr, code := runShow(t, dir, phaseStep1ID)
+		stdout, stderr, code := runTick(t, dir, "--pretty", "show", phaseStep1ID)
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
 		}
@@ -307,7 +296,7 @@ func TestSequenceNotSurfaced(t *testing.T) {
 	t.Run("it rejects seq as an unknown show field", func(t *testing.T) {
 		dir, _ := setupRawProject(t, phaseLines()...)
 
-		_, stderr, code := runShow(t, dir, phaseStep1ID, "--field", "seq")
+		_, stderr, code := runTick(t, dir, "show", phaseStep1ID, "--field", "seq")
 		if code == 0 {
 			t.Fatal("exit code = 0, want non-zero")
 		}

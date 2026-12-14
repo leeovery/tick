@@ -35,7 +35,7 @@ func declaredBlockersLines(t *testing.T) []string {
 
 func shownBlockerIDs(t *testing.T, dir, id string, args ...string) []string {
 	t.Helper()
-	doc := decodeToonDoc(t, runToonCommand(t, dir, append([]string{"show", id}, args...)...))
+	doc := decodeToonDoc(t, runTickOK(t, dir, append([]string{"show", id}, args...)...))
 	var ids []string
 	for _, row := range toonRows(t, doc, "blocked_by") {
 		blockerID, ok := row["id"].(string)
@@ -64,7 +64,7 @@ func storedBlockedBy(t *testing.T, tickDir, id string) []string {
 
 func depTreeBlockersOf(t *testing.T, dir, id string) []string {
 	t.Helper()
-	doc := decodeToonDoc(t, runToonCommand(t, dir, "dep", "tree"))
+	doc := decodeToonDoc(t, runTickOK(t, dir, "dep", "tree"))
 	var ids []string
 	for _, row := range toonRows(t, doc, "dep_tree") {
 		if row["to"] != id {

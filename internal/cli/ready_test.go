@@ -1,30 +1,12 @@
 package cli
 
 import (
-	"bytes"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/leeovery/tick/internal/task"
 )
-
-// runReady runs the tick ready command with the given args and returns stdout, stderr, and exit code.
-// Uses IsTTY=true to default to PrettyFormatter for consistent test output.
-func runReady(t *testing.T, dir string, args ...string) (stdout string, stderr string, exitCode int) {
-	t.Helper()
-	var stdoutBuf, stderrBuf bytes.Buffer
-	app := &App{
-		Stdout: &stdoutBuf,
-		Stderr: &stderrBuf,
-		Getwd:  func() (string, error) { return dir, nil },
-		Clock:  testClock,
-		IsTTY:  true,
-	}
-	fullArgs := append([]string{"tick", "ready"}, args...)
-	code := app.Run(t.Context(), fullArgs)
-	return stdoutBuf.String(), stderrBuf.String(), code
-}
 
 func TestReady(t *testing.T) {
 	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
@@ -35,7 +17,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runReady(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -56,7 +38,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -87,7 +69,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -106,7 +88,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -124,7 +106,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -141,7 +123,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -172,7 +154,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -192,7 +174,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -210,7 +192,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -227,7 +209,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -244,7 +226,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -264,7 +246,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -293,7 +275,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -313,7 +295,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -352,7 +334,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -388,7 +370,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runList(t, dir, "--ready")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "list", "--ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -415,7 +397,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir, "--count", "1", "--quiet")
+		stdout, _, exitCode := runTick(t, dir, "ready", "--count", "1", "--quiet")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -434,7 +416,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir, "--count", "1", "--quiet")
+		stdout, _, exitCode := runTick(t, dir, "ready", "--count", "1", "--quiet")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -451,7 +433,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -479,7 +461,7 @@ func TestReady(t *testing.T) {
 	t.Run("it prints 'No tasks found.' when empty", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		stdout, _, exitCode := runReady(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -497,7 +479,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir, "--quiet")
+		stdout, _, exitCode := runTick(t, dir, "ready", "--quiet")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -519,7 +501,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -546,7 +528,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -572,7 +554,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -597,7 +579,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -614,7 +596,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -638,11 +620,11 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		readyOut, _, exitCode := runReady(t, dir)
+		readyOut, _, exitCode := runTick(t, dir, "--pretty", "ready")
 		if exitCode != 0 {
 			t.Fatalf("ready exit code = %d, want 0", exitCode)
 		}
-		blockedOut, _, exitCode := runBlocked(t, dir)
+		blockedOut, _, exitCode := runTick(t, dir, "--pretty", "blocked")
 		if exitCode != 0 {
 			t.Fatalf("blocked exit code = %d, want 0", exitCode)
 		}
@@ -670,7 +652,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir, "--status", "open")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready", "--status", "open")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -692,7 +674,7 @@ func TestReady(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, _, exitCode := runReady(t, dir, "--status", "in_progress")
+		stdout, _, exitCode := runTick(t, dir, "--pretty", "ready", "--status", "in_progress")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}

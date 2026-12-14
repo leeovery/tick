@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
@@ -75,27 +74,11 @@ func createDoctorCache(t *testing.T, tickDir string, hash string) {
 	}
 }
 
-// runDoctor runs the tick doctor command via the App dispatcher and returns stdout, stderr, exit code.
-func runDoctor(t *testing.T, dir string, args ...string) (stdout string, stderr string, exitCode int) {
-	t.Helper()
-	var stdoutBuf, stderrBuf bytes.Buffer
-	app := &App{
-		Stdout: &stdoutBuf,
-		Stderr: &stderrBuf,
-		Getwd:  func() (string, error) { return dir, nil },
-		Clock:  testClock,
-		IsTTY:  false,
-	}
-	fullArgs := append([]string{"tick", "doctor"}, args...)
-	code := app.Run(t.Context(), fullArgs)
-	return stdoutBuf.String(), stderrBuf.String(), code
-}
-
 func TestDoctor(t *testing.T) {
 	t.Run("it exits 0 and prints all-pass output when data store is healthy", func(t *testing.T) {
 		dir, _ := setupDoctorProject(t)
 
-		stdout, stderr, exitCode := runDoctor(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "doctor")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -110,7 +93,7 @@ func TestDoctor(t *testing.T) {
 	t.Run("it exits 1 and prints failure output when cache is stale", func(t *testing.T) {
 		dir, _ := setupDoctorProjectStale(t)
 
-		stdout, stderr, exitCode := runDoctor(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "doctor")
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1; stderr = %q", exitCode, stderr)
 		}
@@ -123,7 +106,7 @@ func TestDoctor(t *testing.T) {
 	t.Run("it prints formatted output to stdout with check markers and summary line", func(t *testing.T) {
 		dir, _ := setupDoctorProject(t)
 
-		stdout, _, _ := runDoctor(t, dir)
+		stdout, _, _ := runTick(t, dir, "doctor")
 
 		if !strings.Contains(stdout, "\u2713") {
 			t.Errorf("stdout should contain check mark, got %q", stdout)
@@ -136,7 +119,7 @@ func TestDoctor(t *testing.T) {
 	t.Run("it errors with exit code 1 when .tick directory is not found", func(t *testing.T) {
 		dir := t.TempDir() // No .tick directory
 
-		_, _, exitCode := runDoctor(t, dir)
+		_, _, exitCode := runTick(t, dir, "doctor")
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
 		}
@@ -145,7 +128,7 @@ func TestDoctor(t *testing.T) {
 	t.Run("it reports a missing .tick directory through the one error renderer", func(t *testing.T) {
 		dir := t.TempDir() // No .tick directory
 
-		stdout, stderr, code := runDoctor(t, dir)
+		stdout, stderr, code := runTick(t, dir, "doctor")
 
 		if want := "Error: not a tick project (no .tick directory found)\n"; stderr != want {
 			t.Errorf("stderr = %q, want %q", stderr, want)
@@ -168,7 +151,7 @@ func TestDoctor(t *testing.T) {
 			t.Fatalf("failed to read tasks.jsonl before doctor: %v", err)
 		}
 
-		runDoctor(t, dir)
+		runTick(t, dir, "doctor")
 
 		after, err := os.ReadFile(jsonlPath)
 		if err != nil {
@@ -188,7 +171,7 @@ func TestDoctor(t *testing.T) {
 			t.Fatalf("failed to read cache.db before doctor: %v", err)
 		}
 
-		runDoctor(t, dir)
+		runTick(t, dir, "doctor")
 
 		after, err := os.ReadFile(cachePath)
 		if err != nil {
@@ -211,7 +194,7 @@ func TestDoctor(t *testing.T) {
 			namesBefore[e.Name()] = true
 		}
 
-		runDoctor(t, dir)
+		runTick(t, dir, "doctor")
 
 		entriesAfter, err := os.ReadDir(tickDir)
 		if err != nil {
@@ -233,7 +216,7 @@ func TestDoctor(t *testing.T) {
 			t.Fatalf("failed to read cache.db before doctor: %v", err)
 		}
 
-		runDoctor(t, dir)
+		runTick(t, dir, "doctor")
 
 		after, err := os.ReadFile(cachePath)
 		if err != nil {
@@ -247,7 +230,7 @@ func TestDoctor(t *testing.T) {
 	t.Run("it registers and runs the cache staleness check", func(t *testing.T) {
 		dir, _ := setupDoctorProject(t)
 
-		stdout, _, exitCode := runDoctor(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "doctor")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
 		}
@@ -259,7 +242,7 @@ func TestDoctor(t *testing.T) {
 	t.Run("it shows No issues found summary when all checks pass", func(t *testing.T) {
 		dir, _ := setupDoctorProject(t)
 
-		stdout, _, _ := runDoctor(t, dir)
+		stdout, _, _ := runTick(t, dir, "doctor")
 
 		if !strings.Contains(stdout, "No issues found.") {
 			t.Errorf("stdout should contain 'No issues found.', got %q", stdout)
@@ -269,7 +252,7 @@ func TestDoctor(t *testing.T) {
 	t.Run("it shows 1 issue found summary when cache staleness fails", func(t *testing.T) {
 		dir, _ := setupDoctorProjectStale(t)
 
-		stdout, _, _ := runDoctor(t, dir)
+		stdout, _, _ := runTick(t, dir, "doctor")
 
 		if !strings.Contains(stdout, "1 issue found.") {
 			t.Errorf("stdout should contain '1 issue found.', got %q", stdout)
@@ -319,7 +302,7 @@ func TestDoctorFourChecks(t *testing.T) {
 	t.Run("it registers all four checks (cache staleness, JSONL syntax, ID format, duplicate ID)", func(t *testing.T) {
 		dir, _ := setupDoctorProject(t)
 
-		stdout, _, _ := runDoctor(t, dir)
+		stdout, _, _ := runTick(t, dir, "doctor")
 
 		for _, label := range []string{"Cache", "JSONL syntax", "ID format", "ID uniqueness"} {
 			if !strings.Contains(stdout, label) {
@@ -331,7 +314,7 @@ func TestDoctorFourChecks(t *testing.T) {
 	t.Run("it runs all four checks in a single tick doctor invocation", func(t *testing.T) {
 		dir, _ := setupDoctorProject(t)
 
-		stdout, _, _ := runDoctor(t, dir)
+		stdout, _, _ := runTick(t, dir, "doctor")
 
 		checkCount := strings.Count(stdout, "\u2713")
 		if checkCount != 17 {
@@ -342,7 +325,7 @@ func TestDoctorFourChecks(t *testing.T) {
 	t.Run("it exits 0 when all four checks pass", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContent(t, `{"id":"tick-aaa111","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`)
 
-		_, _, exitCode := runDoctor(t, dir)
+		_, _, exitCode := runTick(t, dir, "doctor")
 
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
@@ -353,7 +336,7 @@ func TestDoctorFourChecks(t *testing.T) {
 		// Invalid JSON but valid cache hash (cache sees the raw bytes and hashes them).
 		dir, _ := setupDoctorProjectWithContent(t, "not valid json")
 
-		_, _, exitCode := runDoctor(t, dir)
+		_, _, exitCode := runTick(t, dir, "doctor")
 
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
@@ -364,7 +347,7 @@ func TestDoctorFourChecks(t *testing.T) {
 		// Valid JSON, valid cache hash, but invalid ID format.
 		dir, _ := setupDoctorProjectWithContent(t, `{"id":"bad-id","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`)
 
-		_, _, exitCode := runDoctor(t, dir)
+		_, _, exitCode := runTick(t, dir, "doctor")
 
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
@@ -376,7 +359,7 @@ func TestDoctorFourChecks(t *testing.T) {
 {"id":"tick-aaa111","title":"Test2","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
 
-		_, _, exitCode := runDoctor(t, dir)
+		_, _, exitCode := runTick(t, dir, "doctor")
 
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
@@ -393,7 +376,7 @@ func TestDoctorFourChecks(t *testing.T) {
 {"id":"tick-bbb222","title":"Dup2","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
 
-		_, _, exitCode := runDoctor(t, dir)
+		_, _, exitCode := runTick(t, dir, "doctor")
 
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
@@ -408,7 +391,7 @@ func TestDoctorFourChecks(t *testing.T) {
 {"id":"tick-bbb222","title":"Dup2","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`
 		dir, _ := setupDoctorProjectWithContentStale(t, content)
 
-		_, _, exitCode := runDoctor(t, dir)
+		_, _, exitCode := runTick(t, dir, "doctor")
 
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
@@ -418,7 +401,7 @@ func TestDoctorFourChecks(t *testing.T) {
 	t.Run("it exits 1 when cache check fails but all three new checks pass", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContentStale(t, `{"id":"tick-aaa111","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`)
 
-		_, _, exitCode := runDoctor(t, dir)
+		_, _, exitCode := runTick(t, dir, "doctor")
 
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
@@ -429,7 +412,7 @@ func TestDoctorFourChecks(t *testing.T) {
 		// Only ID format fails: valid JSON, fresh cache, no duplicates, but bad ID.
 		dir, _ := setupDoctorProjectWithContent(t, `{"id":"bad-id","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`)
 
-		stdout, _, _ := runDoctor(t, dir)
+		stdout, _, _ := runTick(t, dir, "doctor")
 
 		// Cache, JSONL syntax, and ID uniqueness should pass with checkmarks.
 		if !strings.Contains(stdout, "\u2713 Cache: OK") {
@@ -450,7 +433,7 @@ func TestDoctorFourChecks(t *testing.T) {
 	t.Run("it displays results for all four checks in output (four check labels visible)", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContent(t, `{"id":"tick-aaa111","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`)
 
-		stdout, _, _ := runDoctor(t, dir)
+		stdout, _, _ := runTick(t, dir, "doctor")
 
 		labels := []string{"Cache", "JSONL syntax", "ID format", "ID uniqueness"}
 		for _, label := range labels {
@@ -472,7 +455,7 @@ func TestDoctorFourChecks(t *testing.T) {
 {"id":"tick-bbb222","title":"Dup2","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
 
-		stdout, _, _ := runDoctor(t, dir)
+		stdout, _, _ := runTick(t, dir, "doctor")
 
 		if !strings.Contains(stdout, "3 issues found.") {
 			t.Errorf("stdout should contain '3 issues found.', got %q", stdout)
@@ -483,7 +466,7 @@ func TestDoctorFourChecks(t *testing.T) {
 		// Stale cache (first check fails), but the other three checks should still run.
 		dir, _ := setupDoctorProjectWithContentStale(t, `{"id":"tick-aaa111","title":"Test","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`)
 
-		stdout, _, _ := runDoctor(t, dir)
+		stdout, _, _ := runTick(t, dir, "doctor")
 
 		// All four check labels should be present in output.
 		labels := []string{"Cache", "JSONL syntax", "ID format", "ID uniqueness"}
@@ -497,7 +480,7 @@ func TestDoctorFourChecks(t *testing.T) {
 	t.Run("it handles empty tasks.jsonl — all checks report their respective results", func(t *testing.T) {
 		dir, _ := setupDoctorProject(t) // Empty tasks.jsonl, fresh cache.
 
-		stdout, _, exitCode := runDoctor(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "doctor")
 
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
@@ -528,7 +511,7 @@ func TestDoctorFourChecks(t *testing.T) {
 			t.Fatalf("failed to read cache.db before: %v", err)
 		}
 
-		runDoctor(t, dir)
+		runTick(t, dir, "doctor")
 
 		jsonlAfter, err := os.ReadFile(jsonlPath)
 		if err != nil {
@@ -567,7 +550,7 @@ func TestDoctorAllChecks(t *testing.T) {
 	t.Run("it registers all 17 checks", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContent(t, healthyAllChecksContent())
 
-		stdout, _, _ := runDoctor(t, dir)
+		stdout, _, _ := runTick(t, dir, "doctor")
 
 		for _, label := range allLabels {
 			if !strings.Contains(stdout, label) {
@@ -579,7 +562,7 @@ func TestDoctorAllChecks(t *testing.T) {
 	t.Run("it runs all 17 checks in a single tick doctor invocation", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContent(t, healthyAllChecksContent())
 
-		stdout, _, _ := runDoctor(t, dir)
+		stdout, _, _ := runTick(t, dir, "doctor")
 
 		checkCount := strings.Count(stdout, "\u2713")
 		if checkCount != 17 {
@@ -590,7 +573,7 @@ func TestDoctorAllChecks(t *testing.T) {
 	t.Run("it exits 0 when all 17 checks pass (healthy store)", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContent(t, healthyAllChecksContent())
 
-		_, _, exitCode := runDoctor(t, dir)
+		_, _, exitCode := runTick(t, dir, "doctor")
 
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
@@ -601,7 +584,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		content := `{"id":"tick-aaa111","title":"Task","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-ffffff"}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
 
-		_, _, exitCode := runDoctor(t, dir)
+		_, _, exitCode := runTick(t, dir, "doctor")
 
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
@@ -612,7 +595,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		content := `{"id":"tick-aaa111","title":"Task","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","blocked_by":["tick-ffffff"]}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
 
-		_, _, exitCode := runDoctor(t, dir)
+		_, _, exitCode := runTick(t, dir, "doctor")
 
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
@@ -623,7 +606,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		content := `{"id":"tick-aaa111","title":"Task","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","blocked_by":["tick-aaa111"]}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
 
-		_, _, exitCode := runDoctor(t, dir)
+		_, _, exitCode := runTick(t, dir, "doctor")
 
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
@@ -635,7 +618,7 @@ func TestDoctorAllChecks(t *testing.T) {
 {"id":"tick-bbb222","title":"Task B","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","blocked_by":["tick-aaa111"]}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
 
-		_, _, exitCode := runDoctor(t, dir)
+		_, _, exitCode := runTick(t, dir, "doctor")
 
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
@@ -647,7 +630,7 @@ func TestDoctorAllChecks(t *testing.T) {
 {"id":"tick-bbb222","title":"Child","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-aaa111","blocked_by":["tick-aaa111"]}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
 
-		_, _, exitCode := runDoctor(t, dir)
+		_, _, exitCode := runTick(t, dir, "doctor")
 
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
@@ -659,7 +642,7 @@ func TestDoctorAllChecks(t *testing.T) {
 {"id":"tick-bbb222","title":"Child","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-aaa111"}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
 
-		stdout, _, exitCode := runDoctor(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "doctor")
 
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stdout = %q", exitCode, stdout)
@@ -673,7 +656,7 @@ func TestDoctorAllChecks(t *testing.T) {
 {"id":"tick-ccc333","title":"Orphan","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-ffffff"}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
 
-		_, _, exitCode := runDoctor(t, dir)
+		_, _, exitCode := runTick(t, dir, "doctor")
 
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
@@ -684,7 +667,7 @@ func TestDoctorAllChecks(t *testing.T) {
 		content := `{"id":"tick-aaa111","title":"Task","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-ffffff"}`
 		dir, _ := setupDoctorProjectWithContentStale(t, content)
 
-		_, _, exitCode := runDoctor(t, dir)
+		_, _, exitCode := runTick(t, dir, "doctor")
 
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
@@ -697,7 +680,7 @@ func TestDoctorAllChecks(t *testing.T) {
 {"id":"tick-aaa111","title":"Dup","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open"}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
 
-		_, _, exitCode := runDoctor(t, dir)
+		_, _, exitCode := runTick(t, dir, "doctor")
 
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
@@ -712,7 +695,7 @@ func TestDoctorAllChecks(t *testing.T) {
 {"id":"tick-ccc333","title":"Orphan","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-ffffff"}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
 
-		stdout, _, _ := runDoctor(t, dir)
+		stdout, _, _ := runTick(t, dir, "doctor")
 
 		// Passing checks should show checkmarks.
 		if !strings.Contains(stdout, "\u2713 Cache: OK") {
@@ -734,7 +717,7 @@ func TestDoctorAllChecks(t *testing.T) {
 	t.Run("it displays results for all 17 checks in output (17 check labels visible when all pass)", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContent(t, healthyAllChecksContent())
 
-		stdout, _, _ := runDoctor(t, dir)
+		stdout, _, _ := runTick(t, dir, "doctor")
 
 		for _, label := range allLabels {
 			if !strings.Contains(stdout, label) {
@@ -750,7 +733,7 @@ func TestDoctorAllChecks(t *testing.T) {
 {"id":"tick-ccc333","title":"Orphan","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-ffffff"}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
 
-		stdout, _, _ := runDoctor(t, dir)
+		stdout, _, _ := runTick(t, dir, "doctor")
 
 		if !strings.Contains(stdout, "2 issues found.") {
 			t.Errorf("stdout should contain '2 issues found.', got %q", stdout)
@@ -764,7 +747,7 @@ func TestDoctorAllChecks(t *testing.T) {
 {"id":"tick-ccc333","title":"Orphan","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","parent":"tick-ffffff"}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
 
-		stdout, _, _ := runDoctor(t, dir)
+		stdout, _, _ := runTick(t, dir, "doctor")
 
 		if !strings.Contains(stdout, "2 issues found.") {
 			t.Errorf("stdout should contain '2 issues found.', got %q", stdout)
@@ -774,7 +757,7 @@ func TestDoctorAllChecks(t *testing.T) {
 	t.Run("it runs all 17 checks even when early checks fail (no short-circuit)", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContentStale(t, healthyAllChecksContent())
 
-		stdout, _, _ := runDoctor(t, dir)
+		stdout, _, _ := runTick(t, dir, "doctor")
 
 		for _, label := range allLabels {
 			if !strings.Contains(stdout, label) {
@@ -786,7 +769,7 @@ func TestDoctorAllChecks(t *testing.T) {
 	t.Run("it handles empty tasks.jsonl - all 17 checks report their respective passing/failing results", func(t *testing.T) {
 		dir, _ := setupDoctorProject(t) // Empty tasks.jsonl, fresh cache.
 
-		stdout, _, exitCode := runDoctor(t, dir)
+		stdout, _, exitCode := runTick(t, dir, "doctor")
 
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0", exitCode)
@@ -813,7 +796,7 @@ func TestDoctorAllChecks(t *testing.T) {
 			t.Fatalf("failed to read cache.db before: %v", err)
 		}
 
-		runDoctor(t, dir)
+		runTick(t, dir, "doctor")
 
 		jsonlAfter, err := os.ReadFile(jsonlPath)
 		if err != nil {
@@ -835,7 +818,7 @@ func TestDoctorAllChecks(t *testing.T) {
 	t.Run("it shows 'No issues found.' summary when all 17 checks pass", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContent(t, healthyAllChecksContent())
 
-		stdout, _, _ := runDoctor(t, dir)
+		stdout, _, _ := runTick(t, dir, "doctor")
 
 		if !strings.Contains(stdout, "No issues found.") {
 			t.Errorf("stdout should contain 'No issues found.', got %q", stdout)
@@ -847,7 +830,7 @@ const seqCheckPassLine = "✓ Sequence uniqueness: OK\n"
 
 func assertSeqCheckPasses(t *testing.T, dir string) {
 	t.Helper()
-	stdout, stderr, exitCode := runDoctor(t, dir)
+	stdout, stderr, exitCode := runTick(t, dir, "doctor")
 	if exitCode != 0 {
 		t.Fatalf("exit code = %d, want 0; stderr = %q; stdout = %q", exitCode, stderr, stdout)
 	}
@@ -866,7 +849,7 @@ func TestDoctorSeqRoom(t *testing.T) {
 	t.Run("it names the task whose sequence leaves none for the unnumbered tasks, and exits 1", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContent(t, content)
 
-		stdout, stderr, exitCode := runDoctor(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "doctor")
 
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1; stderr = %q", exitCode, stderr)
@@ -881,7 +864,7 @@ func TestDoctorSeqRoom(t *testing.T) {
 	t.Run("it does not advise a rebuild the store would refuse", func(t *testing.T) {
 		dir, _ := setupDoctorProjectWithContentStale(t, content)
 
-		stdout, _, _ := runDoctor(t, dir)
+		stdout, _, _ := runTick(t, dir, "doctor")
 
 		if strings.Contains(stdout, "Run tick rebuild") {
 			t.Errorf("stdout should not advise a rebuild, got %q", stdout)
@@ -896,11 +879,11 @@ func TestDoctorSeqRoom(t *testing.T) {
 		shared := content + `{"id":"tick-bbb222","title":"Again","status":"open","priority":2,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
 		dir, _ := setupDoctorProjectWithContentStale(t, shared)
 
-		stdout, _, _ := runDoctor(t, dir)
+		stdout, _, _ := runTick(t, dir, "doctor")
 
 		assertCacheReport(t, stdout, "✗ Cache: "+staleCacheDetails, "Fix the IDs the ID uniqueness check names, then run tick doctor again")
 		wantStderr := "Error: could not parse tasks.jsonl: duplicate ID tick-bbb222 on lines 2 and 3\n"
-		if _, stderr, code := runRebuild(t, dir); code != 1 || stderr != wantStderr {
+		if _, stderr, code := runTick(t, dir, "rebuild"); code != 1 || stderr != wantStderr {
 			t.Errorf("rebuild = (exit %d, stderr %q), want (exit 1, stderr %q)", code, stderr, wantStderr)
 		}
 	})
@@ -912,7 +895,7 @@ func TestDoctorDuplicateSequence(t *testing.T) {
 {"id":"tick-bbb222","title":"Second","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","status":"open","seq":3}`
 		dir, _ := setupDoctorProjectWithContent(t, content)
 
-		stdout, stderr, exitCode := runDoctor(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "doctor")
 
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
@@ -938,7 +921,7 @@ func TestDoctorDuplicateSequence(t *testing.T) {
 
 		assertSeqCheckPasses(t, dir)
 
-		stdout, _, _ := runDoctor(t, dir)
+		stdout, _, _ := runTick(t, dir, "doctor")
 		if got := strings.Count(stdout, "✓"); got != 17 {
 			t.Errorf("expected 17 check marks, got %d; stdout = %q", got, stdout)
 		}
@@ -953,7 +936,7 @@ func TestDoctorDuplicateSequence(t *testing.T) {
 	t.Run("it reports no duplicate once a merge-shaped file has been written", func(t *testing.T) {
 		dir, tickDir := setupRawProject(t, mergeShapeLines()...)
 
-		runToonCommand(t, dir, "update", mergeA, "--title", "a renamed")
+		runTickOK(t, dir, "update", mergeA, "--title", "a renamed")
 
 		records := rawRecords(t, tickDir)
 		if len(records) != len(mergeShapeSeqs) {

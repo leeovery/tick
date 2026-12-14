@@ -20,7 +20,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--ready")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -40,7 +40,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--blocked")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--blocked")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -66,7 +66,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--status", "open")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--status", "open")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -89,7 +89,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--status", "in_progress")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--status", "in_progress")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -110,7 +110,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--status", "done")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--status", "done")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -131,7 +131,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--status", "cancelled")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--status", "cancelled")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -152,7 +152,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--priority", "2")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--priority", "2")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -175,7 +175,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--priority", "0")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--priority", "0")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -197,7 +197,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--ready", "--priority", "1")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--ready", "--priority", "1")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -229,7 +229,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--status", "open", "--priority", "1")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--status", "open", "--priority", "1")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -248,7 +248,7 @@ func TestListFilter(t *testing.T) {
 	t.Run("it errors when --ready and --blocked both set", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runList(t, dir, "--ready", "--blocked")
+		_, stderr, exitCode := runTick(t, dir, "list", "--ready", "--blocked")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
@@ -261,7 +261,7 @@ func TestListFilter(t *testing.T) {
 	t.Run("it errors for invalid status value, naming the four", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runList(t, dir, "--status", "invalid")
+		_, stderr, exitCode := runTick(t, dir, "list", "--status", "invalid")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
@@ -276,7 +276,7 @@ func TestListFilter(t *testing.T) {
 		for _, value := range []string{"5", "-1", "abc"} {
 			dir, _ := setupTickProject(t)
 
-			_, stderr, exitCode := runList(t, dir, "--priority", value)
+			_, stderr, exitCode := runTick(t, dir, "list", "--priority", value)
 			if exitCode != 2 {
 				t.Fatalf("list --priority %s exit code = %d, want 2", value, exitCode)
 			}
@@ -295,7 +295,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--status", "open")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--status", "open")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -314,7 +314,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--quiet", "--status", "open")
+		stdout, stderr, exitCode := runTick(t, dir, "list", "--quiet", "--status", "open")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -334,7 +334,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -359,7 +359,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--status", "open")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--status", "open")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -396,7 +396,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--status", "done", "--ready")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--status", "done", "--ready")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -415,7 +415,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--type", "bug")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--type", "bug")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -438,7 +438,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--type", "BUG")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--type", "BUG")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -454,7 +454,7 @@ func TestListFilter(t *testing.T) {
 	t.Run("it errors on invalid --type filter value", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runList(t, dir, "--type", "epic")
+		_, stderr, exitCode := runTick(t, dir, "list", "--type", "epic")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
@@ -473,7 +473,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--type", "chore")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--type", "chore")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -491,7 +491,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runReady(t, dir, "--type", "feature")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "ready", "--type", "feature")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -512,7 +512,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runBlocked(t, dir, "--type", "chore")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "blocked", "--type", "chore")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -533,7 +533,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--type", "bug", "--status", "open")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--type", "bug", "--status", "open")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -557,7 +557,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--type", "bug", "--priority", "1")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--type", "bug", "--priority", "1")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -581,7 +581,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -600,7 +600,7 @@ func TestListFilter(t *testing.T) {
 	t.Run("it errors when --type flag has no value", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runList(t, dir, "--type")
+		_, stderr, exitCode := runTick(t, dir, "list", "--type")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
@@ -618,7 +618,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--count", "2")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--count", "2")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -644,7 +644,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--count", "100")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--count", "100")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -659,7 +659,7 @@ func TestListFilter(t *testing.T) {
 	t.Run("it errors on --count 0", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runList(t, dir, "--count", "0")
+		_, stderr, exitCode := runTick(t, dir, "list", "--count", "0")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
@@ -672,7 +672,7 @@ func TestListFilter(t *testing.T) {
 	t.Run("it errors on --count negative", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runList(t, dir, "--count", "-1")
+		_, stderr, exitCode := runTick(t, dir, "list", "--count", "-1")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
@@ -685,7 +685,7 @@ func TestListFilter(t *testing.T) {
 	t.Run("it errors on --count non-integer", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runList(t, dir, "--count", "abc")
+		_, stderr, exitCode := runTick(t, dir, "list", "--count", "abc")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
@@ -698,7 +698,7 @@ func TestListFilter(t *testing.T) {
 	t.Run("it errors on --count without value", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		_, stderr, exitCode := runList(t, dir, "--count")
+		_, stderr, exitCode := runTick(t, dir, "list", "--count")
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
@@ -716,7 +716,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runReady(t, dir, "--count", "2")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "ready", "--count", "2")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -736,7 +736,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runBlocked(t, dir, "--count", "2")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "blocked", "--count", "2")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -756,7 +756,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir, "--type", "bug", "--count", "2")
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list", "--type", "bug", "--count", "2")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
@@ -785,7 +785,7 @@ func TestListFilter(t *testing.T) {
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
-		stdout, stderr, exitCode := runList(t, dir)
+		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "list")
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}

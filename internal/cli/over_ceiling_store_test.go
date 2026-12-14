@@ -45,7 +45,7 @@ func TestOverCeilingStore(t *testing.T) {
 
 		assertListedIDs(t, dir, "tick-aaa111", overCeilingID, "tick-ccc333")
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "show", overCeilingID))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "show", overCeilingID))
 		assertToonFields(t, doc, map[string]any{
 			"id":          overCeilingID,
 			"description": overCeilingDescription(t),
@@ -55,7 +55,7 @@ func TestOverCeilingStore(t *testing.T) {
 	t.Run("it rebuilds the cache and reports every task rebuilt", func(t *testing.T) {
 		dir := setupOverCeilingProject(t)
 
-		got := runToonCommand(t, dir, "rebuild")
+		got := runTickOK(t, dir, "rebuild")
 
 		if want := "Cache rebuilt: 3 tasks\n"; got != want {
 			t.Errorf("rebuild output = %q, want %q", got, want)
@@ -66,9 +66,9 @@ func TestOverCeilingStore(t *testing.T) {
 	t.Run("it updates the oversized task with no repair step first", func(t *testing.T) {
 		dir := setupOverCeilingProject(t)
 
-		runToonCommand(t, dir, "update", overCeilingID, "--title", "Renamed")
+		runTickOK(t, dir, "update", overCeilingID, "--title", "Renamed")
 
-		doc := decodeToonDoc(t, runToonCommand(t, dir, "show", overCeilingID))
+		doc := decodeToonDoc(t, runTickOK(t, dir, "show", overCeilingID))
 		assertToonFields(t, doc, map[string]any{
 			"title":       "Renamed",
 			"description": overCeilingDescription(t),
@@ -79,7 +79,7 @@ func TestOverCeilingStore(t *testing.T) {
 	t.Run("it removes the oversized task with no repair step first", func(t *testing.T) {
 		dir := setupOverCeilingProject(t)
 
-		runToonCommand(t, dir, "remove", overCeilingID, "--force")
+		runTickOK(t, dir, "remove", overCeilingID, "--force")
 
 		assertListedIDs(t, dir, "tick-aaa111", "tick-ccc333")
 	})

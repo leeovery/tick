@@ -33,7 +33,7 @@ func relatedTaskLine(id, parent, blocker string) string {
 func setupListedProject(t *testing.T, content string) string {
 	t.Helper()
 	dir := setupVerbatimProject(t, content)
-	if stdout, stderr, code := runList(t, dir); code != 0 {
+	if stdout, stderr, code := runTick(t, dir, "--pretty", "list"); code != 0 {
 		t.Fatalf("list exit code = %d; stdout = %q, stderr = %q", code, stdout, stderr)
 	}
 	return dir
@@ -41,7 +41,7 @@ func setupListedProject(t *testing.T, content string) string {
 
 func assertDoctorNoIssues(t *testing.T, dir string) {
 	t.Helper()
-	stdout, stderr, code := runDoctor(t, dir)
+	stdout, stderr, code := runTick(t, dir, "doctor")
 	if code != 0 {
 		t.Fatalf("doctor exit code = %d, want 0; stdout = %q, stderr = %q", code, stdout, stderr)
 	}
@@ -65,7 +65,7 @@ func doctorJSONLFailureLines(t *testing.T, stdout string) []int {
 
 func listFailureLineNum(t *testing.T, dir string) int {
 	t.Helper()
-	stdout, stderr, code := runList(t, dir)
+	stdout, stderr, code := runTick(t, dir, "--pretty", "list")
 	if code != 1 {
 		t.Fatalf("list exit code = %d, want 1; stdout = %q", code, stdout)
 	}
@@ -85,7 +85,7 @@ func assertDoctorAgreesWithList(t *testing.T, dir string, wantLine int) {
 	if got := listFailureLineNum(t, dir); got != wantLine {
 		t.Fatalf("list names line %d, want %d", got, wantLine)
 	}
-	stdout, _, code := runDoctor(t, dir)
+	stdout, _, code := runTick(t, dir, "doctor")
 	if code != 1 {
 		t.Fatalf("doctor exit code = %d, want 1; stdout = %q", code, stdout)
 	}
@@ -96,7 +96,7 @@ func assertDoctorAgreesWithList(t *testing.T, dir string, wantLine int) {
 
 func listFailureReason(t *testing.T, dir string) string {
 	t.Helper()
-	_, stderr, _ := runList(t, dir)
+	_, stderr, _ := runTick(t, dir, "list")
 	m := listFailReason.FindStringSubmatch(stderr)
 	if m == nil {
 		t.Fatalf("list stderr = %q, want a parse failure giving a reason", stderr)
@@ -178,7 +178,7 @@ func TestDoctorLineReading(t *testing.T) {
 
 				assertDoctorAgreesWithList(t, dir, 3)
 
-				stdout, _, _ := runDoctor(t, dir)
+				stdout, _, _ := runTick(t, dir, "doctor")
 				want := "✗ JSONL syntax: Line 3: " + listFailureReason(t, dir) + " — " + tc.line + "\n  → Manual fix required\n"
 				if !strings.Contains(stdout, want) {
 					t.Errorf("doctor stdout = %q, want it to contain %q", stdout, want)
@@ -197,7 +197,7 @@ func TestDoctorLineReading(t *testing.T) {
 		}, "\n") + "\n"
 		dir := setupVerbatimProject(t, content)
 
-		stdout, _, code := runDoctor(t, dir)
+		stdout, _, code := runTick(t, dir, "doctor")
 
 		if code != 1 {
 			t.Fatalf("doctor exit code = %d, want 1; stdout = %q", code, stdout)
@@ -230,7 +230,7 @@ func TestDoctorLineReading(t *testing.T) {
 				content := plainTaskLine("tick-aaa111") + "\n" + plainTaskLine("tick-bbb222") + "\n" + tc.line + "\n"
 				dir := setupVerbatimProject(t, content)
 
-				stdout, _, _ := runDoctor(t, dir)
+				stdout, _, _ := runTick(t, dir, "doctor")
 
 				if !strings.Contains(stdout, "✓ JSONL syntax: OK\n") {
 					t.Errorf("doctor stdout = %q, want a passing JSONL syntax check", stdout)
@@ -263,7 +263,7 @@ func TestDoctorLineReading(t *testing.T) {
 		}, "\n") + "\n"
 		dir := setupVerbatimProject(t, content)
 
-		stdout, _, code := runDoctor(t, dir)
+		stdout, _, code := runTick(t, dir, "doctor")
 
 		if code != 1 {
 			t.Fatalf("doctor exit code = %d, want 1; stdout = %q", code, stdout)

@@ -388,39 +388,18 @@ func TestCascadeResultStruct(t *testing.T) {
 func TestCLIDispatchRejectsConflictingFlags(t *testing.T) {
 	t.Run("it errors before dispatch when multiple format flags set", func(t *testing.T) {
 		dir := t.TempDir()
-		var stdout, stderr byteBuffer
-		app := &App{
-			Stdout: &stdout,
-			Stderr: &stderr,
-			Getwd:  func() (string, error) { return dir, nil },
-			Clock:  testClock,
-		}
-		exitCode := app.Run(t.Context(), []string{"tick", "--toon", "--json", "init"})
+		stdout, stderr, exitCode := runTick(t, dir, "--toon", "--json", "init")
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		expectedErr := "Error: only one format flag (--toon, --pretty, --json) may be specified\n"
-		if stderr.String() != expectedErr {
-			t.Errorf("stderr = %q, want %q", stderr.String(), expectedErr)
+		if stderr != expectedErr {
+			t.Errorf("stderr = %q, want %q", stderr, expectedErr)
 		}
-		if stdout.String() != "" {
-			t.Errorf("stdout should be empty on error, got %q", stdout.String())
+		if stdout != "" {
+			t.Errorf("stdout should be empty on error, got %q", stdout)
 		}
 	})
-}
-
-// byteBuffer wraps bytes.Buffer to implement io.Writer for test use.
-type byteBuffer struct {
-	data []byte
-}
-
-func (b *byteBuffer) Write(p []byte) (int, error) {
-	b.data = append(b.data, p...)
-	return len(p), nil
-}
-
-func (b *byteBuffer) String() string {
-	return string(b.data)
 }
 
 type documentCheck struct{ t *testing.T }
