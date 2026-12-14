@@ -383,6 +383,7 @@ type refusedCarrier struct {
 	name   string
 	field  string
 	value  string
+	part   string
 	seed   func(t *testing.T, dir string) string
 	stored func(task.Task) string
 }
@@ -393,6 +394,7 @@ func refusedCarriers() []refusedCarrier {
 			name:   "title",
 			field:  "title",
 			value:  refusedTitle,
+			part:   "field title",
 			seed:   func(t *testing.T, dir string) string { return createCarryingValue(t, dir, "title", refusedTitle) },
 			stored: func(tk task.Task) string { return tk.Title },
 		},
@@ -400,6 +402,7 @@ func refusedCarriers() []refusedCarrier {
 			name:  "description",
 			field: "description",
 			value: refusedDescription,
+			part:  "field description",
 			seed: func(t *testing.T, dir string) string {
 				return createCarryingValue(t, dir, "description", refusedDescription)
 			},
@@ -409,6 +412,7 @@ func refusedCarriers() []refusedCarrier {
 			name:   "note text",
 			field:  "notes.1",
 			value:  refusedNoteText,
+			part:   "section notes",
 			seed:   createTaskWithRefusedNote,
 			stored: func(tk task.Task) string { return tk.Notes[0].Text },
 		},
@@ -450,7 +454,7 @@ func TestRefusedCharacterRoundTrip(t *testing.T) {
 
 			stdout, stderr, exitCode := runTick(t, dir, "show", id)
 
-			assertRefused(t, stdout, stderr, exitCode, id)
+			assertRefused(t, stdout, stderr, exitCode, refusal(carrier.part, id))
 		})
 	}
 }

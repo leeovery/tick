@@ -279,6 +279,25 @@ func TestURLConstruction(t *testing.T) {
 }
 
 func TestVersionResolution(t *testing.T) {
+	t.Run("reads the tag from the GitHub API's release through the system sed", func(t *testing.T) {
+		release := filepath.Join(t.TempDir(), "latest.json")
+		body := "{\n  \"url\": \"https://api.github.com/repos/leeovery/tick/releases/1\",\n  \"tag_name\": \"v1.2.3\",\n  \"name\": \"v1.2.3\"\n}\n"
+		if err := os.WriteFile(release, []byte(body), 0o644); err != nil {
+			t.Fatalf("write the release: %v", err)
+		}
+
+		out, err := runScript(t, map[string]string{
+			"TICK_TEST_MODE": "resolve_version",
+			"GITHUB_API":     "file://" + release,
+		})
+		if err != nil {
+			t.Fatalf("resolve_version() error = %v; output: %s", err, out)
+		}
+		if out != "v1.2.3\n" {
+			t.Errorf("resolve_version() = %q, want %q", out, "v1.2.3\n")
+		}
+	})
+
 	t.Run("fails with error when GitHub API is unreachable", func(t *testing.T) {
 		stdout, stderr, err := runScriptSeparateOutputs(t, map[string]string{
 			"TICK_TEST_MODE": "resolve_version",

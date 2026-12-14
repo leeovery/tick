@@ -41,7 +41,7 @@ resolve_version() {
     fi
     local version
     # Inside the if, set -e lets a failed curl or a missing tag_name reach the message.
-    if ! version=$(curl -fsSL "${GITHUB_API}" | grep '"tag_name"' | sed -E 's/.*"tag_name":\s*"([^"]+)".*/\1/') || [[ -z "${version}" ]]; then
+    if ! version=$(curl -fsSL "${GITHUB_API}" | grep '"tag_name"' | sed -E 's/.*"tag_name":[[:space:]]*"([^"]+)".*/\1/') || [[ -z "${version}" ]]; then
         echo "Error: could not resolve latest version from GitHub API." >&2
         return 1
     fi
