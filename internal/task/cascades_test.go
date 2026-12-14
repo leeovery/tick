@@ -1,6 +1,7 @@
 package task
 
 import (
+	"slices"
 	"testing"
 )
 
@@ -913,4 +914,32 @@ func TestEvaluateParentCompletion(t *testing.T) {
 		}
 	})
 
+}
+
+func TestCascadesTakeTheChangedTasksParentFromTheTaskGiven(t *testing.T) {
+	tests := []struct {
+		name   string
+		status Status
+		action Action
+	}{
+		{"it starts the parent the task given names", StatusOpen, ActionStart},
+		{"it reopens the parent the task given names", StatusDone, ActionReopen},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tasks := []Task{
+				newTask("tick-old001", inStatus(tt.status)),
+				newTask("tick-new001", inStatus(tt.status)),
+				newTask("tick-kid001", inStatus(tt.status), childOf("tick-old001")),
+			}
+			moved := tasks[2]
+			moved.Parent = "tick-new001"
+
+			got := changedIDs(Cascades(tasks, &moved, tt.action))
+
+			if want := []ID{"tick-new001"}; !slices.Equal(got, want) {
+				t.Errorf("Cascades(a copy of tick-kid001 under tick-new001, %s) moves %v, want %v", tt.action, got, want)
+			}
+		})
+	}
 }
