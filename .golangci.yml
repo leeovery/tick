@@ -48,6 +48,7 @@ linters:
     # Hygiene
     - modernize       # the go fix suite as a lint: the idioms the go line allows
     - misspell        # typos in comments and strings
+    - unconvert       # a conversion to the type a value already has
 
   settings:
     staticcheck:
