@@ -43,6 +43,7 @@ linters:
     # Package shape
     - gochecknoinits  # init(): side effects in an order no caller sees
     # Logging and tests
+    - usetesting      # t.Context, t.TempDir, t.Setenv and t.Chdir over their os versions
     # - thelper       # a helper calls t.Helper first; slice 5.3 turns it on
     # Hygiene
     - modernize       # the go fix suite as a lint: the idioms the go line allows
