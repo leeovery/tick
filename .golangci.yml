@@ -162,8 +162,11 @@ linters:
       forbid:
         - pattern: ^os\.Exit$
           msg: "return an error; main alone exits (a TestMain returns instead)"
-        - pattern: ^log\.
+        # The package-level logger alone: a *log.Logger handed in is fine.
+        - pattern: ^log\.(Print|Fatal|Panic)(f|ln)?$
           msg: "return an error, or write to the logger or writer you were given; main alone exits"
+        - pattern: ^log\.(SetOutput|SetFlags|SetPrefix|Writer|Output|Default)$
+          msg: "the global logger is main's to configure; take a logger or writer as a parameter"
         - pattern: ^os\.(Args|Getenv|LookupEnv|Environ|UserHomeDir|UserConfigDir|UserCacheDir)$
           msg: "read the process in main and pass it in"
         - pattern: ^fmt\.Print(f|ln)?$
