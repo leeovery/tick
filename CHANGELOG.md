@@ -5,6 +5,51 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-14
+
+Tick is built with Go 1.27.5, which fixes six vulnerabilities in Go's standard library. It also checks a command line more strictly, exits 2 when it is called wrongly, and no longer reopens a task under a cancelled task at any depth.
+
+⚠️ Breaking
+- `tick migrate` is removed, along with importing from beads. `tick help migrate` now exits 2 as an unknown command.
+- A wrong call now exits 2 instead of 1. That covers an unknown command or flag, a missing argument, a flag with no value, `--ready` with `--blocked`, two format flags at once, and `update` with no flags. It also covers a value that doesn't parse: `--status`, `--priority`, `--type`, `--count`, a note's index, a tag that isn't kebab-case, and a title, note, tag or ref over its length limit. A command that fails still exits 1.
+- Every command now refuses arguments it doesn't take, exiting 2 and writing nothing. Before, `tick done A B` marked A done, ignored B and exited 0. The same goes for `list`, `show`, `create`, `update`, `note remove`, `dep add`, `rebuild`, `doctor` and `help`.
+- A task ID of fewer than 3 hex characters, such as `tick show tick-ab`, is now a wrong call (exit 2), and the error says to give at least 3.
+- An error's fix now prints on its own line under the message, such as `Run tick help list for usage.`, `Usage: tick done <id>` or `Reopen tick-a1b2 first.`. Before, it shared the message's line.
+- Error messages are reworded, so scripts matching the old text need updating:
+  - Messages are lower case, and quote values with `"…"` instead of `'…'`.
+  - `cannot start task tick-a1b2 — status is 'done'` is now `cannot start task tick-a1b2: its status is done`, and the same for `done`, `cancel` and `reopen`. `done`'s message says "complete" instead of "cannot done".
+  - A length limit reads `title is 501 characters, over the 500-character limit; nothing was saved`. Tags, refs and notes use the same form.
+  - A `tasks.jsonl` that won't load now reads `could not parse tasks.jsonl: line N (id): …` with the reason in plain words, such as `priority must be a whole number`, instead of Go's parse error.
+  - `Usage:` lines use `<id>` placeholders.
+
+🔒 Security
+- Built with Go 1.27.5, which fixes GO-2026-7037, GO-2026-7038, GO-2026-7039, GO-2026-7049, GO-2026-7051 and GO-2026-7052 in the Go 1.27.4 that 0.5.1 was built with.
+
+🔧 Changed
+- A task can no longer be reopened while any ancestor, at any depth, is cancelled. That includes a `reopen` whose cascade would reopen a done parent under a cancelled grandparent, and a `create` or `update --parent` that would reopen a done parent the same way. The refusal reads `cannot reopen task under cancelled ancestor`, and its fix line names the nearest cancelled task to reopen.
+- The refusals for adding a child to a cancelled task, or depending on one, now name the task to reopen on a fix line.
+- `tick update <id> --parent <descendant>` is refused. Before, it wrote a parent cycle, after which `start`, `reopen` and `list --parent` never finished.
+- `tick remove` now updates the `updated` time of the tasks whose `blocked_by` it cleans.
+- `tick remove` refuses, and removes nothing, when the tasks it would remove or update change while it waits for confirmation. Before, it also removed a child created during the prompt.
+- An ID repeated in `--blocked-by` is stored once. Before, the repeat was written to `tasks.jsonl`, and a cache warning printed.
+- A task ID or reference stored in upper case in `tasks.jsonl` is read as lower case. Commands match it, and the next write stores it lower case.
+- When an interrupt (Ctrl-C) arrives during a write, the write finishes and `tick` prints its result before ending by the signal. Before, a `create` that landed could end without printing its new ID.
+- When a TOON document can't show a value holding a control character, the error now says the task was saved, and its fix line gives the `tick show <id> --json` command to see it.
+- `tick doctor` adds checks for parent cycles, a task open or in progress under a cancelled ancestor, and status, priority or type values outside their allowed sets. It reports each one as an error.
+- A `tasks.jsonl` holding two tasks with the same ID fails to load with `duplicate ID tick-a1b2 on lines 1 and 4`. Before, it failed with SQLite's raw constraint error.
+- A task whose creation sequence leaves no room for the next one is refused on load and reported by `tick doctor`. Before, the next `create` stored a negative sequence.
+- The cache's schema is now version 4, so the first command after the upgrade rebuilds `cache.db` by itself. Run first, `tick doctor` reports the old cache as stale until then.
+- `tick help` and the help for `done`, `cancel`, `reopen` and `doctor` now describe what the commands do. `done` and `cancel` take an open or in_progress task, and `reopen` is refused under a cancelled ancestor at any depth.
+
+🐛 Fixed
+- Reads running at the same moment no longer fail when the cache is out of date, as every cache is right after this upgrade: Tick rebuilds it under the exclusive lock, once. Before, two reads could rebuild it over each other and one exited 1.
+- `tick doctor` no longer reports a fresh cache as stale while a write is under way.
+- `--tag be,be` lists the tasks tagged `be` instead of none.
+- In a project whose path holds `#`, `?` or `%`, `tick doctor` no longer reports a fresh cache as stale. With `?`, Tick no longer builds its cache outside the project.
+- A command whose output can't be written to stdout now exits 1 with the error, instead of exiting 0. A `create` writes the task first, as before.
+- A lock file Tick can't open now names the real cause, such as `permission denied`, instead of saying another process may be using Tick.
+- `--pretty` output for `tick remove` lists the removed tasks in the same order every time.
+
 ## [0.5.1] - 2026-12-13
 
 Maintenance release — no notable source changes
