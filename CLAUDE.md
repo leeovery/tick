@@ -38,7 +38,7 @@ scripts/install.sh        → platform-aware installer (Homebrew on macOS, binar
 release                   → runs mint release (see Releasing with mint)
 ```
 
-**Data flow:** `App.Run(args)` → parse flags → resolve format → build one `Input` → dispatch to `Run<Command>(in)` → one operation inside `Store.Mutate`, or `Store.Query` → JSONL + SQLite
+**Data flow:** `App.Run(args)` → parse flags → resolve format → build one `Input` → dispatch to `Run<Command>(in)` → one operation inside `Store.Mutate`, or one named query (`Store.List`, `Store.Detail`, `Store.Stats`) → JSONL + SQLite. Only `internal/storage` holds SQL: `internal/cli` imports no `database/sql`
 
 **Storage model:** `.tick/` directory in project root contains `tasks.jsonl` (source of truth), `cache.db` (SQLite, rebuilt from JSONL via SHA256 hash comparison + schema version check), and `lock` (flock). Schema version stored in metadata table; mismatch triggers delete+rebuild.
 
@@ -60,6 +60,7 @@ release                   → runs mint release (see Releasing with mint)
 - **Transition history:** `TransitionRecord` tracks from/to/at/auto on each task. Stored in JSONL and `task_transitions` SQLite table. Auto flag distinguishes user-initiated (auto=false via `ApplyUserTransition`) from system-initiated transitions (auto=true via `ApplySystemTransition`); cascade transitions are always auto=true.
 - **Ready/blocked queries:** `internal/storage/ready.go` defines the `readyNo*()` SQL conditions composed into `readyConditions()` and `blockedConditions()` (De Morgan inverse). Ancestor blocking uses a recursive CTE walking the parent chain.
 - **List queries:** `list`, `ready` and `blocked` parse their flags into a `storage.ListFilter` (its `ListView` is all, ready or blocked; `Store.List` refuses a `Count` below 1) and ask `Store.List`, which returns the read model `task.Summary` (the fields a list shows) that `FormatTaskList` renders. The SQL, the descendant CTE and the tag composition live in `internal/storage/list.go`.
+- **Detail and stats queries:** `show`, and the mutations that render a task's detail, ask `Store.Detail`, which returns the read model `task.Detail`: the whole task (its tags and refs sorted), its parent's title, and its blockers and children as `task.Summary` rows; `TaskDetail` in `internal/cli` embeds it and adds the CLI's `Fields` and `Changes`. `stats` asks `Store.Stats`, which returns `storage.Stats`, an aggregate over the store rather than a projection of a task. The SQL lives in `internal/storage/detail.go` and `stats.go`.
 - **Tag filtering:** AND (comma-separated in one `--tag`) / OR (multiple `--tag` flags) composition via SQL subqueries; a tag repeated in one group counts once.
 - **Cache schema versioning:** `schemaVersion` constant in `cache.go` (currently v4); `ensureFresh()` checks version before freshness hash — mismatch triggers delete+recreate+rebuild.
 - **Flag validation:** `ValidateFlags()` in `flags.go` rejects unknown flags, and a value-taking flag that ends the line without its value, before store access. Central `commandFlags` registry maps each command to its valid flags. `ready`/`blocked` flag sets derived from `list` via `copyFlagsExcept()` to prevent drift. Drift-detection tests keep `commandFlags`, and the commands `argumentLimits` refuses any argument, in sync with the help registry.

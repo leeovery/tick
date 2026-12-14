@@ -29,7 +29,7 @@ func TestStoreErrorWording(t *testing.T) {
 		}
 		defer store.Close()
 
-		err = store.Query(noopQuery)
+		err = store.query(noopQuery)
 
 		want := "open " + jsonlPath + ": permission denied"
 		if !errors.Is(err, fs.ErrPermission) || err.Error() != want {
@@ -47,7 +47,7 @@ func TestStoreErrorWording(t *testing.T) {
 			t.Fatalf("NewStore: %v", err)
 		}
 		defer store.Close()
-		if err := store.Query(func(*sql.DB) error { return nil }); err != nil {
+		if err := store.query(func(*sql.DB) error { return nil }); err != nil {
 			t.Fatalf("Query to build the cache: %v", err)
 		}
 		if err := os.Chmod(tickDir, 0o500); err != nil {
@@ -106,7 +106,7 @@ func builtCacheStore(t *testing.T, sqlStatements ...string) string {
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
-	if err := store.Query(noopQuery); err != nil {
+	if err := store.query(noopQuery); err != nil {
 		t.Fatalf("Query to build the cache: %v", err)
 	}
 	_ = store.Close()
@@ -141,7 +141,7 @@ func TestStoreCacheErrorWording(t *testing.T) {
 		name string
 		act  func(s *Store) error
 	}{
-		{"Query", func(s *Store) error { return s.Query(noopQuery) }},
+		{"Query", func(s *Store) error { return s.query(noopQuery) }},
 		{"Mutate", func(s *Store) error {
 			return s.Mutate(func(tasks []task.Task) ([]task.Task, error) { return tasks, nil })
 		}},
@@ -184,7 +184,7 @@ func TestStoreCacheErrorWording(t *testing.T) {
 		}
 		defer store.Close()
 
-		err = store.Query(noopQuery)
+		err = store.query(noopQuery)
 
 		want := "could not open cache.db: create schema: unable to open database file: out of memory (14)"
 		if err == nil || err.Error() != want {
@@ -222,7 +222,7 @@ func TestStoreCacheErrorWording(t *testing.T) {
 			}
 			defer store.Close()
 
-			if err := store.Query(noopQuery); err != nil {
+			if err := store.query(noopQuery); err != nil {
 				t.Fatalf("Query = %v, want nil after recreating the cache", err)
 			}
 

@@ -12,21 +12,20 @@ import (
 )
 
 // outputMutationResult handles post-mutation output for the commands that render a task
-// detail. In quiet mode it prints only the task ID; otherwise it queries the full task
-// detail from the store and formats it via the Formatter. A nil changes leaves the
+// detail. In quiet mode it prints only the task ID; otherwise it asks the store for the task's
+// detail and formats it via the Formatter. A nil changes leaves the
 // document without a changed section.
 func outputMutationResult(store *storage.Store, id task.ID, fc FormatConfig, fmtr Formatter, stdout io.Writer, changes *StatusChanges) error {
 	if fc.Quiet {
 		return printLine(stdout, string(id))
 	}
 
-	data, err := queryShowData(store, id)
+	d, err := store.Detail(id)
 	if err != nil {
 		return err
 	}
 
-	detail := showDataToTaskDetail(data)
-	detail.Changes = changes
+	detail := TaskDetail{Detail: d, Changes: changes}
 	document, err := fmtr.FormatTaskDetail(detail)
 	return printDocument(stdout, document, err)
 }

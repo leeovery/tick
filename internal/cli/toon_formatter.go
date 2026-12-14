@@ -8,6 +8,7 @@ import (
 
 	toon "github.com/toon-format/toon-go"
 
+	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
 )
 
@@ -83,11 +84,11 @@ func (f *ToonFormatter) FormatTaskDetail(detail TaskDetail) (string, error) {
 		doc.add(buildRelatedSection("children", sections.Children))
 	}
 
-	if len(detail.Tags) > 0 && sel.includes(fieldTags) {
+	if len(detail.Task.Tags) > 0 && sel.includes(fieldTags) {
 		doc.add(encodeToonSection("tags", sections.Tags))
 	}
 
-	if len(detail.Refs) > 0 && sel.includes(fieldRefs) {
+	if len(detail.Task.Refs) > 0 && sel.includes(fieldRefs) {
 		doc.add(encodeToonSection("refs", sections.Refs))
 	}
 
@@ -107,7 +108,7 @@ func (f *ToonFormatter) FormatTaskDetail(detail TaskDetail) (string, error) {
 }
 
 // FormatStats renders task statistics in multi-section TOON format.
-func (f *ToonFormatter) FormatStats(stats Stats) (string, error) {
+func (f *ToonFormatter) FormatStats(stats storage.Stats) (string, error) {
 	var doc toonDoc
 
 	doc.add(encodeToonFields(
@@ -294,13 +295,13 @@ func joinToonSections(sections []string) string {
 }
 
 // buildRelatedSection builds a blocked_by or children section.
-func buildRelatedSection(name string, related []RelatedTask) (string, error) {
+func buildRelatedSection(name string, related []task.Summary) (string, error) {
 	if len(related) == 0 {
 		return emptyToonSection[toonRelatedRow](name), nil
 	}
 	rows := make([]toonRelatedRow, len(related))
 	for i, r := range related {
-		rows[i] = toonRelatedRow(r)
+		rows[i] = toonRelatedRow{ID: string(r.ID), Title: r.Title, Status: string(r.Status)}
 	}
 	return encodeToonSectionIdentified(name, rows, func(r toonRelatedRow) string { return r.ID })
 }

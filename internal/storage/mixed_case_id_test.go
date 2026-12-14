@@ -56,7 +56,7 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 		_, store := setupMixedCaseStore(t)
 
 		var got []string
-		err := store.Query(func(db *sql.DB) error {
+		err := store.query(func(db *sql.DB) error {
 			rows, err := db.Query(`SELECT t.id || ' ' || IFNULL(t.parent, '-') || ' ' || IFNULL(d.blocked_by, '-')
 				FROM tasks t LEFT JOIN dependencies d ON d.task_id = t.id ORDER BY t.id`)
 			if err != nil {
@@ -119,7 +119,7 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 
 	t.Run("it rebuilds a cache of the version that held IDs as written", func(t *testing.T) {
 		tickDir, store := setupMixedCaseStore(t)
-		if err := store.Query(func(*sql.DB) error { return nil }); err != nil {
+		if err := store.query(func(*sql.DB) error { return nil }); err != nil {
 			t.Fatalf("priming Query returned error: %v", err)
 		}
 		_ = store.Close()

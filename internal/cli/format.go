@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
 )
 
@@ -89,23 +90,10 @@ func NewFormatConfig(flags globalFlags, isTTY bool) (FormatConfig, error) {
 	}, nil
 }
 
-// RelatedTask represents a task referenced in blocked_by or children sections of show output.
-type RelatedTask struct {
-	ID     string
-	Title  string
-	Status string
-}
-
-// TaskDetail holds all data needed to render the show command output,
-// including the task itself plus related context (blockers, children, parent title, tags, refs, notes).
+// TaskDetail is the detail document show and the mutations render: the task's
+// detail as the store returns it, with what the command adds to it.
 type TaskDetail struct {
-	Task        task.Task
-	BlockedBy   []RelatedTask
-	Children    []RelatedTask
-	ParentTitle string
-	Tags        []string
-	Refs        []string
-	Notes       []task.Note
+	task.Detail
 	// Fields narrows the document to the named fields; nil means the whole document.
 	Fields *FieldSelection
 	// Changes is nil when the document carries no changed section, and non-nil —
@@ -117,8 +105,8 @@ type TaskDetail struct {
 // positions Fields requests, with NotePositions giving each kept note its
 // whole-section position.
 type selectedSections struct {
-	BlockedBy     []RelatedTask
-	Children      []RelatedTask
+	BlockedBy     []task.Summary
+	Children      []task.Summary
 	Tags          []string
 	Refs          []string
 	Notes         []task.Note
@@ -130,9 +118,9 @@ type selectedSections struct {
 func (d TaskDetail) selectedSections() selectedSections {
 	blockedBy, _ := selectedItems(d.BlockedBy, d.Fields.Positions(fieldBlockedBy))
 	children, _ := selectedItems(d.Children, d.Fields.Positions(fieldChildren))
-	tags, _ := selectedItems(d.Tags, d.Fields.Positions(fieldTags))
-	refs, _ := selectedItems(d.Refs, d.Fields.Positions(fieldRefs))
-	notes, notePositions := selectedItems(d.Notes, d.Fields.Positions(fieldNotes))
+	tags, _ := selectedItems(d.Task.Tags, d.Fields.Positions(fieldTags))
+	refs, _ := selectedItems(d.Task.Refs, d.Fields.Positions(fieldRefs))
+	notes, notePositions := selectedItems(d.Task.Notes, d.Fields.Positions(fieldNotes))
 
 	return selectedSections{
 		BlockedBy:     blockedBy,
@@ -153,18 +141,6 @@ type StatusChanges struct {
 // Rows merges the blocks into one table in which each task appears at most once.
 func (c StatusChanges) Rows() []StatusChange {
 	return mergeStatusChanges(c.Blocks...)
-}
-
-// Stats holds typed task statistics for rendering by formatters.
-type Stats struct {
-	Total      int
-	Open       int
-	InProgress int
-	Done       int
-	Cancelled  int
-	Ready      int
-	Blocked    int
-	ByPriority [task.PriorityMax + 1]int // indexed by priority
 }
 
 // RemovedTask holds the ID and title of a task that was removed.
@@ -291,7 +267,7 @@ type Formatter interface {
 	// FormatDepChange renders a dependency add/remove confirmation.
 	FormatDepChange(action string, taskID string, depID string) string
 	// FormatStats renders task statistics.
-	FormatStats(stats Stats) (string, error)
+	FormatStats(stats storage.Stats) (string, error)
 	// FormatMessage renders a general-purpose message.
 	FormatMessage(msg string) string
 	// FormatRemoval renders the result of a task removal operation.

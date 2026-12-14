@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
 )
 
@@ -83,23 +84,25 @@ func TestPrettyFormatter(t *testing.T) {
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		updated := time.Date(2026, 1, 19, 14, 30, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:          "tick-c3d4",
-				Title:       "Login endpoint",
-				Status:      task.StatusInProgress,
-				Priority:    1,
-				Description: "Implement the login endpoint with validation...",
-				Parent:      "tick-e5f6",
-				Created:     now,
-				Updated:     updated,
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:          "tick-c3d4",
+					Title:       "Login endpoint",
+					Status:      task.StatusInProgress,
+					Priority:    1,
+					Description: "Implement the login endpoint with validation...",
+					Parent:      "tick-e5f6",
+					Created:     now,
+					Updated:     updated,
+				},
+				BlockedBy: []task.Summary{
+					{ID: "tick-a1b2", Title: "Setup Sanctum", Status: "done"},
+				},
+				Children: []task.Summary{
+					{ID: "tick-g7h8", Title: "Validation logic", Status: "open"},
+				},
+				ParentTitle: "Auth System",
 			},
-			BlockedBy: []RelatedTask{
-				{ID: "tick-a1b2", Title: "Setup Sanctum", Status: "done"},
-			},
-			Children: []RelatedTask{
-				{ID: "tick-g7h8", Title: "Validation logic", Status: "open"},
-			},
-			ParentTitle: "Auth System",
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		expected := "" +
@@ -129,16 +132,18 @@ func TestPrettyFormatter(t *testing.T) {
 		f := &PrettyFormatter{}
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "Simple task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  now,
-				Updated:  now,
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "Simple task",
+					Status:   task.StatusOpen,
+					Priority: 2,
+					Created:  now,
+					Updated:  now,
+				},
+				BlockedBy: []task.Summary{},
+				Children:  []task.Summary{},
 			},
-			BlockedBy: []RelatedTask{},
-			Children:  []RelatedTask{},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		expected := "" +
@@ -169,17 +174,19 @@ func TestPrettyFormatter(t *testing.T) {
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "Done task",
-				Status:   task.StatusDone,
-				Priority: 1,
-				Created:  now,
-				Updated:  now,
-				Closed:   &closed,
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "Done task",
+					Status:   task.StatusDone,
+					Priority: 1,
+					Created:  now,
+					Updated:  now,
+					Closed:   &closed,
+				},
+				BlockedBy: []task.Summary{},
+				Children:  []task.Summary{},
 			},
-			BlockedBy: []RelatedTask{},
-			Children:  []RelatedTask{},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		if !strings.Contains(result, "Closed:   2026-01-19T16:00:00Z") {
@@ -189,7 +196,7 @@ func TestPrettyFormatter(t *testing.T) {
 
 	t.Run("it formats stats with all groups right-aligned", func(t *testing.T) {
 		f := &PrettyFormatter{}
-		stats := Stats{
+		stats := storage.Stats{
 			Total:      47,
 			Open:       12,
 			InProgress: 3,
@@ -226,7 +233,7 @@ func TestPrettyFormatter(t *testing.T) {
 
 	t.Run("it shows zero counts in stats", func(t *testing.T) {
 		f := &PrettyFormatter{}
-		stats := Stats{
+		stats := storage.Stats{
 			Total:      0,
 			Open:       0,
 			InProgress: 0,
@@ -263,7 +270,7 @@ func TestPrettyFormatter(t *testing.T) {
 
 	t.Run("it renders P0-P4 priority labels", func(t *testing.T) {
 		f := &PrettyFormatter{}
-		stats := Stats{
+		stats := storage.Stats{
 			Total:      15,
 			Open:       15,
 			ByPriority: [5]int{1, 2, 3, 4, 5},
@@ -312,16 +319,18 @@ func TestPrettyFormatter(t *testing.T) {
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		longTitle := "This is a very long title that exceeds the maximum display width for list output"
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    longTitle,
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  now,
-				Updated:  now,
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    longTitle,
+					Status:   task.StatusOpen,
+					Priority: 2,
+					Created:  now,
+					Updated:  now,
+				},
+				BlockedBy: []task.Summary{},
+				Children:  []task.Summary{},
 			},
-			BlockedBy: []RelatedTask{},
-			Children:  []RelatedTask{},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		if !strings.Contains(result, longTitle) {
@@ -430,17 +439,19 @@ func TestPrettyFormatter(t *testing.T) {
 		f := &PrettyFormatter{}
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "Fix login bug",
-				Status:   task.StatusOpen,
-				Priority: 1,
-				Type:     "bug",
-				Created:  now,
-				Updated:  now,
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "Fix login bug",
+					Status:   task.StatusOpen,
+					Priority: 1,
+					Type:     "bug",
+					Created:  now,
+					Updated:  now,
+				},
+				BlockedBy: []task.Summary{},
+				Children:  []task.Summary{},
 			},
-			BlockedBy: []RelatedTask{},
-			Children:  []RelatedTask{},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		if !strings.Contains(result, "Type:     bug") {
@@ -458,16 +469,18 @@ func TestPrettyFormatter(t *testing.T) {
 		f := &PrettyFormatter{}
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "No type task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  now,
-				Updated:  now,
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "No type task",
+					Status:   task.StatusOpen,
+					Priority: 2,
+					Created:  now,
+					Updated:  now,
+				},
+				BlockedBy: []task.Summary{},
+				Children:  []task.Summary{},
 			},
-			BlockedBy: []RelatedTask{},
-			Children:  []RelatedTask{},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		if !strings.Contains(result, "Type:     -") {
@@ -479,17 +492,19 @@ func TestPrettyFormatter(t *testing.T) {
 		f := &PrettyFormatter{}
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "Tagged task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  now,
-				Updated:  now,
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "Tagged task",
+					Status:   task.StatusOpen,
+					Priority: 2,
+					Created:  now,
+					Updated:  now,
+					Tags:     []string{"backend", "ui", "urgent"},
+				},
+				BlockedBy: []task.Summary{},
+				Children:  []task.Summary{},
 			},
-			Tags:      []string{"backend", "ui", "urgent"},
-			BlockedBy: []RelatedTask{},
-			Children:  []RelatedTask{},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		if !strings.Contains(result, "Tags:     backend, ui, urgent") {
@@ -507,16 +522,18 @@ func TestPrettyFormatter(t *testing.T) {
 		f := &PrettyFormatter{}
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "No tags task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  now,
-				Updated:  now,
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "No tags task",
+					Status:   task.StatusOpen,
+					Priority: 2,
+					Created:  now,
+					Updated:  now,
+				},
+				BlockedBy: []task.Summary{},
+				Children:  []task.Summary{},
 			},
-			BlockedBy: []RelatedTask{},
-			Children:  []RelatedTask{},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		if strings.Contains(result, "Tags:") {
@@ -537,17 +554,19 @@ func TestPrettyFormatter(t *testing.T) {
 		f := &PrettyFormatter{}
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "Task with refs",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  now,
-				Updated:  now,
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "Task with refs",
+					Status:   task.StatusOpen,
+					Priority: 2,
+					Created:  now,
+					Updated:  now,
+					Refs:     []string{"gh-123", "JIRA-456"},
+				},
+				BlockedBy: []task.Summary{},
+				Children:  []task.Summary{},
 			},
-			Refs:      []string{"gh-123", "JIRA-456"},
-			BlockedBy: []RelatedTask{},
-			Children:  []RelatedTask{},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		if !strings.Contains(result, "Refs:") {
@@ -575,17 +594,19 @@ func TestPrettyFormatter(t *testing.T) {
 			"gh-6", "gh-7", "gh-8", "gh-9", "gh-10",
 		}
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "Max refs task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  now,
-				Updated:  now,
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "Max refs task",
+					Status:   task.StatusOpen,
+					Priority: 2,
+					Created:  now,
+					Updated:  now,
+					Refs:     refs,
+				},
+				BlockedBy: []task.Summary{},
+				Children:  []task.Summary{},
 			},
-			Refs:      refs,
-			BlockedBy: []RelatedTask{},
-			Children:  []RelatedTask{},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		for _, ref := range refs {
@@ -599,16 +620,18 @@ func TestPrettyFormatter(t *testing.T) {
 		f := &PrettyFormatter{}
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "No refs task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  now,
-				Updated:  now,
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "No refs task",
+					Status:   task.StatusOpen,
+					Priority: 2,
+					Created:  now,
+					Updated:  now,
+				},
+				BlockedBy: []task.Summary{},
+				Children:  []task.Summary{},
 			},
-			BlockedBy: []RelatedTask{},
-			Children:  []RelatedTask{},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		if strings.Contains(result, "Refs:") {
@@ -620,18 +643,20 @@ func TestPrettyFormatter(t *testing.T) {
 		f := &PrettyFormatter{}
 		now := time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "Task with notes",
-				Status:   task.StatusInProgress,
-				Priority: 1,
-				Created:  now,
-				Updated:  now,
-			},
-			BlockedBy: []RelatedTask{},
-			Children:  []RelatedTask{},
-			Notes: []task.Note{
-				{Text: "Started investigating the auth flow", Created: time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)},
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "Task with notes",
+					Status:   task.StatusInProgress,
+					Priority: 1,
+					Created:  now,
+					Updated:  now,
+					Notes: []task.Note{
+						{Text: "Started investigating the auth flow", Created: time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)},
+					},
+				},
+				BlockedBy: []task.Summary{},
+				Children:  []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -647,16 +672,18 @@ func TestPrettyFormatter(t *testing.T) {
 		f := &PrettyFormatter{}
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "No notes task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  now,
-				Updated:  now,
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "No notes task",
+					Status:   task.StatusOpen,
+					Priority: 2,
+					Created:  now,
+					Updated:  now,
+				},
+				BlockedBy: []task.Summary{},
+				Children:  []task.Summary{},
 			},
-			BlockedBy: []RelatedTask{},
-			Children:  []RelatedTask{},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		if strings.Contains(result, "Notes:") {
@@ -668,19 +695,21 @@ func TestPrettyFormatter(t *testing.T) {
 		f := &PrettyFormatter{}
 		now := time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "Task with notes",
-				Status:   task.StatusInProgress,
-				Priority: 1,
-				Created:  now,
-				Updated:  now,
-			},
-			BlockedBy: []RelatedTask{},
-			Children:  []RelatedTask{},
-			Notes: []task.Note{
-				{Text: "Started investigating the auth flow", Created: time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)},
-				{Text: "Root cause found -- token refresh race condition", Created: time.Date(2026, 2, 27, 14, 30, 0, 0, time.UTC)},
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "Task with notes",
+					Status:   task.StatusInProgress,
+					Priority: 1,
+					Created:  now,
+					Updated:  now,
+					Notes: []task.Note{
+						{Text: "Started investigating the auth flow", Created: time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)},
+						{Text: "Root cause found -- token refresh race condition", Created: time.Date(2026, 2, 27, 14, 30, 0, 0, time.UTC)},
+					},
+				},
+				BlockedBy: []task.Summary{},
+				Children:  []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -697,18 +726,20 @@ func TestPrettyFormatter(t *testing.T) {
 		now := time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)
 		longText := "This is a very long note that contains detailed information about the investigation process and findings that should not be truncated in any way whatsoever because users need to see the full context of their notes regardless of length"
 		detail := TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "Task with long note",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  now,
-				Updated:  now,
-			},
-			BlockedBy: []RelatedTask{},
-			Children:  []RelatedTask{},
-			Notes: []task.Note{
-				{Text: longText, Created: now},
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "Task with long note",
+					Status:   task.StatusOpen,
+					Priority: 2,
+					Created:  now,
+					Updated:  now,
+					Notes: []task.Note{
+						{Text: longText, Created: now},
+					},
+				},
+				BlockedBy: []task.Summary{},
+				Children:  []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -1084,13 +1115,15 @@ func TestPrettyFilteredTaskDetail(t *testing.T) {
 	plainDetail := func() TaskDetail {
 		created := time.Date(2026, 3, 1, 9, 0, 0, 0, time.UTC)
 		return TaskDetail{
-			Task: task.Task{
-				ID:       "tick-a1b2",
-				Title:    "Add retry to the sync worker",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
+			Detail: task.Detail{
+				Task: task.Task{
+					ID:       "tick-a1b2",
+					Title:    "Add retry to the sync worker",
+					Status:   task.StatusOpen,
+					Priority: 2,
+					Created:  created,
+					Updated:  created,
+				},
 			},
 		}
 	}

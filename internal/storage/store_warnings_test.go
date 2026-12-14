@@ -39,7 +39,7 @@ func TestStoreWarnings(t *testing.T) {
 		}
 		defer store.Close()
 
-		if err := store.Query(noopQuery); err != nil {
+		if err := store.query(noopQuery); err != nil {
 			t.Fatalf("Query with a corrupt cache = %v, want nil", err)
 		}
 
@@ -88,7 +88,7 @@ func TestStoreWarnings(t *testing.T) {
 		}
 		defer store.Close()
 
-		if err := store.Query(noopQuery); err != nil {
+		if err := store.query(noopQuery); err != nil {
 			t.Fatalf("Query with a corrupt cache = %v, want nil", err)
 		}
 

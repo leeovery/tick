@@ -302,9 +302,9 @@ func (s *Store) Rebuild() (int, error) {
 	return len(tasks), nil
 }
 
-// Query executes a read query with shared file locking.
+// query executes a read query with shared file locking.
 // The full flow: lock -> read JSONL -> freshness check -> query SQLite -> unlock.
-func (s *Store) Query(fn func(db *sql.DB) error) error {
+func (s *Store) query(fn func(db *sql.DB) error) error {
 	unlock, err := s.acquireShared()
 	if err != nil {
 		return err

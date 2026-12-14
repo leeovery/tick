@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 
+	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
 )
 
@@ -168,12 +169,12 @@ func toJSONNotes(notes []task.Note, positions []int) []jsonNote {
 	return result
 }
 
-// toJSONRelated converts a slice of RelatedTask to JSON-serializable structs.
+// toJSONRelated converts a slice of related tasks to JSON-serializable structs.
 // Always returns a non-nil empty slice to ensure JSON "[]" instead of "null".
-func toJSONRelated(related []RelatedTask) []jsonRelatedTask {
+func toJSONRelated(related []task.Summary) []jsonRelatedTask {
 	result := make([]jsonRelatedTask, 0, len(related))
 	for _, r := range related {
-		result = append(result, jsonRelatedTask(r))
+		result = append(result, jsonRelatedTask{ID: string(r.ID), Title: r.Title, Status: string(r.Status)})
 	}
 	return result
 }
@@ -225,7 +226,7 @@ type jsonStats struct {
 // FormatStats renders task statistics as a nested JSON object with
 // total, by_status, workflow, and by_priority sections.
 // by_priority always contains an entry for every priority, even when counts are zero.
-func (f *JSONFormatter) FormatStats(stats Stats) (string, error) {
+func (f *JSONFormatter) FormatStats(stats storage.Stats) (string, error) {
 	priorities := make([]jsonPriorityEntry, len(stats.ByPriority))
 	for i, count := range stats.ByPriority {
 		priorities[i] = jsonPriorityEntry{

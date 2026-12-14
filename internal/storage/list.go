@@ -83,7 +83,7 @@ func (s *Store) List(f ListFilter) ([]task.Summary, error) {
 		return nil, fmt.Errorf("invalid list count %d: must be 1 or more", *f.Count)
 	}
 	var summaries []task.Summary
-	err := s.Query(func(db *sql.DB) error {
+	err := s.query(func(db *sql.DB) error {
 		var err error
 		summaries, err = querySummaries(db, f)
 		return err
@@ -91,28 +91,31 @@ func (s *Store) List(f ListFilter) ([]task.Summary, error) {
 	return summaries, err
 }
 
-// querySummaries runs f's query and scans each row into a Summary.
+// querySummaries runs f's query and reads each row into a Summary.
 func querySummaries(db *sql.DB, f ListFilter) ([]task.Summary, error) {
 	query, args := listQuery(f)
-	rows, err := db.Query(query, args...)
+	summaries, err := queryRows(db, scanSummary, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("could not query tasks: %w", err)
 	}
-	defer rows.Close()
+	return summaries, nil
+}
 
-	var summaries []task.Summary
-	for rows.Next() {
-		var (
-			s        task.Summary
-			taskType sql.NullString
-		)
-		if err := rows.Scan(&s.ID, &s.Status, &s.Priority, &s.Title, &taskType); err != nil {
-			return nil, fmt.Errorf("could not scan task row: %w", err)
-		}
-		s.Type = task.Type(taskType.String)
-		summaries = append(summaries, s)
+// summaryColumns are the columns of the tasks table, aliased "t", that
+// scanSummary reads.
+const summaryColumns = `t.id, t.status, t.priority, t.title, t.type`
+
+// scanSummary reads a row of summaryColumns into a Summary.
+func scanSummary(rows *sql.Rows) (task.Summary, error) {
+	var (
+		s        task.Summary
+		taskType sql.NullString
+	)
+	if err := rows.Scan(&s.ID, &s.Status, &s.Priority, &s.Title, &taskType); err != nil {
+		return task.Summary{}, err
 	}
-	return summaries, rows.Err()
+	s.Type = task.Type(taskType.String)
+	return s, nil
 }
 
 // listQuery composes the SQL query and its arguments for f.
@@ -141,7 +144,7 @@ func listQuery(f ListFilter) (string, []any) {
 		where(descendantsCondition, string(f.Parent), string(f.Parent))
 	}
 
-	query := `SELECT t.id, t.status, t.priority, t.title, t.type FROM tasks t`
+	query := `SELECT ` + summaryColumns + ` FROM tasks t`
 	if len(conditions) > 0 {
 		query += " WHERE " + strings.Join(conditions, " AND ")
 	}
