@@ -39,6 +39,16 @@ func TestNewTaskBuildsWhatTasktestBuilds(t *testing.T) {
 			[]tasktest.Option{tasktest.CreatedAt(created), tasktest.UpdatedAt(updated), tasktest.Done(), tasktest.ClosedAt(closed)},
 		},
 		{
+			"closes a done task at its last update alike",
+			[]task.TwinOption{task.TwinDone(), task.TwinCreatedAt(created), task.TwinUpdatedAt(updated)},
+			[]tasktest.Option{tasktest.Done(), tasktest.CreatedAt(created), tasktest.UpdatedAt(updated)},
+		},
+		{
+			"closes a cancelled task at its last update alike",
+			[]task.TwinOption{task.TwinCancelled(), task.TwinCreatedAt(created), task.TwinUpdatedAt(updated)},
+			[]tasktest.Option{tasktest.Cancelled(), tasktest.CreatedAt(created), tasktest.UpdatedAt(updated)},
+		},
+		{
 			"builds stamps given updated first alike",
 			[]task.TwinOption{task.TwinUpdatedAt(updated), task.TwinCreatedAt(created)},
 			[]tasktest.Option{tasktest.UpdatedAt(updated), tasktest.CreatedAt(created)},
@@ -57,13 +67,28 @@ func TestNewTaskBuildsWhatTasktestBuilds(t *testing.T) {
 
 func TestNewTaskRefusesWhatTasktestRefuses(t *testing.T) {
 	before := tasktest.Built.Add(-time.Hour)
+	after := tasktest.Built.Add(time.Hour)
+	early := task.TransitionRecord{From: task.StatusOpen, To: task.StatusInProgress, At: before}
+	late := task.TransitionRecord{From: task.StatusOpen, To: task.StatusInProgress, At: after}
+	transitioned := func(r task.TransitionRecord) task.TwinOption {
+		return func(tk *task.Task) { tk.Transitions = []task.TransitionRecord{r} }
+	}
+	noted := func(n task.Note) task.TwinOption {
+		return func(tk *task.Task) { tk.Notes = []task.Note{n} }
+	}
 	tests := []struct {
 		name     string
 		twin     []task.TwinOption
 		tasktest []tasktest.Option
 	}{
+		{"refuses a close on a live task alike", []task.TwinOption{task.TwinClosedAt(tasktest.Built)}, []tasktest.Option{tasktest.ClosedAt(tasktest.Built)}},
 		{"refuses an update before creation alike", []task.TwinOption{task.TwinUpdatedAt(before)}, []tasktest.Option{tasktest.UpdatedAt(before)}},
 		{"refuses a close before creation alike", []task.TwinOption{task.TwinDone(), task.TwinClosedAt(before)}, []tasktest.Option{tasktest.Done(), tasktest.ClosedAt(before)}},
+		{"refuses a close after the last update alike", []task.TwinOption{task.TwinDone(), task.TwinClosedAt(after)}, []tasktest.Option{tasktest.Done(), tasktest.ClosedAt(after)}},
+		{"refuses a transition before creation alike", []task.TwinOption{transitioned(early)}, []tasktest.Option{tasktest.Transitioned(early)}},
+		{"refuses a transition after the last update alike", []task.TwinOption{transitioned(late)}, []tasktest.Option{tasktest.Transitioned(late)}},
+		{"refuses a note before creation alike", []task.TwinOption{noted(task.Note{Text: "early", Created: before})}, []tasktest.Option{tasktest.Noted(task.Note{Text: "early", Created: before})}},
+		{"refuses a note after the last update alike", []task.TwinOption{noted(task.Note{Text: "late", Created: after})}, []tasktest.Option{tasktest.Noted(task.Note{Text: "late", Created: after})}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

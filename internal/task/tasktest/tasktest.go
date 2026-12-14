@@ -22,9 +22,10 @@ type Option func(*task.Task)
 // priority, created at Built, shaped further by opts. A task no option gives
 // an update time was last updated when it was created, and one left done or
 // cancelled with no closing time closed when last updated, so the options
-// read the same in any order. New panics, naming the task, on a timeline no
-// task could have: updated before it was created, or closed, transitioned or
-// noted outside the span from its creation to its last update.
+// read the same in any order. New panics, naming the task, on a task no store
+// could hold: one closed while not done or cancelled, updated before it was
+// created, or closed, transitioned or noted outside the span from its creation
+// to its last update.
 func New(id task.ID, opts ...Option) task.Task {
 	t := task.Task{
 		ID:       id,
@@ -42,17 +43,19 @@ func New(id task.ID, opts ...Option) task.Task {
 	if t.Status.IsTerminal() && t.Closed == nil {
 		t.Closed = new(t.Updated)
 	}
-	if problem := impossibleTimeline(t); problem != "" {
+	if problem := impossible(t); problem != "" {
 		panic(fmt.Sprintf("tasktest.New(%s): %s", id, problem))
 	}
 	return t
 }
 
-// impossibleTimeline names the first of t's times no task could hold, or
-// returns "" when it has none: one updated before it was created, or closed,
-// transitioned or noted outside the span from its creation to its last update.
-func impossibleTimeline(t task.Task) string {
+// impossible names the first thing about t no stored task could hold, or
+// returns "" when there is none, in New's terms.
+func impossible(t task.Task) string {
 	stamp := task.FormatTimestamp
+	if t.Closed != nil && !t.Status.IsTerminal() {
+		return fmt.Sprintf("closed %s while %s", stamp(*t.Closed), t.Status)
+	}
 	if t.Updated.Before(t.Created) {
 		return fmt.Sprintf("updated %s before created %s", stamp(t.Updated), stamp(t.Created))
 	}

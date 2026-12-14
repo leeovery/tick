@@ -20,7 +20,7 @@ import (
 //	d00004 First     open p0 bug, blocker
 //	d00005 Child b   open, under d00001, created second, seq 6
 //	d00006 Child a   open, under d00001, created second, seq 5
-//	d00007 Child c   open, under d00001, created first
+//	d00007 Child c   open, under d00001, created first, updated last
 func detailWorld() []task.Task {
 	at := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 	sec := func(n int) time.Time { return at.Add(time.Duration(n) * time.Second) }
@@ -63,6 +63,7 @@ func detailWorld() []task.Task {
 			tasktest.ChildOf("tick-d00001"),
 			tasktest.Sequenced(7),
 			tasktest.CreatedAt(sec(4)),
+			tasktest.UpdatedAt(sec(9)),
 		),
 	}
 }

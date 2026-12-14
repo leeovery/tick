@@ -165,7 +165,9 @@ func TestPrettyFormatter(t *testing.T) {
 
 	t.Run("it includes closed timestamp when present in show", func(t *testing.T) {
 		f := &PrettyFormatter{}
+		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
+		updated := time.Date(2026, 1, 19, 16, 30, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
 				Task: tasktest.New(
@@ -173,7 +175,9 @@ func TestPrettyFormatter(t *testing.T) {
 					tasktest.Titled("Done task"),
 					tasktest.Done(),
 					tasktest.Prioritised(1),
-					tasktest.CreatedAt(closed),
+					tasktest.CreatedAt(created),
+					tasktest.UpdatedAt(updated),
+					tasktest.ClosedAt(closed),
 				),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
@@ -1046,7 +1050,7 @@ func TestPrettyFilteredTaskDetail(t *testing.T) {
 		got := filtered(t, richDetail(), "title,status")
 
 		want := "Title:    Add retry to the sync worker\n" +
-			"Status:   in_progress"
+			"Status:   done"
 		if got != want {
 			t.Errorf("result = %q, want %q", got, want)
 		}
@@ -1134,13 +1138,13 @@ func TestPrettyFilteredTaskDetail(t *testing.T) {
 
 		want := "ID:       tick-a1b2\n" +
 			"Title:    Add retry to the sync worker\n" +
-			"Status:   in_progress\n" +
+			"Status:   done\n" +
 			"Priority: 1\n" +
 			"Type:     bug\n" +
 			"Tags:     api\n" +
 			"Parent:   tick-p4r3\n" +
 			"Created:  2026-03-01T09:00:00Z\n" +
-			"Updated:  2026-03-02T09:00:00Z\n" +
+			"Updated:  2026-03-02T10:00:00Z\n" +
 			"Closed:   2026-03-02T09:00:00Z\n" +
 			"\n" +
 			"Blocked by:\n  tick-c3d4  Blocker (open)\n" +

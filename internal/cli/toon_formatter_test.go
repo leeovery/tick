@@ -436,6 +436,7 @@ func TestToonFormatter(t *testing.T) {
 		f := &ToonFormatter{}
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
+		updated := time.Date(2026, 1, 19, 16, 30, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
 				Task: tasktest.New(
@@ -444,7 +445,7 @@ func TestToonFormatter(t *testing.T) {
 					tasktest.Done(),
 					tasktest.Prioritised(1),
 					tasktest.CreatedAt(now),
-					tasktest.UpdatedAt(closed),
+					tasktest.UpdatedAt(updated),
 					tasktest.ClosedAt(closed),
 				),
 				Blockers: []task.Summary{},
@@ -459,7 +460,7 @@ func TestToonFormatter(t *testing.T) {
 			"status":   "done",
 			"priority": float64(1),
 			"created":  "2026-01-19T10:00:00Z",
-			"updated":  "2026-01-19T16:00:00Z",
+			"updated":  "2026-01-19T16:30:00Z",
 			"closed":   "2026-01-19T16:00:00Z",
 		})
 	})
@@ -611,7 +612,9 @@ func TestToonFormatter(t *testing.T) {
 
 	t.Run("it includes type, parent and closed when the task carries them", func(t *testing.T) {
 		f := &ToonFormatter{}
+		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
+		updated := time.Date(2026, 1, 19, 16, 30, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
 				Task: tasktest.New(
@@ -621,7 +624,9 @@ func TestToonFormatter(t *testing.T) {
 					tasktest.Prioritised(1),
 					tasktest.OfType("feature"),
 					tasktest.ChildOf("tick-e5f6"),
-					tasktest.CreatedAt(closed),
+					tasktest.CreatedAt(created),
+					tasktest.UpdatedAt(updated),
+					tasktest.ClosedAt(closed),
 				),
 				Blockers:    []task.Summary{},
 				Children:    []task.Summary{},
@@ -702,6 +707,7 @@ func TestToonFormatter(t *testing.T) {
 		f := &ToonFormatter{}
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
+		updated := time.Date(2026, 1, 19, 16, 30, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
 				Task: tasktest.New(
@@ -712,7 +718,7 @@ func TestToonFormatter(t *testing.T) {
 					tasktest.OfType("feature"),
 					tasktest.ChildOf("tick-e5f6"),
 					tasktest.CreatedAt(now),
-					tasktest.UpdatedAt(closed),
+					tasktest.UpdatedAt(updated),
 					tasktest.ClosedAt(closed),
 				),
 				Blockers: []task.Summary{},
@@ -727,7 +733,8 @@ func TestToonFormatter(t *testing.T) {
 			"status":   "done",
 			"priority": float64(0),
 			"created":  "2026-01-19T10:00:00Z",
-			"updated":  "2026-01-19T16:00:00Z",
+			"updated":  "2026-01-19T16:30:00Z",
+			"closed":   "2026-01-19T16:00:00Z",
 		})
 		assertToonKeysAbsent(t, doc, "task")
 
@@ -1169,12 +1176,13 @@ func fieldSelection(t *testing.T, value string) *FieldSelection {
 func richDetail() TaskDetail {
 	created := time.Date(2026, 3, 1, 9, 0, 0, 0, time.UTC)
 	closed := time.Date(2026, 3, 2, 9, 0, 0, 0, time.UTC)
+	updated := time.Date(2026, 3, 2, 10, 0, 0, 0, time.UTC)
 	return TaskDetail{
 		Detail: task.Detail{
 			Task: tasktest.New(
 				"tick-a1b2",
 				tasktest.Titled("Add retry to the sync worker"),
-				tasktest.InProgress(),
+				tasktest.Done(),
 				tasktest.Prioritised(1),
 				tasktest.OfType("bug"),
 				tasktest.Described("Fix the parser.\n\nSteps:\n  - read the header"),
@@ -1183,7 +1191,7 @@ func richDetail() TaskDetail {
 				tasktest.Referencing("https://example.com"),
 				tasktest.Noted(task.Note{Text: "Retried twice before it stuck", Created: created}),
 				tasktest.CreatedAt(created),
-				tasktest.UpdatedAt(closed),
+				tasktest.UpdatedAt(updated),
 				tasktest.ClosedAt(closed),
 			),
 			Blockers: []task.Summary{{ID: "tick-c3d4", Title: "Blocker", Status: "open"}},
@@ -1232,7 +1240,7 @@ func TestToonFilteredTaskDetail(t *testing.T) {
 		assertToonKeySet(t, doc, "title", "status")
 		assertToonFields(t, doc, map[string]any{
 			"title":  "Add retry to the sync worker",
-			"status": "in_progress",
+			"status": "done",
 		})
 	})
 
@@ -1244,7 +1252,7 @@ func TestToonFilteredTaskDetail(t *testing.T) {
 		assertToonKeySet(t, doc, "title", "status")
 		assertToonFields(t, doc, map[string]any{
 			"title":  "Add retry to the sync worker",
-			"status": "in_progress",
+			"status": "done",
 		})
 	})
 
@@ -1349,12 +1357,12 @@ func TestToonFilteredTaskDetail(t *testing.T) {
 		assertToonFields(t, doc, map[string]any{
 			"id":          "tick-a1b2",
 			"title":       "Add retry to the sync worker",
-			"status":      "in_progress",
+			"status":      "done",
 			"priority":    float64(1),
 			"type":        "bug",
 			"parent":      "tick-p4r3",
 			"created":     "2026-03-01T09:00:00Z",
-			"updated":     "2026-03-02T09:00:00Z",
+			"updated":     "2026-03-02T10:00:00Z",
 			"closed":      "2026-03-02T09:00:00Z",
 			"description": detail.Task.Description,
 		})

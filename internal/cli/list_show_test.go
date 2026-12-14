@@ -363,6 +363,7 @@ func TestShow(t *testing.T) {
 	t.Run("it shows closed timestamp when task is done or cancelled", func(t *testing.T) {
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		closedTime := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
+		updated := time.Date(2026, 1, 19, 16, 30, 0, 0, time.UTC)
 		tasks := []task.Task{
 			tasktest.New(
 				"tick-done11",
@@ -370,7 +371,7 @@ func TestShow(t *testing.T) {
 				tasktest.Done(),
 				tasktest.Prioritised(1),
 				tasktest.CreatedAt(created),
-				tasktest.UpdatedAt(closedTime),
+				tasktest.UpdatedAt(updated),
 				tasktest.ClosedAt(closedTime),
 			),
 		}

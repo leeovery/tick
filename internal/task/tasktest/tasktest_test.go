@@ -117,6 +117,11 @@ func TestNewRefusesAnImpossibleTimeline(t *testing.T) {
 		want string
 	}{
 		{
+			"refuses a close on a task neither done nor cancelled",
+			[]tasktest.Option{tasktest.InProgress(), tasktest.ClosedAt(tasktest.Built)},
+			"tasktest.New(tick-a1b2c3): closed 2030-06-14T09:30:45Z while in_progress",
+		},
+		{
 			"refuses an update before creation",
 			[]tasktest.Option{tasktest.UpdatedAt(before)},
 			"tasktest.New(tick-a1b2c3): updated 2030-06-14T08:30:45Z before created 2030-06-14T09:30:45Z",

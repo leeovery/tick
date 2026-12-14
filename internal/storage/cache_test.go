@@ -256,7 +256,7 @@ func TestCacheRebuild(t *testing.T) {
 			tasktest.New(
 				"tick-a1b2c3",
 				tasktest.Titled("Full task"),
-				tasktest.InProgress(),
+				tasktest.Done(),
 				tasktest.Prioritised(1),
 				tasktest.OfType("feature"),
 				tasktest.Described("Detailed description"),
@@ -293,8 +293,8 @@ func TestCacheRebuild(t *testing.T) {
 		if title != "Full task" {
 			t.Errorf("title = %q, want %q", title, "Full task")
 		}
-		if status != "in_progress" {
-			t.Errorf("status = %q, want %q", status, "in_progress")
+		if status != "done" {
+			t.Errorf("status = %q, want %q", status, "done")
 		}
 		if priority != 1 {
 			t.Errorf("priority = %d, want %d", priority, 1)

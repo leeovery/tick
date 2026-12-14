@@ -69,7 +69,7 @@ func TestJSONFormatter(t *testing.T) {
 				Task: tasktest.New(
 					"tick-a1b2",
 					tasktest.Titled("Setup Sanctum"),
-					tasktest.InProgress(),
+					tasktest.Done(),
 					tasktest.Prioritised(1),
 					tasktest.Described("Full description here."),
 					tasktest.ChildOf("tick-e5f6"),
@@ -100,8 +100,8 @@ func TestJSONFormatter(t *testing.T) {
 		if parsed["title"] != "Setup Sanctum" {
 			t.Errorf("title = %v, want %q", parsed["title"], "Setup Sanctum")
 		}
-		if parsed["status"] != "in_progress" {
-			t.Errorf("status = %v, want %q", parsed["status"], "in_progress")
+		if parsed["status"] != "done" {
+			t.Errorf("status = %v, want %q", parsed["status"], "done")
 		}
 		if parsed["priority"] != float64(1) {
 			t.Errorf("priority = %v, want %v", parsed["priority"], 1)
@@ -1553,8 +1553,8 @@ func TestJSONFilteredTaskDetail(t *testing.T) {
 		if doc["title"] != "Add retry to the sync worker" {
 			t.Errorf("title = %v, want %q", doc["title"], "Add retry to the sync worker")
 		}
-		if doc["status"] != "in_progress" {
-			t.Errorf("status = %v, want %q", doc["status"], "in_progress")
+		if doc["status"] != "done" {
+			t.Errorf("status = %v, want %q", doc["status"], "done")
 		}
 	})
 
@@ -1572,7 +1572,7 @@ func TestJSONFilteredTaskDetail(t *testing.T) {
 			"type":     "bug",
 			"parent":   "tick-p4r3",
 			"created":  "2026-03-01T09:00:00Z",
-			"updated":  "2026-03-02T09:00:00Z",
+			"updated":  "2026-03-02T10:00:00Z",
 			"closed":   "2026-03-02T09:00:00Z",
 		} {
 			if doc[key] != want {

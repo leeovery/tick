@@ -122,7 +122,7 @@ func conformanceDetailTasks() []task.Task {
 		tasktest.Described("Line one\nLine two"),
 		tasktest.BlockedBy("tick-c33333"),
 		conformanceNoted(),
-		tasktest.ClosedAt(conformanceTime),
+		tasktest.ClosedAt(conformanceTime.Add(30*time.Minute)),
 	)
 
 	child := conformanceTask("tick-f66666", "Child task", task.StatusOpen, tasktest.Prioritised(3), tasktest.ChildOf(full.ID))
@@ -1087,7 +1087,7 @@ func TestToonDetailConformance(t *testing.T) {
 			"parent":      "tick-a11111",
 			"created":     task.FormatTimestamp(conformanceTime),
 			"updated":     task.FormatTimestamp(conformanceNotes[1].Created),
-			"closed":      task.FormatTimestamp(conformanceTime),
+			"closed":      task.FormatTimestamp(conformanceTime.Add(30 * time.Minute)),
 			"description": "Line one\nLine two",
 		})
 		assertToonStringList(t, doc, "tags", []string{"backend", "ui"})

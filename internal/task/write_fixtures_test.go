@@ -25,8 +25,8 @@ type taskOption func(*Task)
 // priority, created at built, shaped further by opts. A task no option gives an
 // update time was last updated when it was created, and one left done or
 // cancelled with no closing time closed when last updated, so the options read
-// the same in any order. It panics, naming the task, on a timeline no task
-// could have. It is tasktest.New for this package's own tests, which can't
+// the same in any order. It panics, naming the task, on a task no store could
+// hold. It is tasktest.New for this package's own tests, which can't
 // import tasktest (tasktest imports task); its options are tasktest's under
 // the same names, unexported, and twin_test.go holds the two to one result.
 func newTask(id ID, opts ...taskOption) Task {
@@ -46,15 +46,18 @@ func newTask(id ID, opts ...taskOption) Task {
 	if t.Status.IsTerminal() && t.Closed == nil {
 		t.Closed = new(t.Updated)
 	}
-	if problem := impossibleTimeline(t); problem != "" {
+	if problem := impossible(t); problem != "" {
 		panic(fmt.Sprintf("newTask(%s): %s", id, problem))
 	}
 	return t
 }
 
-// impossibleTimeline is tasktest's: it names the first of t's times no task
-// could hold, or returns "" when it has none.
-func impossibleTimeline(t Task) string {
+// impossible is tasktest's: it names the first thing about t no stored task
+// could hold, or returns "" when there is none.
+func impossible(t Task) string {
+	if t.Closed != nil && !t.Status.IsTerminal() {
+		return fmt.Sprintf("closed %s while %s", FormatTimestamp(*t.Closed), t.Status)
+	}
 	if t.Updated.Before(t.Created) {
 		return fmt.Sprintf("updated %s before created %s", FormatTimestamp(t.Updated), FormatTimestamp(t.Created))
 	}
