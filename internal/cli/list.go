@@ -99,7 +99,12 @@ func RunList(in ListInput) error {
 	}
 	defer store.Close()
 
-	tasks, err := store.List(in.Filter)
+	filter := in.Filter
+	if filter.Parent, err = task.ParseParentID(in.Parent); err != nil {
+		return err
+	}
+
+	tasks, err := store.List(filter)
 	if err != nil {
 		return err
 	}

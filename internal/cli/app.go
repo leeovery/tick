@@ -213,10 +213,7 @@ func runListCommand(in Input, preset ...string) error {
 	if err != nil {
 		return usage(err)
 	}
-	if filter.Parent, err = task.ParseParentID(parent); err != nil {
-		return err
-	}
-	return RunList(ListInput{Input: in, Filter: filter})
+	return RunList(ListInput{Input: in, Filter: filter, Parent: parent})
 }
 
 // handleHelp implements the help command and --help/-h flag. Only an argument

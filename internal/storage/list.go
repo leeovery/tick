@@ -32,39 +32,21 @@ func (v ListView) String() string {
 	return fmt.Sprintf("ListView(%d)", int(v))
 }
 
-// known reports whether v is one of the views.
-func (v ListView) known() bool {
-	switch v {
-	case ListViewAll, ListViewReady, ListViewBlocked:
-		return true
-	}
-	return false
-}
-
-// conditions are the WHERE conditions that keep the view's tasks.
-func (v ListView) conditions() []string {
-	switch v {
-	case ListViewAll:
-		return nil
-	case ListViewReady:
-		return readyConditions()
-	case ListViewBlocked:
-		return blockedConditions()
-	}
-	return nil
-}
-
-// order is the view's ORDER BY: a ready list puts in-progress tasks first,
-// then every view orders by priority, creation time, creation sequence and ID.
-func (v ListView) order() string {
+// clauses are the view's WHERE conditions, which keep its tasks, and its
+// ORDER BY: a ready list puts in-progress tasks first, then every view orders
+// by priority, creation time, creation sequence and ID. A view it doesn't know
+// is refused.
+func (v ListView) clauses() ([]string, string, error) {
 	const byAge = "t.priority ASC, t.created ASC, t.seq ASC, t.id ASC"
 	switch v {
+	case ListViewAll:
+		return nil, byAge, nil
 	case ListViewReady:
-		return "(t.status = '" + string(task.StatusInProgress) + "') DESC, " + byAge
-	case ListViewAll, ListViewBlocked:
-		return byAge
+		return readyConditions(), "(t.status = '" + string(task.StatusInProgress) + "') DESC, " + byAge, nil
+	case ListViewBlocked:
+		return blockedConditions(), byAge, nil
 	}
-	return byAge
+	return nil, "", fmt.Errorf("invalid list view %s", v)
 }
 
 // ListFilter narrows the tasks List returns. A zero field leaves the list
@@ -90,9 +72,6 @@ type ListFilter struct {
 // It refuses a view it doesn't know and a Count below 1, and gives
 // task.ResolveID's refusal of a Parent that names no task or several.
 func (s *Store) List(f ListFilter) ([]task.Summary, error) {
-	if !f.View.known() {
-		return nil, fmt.Errorf("invalid list view %s", f.View)
-	}
 	if f.Count != nil && *f.Count < 1 {
 		return nil, fmt.Errorf("invalid list count %d: must be 1 or more", *f.Count)
 	}
@@ -119,7 +98,10 @@ func resolveParent(tasks []task.Task, p task.PartialID) (task.ID, error) {
 // querySummaries runs f's query, under the parent f.Parent resolved to, and
 // reads each row into a Summary.
 func querySummaries(db *sql.DB, f ListFilter, parent task.ID) ([]task.Summary, error) {
-	query, args := listQuery(f, parent)
+	query, args, err := listQuery(f, parent)
+	if err != nil {
+		return nil, err
+	}
 	summaries, err := queryRows(db, scanSummary, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("could not query tasks: %w", err)
@@ -145,9 +127,12 @@ func scanSummary(rows *sql.Rows) (task.Summary, error) {
 }
 
 // listQuery composes the SQL query and its arguments for f, keeping parent's
-// descendants when parent is set.
-func listQuery(f ListFilter, parent task.ID) (string, []any) {
-	conditions := f.View.conditions()
+// descendants when parent is set. It refuses a view it doesn't know.
+func listQuery(f ListFilter, parent task.ID) (string, []any, error) {
+	conditions, order, err := f.View.clauses()
+	if err != nil {
+		return "", nil, err
+	}
 	var args []any
 	where := func(condition string, conditionArgs ...any) {
 		conditions = append(conditions, condition)
@@ -175,12 +160,12 @@ func listQuery(f ListFilter, parent task.ID) (string, []any) {
 	if len(conditions) > 0 {
 		query += " WHERE " + strings.Join(conditions, " AND ")
 	}
-	query += " ORDER BY " + f.View.order()
+	query += " ORDER BY " + order
 	if f.Count != nil {
 		query += " LIMIT ?"
 		args = append(args, *f.Count)
 	}
-	return query, args
+	return query, args, nil
 }
 
 // descendantsCondition keeps the descendants of the task its two arguments

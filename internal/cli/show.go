@@ -21,16 +21,16 @@ func RunShow(in Input) error {
 		return usage(errors.New("--quiet cannot be combined with --field"))
 	}
 
-	id, err := task.ParsePartialID(rawID)
-	if err != nil {
-		return err
-	}
-
 	store, err := openStore(in.Dir, in.Format)
 	if err != nil {
 		return err
 	}
 	defer store.Close()
+
+	id, err := task.ParsePartialID(rawID)
+	if err != nil {
+		return err
+	}
 
 	d, err := store.Detail(id)
 	if err != nil {
