@@ -181,7 +181,8 @@ func (f *fatalTB) Fatalf(format string, args ...any) {
 	runtime.Goexit()
 }
 
-// fatal runs fn and returns the message it fails with, "" when it doesn't.
+// packagesFatal runs guard.Packages over root and returns the message it
+// fails with, "" when it doesn't.
 func packagesFatal(t *testing.T, root string) string {
 	t.Helper()
 	tb := &fatalTB{TB: t}

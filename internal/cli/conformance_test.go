@@ -825,7 +825,7 @@ func decodeJSONConformanceEntry(t *testing.T, name string) map[string]any {
 }
 
 // declaredCommandProblem reports the disagreement between an entry's declared
-// command and the args its setup returns, empty when the args begin with the
+// command and the args its seed returns, empty when the args begin with the
 // command's words.
 func declaredCommandProblem(t *testing.T, entry conformanceDoc) string {
 	t.Helper()
@@ -834,7 +834,7 @@ func declaredCommandProblem(t *testing.T, entry conformanceDoc) string {
 	if len(args) >= len(words) && slices.Equal(args[:len(words)], words) {
 		return ""
 	}
-	return fmt.Sprintf("entry %q declares command %q but its setup runs %v", entry.name, entry.command, args)
+	return fmt.Sprintf("entry %q declares command %q but its seed runs %v", entry.name, entry.command, args)
 }
 
 func TestConformanceInventoryWellFormed(t *testing.T) {
@@ -849,10 +849,10 @@ func TestConformanceInventoryWellFormed(t *testing.T) {
 			seen[entry.name] = true
 			if (entry.notADocument != "") != (entry.seed == nil) {
 				if entry.seed == nil {
-					problems = append(problems, fmt.Sprintf("entry %q carries neither a setup nor a reason", entry.name))
+					problems = append(problems, fmt.Sprintf("entry %q carries neither a seed nor a reason", entry.name))
 					continue
 				}
-				problems = append(problems, fmt.Sprintf("entry %q carries both a setup and a reason", entry.name))
+				problems = append(problems, fmt.Sprintf("entry %q carries both a seed and a reason", entry.name))
 				continue
 			}
 			if entry.seed == nil {
@@ -892,7 +892,7 @@ func TestConformanceInventoryWellFormed(t *testing.T) {
 		}}
 
 		if problems := inventoryProblems(t, docs); len(problems) != 1 {
-			t.Errorf("problems = %v, want one setup-and-reason problem", problems)
+			t.Errorf("problems = %v, want one seed-and-reason problem", problems)
 		}
 	})
 
@@ -1287,7 +1287,7 @@ func TestFieldSelectionExemptions(t *testing.T) {
 		})
 
 		if attempted {
-			t.Error("the driver ran the setup of an entry carrying an exemption reason")
+			t.Error("the driver ran the seed of an entry carrying an exemption reason")
 		}
 	})
 }
@@ -1811,7 +1811,7 @@ func TestJSONConformanceChecks(t *testing.T) {
 			t.Errorf("toon driver ran %v, want %v", toonDriven, sharedByBoth)
 		}
 		if !slices.Equal(jsonDriven, slices.Concat(sharedByBoth, toonExempt)) {
-			t.Errorf("json driver ran %v, want every entry carrying a setup", jsonDriven)
+			t.Errorf("json driver ran %v, want every entry carrying a seed", jsonDriven)
 		}
 	})
 }
