@@ -32,10 +32,10 @@ func TestListFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-blk111") {
-			t.Error("ready task should appear with --ready flag")
+			t.Errorf("tick --pretty list --ready stdout = %q, want ready task to appear with --ready flag", stdout)
 		}
 		if strings.Contains(stdout, "tick-dep111") {
-			t.Error("blocked task should not appear with --ready flag")
+			t.Errorf("tick --pretty list --ready stdout = %q, want blocked task to not appear with --ready flag", stdout)
 		}
 	})
 
@@ -57,13 +57,13 @@ func TestListFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-dep111") {
-			t.Error("blocked task should appear with --blocked flag")
+			t.Errorf("tick --pretty list --blocked stdout = %q, want blocked task to appear with --blocked flag", stdout)
 		}
 		// The blocker itself is NOT blocked
 		lines := strings.SplitSeq(strings.TrimRight(stdout, "\n"), "\n")
 		for line := range lines {
 			if strings.HasPrefix(line, "tick-blk111") {
-				t.Error("unblocked task should not appear with --blocked flag")
+				t.Errorf("line = %q, want unblocked task to not appear with --blocked flag", line)
 			}
 		}
 	})
@@ -92,13 +92,13 @@ func TestListFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-open11") {
-			t.Error("open task should appear with --status open")
+			t.Errorf("tick --pretty list --status open stdout = %q, want open task to appear with --status open", stdout)
 		}
 		if strings.Contains(stdout, "tick-done11") {
-			t.Error("done task should not appear with --status open")
+			t.Errorf("tick --pretty list --status open stdout = %q, want done task to not appear with --status open", stdout)
 		}
 		if strings.Contains(stdout, "tick-ip1111") {
-			t.Error("in_progress task should not appear with --status open")
+			t.Errorf("tick --pretty list --status open stdout = %q, want in_progress task to not appear with --status open", stdout)
 		}
 	})
 
@@ -120,10 +120,10 @@ func TestListFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-ip1111") {
-			t.Error("in_progress task should appear with --status in_progress")
+			t.Errorf("tick --pretty list --status in_progress stdout = %q, want in_progress task to appear with --status in_progress", stdout)
 		}
 		if strings.Contains(stdout, "tick-open11") {
-			t.Error("open task should not appear with --status in_progress")
+			t.Errorf("tick --pretty list --status in_progress stdout = %q, want open task to not appear with --status in_progress", stdout)
 		}
 	})
 
@@ -145,10 +145,10 @@ func TestListFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-done11") {
-			t.Error("done task should appear with --status done")
+			t.Errorf("tick --pretty list --status done stdout = %q, want done task to appear with --status done", stdout)
 		}
 		if strings.Contains(stdout, "tick-open11") {
-			t.Error("open task should not appear with --status done")
+			t.Errorf("tick --pretty list --status done stdout = %q, want open task to not appear with --status done", stdout)
 		}
 	})
 
@@ -170,10 +170,10 @@ func TestListFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-canc11") {
-			t.Error("cancelled task should appear with --status cancelled")
+			t.Errorf("tick --pretty list --status cancelled stdout = %q, want cancelled task to appear with --status cancelled", stdout)
 		}
 		if strings.Contains(stdout, "tick-open11") {
-			t.Error("open task should not appear with --status cancelled")
+			t.Errorf("tick --pretty list --status cancelled stdout = %q, want open task to not appear with --status cancelled", stdout)
 		}
 	})
 
@@ -196,13 +196,13 @@ func TestListFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-pri222") {
-			t.Error("priority 2 task should appear with --priority 2")
+			t.Errorf("tick --pretty list --priority 2 stdout = %q, want priority 2 task to appear with --priority 2", stdout)
 		}
 		if strings.Contains(stdout, "tick-pri111") {
-			t.Error("priority 1 task should not appear with --priority 2")
+			t.Errorf("tick --pretty list --priority 2 stdout = %q, want priority 1 task to not appear with --priority 2", stdout)
 		}
 		if strings.Contains(stdout, "tick-pri333") {
-			t.Error("priority 3 task should not appear with --priority 2")
+			t.Errorf("tick --pretty list --priority 2 stdout = %q, want priority 3 task to not appear with --priority 2", stdout)
 		}
 	})
 
@@ -219,10 +219,10 @@ func TestListFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-pri000") {
-			t.Error("priority 0 task should appear with --priority 0")
+			t.Errorf("tick --pretty list --priority 0 stdout = %q, want priority 0 task to appear with --priority 0", stdout)
 		}
 		if strings.Contains(stdout, "tick-pri222") {
-			t.Error("priority 2 task should not appear with --priority 0")
+			t.Errorf("tick --pretty list --priority 0 stdout = %q, want priority 2 task to not appear with --priority 0", stdout)
 		}
 	})
 
@@ -253,19 +253,19 @@ func TestListFilter(t *testing.T) {
 
 		// tick-rp1111 is ready, priority 1 => shown
 		if !strings.Contains(stdout, "tick-rp1111") {
-			t.Error("ready priority 1 task should appear")
+			t.Errorf("tick --pretty list --ready --priority 1 stdout = %q, want ready priority 1 task to appear", stdout)
 		}
 		// tick-rp2222 is ready, but priority 2 => excluded
 		if strings.Contains(stdout, "tick-rp2222") {
-			t.Error("ready priority 2 task should not appear with --priority 1")
+			t.Errorf("tick --pretty list --ready --priority 1 stdout = %q, want ready priority 2 task to not appear with --priority 1", stdout)
 		}
 		// tick-blk111 is ready (no deps, open), priority 1 => shown
 		if !strings.Contains(stdout, "tick-blk111") {
-			t.Error("blocker (ready, priority 1) should appear")
+			t.Errorf("tick --pretty list --ready --priority 1 stdout = %q, want blocker (ready, priority 1) to appear", stdout)
 		}
 		// tick-dep111 is blocked, priority 1 => excluded by --ready
 		if strings.Contains(stdout, "tick-dep111") {
-			t.Error("blocked task should not appear with --ready")
+			t.Errorf("tick --pretty list --ready --priority 1 stdout = %q, want blocked task to not appear with --ready", stdout)
 		}
 	})
 
@@ -289,13 +289,13 @@ func TestListFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-op1111") {
-			t.Error("open priority 1 task should appear")
+			t.Errorf("tick --pretty list --status open --priority 1 stdout = %q, want open priority 1 task to appear", stdout)
 		}
 		if strings.Contains(stdout, "tick-op2222") {
-			t.Error("open priority 2 task should not appear with --priority 1")
+			t.Errorf("tick --pretty list --status open --priority 1 stdout = %q, want open priority 2 task to not appear with --priority 1", stdout)
 		}
 		if strings.Contains(stdout, "tick-dn1111") {
-			t.Error("done task should not appear with --status open")
+			t.Errorf("tick --pretty list --status open --priority 1 stdout = %q, want done task to not appear with --status open", stdout)
 		}
 	})
 
@@ -307,8 +307,8 @@ func TestListFilter(t *testing.T) {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 
-		if !strings.Contains(stderr, "--ready and --blocked are mutually exclusive") {
-			t.Errorf("stderr = %q, want to contain mutual exclusion error", stderr)
+		if want := "Error: --ready and --blocked are mutually exclusive\n"; stderr != want {
+			t.Errorf("tick list --ready --blocked stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -322,23 +322,25 @@ func TestListFilter(t *testing.T) {
 
 		want := "Error: invalid status \"invalid\": must be one of open, in_progress, done, cancelled\n"
 		if stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf("tick list --status invalid stderr = %q, want %q", stderr, want)
 		}
 	})
 
 	t.Run("it errors for a priority outside 0-4 or not an integer, in one wording", func(t *testing.T) {
 		for _, value := range []string{"5", "-1", "abc"} {
-			dir, _ := setupTickProject(t)
+			t.Run(value, func(t *testing.T) {
+				dir, _ := setupTickProject(t)
 
-			_, stderr, exitCode := runTick(t, dir, "list", "--priority", value)
-			if exitCode != 2 {
-				t.Fatalf("list --priority %s exit code = %d, want 2", value, exitCode)
-			}
+				_, stderr, exitCode := runTick(t, dir, "list", "--priority", value)
+				if exitCode != 2 {
+					t.Fatalf("list --priority %s exit code = %d, want 2", value, exitCode)
+				}
 
-			want := "Error: invalid priority \"" + value + "\": must be an integer from 0 to 4\n"
-			if stderr != want {
-				t.Errorf("list --priority %s stderr = %q, want %q", value, stderr, want)
-			}
+				want := "Error: invalid priority \"" + value + "\": must be an integer from 0 to 4\n"
+				if stderr != want {
+					t.Errorf("list --priority %s stderr = %q, want %q", value, stderr, want)
+				}
+			})
 		}
 	})
 
@@ -409,13 +411,13 @@ func TestListFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-open11") {
-			t.Error("open task should appear with no filters")
+			t.Errorf("tick --pretty list stdout = %q, want open task to appear with no filters", stdout)
 		}
 		if !strings.Contains(stdout, "tick-done11") {
-			t.Error("done task should appear with no filters")
+			t.Errorf("tick --pretty list stdout = %q, want done task to appear with no filters", stdout)
 		}
 		if !strings.Contains(stdout, "tick-ip1111") {
-			t.Error("in_progress task should appear with no filters")
+			t.Errorf("tick --pretty list stdout = %q, want in_progress task to appear with no filters", stdout)
 		}
 	})
 
@@ -445,22 +447,22 @@ func TestListFilter(t *testing.T) {
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
 		if len(lines) != 5 {
-			t.Fatalf("expected 5 lines (header + 4 tasks), got %d: %q", len(lines), stdout)
+			t.Fatalf("len(lines) = %d, want 5 lines (header + 4 tasks): %q", len(lines), stdout)
 		}
 
 		// Priority 1 tasks first, ordered by created ASC
 		if !strings.HasPrefix(lines[1], "tick-hi1111") {
-			t.Errorf("row 1 should start with tick-hi1111, got %q", lines[1])
+			t.Errorf("row 1 = %q, want it to start with tick-hi1111", lines[1])
 		}
 		if !strings.HasPrefix(lines[2], "tick-hi2222") {
-			t.Errorf("row 2 should start with tick-hi2222, got %q", lines[2])
+			t.Errorf("row 2 = %q, want it to start with tick-hi2222", lines[2])
 		}
 		// Priority 3 tasks next, ordered by created ASC
 		if !strings.HasPrefix(lines[3], "tick-low111") {
-			t.Errorf("row 3 should start with tick-low111, got %q", lines[3])
+			t.Errorf("row 3 = %q, want it to start with tick-low111", lines[3])
 		}
 		if !strings.HasPrefix(lines[4], "tick-low222") {
-			t.Errorf("row 4 should start with tick-low222, got %q", lines[4])
+			t.Errorf("row 4 = %q, want it to start with tick-low222", lines[4])
 		}
 	})
 
@@ -514,13 +516,13 @@ func TestListFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-bug111") {
-			t.Error("bug task should appear with --type bug")
+			t.Errorf("tick --pretty list --type bug stdout = %q, want bug task to appear with --type bug", stdout)
 		}
 		if strings.Contains(stdout, "tick-feat11") {
-			t.Error("feature task should not appear with --type bug")
+			t.Errorf("tick --pretty list --type bug stdout = %q, want feature task to not appear with --type bug", stdout)
 		}
 		if strings.Contains(stdout, "tick-notype") {
-			t.Error("untyped task should not appear with --type bug")
+			t.Errorf("tick --pretty list --type bug stdout = %q, want untyped task to not appear with --type bug", stdout)
 		}
 	})
 
@@ -547,10 +549,10 @@ func TestListFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-bug111") {
-			t.Error("bug task should appear with --type BUG (normalized)")
+			t.Errorf("tick --pretty list --type BUG stdout = %q, want bug task to appear with --type BUG (normalized)", stdout)
 		}
 		if strings.Contains(stdout, "tick-feat11") {
-			t.Error("feature task should not appear with --type BUG")
+			t.Errorf("tick --pretty list --type BUG stdout = %q, want feature task to not appear with --type BUG", stdout)
 		}
 	})
 
@@ -562,11 +564,8 @@ func TestListFilter(t *testing.T) {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 
-		if !strings.Contains(stderr, "invalid type") {
-			t.Errorf("stderr = %q, want to contain 'invalid type'", stderr)
-		}
-		if !strings.Contains(stderr, "bug") || !strings.Contains(stderr, "feature") || !strings.Contains(stderr, "task") || !strings.Contains(stderr, "chore") {
-			t.Errorf("stderr = %q, want to contain allowed type values", stderr)
+		if want := "Error: invalid type \"epic\": must be one of bug, feature, task, chore\n"; stderr != want {
+			t.Errorf("tick list --type epic stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -610,10 +609,10 @@ func TestListFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-feat11") {
-			t.Error("feature task should appear in ready with --type feature")
+			t.Errorf("tick --pretty ready --type feature stdout = %q, want feature task to appear in ready with --type feature", stdout)
 		}
 		if strings.Contains(stdout, "tick-bug111") {
-			t.Error("bug task should not appear in ready with --type feature")
+			t.Errorf("tick --pretty ready --type feature stdout = %q, want bug task to not appear in ready with --type feature", stdout)
 		}
 	})
 
@@ -643,10 +642,10 @@ func TestListFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-chore1") {
-			t.Error("chore task should appear in blocked with --type chore")
+			t.Errorf("tick --pretty blocked --type chore stdout = %q, want chore task to appear in blocked with --type chore", stdout)
 		}
 		if strings.Contains(stdout, "tick-feat11") {
-			t.Error("feature task should not appear in blocked with --type chore")
+			t.Errorf("tick --pretty blocked --type chore stdout = %q, want feature task to not appear in blocked with --type chore", stdout)
 		}
 	})
 
@@ -675,13 +674,13 @@ func TestListFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-bug111") {
-			t.Error("open bug task should appear with --type bug --status open")
+			t.Errorf("tick --pretty list --type bug --status open stdout = %q, want open bug task to appear with --type bug --status open", stdout)
 		}
 		if strings.Contains(stdout, "tick-bug222") {
-			t.Error("in_progress bug should not appear with --status open")
+			t.Errorf("tick --pretty list --type bug --status open stdout = %q, want in_progress bug to not appear with --status open", stdout)
 		}
 		if strings.Contains(stdout, "tick-feat11") {
-			t.Error("feature task should not appear with --type bug")
+			t.Errorf("tick --pretty list --type bug --status open stdout = %q, want feature task to not appear with --type bug", stdout)
 		}
 	})
 
@@ -710,13 +709,13 @@ func TestListFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-bug111") {
-			t.Error("bug priority 1 task should appear with --type bug --priority 1")
+			t.Errorf("tick --pretty list --type bug --priority 1 stdout = %q, want bug priority 1 task to appear with --type bug --priority 1", stdout)
 		}
 		if strings.Contains(stdout, "tick-bug222") {
-			t.Error("bug priority 2 task should not appear with --priority 1")
+			t.Errorf("tick --pretty list --type bug --priority 1 stdout = %q, want bug priority 2 task to not appear with --priority 1", stdout)
 		}
 		if strings.Contains(stdout, "tick-feat11") {
-			t.Error("feature task should not appear with --type bug")
+			t.Errorf("tick --pretty list --type bug --priority 1 stdout = %q, want feature task to not appear with --type bug", stdout)
 		}
 	})
 
@@ -744,13 +743,13 @@ func TestListFilter(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-bug111") {
-			t.Error("bug task should appear with no --type filter")
+			t.Errorf("tick --pretty list stdout = %q, want bug task to appear with no --type filter", stdout)
 		}
 		if !strings.Contains(stdout, "tick-feat11") {
-			t.Error("feature task should appear with no --type filter")
+			t.Errorf("tick --pretty list stdout = %q, want feature task to appear with no --type filter", stdout)
 		}
 		if !strings.Contains(stdout, "tick-notype") {
-			t.Error("untyped task should appear with no --type filter")
+			t.Errorf("tick --pretty list stdout = %q, want untyped task to appear with no --type filter", stdout)
 		}
 	})
 
@@ -762,8 +761,8 @@ func TestListFilter(t *testing.T) {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 
-		if !strings.Contains(stderr, "--type requires a value") {
-			t.Errorf("stderr = %q, want to contain '--type requires a value'", stderr)
+		if want := "Error: --type requires a value\n"; stderr != want {
+			t.Errorf("tick list --type stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -788,13 +787,13 @@ func TestListFilter(t *testing.T) {
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
 		// header + 2 data rows
 		if len(lines) != 3 {
-			t.Fatalf("expected 3 lines (header + 2 tasks), got %d: %q", len(lines), stdout)
+			t.Fatalf("len(lines) = %d, want 3 lines (header + 2 tasks): %q", len(lines), stdout)
 		}
 		if !strings.HasPrefix(lines[1], "tick-aaa111") {
-			t.Errorf("row 1 should start with tick-aaa111, got %q", lines[1])
+			t.Errorf("row 1 = %q, want it to start with tick-aaa111", lines[1])
 		}
 		if !strings.HasPrefix(lines[2], "tick-bbb222") {
-			t.Errorf("row 2 should start with tick-bbb222, got %q", lines[2])
+			t.Errorf("row 2 = %q, want it to start with tick-bbb222", lines[2])
 		}
 	})
 
@@ -819,7 +818,7 @@ func TestListFilter(t *testing.T) {
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
 		// header + 3 data rows
 		if len(lines) != 4 {
-			t.Fatalf("expected 4 lines (header + 3 tasks), got %d: %q", len(lines), stdout)
+			t.Fatalf("len(lines) = %d, want 4 lines (header + 3 tasks): %q", len(lines), stdout)
 		}
 	})
 
@@ -832,7 +831,7 @@ func TestListFilter(t *testing.T) {
 		}
 
 		if want := "Error: invalid count \"0\": must be an integer of 1 or more\n"; stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf("tick list --count 0 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -845,7 +844,7 @@ func TestListFilter(t *testing.T) {
 		}
 
 		if want := "Error: invalid count \"-1\": must be an integer of 1 or more\n"; stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf("tick list --count -1 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -858,7 +857,7 @@ func TestListFilter(t *testing.T) {
 		}
 
 		if want := "Error: invalid count \"abc\": must be an integer of 1 or more\n"; stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf("tick list --count abc stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -870,8 +869,8 @@ func TestListFilter(t *testing.T) {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
 
-		if !strings.Contains(stderr, "--count requires a value") {
-			t.Errorf("stderr = %q, want to contain '--count requires a value'", stderr)
+		if want := "Error: --count requires a value\n"; stderr != want {
+			t.Errorf("tick list --count stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -895,7 +894,7 @@ func TestListFilter(t *testing.T) {
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
 		if len(lines) != 3 {
-			t.Fatalf("expected 3 lines (header + 2 tasks), got %d: %q", len(lines), stdout)
+			t.Fatalf("len(lines) = %d, want 3 lines (header + 2 tasks): %q", len(lines), stdout)
 		}
 	})
 
@@ -932,7 +931,7 @@ func TestListFilter(t *testing.T) {
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
 		if len(lines) != 3 {
-			t.Fatalf("expected 3 lines (header + 2 tasks), got %d: %q", len(lines), stdout)
+			t.Fatalf("len(lines) = %d, want 3 lines (header + 2 tasks): %q", len(lines), stdout)
 		}
 	})
 
@@ -970,16 +969,16 @@ func TestListFilter(t *testing.T) {
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
 		// header + 2 bug tasks
 		if len(lines) != 3 {
-			t.Fatalf("expected 3 lines (header + 2 bug tasks), got %d: %q", len(lines), stdout)
+			t.Fatalf("len(lines) = %d, want 3 lines (header + 2 bug tasks): %q", len(lines), stdout)
 		}
 		if !strings.HasPrefix(lines[1], "tick-bug111") {
-			t.Errorf("row 1 should start with tick-bug111, got %q", lines[1])
+			t.Errorf("row 1 = %q, want it to start with tick-bug111", lines[1])
 		}
 		if !strings.HasPrefix(lines[2], "tick-bug222") {
-			t.Errorf("row 2 should start with tick-bug222, got %q", lines[2])
+			t.Errorf("row 2 = %q, want it to start with tick-bug222", lines[2])
 		}
 		if strings.Contains(stdout, "tick-feat11") {
-			t.Error("feature task should not appear with --type bug")
+			t.Errorf("tick --pretty list --type bug --count 2 stdout = %q, want feature task to not appear with --type bug", stdout)
 		}
 	})
 
@@ -1004,7 +1003,7 @@ func TestListFilter(t *testing.T) {
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
 		// header + 3 data rows
 		if len(lines) != 4 {
-			t.Fatalf("expected 4 lines (header + 3 tasks), got %d: %q", len(lines), stdout)
+			t.Fatalf("len(lines) = %d, want 4 lines (header + 3 tasks): %q", len(lines), stdout)
 		}
 	})
 }

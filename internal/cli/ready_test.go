@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -25,10 +26,10 @@ func TestReady(t *testing.T) {
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
 		if len(lines) != 2 {
-			t.Fatalf("expected 2 lines (header + 1 task), got %d: %q", len(lines), stdout)
+			t.Fatalf("len(lines) = %d, want 2 lines (header + 1 task): %q", len(lines), stdout)
 		}
 		if !strings.HasPrefix(lines[1], "tick-aaa111") {
-			t.Errorf("row 1 should start with tick-aaa111, got %q", lines[1])
+			t.Errorf("row 1 = %q, want it to start with tick-aaa111", lines[1])
 		}
 	})
 
@@ -53,18 +54,12 @@ func TestReady(t *testing.T) {
 		// Only the blocker task should be ready, not the dependent
 		for _, line := range lines {
 			if strings.HasPrefix(line, "tick-dep111") {
-				t.Error("dependent task with open blocker should not appear in ready")
+				t.Errorf("line = %q, want dependent task with open blocker to not appear in ready", line)
 			}
 		}
 		// The blocker itself should be ready (open, no blockers, no children)
-		found := false
-		for _, line := range lines {
-			if strings.HasPrefix(line, "tick-blk111") {
-				found = true
-			}
-		}
-		if !found {
-			t.Error("blocker task (open, no deps) should appear in ready")
+		if !slices.ContainsFunc(lines, func(line string) bool { return strings.HasPrefix(line, "tick-blk111") }) {
+			t.Errorf("ready rows = %q, want a tick-blk111 row: blocker task (open, no deps) should appear in ready", lines)
 		}
 	})
 
@@ -87,7 +82,7 @@ func TestReady(t *testing.T) {
 
 		// The dependent should not be ready (blocker is in_progress)
 		if strings.Contains(stdout, "tick-dep111") {
-			t.Error("dependent task with in_progress blocker should not appear in ready")
+			t.Errorf("tick --pretty ready stdout = %q, want dependent task with in_progress blocker to not appear in ready", stdout)
 		}
 	})
 
@@ -109,7 +104,7 @@ func TestReady(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-dep111") {
-			t.Error("task with all blockers done should appear in ready")
+			t.Errorf("tick --pretty ready stdout = %q, want task with all blockers done to appear in ready", stdout)
 		}
 	})
 
@@ -131,7 +126,7 @@ func TestReady(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-dep111") {
-			t.Error("task with all blockers cancelled should appear in ready")
+			t.Errorf("tick --pretty ready stdout = %q, want task with all blockers cancelled to appear in ready", stdout)
 		}
 	})
 
@@ -156,18 +151,12 @@ func TestReady(t *testing.T) {
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
 		for _, line := range lines {
 			if strings.HasPrefix(line, "tick-parent") {
-				t.Error("parent with open children should not appear in ready")
+				t.Errorf("line = %q, want parent with open children to not appear in ready", line)
 			}
 		}
 		// The child should be ready
-		found := false
-		for _, line := range lines {
-			if strings.HasPrefix(line, "tick-child1") {
-				found = true
-			}
-		}
-		if !found {
-			t.Error("open child (leaf) should appear in ready")
+		if !slices.ContainsFunc(lines, func(line string) bool { return strings.HasPrefix(line, "tick-child1") }) {
+			t.Errorf("ready rows = %q, want a tick-child1 row: open child (leaf) should appear in ready", lines)
 		}
 	})
 
@@ -191,7 +180,7 @@ func TestReady(t *testing.T) {
 
 		// Parent should not be ready (has in_progress children)
 		if strings.Contains(stdout, "tick-parent") {
-			t.Error("parent with in_progress children should not appear in ready")
+			t.Errorf("tick --pretty ready stdout = %q, want parent with in_progress children to not appear in ready", stdout)
 		}
 	})
 
@@ -221,7 +210,7 @@ func TestReady(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-parent") {
-			t.Error("parent with all children closed should appear in ready")
+			t.Errorf("tick --pretty ready stdout = %q, want parent with all children closed to appear in ready", stdout)
 		}
 	})
 
@@ -239,7 +228,7 @@ func TestReady(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-aaa111") {
-			t.Error("unblocked in_progress leaf should appear in ready")
+			t.Errorf("tick --pretty ready stdout = %q, want unblocked in_progress leaf to appear in ready", stdout)
 		}
 	})
 
@@ -255,7 +244,7 @@ func TestReady(t *testing.T) {
 		}
 
 		if strings.Contains(stdout, "tick-aaa111") {
-			t.Error("done task should not appear in ready")
+			t.Errorf("tick --pretty ready stdout = %q, want done task to not appear in ready", stdout)
 		}
 	})
 
@@ -271,7 +260,7 @@ func TestReady(t *testing.T) {
 		}
 
 		if strings.Contains(stdout, "tick-aaa111") {
-			t.Error("cancelled task should not appear in ready")
+			t.Errorf("tick --pretty ready stdout = %q, want cancelled task to not appear in ready", stdout)
 		}
 	})
 
@@ -303,15 +292,15 @@ func TestReady(t *testing.T) {
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
 		// Only the leaf should appear
 		if !strings.Contains(stdout, "tick-child1") {
-			t.Error("deepest leaf child should appear in ready")
+			t.Errorf("tick --pretty ready stdout = %q, want deepest leaf child to appear in ready", stdout)
 		}
 		// Grandparent and parent should NOT appear (they have open children)
 		for _, line := range lines {
 			if strings.HasPrefix(line, "tick-gp0001") {
-				t.Error("grandparent with open children should not appear in ready")
+				t.Errorf("line = %q, want grandparent with open children to not appear in ready", line)
 			}
 			if strings.HasPrefix(line, "tick-par001") {
-				t.Error("parent with open children should not appear in ready")
+				t.Errorf("line = %q, want parent with open children to not appear in ready", line)
 			}
 		}
 	})
@@ -360,22 +349,22 @@ func TestReady(t *testing.T) {
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
 		if len(lines) != 5 {
-			t.Fatalf("expected 5 lines (header + 4 tasks), got %d: %q", len(lines), stdout)
+			t.Fatalf("len(lines) = %d, want 5 lines (header + 4 tasks): %q", len(lines), stdout)
 		}
 
 		// Priority 1 tasks first, ordered by created ASC
 		if !strings.HasPrefix(lines[1], "tick-hi1111") {
-			t.Errorf("row 1 should start with tick-hi1111, got %q", lines[1])
+			t.Errorf("row 1 = %q, want it to start with tick-hi1111", lines[1])
 		}
 		if !strings.HasPrefix(lines[2], "tick-hi2222") {
-			t.Errorf("row 2 should start with tick-hi2222, got %q", lines[2])
+			t.Errorf("row 2 = %q, want it to start with tick-hi2222", lines[2])
 		}
 		// Priority 3 tasks next, ordered by created ASC
 		if !strings.HasPrefix(lines[3], "tick-low111") {
-			t.Errorf("row 3 should start with tick-low111, got %q", lines[3])
+			t.Errorf("row 3 = %q, want it to start with tick-low111", lines[3])
 		}
 		if !strings.HasPrefix(lines[4], "tick-low222") {
-			t.Errorf("row 4 should start with tick-low222, got %q", lines[4])
+			t.Errorf("row 4 = %q, want it to start with tick-low222", lines[4])
 		}
 	})
 
@@ -419,23 +408,23 @@ func TestReady(t *testing.T) {
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
 		if len(lines) != 5 {
-			t.Fatalf("expected 5 lines (header + 4 tasks), got %d: %q", len(lines), stdout)
+			t.Fatalf("len(lines) = %d, want 5 lines (header + 4 tasks): %q", len(lines), stdout)
 		}
 
 		// in_progress band first, ordered priority ASC within band: prog02 (1) before prog01 (3).
 		if !strings.HasPrefix(lines[1], "tick-prog02") {
-			t.Errorf("row 1 should start with tick-prog02 (in_progress, priority 1), got %q", lines[1])
+			t.Errorf("row 1 = %q, want it to start with tick-prog02 (in_progress, priority 1)", lines[1])
 		}
 		if !strings.HasPrefix(lines[2], "tick-prog01") {
-			t.Errorf("row 2 should start with tick-prog01 (in_progress, priority 3), got %q", lines[2])
+			t.Errorf("row 2 = %q, want it to start with tick-prog01 (in_progress, priority 3)", lines[2])
 		}
 		// open band beneath, ordered priority ASC: open01 (0) before open02 (2),
 		// even though open01's priority (0) beats every in_progress task.
 		if !strings.HasPrefix(lines[3], "tick-open01") {
-			t.Errorf("row 3 should start with tick-open01 (open, priority 0), got %q", lines[3])
+			t.Errorf("row 3 = %q, want it to start with tick-open01 (open, priority 0)", lines[3])
 		}
 		if !strings.HasPrefix(lines[4], "tick-open02") {
-			t.Errorf("row 4 should start with tick-open02 (open, priority 2), got %q", lines[4])
+			t.Errorf("row 4 = %q, want it to start with tick-open02 (open, priority 2)", lines[4])
 		}
 	})
 
@@ -465,14 +454,14 @@ func TestReady(t *testing.T) {
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
 		if len(lines) != 3 {
-			t.Fatalf("expected 3 lines (header + 2 tasks), got %d: %q", len(lines), stdout)
+			t.Fatalf("len(lines) = %d, want 3 lines (header + 2 tasks): %q", len(lines), stdout)
 		}
 		// in_progress floats to top despite worse priority, same as tick ready.
 		if !strings.HasPrefix(lines[1], "tick-prog01") {
-			t.Errorf("row 1 should start with tick-prog01 (in_progress floated), got %q", lines[1])
+			t.Errorf("row 1 = %q, want it to start with tick-prog01 (in_progress floated)", lines[1])
 		}
 		if !strings.HasPrefix(lines[2], "tick-open01") {
-			t.Errorf("row 2 should start with tick-open01, got %q", lines[2])
+			t.Errorf("row 2 = %q, want it to start with tick-open01", lines[2])
 		}
 	})
 
@@ -501,7 +490,7 @@ func TestReady(t *testing.T) {
 		}
 		ids := parseQuietIDs(stdout)
 		if len(ids) != 1 || ids[0] != "tick-prog01" {
-			t.Errorf("--count 1 should return only tick-prog01 (top in-flight), got %v", ids)
+			t.Errorf("--count 1 = %v, want it to return only tick-prog01 (top in-flight)", ids)
 		}
 	})
 
@@ -520,7 +509,7 @@ func TestReady(t *testing.T) {
 		}
 		ids := parseQuietIDs(stdout)
 		if len(ids) != 1 || ids[0] != "tick-open01" {
-			t.Errorf("--count 1 should return only tick-open01 (top open), got %v", ids)
+			t.Errorf("--count 1 = %v, want it to return only tick-open01 (top open)", ids)
 		}
 	})
 
@@ -538,7 +527,7 @@ func TestReady(t *testing.T) {
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
 		if len(lines) != 3 {
-			t.Fatalf("expected 3 lines (header + 2 tasks), got %d: %q", len(lines), stdout)
+			t.Fatalf("len(lines) = %d, want 3 lines (header + 2 tasks): %q", len(lines), stdout)
 		}
 
 		// Check header (dynamic column widths: ID=14, STATUS=8, PRI=5)
@@ -615,11 +604,11 @@ func TestReady(t *testing.T) {
 		}
 
 		if strings.Contains(stdout, "tick-sub00a") {
-			t.Error("child of dependency-blocked parent should not appear in ready")
+			t.Errorf("tick --pretty ready stdout = %q, want child of dependency-blocked parent to not appear in ready", stdout)
 		}
 		// Phase 1 should be ready (open, no blockers, no children)
 		if !strings.Contains(stdout, "tick-phase1") {
-			t.Error("phase 1 (open, no blockers, no children) should appear in ready")
+			t.Errorf("tick --pretty ready stdout = %q, want phase 1 (open, no blockers, no children) to appear in ready", stdout)
 		}
 	})
 
@@ -657,10 +646,10 @@ func TestReady(t *testing.T) {
 		}
 
 		if strings.Contains(stdout, "tick-gc0001") {
-			t.Error("grandchild of dependency-blocked grandparent should not appear in ready")
+			t.Errorf("tick --pretty ready stdout = %q, want grandchild of dependency-blocked grandparent to not appear in ready", stdout)
 		}
 		if strings.Contains(stdout, "tick-par001") {
-			t.Error("parent under dependency-blocked grandparent should not appear in ready")
+			t.Errorf("tick --pretty ready stdout = %q, want parent under dependency-blocked grandparent to not appear in ready", stdout)
 		}
 	})
 
@@ -698,10 +687,10 @@ func TestReady(t *testing.T) {
 		}
 
 		if strings.Contains(stdout, "tick-sub00x") {
-			t.Error("subtask behind intermediate grouping task under blocked ancestor should not appear in ready")
+			t.Errorf("tick --pretty ready stdout = %q, want subtask behind intermediate grouping task under blocked ancestor to not appear in ready", stdout)
 		}
 		if strings.Contains(stdout, "tick-grp00a") {
-			t.Error("grouping task under blocked ancestor should not appear in ready")
+			t.Errorf("tick --pretty ready stdout = %q, want grouping task under blocked ancestor to not appear in ready", stdout)
 		}
 	})
 
@@ -732,7 +721,7 @@ func TestReady(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-sub00a") {
-			t.Error("descendant should be ready when ancestor blocker is resolved")
+			t.Errorf("tick --pretty ready stdout = %q, want descendant to be ready when ancestor blocker is resolved", stdout)
 		}
 	})
 
@@ -749,7 +738,7 @@ func TestReady(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-root01") {
-			t.Error("root task with no parent should appear in ready")
+			t.Errorf("tick --pretty ready stdout = %q, want root task with no parent to appear in ready", stdout)
 		}
 	})
 
@@ -783,16 +772,16 @@ func TestReady(t *testing.T) {
 		}
 
 		if !strings.Contains(readyOut, "tick-free01") {
-			t.Error("unblocked in_progress leaf should appear in ready")
+			t.Errorf("readyOut = %q, want unblocked in_progress leaf to appear in ready", readyOut)
 		}
 		if strings.Contains(blockedOut, "tick-free01") {
-			t.Error("unblocked in_progress leaf should not appear in blocked")
+			t.Errorf("blockedOut = %q, want unblocked in_progress leaf to not appear in blocked", blockedOut)
 		}
 		if !strings.Contains(blockedOut, "tick-stuk01") {
-			t.Error("blocked in_progress task should appear in blocked")
+			t.Errorf("blockedOut = %q, want blocked in_progress task to appear in blocked", blockedOut)
 		}
 		if strings.Contains(readyOut, "tick-stuk01") {
-			t.Error("blocked in_progress task should not appear in ready")
+			t.Errorf("readyOut = %q, want blocked in_progress task to not appear in ready", readyOut)
 		}
 	})
 
@@ -816,10 +805,10 @@ func TestReady(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-open01") {
-			t.Error("open leaf should appear in ready --status open")
+			t.Errorf("tick --pretty ready --status open stdout = %q, want open leaf to appear in ready --status open", stdout)
 		}
 		if strings.Contains(stdout, "tick-prog01") {
-			t.Error("in_progress leaf should not appear in ready --status open")
+			t.Errorf("tick --pretty ready --status open stdout = %q, want in_progress leaf to not appear in ready --status open", stdout)
 		}
 	})
 
@@ -843,10 +832,10 @@ func TestReady(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-prog01") {
-			t.Error("in_progress leaf should appear in ready --status in_progress")
+			t.Errorf("tick --pretty ready --status in_progress stdout = %q, want in_progress leaf to appear in ready --status in_progress", stdout)
 		}
 		if strings.Contains(stdout, "tick-open01") {
-			t.Error("open leaf should not appear in ready --status in_progress")
+			t.Errorf("tick --pretty ready --status in_progress stdout = %q, want open leaf to not appear in ready --status in_progress", stdout)
 		}
 	})
 }

@@ -495,7 +495,7 @@ func TestExitCode(t *testing.T) {
 			t.Errorf("exit code = %d, want 1", code)
 		}
 		if want := "Error: could not determine working directory: gone\n"; stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf("tick doctor stderr = %q, want %q", stderr, want)
 		}
 	})
 }

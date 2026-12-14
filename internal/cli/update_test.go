@@ -26,7 +26,7 @@ func TestUpdate(t *testing.T) {
 
 		persisted := readPersistedTasks(t, tickDir)
 		if len(persisted) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(persisted))
+			t.Fatalf("len(persisted) = %d, want 1 task", len(persisted))
 		}
 		if persisted[0].Title != "New title" {
 			t.Errorf("title = %q, want %q", persisted[0].Title, "New title")
@@ -60,8 +60,8 @@ func TestUpdate(t *testing.T) {
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "--clear-description") {
-			t.Errorf("stderr should mention --clear-description, got %q", stderr)
+		if want := "Error: --description cannot be empty\nUse --clear-description to remove the description.\n"; stderr != want {
+			t.Errorf(`tick update tick-aaa111 --description "" stderr = %q, want %q`, stderr, want)
 		}
 
 		// Description should be unchanged
@@ -81,8 +81,8 @@ func TestUpdate(t *testing.T) {
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "--clear-description") {
-			t.Errorf("stderr should mention --clear-description, got %q", stderr)
+		if want := "Error: --description cannot be empty\nUse --clear-description to remove the description.\n"; stderr != want {
+			t.Errorf(`tick update tick-aaa111 --description "   " stderr = %q, want %q`, stderr, want)
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
@@ -118,8 +118,8 @@ func TestUpdate(t *testing.T) {
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "mutually exclusive") {
-			t.Errorf("stderr should mention 'mutually exclusive', got %q", stderr)
+		if want := "Error: --description and --clear-description are mutually exclusive\n"; stderr != want {
+			t.Errorf(`tick update tick-aaa111 --description "New desc" --clear-description stderr = %q, want %q`, stderr, want)
 		}
 	})
 
@@ -170,12 +170,7 @@ func TestUpdate(t *testing.T) {
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
-		var child task.Task
-		for _, tk := range persisted {
-			if tk.ID == "tick-bbb222" {
-				child = tk
-			}
-		}
+		child := findTask(t, persisted, "tick-bbb222")
 		if child.Parent != "tick-aaa111" {
 			t.Errorf("parent = %q, want %q", child.Parent, "tick-aaa111")
 		}
@@ -194,12 +189,7 @@ func TestUpdate(t *testing.T) {
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
-		var child task.Task
-		for _, tk := range persisted {
-			if tk.ID == "tick-bbb222" {
-				child = tk
-			}
-		}
+		child := findTask(t, persisted, "tick-bbb222")
 		if child.Parent != "" {
 			t.Errorf("parent = %q, want empty", child.Parent)
 		}
@@ -218,7 +208,7 @@ func TestUpdate(t *testing.T) {
 		}
 		want := "Error: cannot add child to cancelled task\nReopen tick-aaa111 first.\n"
 		if stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf("tick update tick-bbb222 --parent tick-aaa111 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -235,12 +225,7 @@ func TestUpdate(t *testing.T) {
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
-		var target task.Task
-		for _, tk := range persisted {
-			if tk.ID == "tick-bbb222" {
-				target = tk
-			}
-		}
+		target := findTask(t, persisted, "tick-bbb222")
 		if len(target.BlockedBy) != 1 || target.BlockedBy[0] != "tick-aaa111" {
 			t.Errorf("target blocked_by = %v, want [tick-aaa111]", target.BlockedBy)
 		}
@@ -268,12 +253,7 @@ func TestUpdate(t *testing.T) {
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
-		var updated task.Task
-		for _, tk := range persisted {
-			if tk.ID == "tick-aaa111" {
-				updated = tk
-			}
-		}
+		updated := findTask(t, persisted, "tick-aaa111")
 		if updated.Title != "New title" {
 			t.Errorf("title = %q, want %q", updated.Title, "New title")
 		}
@@ -306,7 +286,7 @@ func TestUpdate(t *testing.T) {
 		}
 		// Created should not change
 		if !persisted[0].Created.Equal(now) {
-			t.Errorf("created = %v, should remain %v", persisted[0].Created, now)
+			t.Errorf("created = %v, want it unchanged, %v", persisted[0].Created, now)
 		}
 	})
 
@@ -323,19 +303,19 @@ func TestUpdate(t *testing.T) {
 
 		// Output should contain key fields like show format
 		if !strings.Contains(stdout, "ID:") {
-			t.Errorf("stdout should contain 'ID:' field, got %q", stdout)
+			t.Errorf(`tick --pretty update tick-aaa111 --title "Updated task" stdout = %q, want it to contain 'ID:' field`, stdout)
 		}
 		if !strings.Contains(stdout, "tick-aaa111") {
-			t.Errorf("stdout should contain task ID, got %q", stdout)
+			t.Errorf(`tick --pretty update tick-aaa111 --title "Updated task" stdout = %q, want it to contain task ID`, stdout)
 		}
 		if !strings.Contains(stdout, "Updated task") {
-			t.Errorf("stdout should contain updated title, got %q", stdout)
+			t.Errorf(`tick --pretty update tick-aaa111 --title "Updated task" stdout = %q, want it to contain updated title`, stdout)
 		}
 		if !strings.Contains(stdout, "Status:") {
-			t.Errorf("stdout should contain 'Status:' field, got %q", stdout)
+			t.Errorf(`tick --pretty update tick-aaa111 --title "Updated task" stdout = %q, want it to contain 'Status:' field`, stdout)
 		}
 		if !strings.Contains(stdout, "Priority:") {
-			t.Errorf("stdout should contain 'Priority:' field, got %q", stdout)
+			t.Errorf(`tick --pretty update tick-aaa111 --title "Updated task" stdout = %q, want it to contain 'Priority:' field`, stdout)
 		}
 	})
 
@@ -366,12 +346,8 @@ func TestUpdate(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "Error:") {
-			t.Errorf("stderr should contain 'Error:', got %q", stderr)
-		}
-		// Should mention available flags
-		if !strings.Contains(stderr, "--title") {
-			t.Errorf("stderr should mention available flags, got %q", stderr)
+		if want := "Error: at least one flag is required: --title, --description, --clear-description, --priority, --type, --clear-type, --tags, --clear-tags, --refs, --clear-refs, --parent, --blocks\n"; stderr != want {
+			t.Errorf("tick update tick-aaa111 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -382,8 +358,8 @@ func TestUpdate(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "task ID is required") {
-			t.Errorf("stderr = %q, want to contain 'task ID is required'", stderr)
+		if want := "Error: task ID is required\nUsage: tick update <id> [options]\n"; stderr != want {
+			t.Errorf("tick update stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -394,8 +370,8 @@ func TestUpdate(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "not found") {
-			t.Errorf("stderr = %q, want to contain 'not found'", stderr)
+		if want := "Error: task \"tick-nonexist\" not found\n"; stderr != want {
+			t.Errorf(`tick update tick-nonexist --title "New title" stderr = %q, want %q`, stderr, want)
 		}
 	})
 
@@ -405,13 +381,14 @@ func TestUpdate(t *testing.T) {
 		}
 
 		tests := []struct {
-			name  string
-			title string
+			name   string
+			title  string
+			stderr string
 		}{
-			{"empty", ""},
-			{"whitespace only", "   "},
-			{"exceeds 500 chars", strings.Repeat("x", 501)},
-			{"contains newline", "line1\nline2"},
+			{"empty", "", "Error: title is required\nOmit the flag to keep the title.\n"},
+			{"whitespace only", "   ", "Error: title is required\nOmit the flag to keep the title.\n"},
+			{"exceeds 500 chars", strings.Repeat("x", 501), "Error: title exceeds maximum length of 500 characters\n"},
+			{"contains newline", "line1\nline2", "Error: title must be a single line (no newlines)\n"},
 		}
 
 		for _, tt := range tests {
@@ -421,8 +398,8 @@ func TestUpdate(t *testing.T) {
 				if exitCode != 2 {
 					t.Errorf("exit code = %d, want 2", exitCode)
 				}
-				if !strings.Contains(stderr, "Error:") {
-					t.Errorf("stderr should contain 'Error:', got %q", stderr)
+				if stderr != tt.stderr {
+					t.Errorf("tick update tick-aaa111 --title %q stderr = %q, want %q", tt.title, stderr, tt.stderr)
 				}
 			})
 		}
@@ -452,7 +429,7 @@ func TestUpdate(t *testing.T) {
 				}
 				want := "Error: invalid priority \"" + tt.priority + "\": must be an integer from 0 to 4\n"
 				if stderr != want {
-					t.Errorf("stderr = %q, want %q", stderr, want)
+					t.Errorf("tick update tick-aaa111 --priority tt.priority stderr = %q, want %q", stderr, want)
 				}
 			})
 		}
@@ -478,8 +455,8 @@ func TestUpdate(t *testing.T) {
 				if exitCode != 1 {
 					t.Errorf("exit code = %d, want 1", exitCode)
 				}
-				if !strings.Contains(stderr, "not found") {
-					t.Errorf("stderr = %q, want to contain 'not found'", stderr)
+				if want := "Error: task \"tick-nonexist\" not found\n"; stderr != want {
+					t.Errorf(`tick append([]string{"update"}, tt.args...) stderr = %q, want %q`, stderr, want)
 				}
 			})
 		}
@@ -495,8 +472,8 @@ func TestUpdate(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "cannot be its own parent") {
-			t.Errorf("stderr = %q, want to contain 'cannot be its own parent'", stderr)
+		if want := "Error: task tick-aaa111 cannot be its own parent\n"; stderr != want {
+			t.Errorf("tick update tick-aaa111 --parent tick-aaa111 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -513,12 +490,7 @@ func TestUpdate(t *testing.T) {
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
-		var child task.Task
-		for _, tk := range persisted {
-			if tk.ID == "tick-bbb222" {
-				child = tk
-			}
-		}
+		child := findTask(t, persisted, "tick-bbb222")
 		if child.Parent != "tick-aaa111" {
 			t.Errorf("parent = %q, want %q", child.Parent, "tick-aaa111")
 		}
@@ -538,7 +510,7 @@ func TestUpdate(t *testing.T) {
 		// Read back from disk to verify persistence
 		persisted := readPersistedTasks(t, tickDir)
 		if len(persisted) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(persisted))
+			t.Fatalf("len(persisted) = %d, want 1 task", len(persisted))
 		}
 		if persisted[0].Title != "New title" {
 			t.Errorf("persisted title = %q, want %q", persisted[0].Title, "New title")
@@ -555,19 +527,13 @@ func TestUpdate(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "parent") {
-			t.Errorf("stderr should contain 'parent', got %q", stderr)
+		if want := "Error: cannot add dependency - tick-ccc111 cannot be blocked by its parent tick-ppp111 (would create unworkable task due to leaf-only ready rule)\n"; stderr != want {
+			t.Errorf(`tick update tick-ppp111 --blocks tick-ccc111 --title "Updated parent" stderr = %q, want %q`, stderr, want)
 		}
 
 		// Verify child's blocked_by was not modified
 		persisted := readPersistedTasks(t, tickDir)
-		var child task.Task
-		for _, tk := range persisted {
-			if tk.ID == "tick-ccc111" {
-				child = tk
-				break
-			}
-		}
+		child := findTask(t, persisted, "tick-ccc111")
 		if len(child.BlockedBy) != 0 {
 			t.Errorf("child blocked_by = %v, want empty (no changes persisted)", child.BlockedBy)
 		}
@@ -584,13 +550,7 @@ func TestUpdate(t *testing.T) {
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
-		var persistedTarget task.Task
-		for _, tk := range persisted {
-			if tk.ID == "tick-bbb222" {
-				persistedTarget = tk
-				break
-			}
-		}
+		persistedTarget := findTask(t, persisted, "tick-bbb222")
 		if len(persistedTarget.BlockedBy) != 1 {
 			t.Errorf("target blocked_by = %v, want exactly [tick-aaa111] (no duplicate)", persistedTarget.BlockedBy)
 		}
@@ -643,8 +603,8 @@ func TestUpdate(t *testing.T) {
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "mutually exclusive") {
-			t.Errorf("stderr should mention 'mutually exclusive', got %q", stderr)
+		if want := "Error: --type and --clear-type are mutually exclusive\n"; stderr != want {
+			t.Errorf("tick update tick-aaa111 --type bug --clear-type stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -658,8 +618,8 @@ func TestUpdate(t *testing.T) {
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "--clear-type") {
-			t.Errorf("stderr should mention --clear-type, got %q", stderr)
+		if want := "Error: --type cannot be empty\nUse --clear-type to remove the type.\n"; stderr != want {
+			t.Errorf(`tick update tick-aaa111 --type "" stderr = %q, want %q`, stderr, want)
 		}
 
 		// Type should be unchanged
@@ -679,8 +639,8 @@ func TestUpdate(t *testing.T) {
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "invalid type") {
-			t.Errorf("stderr should contain 'invalid type', got %q", stderr)
+		if want := "Error: invalid type \"epic\": must be one of bug, feature, task, chore\n"; stderr != want {
+			t.Errorf("tick update tick-aaa111 --type epic stderr = %q, want %q", stderr, want)
 		}
 
 		// Type should be unchanged
@@ -703,7 +663,7 @@ func TestUpdate(t *testing.T) {
 
 		persisted := readPersistedTasks(t, tickDir)
 		if len(persisted[0].Tags) != 2 {
-			t.Fatalf("expected 2 tags, got %d: %v", len(persisted[0].Tags), persisted[0].Tags)
+			t.Fatalf("len(persisted[0].Tags) = %d, want 2 tags: %v", len(persisted[0].Tags), persisted[0].Tags)
 		}
 		if persisted[0].Tags[0] != "api" {
 			t.Errorf("tags[0] = %q, want %q", persisted[0].Tags[0], "api")
@@ -740,8 +700,8 @@ func TestUpdate(t *testing.T) {
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "mutually exclusive") {
-			t.Errorf("stderr should mention 'mutually exclusive', got %q", stderr)
+		if want := "Error: --tags and --clear-tags are mutually exclusive\n"; stderr != want {
+			t.Errorf("tick update tick-aaa111 --tags api --clear-tags stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -755,8 +715,8 @@ func TestUpdate(t *testing.T) {
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "--clear-tags") {
-			t.Errorf("stderr should mention --clear-tags, got %q", stderr)
+		if want := "Error: --tags cannot be empty\nUse --clear-tags to remove all tags.\n"; stderr != want {
+			t.Errorf(`tick update tick-aaa111 --tags "" stderr = %q, want %q`, stderr, want)
 		}
 
 		// Tags should be unchanged
@@ -793,15 +753,15 @@ func TestUpdate(t *testing.T) {
 		// Verify persisted
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks[0].Tags) != 2 {
-			t.Fatalf("expected 2 tags in JSONL, got %d", len(tasks[0].Tags))
+			t.Fatalf("len(tasks[0].Tags) = %d, want 2 tags in JSONL", len(tasks[0].Tags))
 		}
 
 		// Verify output contains tags
 		if !strings.Contains(stdout, "api") {
-			t.Errorf("stdout should contain tag 'api', got %q", stdout)
+			t.Errorf(`tick --pretty create "Tagged task" --tags api,frontend stdout = %q, want it to contain tag 'api'`, stdout)
 		}
 		if !strings.Contains(stdout, "frontend") {
-			t.Errorf("stdout should contain tag 'frontend', got %q", stdout)
+			t.Errorf(`tick --pretty create "Tagged task" --tags api,frontend stdout = %q, want it to contain tag 'frontend'`, stdout)
 		}
 	})
 
@@ -846,7 +806,7 @@ func TestUpdate(t *testing.T) {
 
 		persisted := readPersistedTasks(t, tickDir)
 		if len(persisted[0].Refs) != 1 {
-			t.Fatalf("expected 1 ref, got %d: %v", len(persisted[0].Refs), persisted[0].Refs)
+			t.Fatalf("len(persisted[0].Refs) = %d, want 1 ref: %v", len(persisted[0].Refs), persisted[0].Refs)
 		}
 		if persisted[0].Refs[0] != "new-ref" {
 			t.Errorf("refs[0] = %q, want %q", persisted[0].Refs[0], "new-ref")
@@ -880,8 +840,8 @@ func TestUpdate(t *testing.T) {
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "mutually exclusive") {
-			t.Errorf("stderr should mention 'mutually exclusive', got %q", stderr)
+		if want := "Error: --refs and --clear-refs are mutually exclusive\n"; stderr != want {
+			t.Errorf("tick update tick-aaa111 --refs gh-123 --clear-refs stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -895,8 +855,8 @@ func TestUpdate(t *testing.T) {
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "--clear-refs") {
-			t.Errorf("stderr should mention --clear-refs, got %q", stderr)
+		if want := "Error: --refs cannot be empty\nUse --clear-refs to remove all refs.\n"; stderr != want {
+			t.Errorf(`tick update tick-aaa111 --refs "" stderr = %q, want %q`, stderr, want)
 		}
 
 		// Refs should be unchanged
@@ -936,16 +896,8 @@ func TestUpdate(t *testing.T) {
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
-		var parent task.Task
-		var child task.Task
-		for _, tk := range persisted {
-			if tk.ID == "tick-aaa111" {
-				parent = tk
-			}
-			if tk.ID == "tick-bbb222" {
-				child = tk
-			}
-		}
+		parent := findTask(t, persisted, "tick-aaa111")
+		child := findTask(t, persisted, "tick-bbb222")
 		if child.Parent != "tick-aaa111" {
 			t.Errorf("child parent = %q, want %q", child.Parent, "tick-aaa111")
 		}
@@ -954,10 +906,10 @@ func TestUpdate(t *testing.T) {
 		}
 		// Output should show the parent's reopen transition
 		if !strings.Contains(stdout, "tick-aaa111") {
-			t.Errorf("stdout should contain parent ID, got %q", stdout)
+			t.Errorf("tick --pretty update tick-bbb222 --parent tick-aaa111 stdout = %q, want it to contain parent ID", stdout)
 		}
 		if !strings.Contains(stdout, "done") || !strings.Contains(stdout, "open") {
-			t.Errorf("stdout should contain transition from done to open, got %q", stdout)
+			t.Errorf("tick --pretty update tick-bbb222 --parent tick-aaa111 stdout = %q, want it to contain transition from done to open", stdout)
 		}
 	})
 
@@ -983,21 +935,16 @@ func TestUpdate(t *testing.T) {
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
-		var origParent task.Task
-		for _, tk := range persisted {
-			if tk.ID == "tick-aaa111" {
-				origParent = tk
-			}
-		}
+		origParent := findTask(t, persisted, "tick-aaa111")
 		if origParent.Status != task.StatusDone {
 			t.Errorf("original parent status = %q, want done (Rule 3)", origParent.Status)
 		}
 		// Output should contain the parent's transition
 		if !strings.Contains(stdout, "tick-aaa111") {
-			t.Errorf("stdout should contain original parent ID for Rule 3 cascade, got %q", stdout)
+			t.Errorf("tick --pretty update tick-ccc333 --parent tick-ddd444 stdout = %q, want it to contain original parent ID for Rule 3 cascade", stdout)
 		}
 		if !strings.Contains(stdout, "in_progress") || !strings.Contains(stdout, "done") {
-			t.Errorf("stdout should contain transition from in_progress to done, got %q", stdout)
+			t.Errorf("tick --pretty update tick-ccc333 --parent tick-ddd444 stdout = %q, want it to contain transition from in_progress to done", stdout)
 		}
 	})
 
@@ -1022,21 +969,16 @@ func TestUpdate(t *testing.T) {
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
-		var origParent task.Task
-		for _, tk := range persisted {
-			if tk.ID == "tick-aaa111" {
-				origParent = tk
-			}
-		}
+		origParent := findTask(t, persisted, "tick-aaa111")
 		if origParent.Status != task.StatusCancelled {
 			t.Errorf("original parent status = %q, want cancelled (Rule 3, all cancelled)", origParent.Status)
 		}
 		// Output should contain the parent's transition
 		if !strings.Contains(stdout, "tick-aaa111") {
-			t.Errorf("stdout should contain original parent ID for Rule 3 cascade, got %q", stdout)
+			t.Errorf("tick --pretty update tick-ccc333 --parent tick-ddd444 stdout = %q, want it to contain original parent ID for Rule 3 cascade", stdout)
 		}
 		if !strings.Contains(stdout, "in_progress") || !strings.Contains(stdout, "cancelled") {
-			t.Errorf("stdout should contain transition from in_progress to cancelled, got %q", stdout)
+			t.Errorf("tick --pretty update tick-ccc333 --parent tick-ddd444 stdout = %q, want it to contain transition from in_progress to cancelled", stdout)
 		}
 	})
 
@@ -1067,21 +1009,16 @@ func TestUpdate(t *testing.T) {
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
-		var origParent task.Task
-		for _, tk := range persisted {
-			if tk.ID == "tick-aaa111" {
-				origParent = tk
-			}
-		}
+		origParent := findTask(t, persisted, "tick-aaa111")
 		if origParent.Status != task.StatusDone {
 			t.Errorf("original parent status = %q, want done (Rule 3, mix of done+cancelled)", origParent.Status)
 		}
 		// Output should contain the parent's transition
 		if !strings.Contains(stdout, "tick-aaa111") {
-			t.Errorf("stdout should contain original parent ID for Rule 3 cascade, got %q", stdout)
+			t.Errorf("tick --pretty update tick-ddd444 --parent tick-eee555 stdout = %q, want it to contain original parent ID for Rule 3 cascade", stdout)
 		}
 		if !strings.Contains(stdout, "in_progress") || !strings.Contains(stdout, "done") {
-			t.Errorf("stdout should contain transition from in_progress to done, got %q", stdout)
+			t.Errorf("tick --pretty update tick-ddd444 --parent tick-eee555 stdout = %q, want it to contain transition from in_progress to done", stdout)
 		}
 	})
 
@@ -1101,12 +1038,7 @@ func TestUpdate(t *testing.T) {
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
-		var origParent task.Task
-		for _, tk := range persisted {
-			if tk.ID == "tick-aaa111" {
-				origParent = tk
-			}
-		}
+		origParent := findTask(t, persisted, "tick-aaa111")
 		if origParent.Status != task.StatusInProgress {
 			t.Errorf("original parent status = %q, want in_progress (no Rule 3, non-terminal child remains)", origParent.Status)
 		}
@@ -1132,12 +1064,7 @@ func TestUpdate(t *testing.T) {
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
-		var origParent task.Task
-		for _, tk := range persisted {
-			if tk.ID == "tick-aaa111" {
-				origParent = tk
-			}
-		}
+		origParent := findTask(t, persisted, "tick-aaa111")
 		if origParent.Status != task.StatusDone {
 			t.Errorf("original parent status = %q, want done (Rule 3 after clearing parent)", origParent.Status)
 		}
@@ -1201,19 +1128,13 @@ func TestUpdate(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "cycle") {
-			t.Errorf("stderr should contain 'cycle', got %q", stderr)
+		if want := "Error: cannot add dependency - creates cycle: tick-bbb222 → tick-aaa111 → tick-bbb222\n"; stderr != want {
+			t.Errorf(`tick update tick-aaa111 --blocks tick-bbb222 --title "Updated A" stderr = %q, want %q`, stderr, want)
 		}
 
 		// Verify taskB's blocked_by was not modified
 		persisted := readPersistedTasks(t, tickDir)
-		var targetB task.Task
-		for _, tk := range persisted {
-			if tk.ID == "tick-bbb222" {
-				targetB = tk
-				break
-			}
-		}
+		targetB := findTask(t, persisted, "tick-bbb222")
 		if len(targetB.BlockedBy) != 0 {
 			t.Errorf("taskB blocked_by = %v, want empty (no changes persisted)", targetB.BlockedBy)
 		}
@@ -1239,13 +1160,7 @@ func TestUpdate(t *testing.T) {
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
-		var origParent task.Task
-		for _, tk := range persisted {
-			if tk.ID == "tick-aaa111" {
-				origParent = tk
-				break
-			}
-		}
+		origParent := findTask(t, persisted, "tick-aaa111")
 		if origParent.Status != task.StatusDone {
 			t.Errorf("original parent status = %q, want %q (Rule 3)", origParent.Status, task.StatusDone)
 		}
@@ -1427,7 +1342,7 @@ func TestUpdateDescriptionCap(t *testing.T) {
 		t.Helper()
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		return tasks[0]
 	}

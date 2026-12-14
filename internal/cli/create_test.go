@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -59,6 +60,16 @@ func readPersistedTasks(t *testing.T, tickDir string) []task.Task {
 	return tasks
 }
 
+// findTask returns the task id names in tasks, failing the test when none does.
+func findTask(t *testing.T, tasks []task.Task, id task.ID) task.Task {
+	t.Helper()
+	i, found := task.Find(tasks, id)
+	if !found {
+		t.Fatalf("no task %s in %v", id, tasks)
+	}
+	return tasks[i]
+}
+
 func TestCreate(t *testing.T) {
 	t.Run("it creates a task with only a title (defaults applied)", func(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
@@ -67,12 +78,12 @@ func TestCreate(t *testing.T) {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 		if stderr != "" {
-			t.Errorf("stderr should be empty, got %q", stderr)
+			t.Errorf(`tick --pretty create "My first task" stderr = %q, want it to be empty`, stderr)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		tk := tasks[0]
 		if tk.Title != "My first task" {
@@ -96,7 +107,7 @@ func TestCreate(t *testing.T) {
 
 		// Verify output contains the task ID
 		if !strings.Contains(stdout, string(tk.ID)) {
-			t.Errorf("stdout should contain task ID %q, got %q", tk.ID, stdout)
+			t.Errorf(`tick --pretty create "My first task" stdout = %q, want it to contain task ID %q`, tk.ID, stdout)
 		}
 	})
 
@@ -133,7 +144,7 @@ func TestCreate(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 3 {
-			t.Fatalf("expected 3 tasks, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 3 tasks", len(tasks))
 		}
 		// New task should be the last one appended
 		tk := tasks[2]
@@ -154,7 +165,7 @@ func TestCreate(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, string(tk.ID)) {
-			t.Errorf("stdout should contain task ID %q, got %q", tk.ID, stdout)
+			t.Errorf("stdout = %q, want it to contain task ID %q", tk.ID, stdout)
 		}
 	})
 
@@ -165,7 +176,7 @@ func TestCreate(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 2 {
-			t.Fatalf("expected 2 tasks, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 2 tasks", len(tasks))
 		}
 		if tasks[0].ID == tasks[1].ID {
 			t.Errorf("IDs should be unique, both are %q", tasks[0].ID)
@@ -188,7 +199,7 @@ func TestCreate(t *testing.T) {
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		if tasks[0].Status != task.StatusOpen {
 			t.Errorf("status = %q, want %q", tasks[0].Status, task.StatusOpen)
@@ -203,7 +214,7 @@ func TestCreate(t *testing.T) {
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		if tasks[0].Priority != 2 {
 			t.Errorf("priority = %d, want 2", tasks[0].Priority)
@@ -218,7 +229,7 @@ func TestCreate(t *testing.T) {
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		if tasks[0].Priority != 0 {
 			t.Errorf("priority = %d, want 0", tasks[0].Priority)
@@ -244,7 +255,7 @@ func TestCreate(t *testing.T) {
 				}
 				want := "Error: invalid priority \"" + tt.priority + "\": must be an integer from 0 to 4\n"
 				if stderr != want {
-					t.Errorf("stderr = %q, want %q", stderr, want)
+					t.Errorf(`tick create "Bad priority" --priority tt.priority stderr = %q, want %q`, stderr, want)
 				}
 			})
 		}
@@ -258,7 +269,7 @@ func TestCreate(t *testing.T) {
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		if tasks[0].Description != "My detailed description" {
 			t.Errorf("description = %q, want %q", tasks[0].Description, "My detailed description")
@@ -375,8 +386,8 @@ func TestCreate(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "title is required") {
-			t.Errorf("stderr = %q, want to contain 'title is required'", stderr)
+		if want := "Error: title is required\nUsage: tick create \"<title>\" [options]\n"; stderr != want {
+			t.Errorf("tick create stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -386,8 +397,8 @@ func TestCreate(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "Error:") {
-			t.Errorf("stderr should contain error, got %q", stderr)
+		if want := "Error: title is required\nUsage: tick create \"<title>\" [options]\n"; stderr != want {
+			t.Errorf(`tick create "" stderr = %q, want %q`, stderr, want)
 		}
 	})
 
@@ -397,8 +408,8 @@ func TestCreate(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "Error:") {
-			t.Errorf("stderr should contain error, got %q", stderr)
+		if want := "Error: title is required\nUsage: tick create \"<title>\" [options]\n"; stderr != want {
+			t.Errorf(`tick create "   " stderr = %q, want %q`, stderr, want)
 		}
 	})
 
@@ -408,8 +419,8 @@ func TestCreate(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "Error:") {
-			t.Errorf("stderr should contain error, got %q", stderr)
+		if want := "Error: task \"tick-nonexist\" not found\n"; stderr != want {
+			t.Errorf("tick create Task --blocked-by tick-nonexist stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -419,8 +430,8 @@ func TestCreate(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "Error:") {
-			t.Errorf("stderr should contain error, got %q", stderr)
+		if want := "Error: task \"tick-nonexist\" not found\n"; stderr != want {
+			t.Errorf("tick create Task --blocks tick-nonexist stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -430,8 +441,8 @@ func TestCreate(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "Error:") {
-			t.Errorf("stderr should contain error, got %q", stderr)
+		if want := "Error: task \"tick-nonexist\" not found\n"; stderr != want {
+			t.Errorf("tick create Task --parent tick-nonexist stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -445,7 +456,7 @@ func TestCreate(t *testing.T) {
 		}
 		want := "Error: cannot add child to cancelled task\nReopen tick-ppp111 first.\n"
 		if stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf(`tick create "Child task" --parent tick-ppp111 stderr = %q, want %q`, stderr, want)
 		}
 	})
 
@@ -489,13 +500,13 @@ func TestCreate(t *testing.T) {
 
 		// Output should contain key fields
 		if !strings.Contains(stdout, string(tk.ID)) {
-			t.Errorf("stdout should contain ID %q, got %q", tk.ID, stdout)
+			t.Errorf(`tick --pretty create "Output check" stdout = %q, want it to contain ID %q`, tk.ID, stdout)
 		}
 		if !strings.Contains(stdout, "Output check") {
-			t.Errorf("stdout should contain title, got %q", stdout)
+			t.Errorf(`tick --pretty create "Output check" stdout = %q, want it to contain title`, stdout)
 		}
 		if !strings.Contains(stdout, "open") {
-			t.Errorf("stdout should contain status 'open', got %q", stdout)
+			t.Errorf(`tick --pretty create "Output check" stdout = %q, want it to contain status 'open'`, stdout)
 		}
 	})
 
@@ -538,7 +549,7 @@ func TestCreate(t *testing.T) {
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		if tasks[0].Title != "Trimmed title" {
 			t.Errorf("title = %q, want %q", tasks[0].Title, "Trimmed title")
@@ -553,13 +564,14 @@ func TestCreate(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "parent") {
-			t.Errorf("stderr should contain 'parent', got %q", stderr)
+		id := refusedNewID(t, stderr)
+		if want := "Error: cannot add dependency - " + id + " cannot be blocked by its parent tick-ppp111 (would create unworkable task due to leaf-only ready rule)\n"; stderr != want {
+			t.Errorf(`tick create "Child task" --parent tick-ppp111 --blocked-by tick-ppp111 stderr = %q, want %q`, stderr, want)
 		}
 		// Verify no new task was persisted
 		persisted := readPersistedTasks(t, tickDir)
 		if len(persisted) != 1 {
-			t.Errorf("expected 1 task (only pre-existing), got %d", len(persisted))
+			t.Errorf("len(persisted) = %d, want 1 task (only pre-existing)", len(persisted))
 		}
 	})
 
@@ -589,13 +601,14 @@ func TestCreate(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "cycle") {
-			t.Errorf("stderr should contain 'cycle', got %q", stderr)
+		id := refusedNewID(t, stderr)
+		if want := "Error: cannot add dependency - creates cycle: " + id + " → tick-aaa111 → " + id + "\n"; stderr != want {
+			t.Errorf(`tick create "Task C" --blocked-by tick-aaa111 --blocks tick-aaa111 stderr = %q, want %q`, stderr, want)
 		}
 		// Verify no new task was persisted
 		persisted := readPersistedTasks(t, tickDir)
 		if len(persisted) != 1 {
-			t.Errorf("expected 1 task (only pre-existing), got %d", len(persisted))
+			t.Errorf("len(persisted) = %d, want 1 task (only pre-existing)", len(persisted))
 		}
 	})
 
@@ -624,13 +637,14 @@ func TestCreate(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "cycle") {
-			t.Errorf("stderr should contain 'cycle', got %q", stderr)
+		id := refusedNewID(t, stderr)
+		if want := "Error: cannot add dependency - creates cycle: " + id + " → tick-aaa111 → tick-bbb222 → " + id + "\n"; stderr != want {
+			t.Errorf(`tick create "Task C" --blocked-by tick-aaa111 --blocks tick-bbb222 stderr = %q, want %q`, stderr, want)
 		}
 		// Verify no new task was persisted
 		persisted := readPersistedTasks(t, tickDir)
 		if len(persisted) != 2 {
-			t.Errorf("expected 2 tasks (only pre-existing), got %d", len(persisted))
+			t.Errorf("len(persisted) = %d, want 2 tasks (only pre-existing)", len(persisted))
 		}
 	})
 
@@ -645,16 +659,16 @@ func TestCreate(t *testing.T) {
 
 		// Output should show the blocker's title and status in the blocked_by section
 		if !strings.Contains(stdout, "Blocked by:") {
-			t.Errorf("stdout should contain 'Blocked by:' section, got %q", stdout)
+			t.Errorf(`tick --pretty create "Blocked task" --blocked-by tick-aaa111 stdout = %q, want it to contain 'Blocked by:' section`, stdout)
 		}
 		if !strings.Contains(stdout, "Blocker task") {
-			t.Errorf("stdout should contain blocker title 'Blocker task', got %q", stdout)
+			t.Errorf(`tick --pretty create "Blocked task" --blocked-by tick-aaa111 stdout = %q, want it to contain blocker title 'Blocker task'`, stdout)
 		}
 		if !strings.Contains(stdout, "tick-aaa111") {
-			t.Errorf("stdout should contain blocker ID 'tick-aaa111', got %q", stdout)
+			t.Errorf(`tick --pretty create "Blocked task" --blocked-by tick-aaa111 stdout = %q, want it to contain blocker ID 'tick-aaa111'`, stdout)
 		}
 		if !strings.Contains(stdout, "open") {
-			t.Errorf("stdout should contain blocker status 'open', got %q", stdout)
+			t.Errorf(`tick --pretty create "Blocked task" --blocked-by tick-aaa111 stdout = %q, want it to contain blocker status 'open'`, stdout)
 		}
 	})
 
@@ -669,13 +683,13 @@ func TestCreate(t *testing.T) {
 
 		// Output should show the parent ID and title
 		if !strings.Contains(stdout, "Parent:") {
-			t.Errorf("stdout should contain 'Parent:' field, got %q", stdout)
+			t.Errorf(`tick --pretty create "Child task" --parent tick-ppp111 stdout = %q, want it to contain 'Parent:' field`, stdout)
 		}
 		if !strings.Contains(stdout, "tick-ppp111") {
-			t.Errorf("stdout should contain parent ID 'tick-ppp111', got %q", stdout)
+			t.Errorf(`tick --pretty create "Child task" --parent tick-ppp111 stdout = %q, want it to contain parent ID 'tick-ppp111'`, stdout)
 		}
 		if !strings.Contains(stdout, "Parent task") {
-			t.Errorf("stdout should contain parent title 'Parent task', got %q", stdout)
+			t.Errorf(`tick --pretty create "Child task" --parent tick-ppp111 stdout = %q, want it to contain parent title 'Parent task'`, stdout)
 		}
 	})
 
@@ -697,10 +711,10 @@ func TestCreate(t *testing.T) {
 			}
 		}
 		if !strings.Contains(stdout, string(newTask.ID)) {
-			t.Errorf("stdout should contain new task ID %q, got %q", newTask.ID, stdout)
+			t.Errorf(`tick --pretty create "Blocking task" --blocks tick-aaa111 stdout = %q, want it to contain new task ID %q`, newTask.ID, stdout)
 		}
 		if !strings.Contains(stdout, "Blocking task") {
-			t.Errorf("stdout should contain task title 'Blocking task', got %q", stdout)
+			t.Errorf(`tick --pretty create "Blocking task" --blocks tick-aaa111 stdout = %q, want it to contain task title 'Blocking task'`, stdout)
 		}
 	})
 
@@ -736,23 +750,23 @@ func TestCreate(t *testing.T) {
 
 		// Output should contain standard fields
 		if !strings.Contains(stdout, "ID:") {
-			t.Errorf("stdout should contain 'ID:' field, got %q", stdout)
+			t.Errorf(`tick --pretty create "Simple task" stdout = %q, want it to contain 'ID:' field`, stdout)
 		}
 		if !strings.Contains(stdout, "Simple task") {
-			t.Errorf("stdout should contain title 'Simple task', got %q", stdout)
+			t.Errorf(`tick --pretty create "Simple task" stdout = %q, want it to contain title 'Simple task'`, stdout)
 		}
 		if !strings.Contains(stdout, "Status:") {
-			t.Errorf("stdout should contain 'Status:' field, got %q", stdout)
+			t.Errorf(`tick --pretty create "Simple task" stdout = %q, want it to contain 'Status:' field`, stdout)
 		}
 		if !strings.Contains(stdout, "Priority:") {
-			t.Errorf("stdout should contain 'Priority:' field, got %q", stdout)
+			t.Errorf(`tick --pretty create "Simple task" stdout = %q, want it to contain 'Priority:' field`, stdout)
 		}
 		// Should NOT contain relationship sections when none exist
 		if strings.Contains(stdout, "Blocked by:") {
-			t.Errorf("stdout should not contain 'Blocked by:' section when no blockers, got %q", stdout)
+			t.Errorf(`tick --pretty create "Simple task" stdout = %q, want it to not contain 'Blocked by:' section when no blockers`, stdout)
 		}
 		if strings.Contains(stdout, "Children:") {
-			t.Errorf("stdout should not contain 'Children:' section when no children, got %q", stdout)
+			t.Errorf(`tick --pretty create "Simple task" stdout = %q, want it to not contain 'Children:' section when no children`, stdout)
 		}
 	})
 
@@ -764,7 +778,7 @@ func TestCreate(t *testing.T) {
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		if tasks[0].Type != "bug" {
 			t.Errorf("type = %q, want %q", tasks[0].Type, "bug")
@@ -779,7 +793,7 @@ func TestCreate(t *testing.T) {
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		if tasks[0].Type != "feature" {
 			t.Errorf("type = %q, want %q", tasks[0].Type, "feature")
@@ -794,7 +808,7 @@ func TestCreate(t *testing.T) {
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		if tasks[0].Type != "" {
 			t.Errorf("type = %q, want empty", tasks[0].Type)
@@ -808,7 +822,7 @@ func TestCreate(t *testing.T) {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: --type cannot be empty\nOmit the flag to leave the type unset.\n"; stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf(`tick create "Bad type" --type "" stderr = %q, want %q`, stderr, want)
 		}
 	})
 
@@ -818,8 +832,8 @@ func TestCreate(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "invalid type") {
-			t.Errorf("stderr should contain 'invalid type', got %q", stderr)
+		if want := "Error: invalid type \"epic\": must be one of bug, feature, task, chore\n"; stderr != want {
+			t.Errorf(`tick create "Bad type" --type epic stderr = %q, want %q`, stderr, want)
 		}
 	})
 
@@ -830,7 +844,7 @@ func TestCreate(t *testing.T) {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: --type cannot be empty\nOmit the flag to leave the type unset.\n"; stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf(`tick create "Bad type" --type "   " stderr = %q, want %q`, stderr, want)
 		}
 	})
 
@@ -842,10 +856,10 @@ func TestCreate(t *testing.T) {
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		if len(tasks[0].Tags) != 2 {
-			t.Fatalf("expected 2 tags, got %d: %v", len(tasks[0].Tags), tasks[0].Tags)
+			t.Fatalf("len(tasks[0].Tags) = %d, want 2 tags: %v", len(tasks[0].Tags), tasks[0].Tags)
 		}
 		if tasks[0].Tags[0] != "ui" {
 			t.Errorf("tags[0] = %q, want %q", tasks[0].Tags[0], "ui")
@@ -863,7 +877,7 @@ func TestCreate(t *testing.T) {
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		if len(tasks[0].Tags) != 0 {
 			t.Errorf("tags = %v, want empty", tasks[0].Tags)
@@ -876,8 +890,8 @@ func TestCreate(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "--tags") {
-			t.Errorf("stderr should mention --tags, got %q", stderr)
+		if want := "Error: --tags cannot be empty\nOmit the flag to leave tags unset.\n"; stderr != want {
+			t.Errorf(`tick create "Bad tags" --tags "" stderr = %q, want %q`, stderr, want)
 		}
 	})
 
@@ -889,7 +903,7 @@ func TestCreate(t *testing.T) {
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks[0].Tags) != 2 {
-			t.Fatalf("expected 2 tags after dedup, got %d: %v", len(tasks[0].Tags), tasks[0].Tags)
+			t.Fatalf("len(tasks[0].Tags) = %d, want 2 tags after dedup: %v", len(tasks[0].Tags), tasks[0].Tags)
 		}
 	})
 
@@ -901,7 +915,7 @@ func TestCreate(t *testing.T) {
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks[0].Tags) != 2 {
-			t.Fatalf("expected 2 tags, got %d", len(tasks[0].Tags))
+			t.Fatalf("len(tasks[0].Tags) = %d, want 2 tags", len(tasks[0].Tags))
 		}
 		if tasks[0].Tags[0] != "ui" {
 			t.Errorf("tags[0] = %q, want %q", tasks[0].Tags[0], "ui")
@@ -917,8 +931,8 @@ func TestCreate(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "kebab-case") {
-			t.Errorf("stderr should mention kebab-case, got %q", stderr)
+		if want := "Error: tag \"my tag\" must be kebab-case (lowercase alphanumeric segments separated by single hyphens)\n"; stderr != want {
+			t.Errorf(`tick create "Bad tag" --tags "my tag" stderr = %q, want %q`, stderr, want)
 		}
 	})
 
@@ -929,8 +943,8 @@ func TestCreate(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "too many tags") {
-			t.Errorf("stderr should mention 'too many tags', got %q", stderr)
+		if want := "Error: too many tags: 11 exceeds maximum of 10 per task\n"; stderr != want {
+			t.Errorf(`tick create "Too many tags" --tags tags stderr = %q, want %q`, stderr, want)
 		}
 	})
 
@@ -942,10 +956,10 @@ func TestCreate(t *testing.T) {
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		if len(tasks[0].Refs) != 2 {
-			t.Fatalf("expected 2 refs, got %d: %v", len(tasks[0].Refs), tasks[0].Refs)
+			t.Fatalf("len(tasks[0].Refs) = %d, want 2 refs: %v", len(tasks[0].Refs), tasks[0].Refs)
 		}
 		if tasks[0].Refs[0] != "gh-123" {
 			t.Errorf("refs[0] = %q, want %q", tasks[0].Refs[0], "gh-123")
@@ -963,7 +977,7 @@ func TestCreate(t *testing.T) {
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 		if len(tasks[0].Refs) != 0 {
 			t.Errorf("refs = %v, want empty", tasks[0].Refs)
@@ -976,8 +990,8 @@ func TestCreate(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "--refs") {
-			t.Errorf("stderr should mention --refs, got %q", stderr)
+		if want := "Error: --refs cannot be empty\nOmit the flag to leave refs unset.\n"; stderr != want {
+			t.Errorf(`tick create "Bad refs" --refs "" stderr = %q, want %q`, stderr, want)
 		}
 	})
 
@@ -989,7 +1003,7 @@ func TestCreate(t *testing.T) {
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks[0].Refs) != 2 {
-			t.Fatalf("expected 2 refs after dedup, got %d: %v", len(tasks[0].Refs), tasks[0].Refs)
+			t.Fatalf("len(tasks[0].Refs) = %d, want 2 refs after dedup: %v", len(tasks[0].Refs), tasks[0].Refs)
 		}
 	})
 
@@ -999,8 +1013,8 @@ func TestCreate(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		if !strings.Contains(stderr, "whitespace") {
-			t.Errorf("stderr should mention whitespace, got %q", stderr)
+		if want := "Error: ref \"gh 123\" must not contain whitespace\n"; stderr != want {
+			t.Errorf(`tick create "Bad ref" --refs "gh 123" stderr = %q, want %q`, stderr, want)
 		}
 	})
 
@@ -1016,22 +1030,16 @@ func TestCreate(t *testing.T) {
 		persisted := readPersistedTasks(t, tickDir)
 		// Should have 2 tasks: the parent + new child
 		if len(persisted) != 2 {
-			t.Fatalf("expected 2 tasks, got %d", len(persisted))
+			t.Fatalf("len(persisted) = %d, want 2 tasks", len(persisted))
 		}
 
 		// Parent should now be open (reopened)
-		var parent task.Task
-		for _, tk := range persisted {
-			if tk.ID == "tick-ppp111" {
-				parent = tk
-				break
-			}
-		}
+		parent := findTask(t, persisted, "tick-ppp111")
 		if parent.Status != task.StatusOpen {
 			t.Errorf("parent status = %q, want %q", parent.Status, task.StatusOpen)
 		}
 		if parent.Closed != nil {
-			t.Error("parent Closed should be nil after reopen")
+			t.Errorf("parent.Closed = %q, want parent Closed to be nil after reopen", parent.Closed)
 		}
 
 		// New child should be open
@@ -1045,7 +1053,7 @@ func TestCreate(t *testing.T) {
 
 		// Output should contain the new task ID
 		if !strings.Contains(stdout, string(newTask.ID)) {
-			t.Errorf("stdout should contain new task ID %q, got %q", newTask.ID, stdout)
+			t.Errorf(`tick --pretty create "Child task" --parent tick-ppp111 stdout = %q, want it to contain new task ID %q`, newTask.ID, stdout)
 		}
 	})
 
@@ -1061,7 +1069,7 @@ func TestCreate(t *testing.T) {
 
 		persisted := readPersistedTasks(t, tickDir)
 		if len(persisted) != 3 {
-			t.Fatalf("expected 3 tasks, got %d", len(persisted))
+			t.Fatalf("len(persisted) = %d, want 3 tasks", len(persisted))
 		}
 
 		// Both parent and grandparent should be reopened
@@ -1089,17 +1097,14 @@ func TestCreate(t *testing.T) {
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
-		for _, tk := range persisted {
-			if tk.ID == "tick-ppp111" {
-				if tk.Status != task.StatusOpen {
-					t.Errorf("parent status = %q, want %q", tk.Status, task.StatusOpen)
-				}
-			}
+		tk := findTask(t, persisted, "tick-ppp111")
+		if tk.Status != task.StatusOpen {
+			t.Errorf("parent status = %q, want %q", tk.Status, task.StatusOpen)
 		}
 
 		// Should not contain cascade output (no "Cascaded:" or "(auto)")
 		if strings.Contains(stdout, "Cascaded:") {
-			t.Errorf("stdout should not contain cascade output for open parent, got %q", stdout)
+			t.Errorf(`tick --pretty create "Child task" --parent tick-ppp111 stdout = %q, want it to not contain cascade output for open parent`, stdout)
 		}
 	})
 
@@ -1113,17 +1118,14 @@ func TestCreate(t *testing.T) {
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
-		for _, tk := range persisted {
-			if tk.ID == "tick-ppp111" {
-				if tk.Status != task.StatusInProgress {
-					t.Errorf("parent status = %q, want %q", tk.Status, task.StatusInProgress)
-				}
-			}
+		tk := findTask(t, persisted, "tick-ppp111")
+		if tk.Status != task.StatusInProgress {
+			t.Errorf("parent status = %q, want %q", tk.Status, task.StatusInProgress)
 		}
 
 		// Should not contain cascade output
 		if strings.Contains(stdout, "Cascaded:") {
-			t.Errorf("stdout should not contain cascade output for in_progress parent, got %q", stdout)
+			t.Errorf(`tick --pretty create "Child task" --parent tick-ppp111 stdout = %q, want it to not contain cascade output for in_progress parent`, stdout)
 		}
 	})
 
@@ -1139,7 +1141,7 @@ func TestCreate(t *testing.T) {
 		// Read persisted tasks — both changes should be there (atomic)
 		persisted := readPersistedTasks(t, tickDir)
 		if len(persisted) != 2 {
-			t.Fatalf("expected 2 tasks, got %d", len(persisted))
+			t.Fatalf("len(persisted) = %d, want 2 tasks", len(persisted))
 		}
 
 		var parent task.Task
@@ -1176,10 +1178,10 @@ func TestCreate(t *testing.T) {
 		idIdx := strings.Index(stdout, "ID:")
 		cascadeIdx := strings.Index(stdout, "done \u2192 open")
 		if idIdx == -1 {
-			t.Fatalf("stdout should contain 'ID:' for task detail, got %q", stdout)
+			t.Fatalf(`tick --pretty create "Child task" --parent tick-ppp111 stdout = %q, want it to contain 'ID:' for task detail`, stdout)
 		}
 		if cascadeIdx == -1 {
-			t.Fatalf("stdout should contain cascade transition 'done \u2192 open', got %q", stdout)
+			t.Fatalf("tick --pretty create \"Child task\" --parent tick-ppp111 stdout = %q, want it to contain cascade transition 'done \u2192 open'", stdout)
 		}
 		if idIdx >= cascadeIdx {
 			t.Errorf("task detail (at %d) should appear before cascade output (at %d) in stdout:\n%s", idIdx, cascadeIdx, stdout)
@@ -1198,7 +1200,7 @@ func TestCreate(t *testing.T) {
 
 		persisted := readPersistedTasks(t, tickDir)
 		if len(persisted) != 3 {
-			t.Fatalf("expected 3 tasks, got %d", len(persisted))
+			t.Fatalf("len(persisted) = %d, want 3 tasks", len(persisted))
 		}
 
 		// Find the new task (the one that is neither taskA nor taskB)
@@ -1216,13 +1218,7 @@ func TestCreate(t *testing.T) {
 		}
 
 		// taskB should be blocked by the new task
-		var targetB task.Task
-		for _, tk := range persisted {
-			if tk.ID == "tick-bbb222" {
-				targetB = tk
-				break
-			}
-		}
+		targetB := findTask(t, persisted, "tick-bbb222")
 		if len(targetB.BlockedBy) != 1 || targetB.BlockedBy[0] != newTask.ID {
 			t.Errorf("taskB blocked_by = %v, want [%s]", targetB.BlockedBy, newTask.ID)
 		}
@@ -1238,13 +1234,7 @@ func TestCreate(t *testing.T) {
 		}
 
 		persisted := readPersistedTasks(t, tickDir)
-		var parent task.Task
-		for _, tk := range persisted {
-			if tk.ID == "tick-ppp111" {
-				parent = tk
-				break
-			}
-		}
+		parent := findTask(t, persisted, "tick-ppp111")
 		if parent.Status != task.StatusOpen {
 			t.Errorf("parent status = %q, want %q", parent.Status, task.StatusOpen)
 		}
@@ -1438,7 +1428,7 @@ func TestCreateDescriptionCap(t *testing.T) {
 			}
 			tasks := readPersistedTasks(t, tickDir)
 			if len(tasks) != 1 {
-				t.Fatalf("expected 1 task, got %d", len(tasks))
+				t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 			}
 			if tasks[0].Description != tc.want {
 				t.Errorf("stored description differs: %d characters, want %d", len([]rune(tasks[0].Description)), len([]rune(tc.want)))
@@ -1465,7 +1455,7 @@ func TestCreateDescriptionCap(t *testing.T) {
 		}
 		want := "Error: description is 50001 characters, over the 50000-character limit; nothing was saved\n"
 		if stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf(`tick --pretty create T --description strings.Repeat("a", 50001) stderr = %q, want %q`, stderr, want)
 		}
 		if stdout != "" {
 			t.Errorf("stdout = %q, want empty", stdout)
@@ -1487,10 +1477,10 @@ func TestCreateDescriptionCap(t *testing.T) {
 		}
 		want := "Error: description is 50001 characters, over the 50000-character limit; nothing was saved\n"
 		if stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf("tick create T --description description stderr = %q, want %q", stderr, want)
 		}
 		if tasks := readPersistedTasks(t, tickDir); len(tasks) != 0 {
-			t.Errorf("expected no persisted tasks, got %d", len(tasks))
+			t.Errorf("len(tasks) = %d, want no persisted tasks", len(tasks))
 		}
 	})
 
@@ -1502,7 +1492,7 @@ func TestCreateDescriptionCap(t *testing.T) {
 		}
 		want := "Error: title exceeds maximum length of 500 characters\n"
 		if stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf(`tick create strings.Repeat("a", 501) stderr = %q, want %q`, stderr, want)
 		}
 	})
 
@@ -1516,7 +1506,7 @@ func TestCreateDescriptionCap(t *testing.T) {
 		}
 		want := "Error: note text exceeds maximum length of 2000 characters\n"
 		if stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf(`tick note add tick-aaa111 strings.Repeat("a", 2001) stderr = %q, want %q`, stderr, want)
 		}
 	})
 }
@@ -1528,4 +1518,15 @@ func readFileBytes(t *testing.T, path string) []byte {
 		t.Fatalf("failed to read %s: %v", path, err)
 	}
 	return data
+}
+
+// refusedNewID returns the ID a refused create gave its new task: the ID is
+// random, so a test reads it from the message and pins the rest whole.
+func refusedNewID(t *testing.T, stderr string) string {
+	t.Helper()
+	id := regexp.MustCompile(`tick-[0-9a-f]{6}`).FindString(stderr)
+	if id == "" {
+		t.Fatalf("stderr = %q, want it to name the new task", stderr)
+	}
+	return id
 }

@@ -37,9 +37,9 @@ func TestUnknownFlagRejection(t *testing.T) {
 			if exitCode != 2 {
 				t.Errorf("exit code = %d, want 2", exitCode)
 			}
-			want := `unknown flag "--unknown" for "` + tc.wantCmd + `"` + "\n" + `Run tick help ` + tc.helpCmd + ` for usage.`
-			if !strings.Contains(stderr, want) {
-				t.Errorf("stderr = %q, want to contain %q", stderr, want)
+			want := "Error: " + `unknown flag "--unknown" for "` + tc.wantCmd + `"` + "\n" + `Run tick help ` + tc.helpCmd + ` for usage.` + "\n"
+			if stderr != want {
+				t.Errorf("tick %s stderr = %q, want %q", strings.Join(tc.args, " "), stderr, want)
 			}
 		})
 	}
@@ -73,9 +73,9 @@ func TestUnknownFlagRejection(t *testing.T) {
 			if exitCode != 2 {
 				t.Errorf("exit code = %d, want 2", exitCode)
 			}
-			want := `unknown flag "` + tc.badFlag + `" for "` + tc.wantCmd + `"` + "\n" + `Run tick help ` + tc.helpCmd + ` for usage.`
-			if !strings.Contains(stderr, want) {
-				t.Errorf("stderr = %q, want to contain %q", stderr, want)
+			want := "Error: " + `unknown flag "` + tc.badFlag + `" for "` + tc.wantCmd + `"` + "\n" + `Run tick help ` + tc.helpCmd + ` for usage.` + "\n"
+			if stderr != want {
+				t.Errorf("tick %s stderr = %q, want %q", strings.Join(tc.args, " "), stderr, want)
 			}
 		})
 	}
@@ -100,13 +100,9 @@ func TestUnknownFlagRejection(t *testing.T) {
 			if exitCode != 2 {
 				t.Errorf("exit code = %d, want 2", exitCode)
 			}
-			wantCmdRef := `for "` + tc.wantCmd + `"`
-			if !strings.Contains(stderr, wantCmdRef) {
-				t.Errorf("stderr = %q, want to contain %q", stderr, wantCmdRef)
-			}
-			wantHelpRef := `Run tick help ` + tc.helpCmd + ` for usage.`
-			if !strings.Contains(stderr, wantHelpRef) {
-				t.Errorf("stderr = %q, want to contain %q", stderr, wantHelpRef)
+			want := "Error: unknown flag \"--unknown\" for \"" + tc.wantCmd + "\"\nRun tick help " + tc.helpCmd + " for usage.\n"
+			if stderr != want {
+				t.Errorf("tick %s stderr = %q, want %q", strings.Join(tc.args, " "), stderr, want)
 			}
 		})
 	}
@@ -133,9 +129,9 @@ func TestUnknownShortFlagRejection(t *testing.T) {
 			if exitCode != 2 {
 				t.Errorf("exit code = %d, want 2", exitCode)
 			}
-			want := `unknown flag "-x" for "` + tc.wantCmd + `"` + "\n" + `Run tick help ` + tc.helpCmd + ` for usage.`
-			if !strings.Contains(stderr, want) {
-				t.Errorf("stderr = %q, want to contain %q", stderr, want)
+			want := "Error: " + `unknown flag "-x" for "` + tc.wantCmd + `"` + "\n" + `Run tick help ` + tc.helpCmd + ` for usage.` + "\n"
+			if stderr != want {
+				t.Errorf("tick %s stderr = %q, want %q", strings.Join(tc.args, " "), stderr, want)
 			}
 		})
 	}
@@ -155,9 +151,9 @@ func TestBugReportScenario(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		want := `unknown flag "--blocks" for "dep add"` + "\n" + `Run tick help dep for usage.`
-		if !strings.Contains(stderr, want) {
-			t.Errorf("stderr = %q, want to contain %q", stderr, want)
+		want := "Error: unknown flag \"--blocks\" for \"dep add\"\nRun tick help dep for usage.\n"
+		if stderr != want {
+			t.Errorf("tick dep add tick-aaa111 --blocks tick-bbb222 stderr = %q, want %q", stderr, want)
 		}
 	})
 }
@@ -192,7 +188,7 @@ func TestFlagValidationExcludedCommands(t *testing.T) {
 			t.Errorf("exit code = %d, want 0", exitCode)
 		}
 		if stderr != "" {
-			t.Errorf("stderr should be empty, got %q", stderr)
+			t.Errorf("tick version stderr = %q, want it to be empty", stderr)
 		}
 	})
 
@@ -203,7 +199,7 @@ func TestFlagValidationExcludedCommands(t *testing.T) {
 			t.Errorf("exit code = %d, want 0", exitCode)
 		}
 		if stderr != "" {
-			t.Errorf("stderr should be empty, got %q", stderr)
+			t.Errorf("tick help stderr = %q, want it to be empty", stderr)
 		}
 	})
 }

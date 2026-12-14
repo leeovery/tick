@@ -320,17 +320,19 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 			{"update", "--quiet", id, "--priority", "1"},
 			{"start", "--quiet", id},
 		} {
-			stdout, stderr, exitCode := runTick(t, dir, args...)
-			if exitCode != 0 {
-				t.Fatalf("%v exit code = %d, want 0; stderr = %q", args, exitCode, stderr)
-			}
-			want := id + "\n"
-			if args[0] == "start" {
-				want = ""
-			}
-			if stdout != want {
-				t.Errorf("%v stdout = %q, want %q", args, stdout, want)
-			}
+			t.Run(strings.Join(args, " "), func(t *testing.T) {
+				stdout, stderr, exitCode := runTick(t, dir, args...)
+				if exitCode != 0 {
+					t.Fatalf("%v exit code = %d, want 0; stderr = %q", args, exitCode, stderr)
+				}
+				want := id + "\n"
+				if args[0] == "start" {
+					want = ""
+				}
+				if stdout != want {
+					t.Errorf("%v stdout = %q, want %q", args, stdout, want)
+				}
+			})
 		}
 	})
 

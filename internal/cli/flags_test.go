@@ -2,7 +2,6 @@ package cli
 
 import (
 	"slices"
-	"strings"
 	"testing"
 )
 
@@ -10,21 +9,21 @@ func TestValidateFlags(t *testing.T) {
 	t.Run("it returns nil for args with no flags", func(t *testing.T) {
 		err := ValidateFlags("create", []string{"My Task Title"}, commandFlags)
 		if err != nil {
-			t.Errorf("expected nil, got %v", err)
+			t.Errorf(`ValidateFlags("create", []string{"My Task Title"}, commandFlags) error = %v`, err)
 		}
 	})
 
 	t.Run("it returns nil for args with known command flags", func(t *testing.T) {
 		err := ValidateFlags("create", []string{"My Task", "--priority", "3", "--description", "desc"}, commandFlags)
 		if err != nil {
-			t.Errorf("expected nil, got %v", err)
+			t.Errorf("ValidateFlags(…) error = %v", err)
 		}
 	})
 
 	t.Run("it returns error for unknown flag on dep add (bug repro)", func(t *testing.T) {
 		err := ValidateFlags("dep add", []string{"tick-aaa", "--blocks", "tick-bbb"}, commandFlags)
 		if err == nil {
-			t.Fatal("expected error, got nil")
+			t.Fatal("ValidateFlags(…) error = nil, want an error")
 		}
 		assertUsageError(t, err, `unknown flag "--blocks" for "dep add"`, "Run tick help dep for usage.")
 	})
@@ -32,7 +31,7 @@ func TestValidateFlags(t *testing.T) {
 	t.Run("it accepts -f on remove", func(t *testing.T) {
 		err := ValidateFlags("remove", []string{"-f", "tick-abc123"}, commandFlags)
 		if err != nil {
-			t.Errorf("expected nil for -f on remove, got %v", err)
+			t.Errorf(`ValidateFlags("remove", []string{"-f", "tick-abc123"}, commandFlags) error = %v, want nil for -f on remove`, err)
 		}
 	})
 }
@@ -60,9 +59,8 @@ func TestFlagValidationWiring(t *testing.T) {
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
-		want := `unknown flag "--bogus"` + "\nRun tick help for usage.\n"
-		if !strings.Contains(stderr, want) {
-			t.Errorf("stderr = %q, want to contain %q", stderr, want)
+		if want := "Error: unknown flag \"--bogus\"\nRun tick help for usage.\n"; stderr != want {
+			t.Errorf("tick --bogus list stderr = %q, want %q", stderr, want)
 		}
 	})
 }

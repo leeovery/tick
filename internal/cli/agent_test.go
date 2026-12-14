@@ -71,7 +71,7 @@ func TestAgent(t *testing.T) {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if want := `Error: unknown flag "--all" for "agent"` + "\n" + `Run tick help agent for usage.` + "\n"; stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf("tick agent --all stderr = %q, want %q", stderr, want)
 		}
 	})
 }

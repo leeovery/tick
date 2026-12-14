@@ -24,7 +24,7 @@ func TestVerboseLogger(t *testing.T) {
 		output := stderr.String()
 		lines := strings.Split(strings.TrimSpace(output), "\n")
 		if len(lines) != 5 {
-			t.Fatalf("expected 5 verbose lines, got %d: %q", len(lines), output)
+			t.Fatalf("len(lines) = %d, want 5 verbose lines: %q", len(lines), output)
 		}
 
 		expected := []string{
@@ -55,7 +55,7 @@ func TestVerboseLogger(t *testing.T) {
 		vl.Log("debug message")
 
 		if stdout.String() != "" {
-			t.Errorf("stdout should be empty, got %q", stdout.String())
+			t.Errorf("stdout = %q, want it to be empty", stdout.String())
 		}
 		if stderr.String() == "" {
 			t.Error("stderr should have verbose output")
@@ -82,7 +82,7 @@ func TestVerboseLogger(t *testing.T) {
 
 		// Verbose: stderr should contain verbose-prefixed lines.
 		if stderr == "" {
-			t.Error("stderr should contain verbose output when --verbose is set")
+			t.Errorf("tick --quiet --verbose list stderr = %q, want stderr to contain verbose output when --verbose is set", stderr)
 		}
 		for line := range strings.SplitSeq(strings.TrimSpace(stderr), "\n") {
 			if !strings.HasPrefix(line, "verbose: ") {
@@ -107,7 +107,7 @@ func TestVerboseLogger(t *testing.T) {
 
 				// Stdout should contain only formatted output, no "verbose:" lines.
 				if strings.Contains(stdout, "verbose:") {
-					t.Errorf("stdout should not contain verbose lines, got %q", stdout)
+					t.Errorf("tick --verbose flag list stdout = %q, want it to not contain verbose lines", stdout)
 				}
 
 				// Stderr should have verbose lines.
@@ -138,19 +138,19 @@ func TestVerboseLogger(t *testing.T) {
 
 		// Piped stdout should be pure TOON format — no verbose contamination.
 		if strings.Contains(stdout, "verbose:") {
-			t.Errorf("piped stdout should not contain verbose lines, got %q", stdout)
+			t.Errorf("piped stdout = %q, want it to not contain verbose lines", stdout)
 		}
 
 		// Count non-empty lines in stdout — these are the task lines only.
 		stdoutLines := strings.Split(strings.TrimSpace(stdout), "\n")
 		// TOON list format: header line + 2 data lines = 3 lines.
 		if len(stdoutLines) < 2 {
-			t.Errorf("expected at least 2 stdout lines (header + tasks), got %d: %q", len(stdoutLines), stdout)
+			t.Errorf("len(stdoutLines) = %d, want at least 2 stdout lines (header + tasks): %q", len(stdoutLines), stdout)
 		}
 
 		// Verbose goes to stderr.
 		if stderr == "" {
-			t.Error("stderr should contain verbose output")
+			t.Errorf("tick --verbose list stderr = %q, want stderr to contain verbose output", stderr)
 		}
 	})
 
@@ -168,7 +168,7 @@ func TestVerboseLogger(t *testing.T) {
 
 		// Stderr should be completely empty when verbose is off.
 		if stderr != "" {
-			t.Errorf("stderr should be empty when verbose off, got %q", stderr)
+			t.Errorf("tick list stderr = %q, want it to be empty when verbose off", stderr)
 		}
 	})
 

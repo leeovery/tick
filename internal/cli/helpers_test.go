@@ -121,16 +121,16 @@ func TestOutputMutationResult(t *testing.T) {
 
 		output := buf.String()
 		if !strings.Contains(output, "tick-aaa111") {
-			t.Errorf("output should contain task ID, got %q", output)
+			t.Errorf("output = %q, want it to contain task ID", output)
 		}
 		if !strings.Contains(output, "Test task") {
-			t.Errorf("output should contain task title, got %q", output)
+			t.Errorf("output = %q, want it to contain task title", output)
 		}
 		if !strings.Contains(output, "ID:") {
-			t.Errorf("output should contain 'ID:' field, got %q", output)
+			t.Errorf("output = %q, want it to contain 'ID:' field", output)
 		}
 		if !strings.Contains(output, "Status:") {
-			t.Errorf("output should contain 'Status:' field, got %q", output)
+			t.Errorf("output = %q, want it to contain 'Status:' field", output)
 		}
 	})
 
@@ -149,10 +149,10 @@ func TestOutputMutationResult(t *testing.T) {
 
 		err = outputMutationResult(t.Context(), Input{Format: fc, Formatter: fmtr, Stdout: &buf}, store, "tick-nonexist", nil)
 		if err == nil {
-			t.Fatal("expected error for non-existent task ID")
+			t.Fatal("outputMutationResult(…, tick-nonexist) error = nil, want a not-found error")
 		}
-		if !strings.Contains(err.Error(), "not found") {
-			t.Errorf("error = %q, want to contain 'not found'", err.Error())
+		if want := "task \"tick-nonexist\" not found"; err.Error() != want {
+			t.Errorf("outputMutationResult(…, tick-nonexist) error = %q, want %q", err, want)
 		}
 	})
 }
@@ -227,8 +227,8 @@ func TestOpenStore(t *testing.T) {
 			t.Fatal("openStore should return error for missing .tick directory")
 		}
 
-		if !strings.Contains(err.Error(), "no .tick directory found") {
-			t.Errorf("error = %q, want it to contain %q", err.Error(), "no .tick directory found")
+		if want := "not a tick project (no .tick directory found)"; err.Error() != want {
+			t.Errorf("openStore(dir, FormatConfig{}) error = %q, want %q", err, want)
 		}
 	})
 

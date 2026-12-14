@@ -1197,14 +1197,16 @@ func TestFieldSelectionExemptions(t *testing.T) {
 		dir := setup(t)
 
 		for _, format := range conformanceFormatSpellings {
-			stdout, stderr, code := format.run(t, dir, "show", conformanceSelectedID, "--field", "description")
+			t.Run(format.name, func(t *testing.T) {
+				stdout, stderr, code := format.run(t, dir, "show", conformanceSelectedID, "--field", "description")
 
-			if code != 0 {
-				t.Fatalf("exit code under %s = %d, want 0; stderr = %q", format.name, code, stderr)
-			}
-			if stdout != bareValue {
-				t.Errorf("stdout under %s = %q, want %q", format.name, stdout, bareValue)
-			}
+				if code != 0 {
+					t.Fatalf("exit code under %s = %d, want 0; stderr = %q", format.name, code, stderr)
+				}
+				if stdout != bareValue {
+					t.Errorf("stdout under %s = %q, want %q", format.name, stdout, bareValue)
+				}
+			})
 		}
 	})
 
@@ -1225,14 +1227,16 @@ func TestFieldSelectionExemptions(t *testing.T) {
 		dir := setup(t)
 
 		for _, format := range conformanceFormatSpellings {
-			stdout, stderr, code := format.run(t, dir, "show", conformanceSelectedID, "--field", "parent,closed")
+			t.Run(format.name, func(t *testing.T) {
+				stdout, stderr, code := format.run(t, dir, "show", conformanceSelectedID, "--field", "parent,closed")
 
-			if code != 0 {
-				t.Fatalf("exit code under %s = %d, want 0; stderr = %q", format.name, code, stderr)
-			}
-			if stdout != "" {
-				t.Errorf("stdout under %s = %q, want no bytes at all", format.name, stdout)
-			}
+				if code != 0 {
+					t.Fatalf("exit code under %s = %d, want 0; stderr = %q", format.name, code, stderr)
+				}
+				if stdout != "" {
+					t.Errorf("stdout under %s = %q, want no bytes at all", format.name, stdout)
+				}
+			})
 		}
 	})
 
@@ -1719,29 +1723,33 @@ func TestJSONConformanceChecks(t *testing.T) {
 
 	t.Run("it expects task list documents to be arrays", func(t *testing.T) {
 		for _, command := range []string{"list", "ready", "blocked"} {
-			if !jsonTopLevelIsArray(command) {
-				t.Errorf("jsonTopLevelIsArray(%q) = false, want true", command)
-			}
-			if problem := jsonShapeProblem("fixture", command, []any{}); problem != "" {
-				t.Errorf("an array document for %q reported %q", command, problem)
-			}
-			if jsonShapeProblem("fixture", command, map[string]any{}) == "" {
-				t.Errorf("an object document for %q reported no problem", command)
-			}
+			t.Run(command, func(t *testing.T) {
+				if !jsonTopLevelIsArray(command) {
+					t.Errorf("jsonTopLevelIsArray(%q) = false, want true", command)
+				}
+				if problem := jsonShapeProblem("fixture", command, []any{}); problem != "" {
+					t.Errorf("an array document for %q reported %q", command, problem)
+				}
+				if jsonShapeProblem("fixture", command, map[string]any{}) == "" {
+					t.Errorf("an object document for %q reported no problem", command)
+				}
+			})
 		}
 	})
 
 	t.Run("it expects every other document to be an object", func(t *testing.T) {
 		for _, command := range []string{"show", "stats", "dep tree", "create", "update", "note add"} {
-			if jsonTopLevelIsArray(command) {
-				t.Errorf("jsonTopLevelIsArray(%q) = true, want false", command)
-			}
-			if problem := jsonShapeProblem("fixture", command, map[string]any{}); problem != "" {
-				t.Errorf("an object document for %q reported %q", command, problem)
-			}
-			if jsonShapeProblem("fixture", command, []any{}) == "" {
-				t.Errorf("an array document for %q reported no problem", command)
-			}
+			t.Run(command, func(t *testing.T) {
+				if jsonTopLevelIsArray(command) {
+					t.Errorf("jsonTopLevelIsArray(%q) = true, want false", command)
+				}
+				if problem := jsonShapeProblem("fixture", command, map[string]any{}); problem != "" {
+					t.Errorf("an object document for %q reported %q", command, problem)
+				}
+				if jsonShapeProblem("fixture", command, []any{}) == "" {
+					t.Errorf("an array document for %q reported no problem", command)
+				}
+			})
 		}
 	})
 
@@ -1760,11 +1768,13 @@ func TestJSONConformanceChecks(t *testing.T) {
 
 	t.Run("it rejects a null list value", func(t *testing.T) {
 		for _, key := range jsonConformanceListKeys {
-			doc := map[string]any{key: nil}
+			t.Run(key, func(t *testing.T) {
+				doc := map[string]any{key: nil}
 
-			if problems := jsonInvariantProblems("fixture", doc); len(problems) != 1 {
-				t.Errorf("problems for a null %q = %v, want one list problem", key, problems)
-			}
+				if problems := jsonInvariantProblems("fixture", doc); len(problems) != 1 {
+					t.Errorf("problems for a null %q = %v, want one list problem", key, problems)
+				}
+			})
 		}
 	})
 
@@ -1820,16 +1830,18 @@ func TestJSONTaskListConformance(t *testing.T) {
 		}
 
 		for _, name := range names {
-			value := runJSONConformanceDoc(t, conformanceEntry(t, name))
+			t.Run(name, func(t *testing.T) {
+				value := runJSONConformanceDoc(t, conformanceEntry(t, name))
 
-			items, ok := value.([]any)
-			if !ok {
-				t.Errorf("%s: decoded value is %T, want []any", name, value)
-				continue
-			}
-			if len(items) == 0 {
-				t.Errorf("%s: decoded array is empty", name)
-			}
+				items, ok := value.([]any)
+				if !ok {
+					t.Errorf("%s: decoded value is %T, want []any", name, value)
+					return
+				}
+				if len(items) == 0 {
+					t.Errorf("%s: decoded array is empty", name)
+				}
+			})
 		}
 	})
 }

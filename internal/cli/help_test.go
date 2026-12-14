@@ -171,19 +171,21 @@ Flags:
 			t.Fatalf("exit code = %d, want 0", code)
 		}
 		if !strings.Contains(stdout, "<add|remove|tree>") {
-			t.Errorf("stdout should contain '<add|remove|tree>', got %q", stdout)
+			t.Errorf("tick help dep stdout = %q, want it to contain '<add|remove|tree>'", stdout)
 		}
 	})
 
 	t.Run("tick help names no migrate command", func(t *testing.T) {
 		for _, args := range [][]string{{"help"}, {"help", "--all"}} {
-			stdout, _, code := runTick(t, t.TempDir(), args...)
-			if code != 0 {
-				t.Fatalf("tick %v exit code = %d, want 0", args, code)
-			}
-			if strings.Contains(stdout, "migrate") {
-				t.Errorf("tick %v names migrate:\n%s", args, stdout)
-			}
+			t.Run(strings.Join(args, " "), func(t *testing.T) {
+				stdout, _, code := runTick(t, t.TempDir(), args...)
+				if code != 0 {
+					t.Fatalf("tick %v exit code = %d, want 0", args, code)
+				}
+				if strings.Contains(stdout, "migrate") {
+					t.Errorf("tick %v names migrate:\n%s", args, stdout)
+				}
+			})
 		}
 
 		_, stderr, code := runTick(t, t.TempDir(), "help", "migrate")
@@ -198,7 +200,7 @@ Flags:
 			t.Fatalf("exit code = %d, want 2", code)
 		}
 		if want := "Error: unknown command \"bogus\"\nRun tick help for usage.\n"; stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf("tick help bogus stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -275,7 +277,7 @@ Flags:
 		// that commandHelp uses, instead it uses the bare usage line.
 		if strings.Contains(allOut, "Usage: tick") {
 			// The top-level "Usage:" header should not appear in --all output.
-			t.Error("--all should use compact format without 'Usage:' prefix")
+			t.Errorf("allOut = %q, want --all to use compact format without 'Usage:' prefix", allOut)
 		}
 	})
 
@@ -285,7 +287,7 @@ Flags:
 			t.Fatalf("exit code = %d, want 0", code)
 		}
 		if stderr != "" {
-			t.Errorf("stderr should be empty, got %q", stderr)
+			t.Errorf("tick help stderr = %q, want it to be empty", stderr)
 		}
 	})
 
@@ -421,18 +423,20 @@ func TestHelpFlagColumn(t *testing.T) {
 			{"create", 33},
 			{"remove", 13},
 		} {
-			stdout, _, code := runTick(t, t.TempDir(), "help", tc.command)
-			if code != 0 {
-				t.Fatalf("%s: exit code = %d, want 0", tc.command, code)
-			}
-			cmd := findCommand(tc.command)
-			labels := flagLabels(cmd.Flags)
-			for i, f := range cmd.Flags {
-				want := fmt.Sprintf("  %-*s%s\n", tc.width, labels[i], f.Desc)
-				if !strings.Contains(stdout, want) {
-					t.Errorf("%s: missing line %q, got:\n%s", tc.command, want, stdout)
+			t.Run(tc.command, func(t *testing.T) {
+				stdout, _, code := runTick(t, t.TempDir(), "help", tc.command)
+				if code != 0 {
+					t.Fatalf("%s: exit code = %d, want 0", tc.command, code)
 				}
-			}
+				cmd := findCommand(tc.command)
+				labels := flagLabels(cmd.Flags)
+				for i, f := range cmd.Flags {
+					want := fmt.Sprintf("  %-*s%s\n", tc.width, labels[i], f.Desc)
+					if !strings.Contains(stdout, want) {
+						t.Errorf("%s: missing line %q, got:\n%s", tc.command, want, stdout)
+					}
+				}
+			})
 		}
 	})
 
@@ -442,7 +446,7 @@ func TestHelpFlagColumn(t *testing.T) {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
 		if strings.Contains(stdout, "Flags:") {
-			t.Errorf("tick help init should print no Flags section, got:\n%s", stdout)
+			t.Errorf("tick help init =\n%s\nwant it to print no Flags section", stdout)
 		}
 	})
 }
@@ -574,10 +578,12 @@ func TestHelpSetupAndAgent(t *testing.T) {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
 		for _, name := range []string{"setup", "agent"} {
-			row := fmt.Sprintf("  %-14s%s\n", name, findCommand(name).Summary)
-			if !strings.Contains(stdout, row) {
-				t.Errorf("root help missing command row %q", row)
-			}
+			t.Run(name, func(t *testing.T) {
+				row := fmt.Sprintf("  %-14s%s\n", name, findCommand(name).Summary)
+				if !strings.Contains(stdout, row) {
+					t.Errorf("root help missing command row %q", row)
+				}
+			})
 		}
 	})
 

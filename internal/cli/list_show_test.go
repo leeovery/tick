@@ -33,7 +33,7 @@ func TestList(t *testing.T) {
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
 		if len(lines) != 3 {
-			t.Fatalf("expected 3 lines (header + 2 tasks), got %d: %q", len(lines), stdout)
+			t.Fatalf("len(lines) = %d, want 3 lines (header + 2 tasks): %q", len(lines), stdout)
 		}
 
 		// Check header (dynamic column widths based on data: ID=14, STATUS=13, PRI=5)
@@ -80,22 +80,22 @@ func TestList(t *testing.T) {
 
 		lines := strings.Split(strings.TrimRight(stdout, "\n"), "\n")
 		if len(lines) != 5 {
-			t.Fatalf("expected 5 lines (header + 4 tasks), got %d: %q", len(lines), stdout)
+			t.Fatalf("len(lines) = %d, want 5 lines (header + 4 tasks): %q", len(lines), stdout)
 		}
 
 		// Priority 1 tasks first, ordered by created ASC
 		if !strings.HasPrefix(lines[1], "tick-hi1111") {
-			t.Errorf("row 1 should start with tick-hi1111, got %q", lines[1])
+			t.Errorf("row 1 = %q, want it to start with tick-hi1111", lines[1])
 		}
 		if !strings.HasPrefix(lines[2], "tick-hi2222") {
-			t.Errorf("row 2 should start with tick-hi2222, got %q", lines[2])
+			t.Errorf("row 2 = %q, want it to start with tick-hi2222", lines[2])
 		}
 		// Priority 3 tasks next, ordered by created ASC
 		if !strings.HasPrefix(lines[3], "tick-low111") {
-			t.Errorf("row 3 should start with tick-low111, got %q", lines[3])
+			t.Errorf("row 3 = %q, want it to start with tick-low111", lines[3])
 		}
 		if !strings.HasPrefix(lines[4], "tick-low222") {
-			t.Errorf("row 4 should start with tick-low222, got %q", lines[4])
+			t.Errorf("row 4 = %q, want it to start with tick-low222", lines[4])
 		}
 	})
 
@@ -165,7 +165,7 @@ func TestList(t *testing.T) {
 		}
 		for _, absent := range []string{"gh-123", "JIRA-456", "Refs"} {
 			if strings.Contains(stdout, absent) {
-				t.Errorf("list output should not contain %q, got:\n%s", absent, stdout)
+				t.Errorf("list output =\n%s\nwant it to not contain %q", absent, stdout)
 			}
 		}
 	})
@@ -223,10 +223,10 @@ func TestShow(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "\nBlocked by:\n") {
-			t.Errorf("stdout should contain 'Blocked by:' section, got %q", stdout)
+			t.Errorf("tick --pretty show tick-bbb222 stdout = %q, want it to contain 'Blocked by:' section", stdout)
 		}
 		if !strings.Contains(stdout, "  tick-aaa111  Setup Sanctum (done)\n") {
-			t.Errorf("stdout should contain blocker details, got %q", stdout)
+			t.Errorf("tick --pretty show tick-bbb222 stdout = %q, want it to contain blocker details", stdout)
 		}
 	})
 
@@ -243,10 +243,10 @@ func TestShow(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "\nChildren:\n") {
-			t.Errorf("stdout should contain 'Children:' section, got %q", stdout)
+			t.Errorf("tick --pretty show tick-parent stdout = %q, want it to contain 'Children:' section", stdout)
 		}
 		if !strings.Contains(stdout, "  tick-child1  Sub-task one (open)\n") {
-			t.Errorf("stdout should contain child details, got %q", stdout)
+			t.Errorf("tick --pretty show tick-parent stdout = %q, want it to contain child details", stdout)
 		}
 	})
 
@@ -267,10 +267,10 @@ func TestShow(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "\nDescription:\n") {
-			t.Errorf("stdout should contain 'Description:' section, got %q", stdout)
+			t.Errorf("tick --pretty show tick-aaa111 stdout = %q, want it to contain 'Description:' section", stdout)
 		}
 		if !strings.Contains(stdout, "  Implement the login endpoint...\n") {
-			t.Errorf("stdout should contain description text, got %q", stdout)
+			t.Errorf("tick --pretty show tick-aaa111 stdout = %q, want it to contain description text", stdout)
 		}
 	})
 
@@ -286,7 +286,7 @@ func TestShow(t *testing.T) {
 		}
 
 		if strings.Contains(stdout, "Blocked by:") {
-			t.Errorf("stdout should not contain 'Blocked by:' section, got %q", stdout)
+			t.Errorf("tick --pretty show tick-aaa111 stdout = %q, want it to not contain 'Blocked by:' section", stdout)
 		}
 	})
 
@@ -302,7 +302,7 @@ func TestShow(t *testing.T) {
 		}
 
 		if strings.Contains(stdout, "Children:") {
-			t.Errorf("stdout should not contain 'Children:' section, got %q", stdout)
+			t.Errorf("tick --pretty show tick-aaa111 stdout = %q, want it to not contain 'Children:' section", stdout)
 		}
 	})
 
@@ -318,7 +318,7 @@ func TestShow(t *testing.T) {
 		}
 
 		if strings.Contains(stdout, "Description:") {
-			t.Errorf("stdout should not contain 'Description:' section, got %q", stdout)
+			t.Errorf("tick --pretty show tick-aaa111 stdout = %q, want it to not contain 'Description:' section", stdout)
 		}
 	})
 
@@ -340,7 +340,7 @@ func TestShow(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "Parent:   tick-parent (Auth System)\n") {
-			t.Errorf("stdout should contain parent field with ID and title, got %q", stdout)
+			t.Errorf("tick --pretty show tick-child1 stdout = %q, want it to contain parent field with ID and title", stdout)
 		}
 	})
 
@@ -356,7 +356,7 @@ func TestShow(t *testing.T) {
 		}
 
 		if strings.Contains(stdout, "Parent:") {
-			t.Errorf("stdout should not contain 'Parent:' field, got %q", stdout)
+			t.Errorf("tick --pretty show tick-aaa111 stdout = %q, want it to not contain 'Parent:' field", stdout)
 		}
 	})
 
@@ -383,7 +383,7 @@ func TestShow(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "Closed:   2026-01-19T16:00:00Z\n") {
-			t.Errorf("stdout should contain closed timestamp, got %q", stdout)
+			t.Errorf("tick --pretty show tick-done11 stdout = %q, want it to contain closed timestamp", stdout)
 		}
 	})
 
@@ -399,7 +399,7 @@ func TestShow(t *testing.T) {
 		}
 
 		if strings.Contains(stdout, "Closed:") {
-			t.Errorf("stdout should not contain 'Closed:' field, got %q", stdout)
+			t.Errorf("tick --pretty show tick-open11 stdout = %q, want it to not contain 'Closed:' field", stdout)
 		}
 	})
 
@@ -410,8 +410,8 @@ func TestShow(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		if !strings.Contains(stderr, "Error: task \"tick-xyz123\" not found") {
-			t.Errorf("stderr = %q, want to contain task not found message", stderr)
+		if want := "Error: task \"tick-xyz123\" not found\n"; stderr != want {
+			t.Errorf("tick show tick-xyz123 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -423,7 +423,7 @@ func TestShow(t *testing.T) {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: task ID is required\nUsage: tick show <id>\n"; stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf("tick show stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -439,7 +439,7 @@ func TestShow(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "ID:       tick-aaa111") {
-			t.Errorf("stdout should contain the task ID, got %q", stdout)
+			t.Errorf("tick --pretty show TICK-AAA111 stdout = %q, want it to contain the task ID", stdout)
 		}
 	})
 
@@ -492,7 +492,7 @@ func TestShow(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "Tags:     backend, ui") {
-			t.Errorf("should contain tags line, got:\n%s", stdout)
+			t.Errorf("tick --pretty show tick-aaa111 stdout =\n%s\nwant it to contain tags line", stdout)
 		}
 	})
 
@@ -508,7 +508,7 @@ func TestShow(t *testing.T) {
 		}
 
 		if strings.Contains(stdout, "Tags:") {
-			t.Errorf("should not contain Tags section, got:\n%s", stdout)
+			t.Errorf("tick --pretty show tick-aaa111 stdout =\n%s\nwant it to not contain Tags section", stdout)
 		}
 	})
 
@@ -524,7 +524,7 @@ func TestShow(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "Tags:     alpha, middle, zebra") {
-			t.Errorf("tags should be alphabetically sorted, got:\n%s", stdout)
+			t.Errorf("tags =\n%s\nwant it to be alphabetically sorted", stdout)
 		}
 	})
 
@@ -542,7 +542,7 @@ func TestShow(t *testing.T) {
 
 		for _, tag := range tags {
 			if !strings.Contains(stdout, tag) {
-				t.Errorf("should contain tag %q, got:\n%s", tag, stdout)
+				t.Errorf("tag =\n%s\nwant it to contain tag %q", tag, stdout)
 			}
 		}
 	})
@@ -563,13 +563,13 @@ func TestShow(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "\nRefs:\n") {
-			t.Errorf("stdout should contain 'Refs:' section, got %q", stdout)
+			t.Errorf("tick --pretty show tick-aaa111 stdout = %q, want it to contain 'Refs:' section", stdout)
 		}
 		if !strings.Contains(stdout, "  gh-123\n") {
-			t.Errorf("stdout should contain ref 'gh-123', got %q", stdout)
+			t.Errorf("tick --pretty show tick-aaa111 stdout = %q, want it to contain ref 'gh-123'", stdout)
 		}
 		if !strings.Contains(stdout, "  JIRA-456\n") {
-			t.Errorf("stdout should contain ref 'JIRA-456', got %q", stdout)
+			t.Errorf("tick --pretty show tick-aaa111 stdout = %q, want it to contain ref 'JIRA-456'", stdout)
 		}
 	})
 
@@ -585,7 +585,7 @@ func TestShow(t *testing.T) {
 		}
 
 		if strings.Contains(stdout, "Refs:") {
-			t.Errorf("stdout should not contain 'Refs:' section, got %q", stdout)
+			t.Errorf("tick --pretty show tick-aaa111 stdout = %q, want it to not contain 'Refs:' section", stdout)
 		}
 	})
 
@@ -613,13 +613,13 @@ func TestShow(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "\nNotes:\n") {
-			t.Errorf("stdout should contain 'Notes:' section, got %q", stdout)
+			t.Errorf("tick --pretty show tick-aaa111 stdout = %q, want it to contain 'Notes:' section", stdout)
 		}
 		if !strings.Contains(stdout, "  2026-02-27 10:00  Started investigating\n") {
-			t.Errorf("stdout should contain first note, got %q", stdout)
+			t.Errorf("tick --pretty show tick-aaa111 stdout = %q, want it to contain first note", stdout)
 		}
 		if !strings.Contains(stdout, "  2026-02-27 14:30  Root cause found\n") {
-			t.Errorf("stdout should contain second note, got %q", stdout)
+			t.Errorf("tick --pretty show tick-aaa111 stdout = %q, want it to contain second note", stdout)
 		}
 	})
 
@@ -635,7 +635,7 @@ func TestShow(t *testing.T) {
 		}
 
 		if strings.Contains(stdout, "Notes:") {
-			t.Errorf("stdout should not contain 'Notes:' section, got %q", stdout)
+			t.Errorf("tick --pretty show tick-aaa111 stdout = %q, want it to not contain 'Notes:' section", stdout)
 		}
 	})
 
@@ -651,7 +651,7 @@ func TestShow(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "Type:     bug\n") {
-			t.Errorf("stdout should contain 'Type:     bug', got %q", stdout)
+			t.Errorf("tick --pretty show tick-aaa111 stdout = %q, want it to contain 'Type:     bug'", stdout)
 		}
 	})
 
@@ -667,7 +667,7 @@ func TestShow(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "Type:     -\n") {
-			t.Errorf("stdout should contain 'Type:     -', got %q", stdout)
+			t.Errorf("tick --pretty show tick-aaa111 stdout = %q, want it to contain 'Type:     -'", stdout)
 		}
 	})
 
@@ -680,7 +680,7 @@ func TestShow(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "Type:     feature\n") {
-			t.Errorf("stdout should contain 'Type:     feature', got %q", stdout)
+			t.Errorf(`tick --pretty create "Feature task" --type feature stdout = %q, want it to contain 'Type:     feature'`, stdout)
 		}
 	})
 
@@ -696,7 +696,7 @@ func TestShow(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "Type:     feature\n") {
-			t.Errorf("stdout should contain 'Type:     feature', got %q", stdout)
+			t.Errorf(`tick --pretty update tick-aaa111 --title "Updated title" stdout = %q, want it to contain 'Type:     feature'`, stdout)
 		}
 	})
 }
@@ -956,9 +956,11 @@ func TestShowFilteredDocument(t *testing.T) {
 
 	t.Run("it prints nothing in pretty for a field the task does not carry", func(t *testing.T) {
 		for _, field := range []string{"tags", "refs", "parent", "closed", "blocked_by", "children", "notes", "description"} {
-			if stdout := show(t, bareProject(t), "tick-a1b2c3", "--field", field); stdout != "" {
-				t.Errorf("stdout for --field %s = %q, want empty", field, stdout)
-			}
+			t.Run(field, func(t *testing.T) {
+				if stdout := show(t, bareProject(t), "tick-a1b2c3", "--field", field); stdout != "" {
+					t.Errorf("stdout for --field %s = %q, want empty", field, stdout)
+				}
+			})
 		}
 	})
 
@@ -1153,7 +1155,9 @@ func TestShowFieldPositions(t *testing.T) {
 
 	t.Run("it narrows to several positions in output order", func(t *testing.T) {
 		for _, field := range []string{"notes.1,notes.3", "notes.3,notes.1"} {
-			assertNoteRows(t, showToon(t, field), []task.Note{notes[0], notes[2]}, []int{1, 3})
+			t.Run(field, func(t *testing.T) {
+				assertNoteRows(t, showToon(t, field), []task.Note{notes[0], notes[2]}, []int{1, 3})
+			})
 		}
 	})
 
@@ -1380,7 +1384,7 @@ func TestShowFieldPositionOutOfRange(t *testing.T) {
 		}
 		want := "Error: unknown field \"notes.x\" for \"show\"\nRun tick help show for usage.\n"
 		if stderr != want {
-			t.Errorf("stderr = %q, want %q", stderr, want)
+			t.Errorf("tick show tick-a1b2c3 --field notes.x stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -1415,10 +1419,12 @@ func TestShowFieldPositionOutOfRange(t *testing.T) {
 		}
 
 		for _, format := range []string{"--toon", "--pretty", "--json"} {
-			_, stderr, code := runTick(t, dir, "show", "tick-a1b2c3", format, "--field", "title,notes.2")
-			if code != 0 {
-				t.Fatalf("exit code = %d for %s, want 0; stderr = %q", code, format, stderr)
-			}
+			t.Run(format, func(t *testing.T) {
+				_, stderr, code := runTick(t, dir, "show", "tick-a1b2c3", format, "--field", "title,notes.2")
+				if code != 0 {
+					t.Fatalf("exit code = %d for %s, want 0; stderr = %q", code, format, stderr)
+				}
+			})
 		}
 	})
 }

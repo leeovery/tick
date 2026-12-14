@@ -64,12 +64,8 @@ func TestInit(t *testing.T) {
 		}
 
 		cachePath := filepath.Join(dir, ".tick", "cache.db")
-		_, err = os.Stat(cachePath)
-		if err == nil {
-			t.Error("cache.db should not exist after init")
-		}
-		if !errors.Is(err, fs.ErrNotExist) {
-			t.Errorf("unexpected error checking cache.db: %v", err)
+		if _, err = os.Stat(cachePath); !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("os.Stat(cache.db) after init error = %v, want fs.ErrNotExist", err)
 		}
 	})
 
@@ -113,7 +109,7 @@ func TestInit(t *testing.T) {
 		}
 
 		if stdout.String() != "" {
-			t.Errorf("stdout should be empty with quiet=true, got %q", stdout.String())
+			t.Errorf("stdout = %q, want it to be empty with quiet=true", stdout.String())
 		}
 		assertFileBytes(t, filepath.Join(dir, ".tick", ".gitignore"), wantTickGitignore)
 		assertFileBytes(t, filepath.Join(dir, "CLAUDE.md"), wantClaudeSection)
@@ -153,7 +149,7 @@ func TestInit(t *testing.T) {
 
 		assertFileBytes(t, gitignore, "something-else\n")
 		if !strings.Contains(stdout.String(), "\n.tick/.gitignore: already there, left as it is\n") {
-			t.Errorf("stdout should report .gitignore left alone, got %q", stdout.String())
+			t.Errorf("stdout = %q, want it to report .gitignore left alone", stdout.String())
 		}
 	})
 
@@ -181,7 +177,7 @@ func TestInit(t *testing.T) {
 
 				assertFileBytes(t, claude, tt.content)
 				if !strings.HasSuffix(stdout.String(), "\nCLAUDE.md: Tick's section already there\n") {
-					t.Errorf("stdout should report the section already there, got %q", stdout.String())
+					t.Errorf("stdout = %q, want it to report the section already there", stdout.String())
 				}
 			})
 		}
@@ -217,7 +213,7 @@ func TestInit(t *testing.T) {
 
 				assertFileBytes(t, claude, tt.expected)
 				if !strings.HasSuffix(stdout.String(), "\nCLAUDE.md: Tick's section added\n") {
-					t.Errorf("stdout should report the section added, got %q", stdout.String())
+					t.Errorf("stdout = %q, want it to report the section added", stdout.String())
 				}
 			})
 		}
@@ -233,14 +229,14 @@ func TestInit(t *testing.T) {
 		var stdout bytes.Buffer
 		err := RunInit(t.Context(), Input{Dir: dir, Formatter: &PrettyFormatter{}, Stdout: &stdout})
 		if err == nil {
-			t.Fatal("expected an error for a dangling CLAUDE.md link, got nil")
+			t.Fatal("RunInit(…) error = nil, want an error for a dangling CLAUDE.md link")
 		}
 		want := "could not write CLAUDE.md: it is a link to a file that does not exist"
 		if err.Error() != want {
-			t.Errorf("error = %q, want %q", err.Error(), want)
+			t.Errorf("RunInit(…) error = %q, want %q", err.Error(), want)
 		}
 		if stdout.String() != "" {
-			t.Errorf("stdout should be empty on error, got %q", stdout.String())
+			t.Errorf("stdout = %q, want it to be empty on error", stdout.String())
 		}
 		if _, err := os.Stat(filepath.Join(dir, "missing.md")); !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf("the link's target should not be written, stat error = %v", err)
@@ -311,13 +307,13 @@ func TestInit(t *testing.T) {
 				var stdout bytes.Buffer
 				err := RunInit(t.Context(), Input{Dir: dir, Formatter: &PrettyFormatter{}, Stdout: &stdout})
 				if err == nil {
-					t.Fatal("expected an error, got nil")
+					t.Fatal("RunInit(…) error = nil, want an error")
 				}
 				if want := tt.want(dir); err.Error() != want {
-					t.Errorf("error = %q, want %q", err.Error(), want)
+					t.Errorf("RunInit(…) error = %q, want %q", err.Error(), want)
 				}
 				if stdout.String() != "" {
-					t.Errorf("stdout should be empty on error, got %q", stdout.String())
+					t.Errorf("stdout = %q, want it to be empty on error", stdout.String())
 				}
 			})
 		}
@@ -384,7 +380,7 @@ func TestInit(t *testing.T) {
 			t.Errorf("exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 		if stderr != "" {
-			t.Errorf("stderr should be empty, got %q", stderr)
+			t.Errorf("tick init stderr = %q, want it to be empty", stderr)
 		}
 	})
 
@@ -463,7 +459,7 @@ func TestDispatch(t *testing.T) {
 			t.Errorf("stderr = %q, want %q", stderr, expected)
 		}
 		if stdout != "" {
-			t.Errorf("stdout should be empty on error, got %q", stdout)
+			t.Errorf("tick foobar stdout = %q, want it to be empty on error", stdout)
 		}
 	})
 
@@ -474,23 +470,27 @@ func TestDispatch(t *testing.T) {
 			{"migrate", "--from", "beads"},
 			{"bogus", "--x"},
 		} {
-			dir, _ := setupTickProject(t)
-			stdout, stderr, exitCode := runTick(t, dir, args...)
-			want := "Error: unknown command \"" + args[0] + "\"\nRun tick help for usage.\n"
-			if exitCode != 2 || stdout != "" || stderr != want {
-				t.Errorf("tick %v = %d, stdout %q, stderr %q; want 2, nothing and %q", args, exitCode, stdout, stderr, want)
-			}
+			t.Run(strings.Join(args, " "), func(t *testing.T) {
+				dir, _ := setupTickProject(t)
+				stdout, stderr, exitCode := runTick(t, dir, args...)
+				want := "Error: unknown command \"" + args[0] + "\"\nRun tick help for usage.\n"
+				if exitCode != 2 || stdout != "" || stderr != want {
+					t.Errorf("tick %v = %d, stdout %q, stderr %q; want 2, nothing and %q", args, exitCode, stdout, stderr, want)
+				}
+			})
 		}
 	})
 
 	t.Run("it reports an unknown flag on a command whose sub-command is unknown", func(t *testing.T) {
 		for _, parent := range []string{"dep", "note"} {
-			dir, _ := setupTickProject(t)
-			stdout, stderr, exitCode := runTick(t, dir, "--pretty", parent, "bogus", "--x")
-			want := `Error: unknown flag "--x" for "` + parent + `"` + "\n" + `Run tick help ` + parent + ` for usage.` + "\n"
-			if exitCode != 2 || stdout != "" || stderr != want {
-				t.Errorf("tick %s bogus --x = %d, stdout %q, stderr %q; want 2, nothing and %q", parent, exitCode, stdout, stderr, want)
-			}
+			t.Run(parent, func(t *testing.T) {
+				dir, _ := setupTickProject(t)
+				stdout, stderr, exitCode := runTick(t, dir, "--pretty", parent, "bogus", "--x")
+				want := `Error: unknown flag "--x" for "` + parent + `"` + "\n" + `Run tick help ` + parent + ` for usage.` + "\n"
+				if exitCode != 2 || stdout != "" || stderr != want {
+					t.Errorf("tick %s bogus --x = %d, stdout %q, stderr %q; want 2, nothing and %q", parent, exitCode, stdout, stderr, want)
+				}
+			})
 		}
 	})
 
@@ -501,10 +501,10 @@ func TestDispatch(t *testing.T) {
 			t.Errorf("exit code = %d, want 0", exitCode)
 		}
 		if stdout == "" {
-			t.Error("stdout should contain usage information")
+			t.Errorf("stdout = %q, want it to contain usage information", stdout)
 		}
 		if stderr != "" {
-			t.Errorf("stderr should be empty, got %q", stderr)
+			t.Errorf("stderr = %q, want it to be empty", stderr)
 		}
 	})
 
@@ -515,7 +515,7 @@ func TestDispatch(t *testing.T) {
 			t.Errorf("exit code = %d, want 0", exitCode)
 		}
 		if stdout != "" {
-			t.Errorf("stdout should be empty with --quiet, got %q", stdout)
+			t.Errorf("tick --quiet init stdout = %q, want it to be empty with --quiet", stdout)
 		}
 	})
 
@@ -526,7 +526,7 @@ func TestDispatch(t *testing.T) {
 			t.Errorf("exit code = %d, want 0", exitCode)
 		}
 		if stdout != "" {
-			t.Errorf("stdout should be empty with -q, got %q", stdout)
+			t.Errorf("tick -q init stdout = %q, want it to be empty with -q", stdout)
 		}
 	})
 
@@ -537,10 +537,10 @@ func TestDispatch(t *testing.T) {
 			t.Errorf("exit code = %d, want 0", exitCode)
 		}
 		if stdout != "" {
-			t.Errorf("stdout should be empty with --quiet after subcommand, got %q", stdout)
+			t.Errorf("tick init --quiet stdout = %q, want it to be empty with --quiet after subcommand", stdout)
 		}
 		if stderr != "" {
-			t.Errorf("stderr should be empty, got %q", stderr)
+			t.Errorf("tick init --quiet stderr = %q, want it to be empty", stderr)
 		}
 	})
 }
@@ -548,91 +548,27 @@ func TestDispatch(t *testing.T) {
 func TestParseArgs(t *testing.T) {
 	t.Run("it parses all global flags", func(t *testing.T) {
 		tests := []struct {
-			name  string
-			args  []string
-			check func(t *testing.T, f globalFlags)
+			name string
+			args []string
+			want globalFlags
 		}{
-			{
-				"--quiet",
-				[]string{"--quiet", "init"},
-				func(t *testing.T, f globalFlags) {
-					t.Helper()
-					if !f.quiet {
-						t.Error("quiet should be true")
-					}
-				},
-			},
-			{
-				"-q short form",
-				[]string{"-q", "init"},
-				func(t *testing.T, f globalFlags) {
-					t.Helper()
-					if !f.quiet {
-						t.Error("quiet should be true")
-					}
-				},
-			},
-			{
-				"--verbose",
-				[]string{"--verbose", "init"},
-				func(t *testing.T, f globalFlags) {
-					t.Helper()
-					if !f.verbose {
-						t.Error("verbose should be true")
-					}
-				},
-			},
-			{
-				"-v short form",
-				[]string{"-v", "init"},
-				func(t *testing.T, f globalFlags) {
-					t.Helper()
-					if !f.verbose {
-						t.Error("verbose should be true")
-					}
-				},
-			},
-			{
-				"--toon",
-				[]string{"--toon", "init"},
-				func(t *testing.T, f globalFlags) {
-					t.Helper()
-					if !f.toon {
-						t.Error("toon should be true")
-					}
-				},
-			},
-			{
-				"--pretty",
-				[]string{"--pretty", "init"},
-				func(t *testing.T, f globalFlags) {
-					t.Helper()
-					if !f.pretty {
-						t.Error("pretty should be true")
-					}
-				},
-			},
-			{
-				"--json",
-				[]string{"--json", "init"},
-				func(t *testing.T, f globalFlags) {
-					t.Helper()
-					if !f.json {
-						t.Error("json should be true")
-					}
-				},
-			},
+			{"--quiet", []string{"--quiet", "init"}, globalFlags{quiet: true}},
+			{"-q short form", []string{"-q", "init"}, globalFlags{quiet: true}},
+			{"--verbose", []string{"--verbose", "init"}, globalFlags{verbose: true}},
+			{"-v short form", []string{"-v", "init"}, globalFlags{verbose: true}},
+			{"--toon", []string{"--toon", "init"}, globalFlags{toon: true}},
+			{"--pretty", []string{"--pretty", "init"}, globalFlags{pretty: true}},
+			{"--json", []string{"--json", "init"}, globalFlags{json: true}},
 		}
 
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				flags, subcmd, _, err := parseArgs(tt.args)
 				if err != nil {
-					t.Fatalf("parseArgs returned unexpected error: %v", err)
+					t.Fatalf("parseArgs(%q) error = %v", tt.args, err)
 				}
-				tt.check(t, flags)
-				if subcmd != "init" {
-					t.Errorf("subcmd = %q, want %q", subcmd, "init")
+				if flags != tt.want || subcmd != "init" {
+					t.Errorf("parseArgs(%q) = %+v, %q, want %+v, %q", tt.args, flags, subcmd, tt.want, "init")
 				}
 			})
 		}
@@ -643,13 +579,13 @@ func TestParseArgsGlobalFlagsAfterSubcommand(t *testing.T) {
 	t.Run("it extracts global flags after the subcommand", func(t *testing.T) {
 		flags, subcmd, subArgs, err := parseArgs([]string{"init", "--quiet"})
 		if err != nil {
-			t.Fatalf("parseArgs returned unexpected error: %v", err)
+			t.Fatalf(`parseArgs([]string{"init", "--quiet"}) error = %v`, err)
 		}
 		if subcmd != "init" {
 			t.Errorf("subcmd = %q, want %q", subcmd, "init")
 		}
 		if !flags.quiet {
-			t.Error("quiet should be true when --quiet appears after subcommand")
+			t.Errorf("flags.quiet = false, want true")
 		}
 		if len(subArgs) != 0 {
 			t.Errorf("subArgs = %v, want empty slice", subArgs)
@@ -659,16 +595,16 @@ func TestParseArgsGlobalFlagsAfterSubcommand(t *testing.T) {
 	t.Run("it extracts global flags from both before and after the subcommand", func(t *testing.T) {
 		flags, subcmd, subArgs, err := parseArgs([]string{"--verbose", "init", "--quiet"})
 		if err != nil {
-			t.Fatalf("parseArgs returned unexpected error: %v", err)
+			t.Fatalf(`parseArgs([]string{"--verbose", "init", "--quiet"}) error = %v`, err)
 		}
 		if subcmd != "init" {
 			t.Errorf("subcmd = %q, want %q", subcmd, "init")
 		}
 		if !flags.quiet {
-			t.Error("quiet should be true")
+			t.Errorf("flags.quiet = false, want true")
 		}
 		if !flags.verbose {
-			t.Error("verbose should be true")
+			t.Errorf("flags.verbose = false, want true")
 		}
 		if len(subArgs) != 0 {
 			t.Errorf("subArgs = %v, want empty slice", subArgs)
@@ -678,13 +614,13 @@ func TestParseArgsGlobalFlagsAfterSubcommand(t *testing.T) {
 	t.Run("it keeps non-global args in subArgs", func(t *testing.T) {
 		flags, subcmd, subArgs, err := parseArgs([]string{"init", "--quiet", "somefile"})
 		if err != nil {
-			t.Fatalf("parseArgs returned unexpected error: %v", err)
+			t.Fatalf(`parseArgs([]string{"init", "--quiet", "somefile"}) error = %v`, err)
 		}
 		if subcmd != "init" {
 			t.Errorf("subcmd = %q, want %q", subcmd, "init")
 		}
 		if !flags.quiet {
-			t.Error("quiet should be true")
+			t.Errorf("flags.quiet = false, want true")
 		}
 		if len(subArgs) != 1 || subArgs[0] != "somefile" {
 			t.Errorf("subArgs = %v, want [somefile]", subArgs)
@@ -722,11 +658,11 @@ func TestDiscoverTickDir(t *testing.T) {
 		dir := t.TempDir()
 		_, err := DiscoverTickDir(dir)
 		if err == nil {
-			t.Fatal("expected error when no .tick/ found, got nil")
+			t.Fatal("DiscoverTickDir(dir) error = nil, want an error when no .tick/ found")
 		}
 		expected := "not a tick project (no .tick directory found)"
 		if err.Error() != expected {
-			t.Errorf("error = %q, want %q", err.Error(), expected)
+			t.Errorf("DiscoverTickDir(dir) error = %q, want %q", err.Error(), expected)
 		}
 	})
 }
@@ -742,7 +678,7 @@ func TestTTYDetection(t *testing.T) {
 		defer func() { _ = w.Close() }()
 
 		if DetectTTY(w) {
-			t.Error("pipe should not be detected as TTY")
+			t.Error("DetectTTY(pipe) = true, want false")
 		}
 	})
 
@@ -761,7 +697,7 @@ func TestTTYDetection(t *testing.T) {
 	t.Run("it overrides with --toon flag", func(t *testing.T) {
 		format, err := ResolveFormat(globalFlags{toon: true}, FormatPretty)
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf("ResolveFormat(globalFlags{toon: true}, FormatPretty) error = %v", err)
 		}
 		if format != FormatToon {
 			t.Errorf("format = %v, want %v", format, FormatToon)
@@ -771,7 +707,7 @@ func TestTTYDetection(t *testing.T) {
 	t.Run("it overrides with --pretty flag", func(t *testing.T) {
 		format, err := ResolveFormat(globalFlags{pretty: true}, FormatToon)
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf("ResolveFormat(globalFlags{pretty: true}, FormatToon) error = %v", err)
 		}
 		if format != FormatPretty {
 			t.Errorf("format = %v, want %v", format, FormatPretty)
@@ -781,7 +717,7 @@ func TestTTYDetection(t *testing.T) {
 	t.Run("it overrides with --json flag", func(t *testing.T) {
 		format, err := ResolveFormat(globalFlags{json: true}, FormatPretty)
 		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
+			t.Fatalf("ResolveFormat(globalFlags{json: true}, FormatPretty) error = %v", err)
 		}
 		if format != FormatJSON {
 			t.Errorf("format = %v, want %v", format, FormatJSON)
@@ -815,7 +751,7 @@ func TestVersionFlag(t *testing.T) {
 					t.Errorf("%s stdout = %q, want %q (matching version subcommand)", tt.name, flagStdout, subStdout)
 				}
 				if flagStderr != "" {
-					t.Errorf("%s stderr should be empty, got %q", tt.name, flagStderr)
+					t.Errorf("%s stderr = %q, want it to be empty", tt.name, flagStderr)
 				}
 				expected := "tick version " + Version + "\n"
 				if flagStdout != expected {
@@ -836,7 +772,7 @@ func TestVersionFlag(t *testing.T) {
 			t.Errorf("stdout = %q, want %q", stdout, expected)
 		}
 		if stderr != "" {
-			t.Errorf("stderr should be empty, got %q", stderr)
+			t.Errorf("tick --version --json stderr = %q, want it to be empty", stderr)
 		}
 	})
 

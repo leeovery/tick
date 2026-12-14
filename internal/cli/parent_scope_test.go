@@ -37,13 +37,13 @@ func TestParentScope(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-ch1111") {
-			t.Error("child one should appear in parent-scoped list")
+			t.Errorf("tick --pretty list --parent tick-parent stdout = %q, want child one to appear in parent-scoped list", stdout)
 		}
 		if !strings.Contains(stdout, "tick-ch2222") {
-			t.Error("child two should appear in parent-scoped list")
+			t.Errorf("tick --pretty list --parent tick-parent stdout = %q, want child two to appear in parent-scoped list", stdout)
 		}
 		if strings.Contains(stdout, "tick-other1") {
-			t.Error("unrelated task should not appear in parent-scoped list")
+			t.Errorf("tick --pretty list --parent tick-parent stdout = %q, want unrelated task to not appear in parent-scoped list", stdout)
 		}
 	})
 
@@ -77,13 +77,13 @@ func TestParentScope(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-lvl1a1") {
-			t.Error("level 1 descendant should appear")
+			t.Errorf("tick --pretty list --parent tick-root01 stdout = %q, want level 1 descendant to appear", stdout)
 		}
 		if !strings.Contains(stdout, "tick-lvl2a1") {
-			t.Error("level 2 descendant should appear")
+			t.Errorf("tick --pretty list --parent tick-root01 stdout = %q, want level 2 descendant to appear", stdout)
 		}
 		if !strings.Contains(stdout, "tick-lvl3a1") {
-			t.Error("level 3 descendant should appear")
+			t.Errorf("tick --pretty list --parent tick-root01 stdout = %q, want level 3 descendant to appear", stdout)
 		}
 	})
 
@@ -107,7 +107,7 @@ func TestParentScope(t *testing.T) {
 		lines := strings.SplitSeq(strings.TrimRight(stdout, "\n"), "\n")
 		for line := range lines {
 			if strings.HasPrefix(line, "tick-parent") {
-				t.Error("parent task itself should not appear in parent-scoped results")
+				t.Errorf("line = %q, want parent task itself to not appear in parent-scoped results", line)
 			}
 		}
 	})
@@ -137,8 +137,8 @@ func TestParentScope(t *testing.T) {
 			t.Fatalf("exit code = %d, want 1", exitCode)
 		}
 
-		if !strings.Contains(stderr, "task \"tick-nope01\" not found") {
-			t.Errorf("stderr = %q, want to contain task not found error", stderr)
+		if want := "Error: task \"tick-nope01\" not found\n"; stderr != want {
+			t.Errorf("tick list --parent tick-nope01 stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -172,13 +172,13 @@ func TestParentScope(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-ch1111") {
-			t.Error("ready child within parent scope should appear")
+			t.Errorf("tick --pretty ready --parent tick-parent stdout = %q, want ready child within parent scope to appear", stdout)
 		}
 		if strings.Contains(stdout, "tick-ch2222") {
-			t.Error("blocked child should not appear in ready")
+			t.Errorf("tick --pretty ready --parent tick-parent stdout = %q, want blocked child to not appear in ready", stdout)
 		}
 		if strings.Contains(stdout, "tick-out001") {
-			t.Error("outside task should not appear in parent-scoped ready")
+			t.Errorf("tick --pretty ready --parent tick-parent stdout = %q, want outside task to not appear in parent-scoped ready", stdout)
 		}
 	})
 
@@ -217,13 +217,13 @@ func TestParentScope(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-ch1111") {
-			t.Error("blocked child within parent scope should appear")
+			t.Errorf("tick --pretty blocked --parent tick-parent stdout = %q, want blocked child within parent scope to appear", stdout)
 		}
 		if strings.Contains(stdout, "tick-ch2222") {
-			t.Error("ready child should not appear in blocked")
+			t.Errorf("tick --pretty blocked --parent tick-parent stdout = %q, want ready child to not appear in blocked", stdout)
 		}
 		if strings.Contains(stdout, "tick-out001") {
-			t.Error("outside task should not appear in parent-scoped blocked")
+			t.Errorf("tick --pretty blocked --parent tick-parent stdout = %q, want outside task to not appear in parent-scoped blocked", stdout)
 		}
 	})
 
@@ -252,10 +252,10 @@ func TestParentScope(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-ch2222") {
-			t.Error("done child should appear with --parent + --status done")
+			t.Errorf("tick --pretty list --parent tick-parent --status done stdout = %q, want done child to appear with --parent + --status done", stdout)
 		}
 		if strings.Contains(stdout, "tick-ch1111") {
-			t.Error("open child should not appear with --status done")
+			t.Errorf("tick --pretty list --parent tick-parent --status done stdout = %q, want open child to not appear with --status done", stdout)
 		}
 	})
 
@@ -285,10 +285,10 @@ func TestParentScope(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-ch1111") {
-			t.Error("p1 child should appear with --parent + --priority 1")
+			t.Errorf("tick --pretty list --parent tick-parent --priority 1 stdout = %q, want p1 child to appear with --parent + --priority 1", stdout)
 		}
 		if strings.Contains(stdout, "tick-ch2222") {
-			t.Error("p3 child should not appear with --priority 1")
+			t.Errorf("tick --pretty list --parent tick-parent --priority 1 stdout = %q, want p3 child to not appear with --priority 1", stdout)
 		}
 	})
 
@@ -327,13 +327,13 @@ func TestParentScope(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-ch1111") {
-			t.Error("ready p1 child should appear")
+			t.Errorf("tick --pretty list --parent tick-parent --ready --priority 1 stdout = %q, want ready p1 child to appear", stdout)
 		}
 		if strings.Contains(stdout, "tick-ch2222") {
-			t.Error("ready p3 child should not appear (wrong priority)")
+			t.Errorf("tick --pretty list --parent tick-parent --ready --priority 1 stdout = %q, want ready p3 child to not appear (wrong priority)", stdout)
 		}
 		if strings.Contains(stdout, "tick-ch3333") {
-			t.Error("blocked p1 child should not appear (not ready)")
+			t.Errorf("tick --pretty list --parent tick-parent --ready --priority 1 stdout = %q, want blocked p1 child to not appear (not ready)", stdout)
 		}
 	})
 
@@ -360,7 +360,7 @@ func TestParentScope(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-ch1111") {
-			t.Error("blocked open child in parent scope should appear")
+			t.Errorf("tick --pretty list --parent tick-parent --blocked --status open stdout = %q, want blocked open child in parent scope to appear", stdout)
 		}
 	})
 
@@ -382,7 +382,7 @@ func TestParentScope(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-ch1111") {
-			t.Error("child should appear with case-insensitive parent ID")
+			t.Errorf("tick --pretty list --parent TICK-PARENT stdout = %q, want child to appear with case-insensitive parent ID", stdout)
 		}
 	})
 
@@ -412,13 +412,13 @@ func TestParentScope(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-ch1111") {
-			t.Error("child of A should appear")
+			t.Errorf("tick --pretty list --parent tick-par001 stdout = %q, want child of A to appear", stdout)
 		}
 		if strings.Contains(stdout, "tick-ch2222") {
-			t.Error("child of B should not appear in A's scope")
+			t.Errorf("tick --pretty list --parent tick-par001 stdout = %q, want child of B to not appear in A's scope", stdout)
 		}
 		if strings.Contains(stdout, "tick-orphan") {
-			t.Error("orphan task should not appear in A's scope")
+			t.Errorf("tick --pretty list --parent tick-par001 stdout = %q, want orphan task to not appear in A's scope", stdout)
 		}
 	})
 
@@ -478,13 +478,13 @@ func TestParentScope(t *testing.T) {
 		}
 
 		if !strings.Contains(stdout, "tick-ch1111") {
-			t.Error("child one should appear in parent-scoped list with partial ID")
+			t.Errorf("tick --pretty list --parent a3f stdout = %q, want child one to appear in parent-scoped list with partial ID", stdout)
 		}
 		if !strings.Contains(stdout, "tick-ch2222") {
-			t.Error("child two should appear in parent-scoped list with partial ID")
+			t.Errorf("tick --pretty list --parent a3f stdout = %q, want child two to appear in parent-scoped list with partial ID", stdout)
 		}
 		if strings.Contains(stdout, "tick-other1") {
-			t.Error("unrelated task should not appear in parent-scoped list")
+			t.Errorf("tick --pretty list --parent a3f stdout = %q, want unrelated task to not appear in parent-scoped list", stdout)
 		}
 	})
 
@@ -506,14 +506,8 @@ func TestParentScope(t *testing.T) {
 			t.Fatalf("exit code = %d, want 1", exitCode)
 		}
 
-		if !strings.Contains(stderr, "ambiguous") {
-			t.Errorf("stderr should contain 'ambiguous', got %q", stderr)
-		}
-		if !strings.Contains(stderr, "tick-a3f1b2") {
-			t.Errorf("stderr should list tick-a3f1b2, got %q", stderr)
-		}
-		if !strings.Contains(stderr, "tick-a3f1b3") {
-			t.Errorf("stderr should list tick-a3f1b3, got %q", stderr)
+		if want := "Error: ambiguous ID \"a3f\" matches: tick-a3f1b2, tick-a3f1b3\n"; stderr != want {
+			t.Errorf("tick list --parent a3f stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -528,8 +522,8 @@ func TestParentScope(t *testing.T) {
 			t.Fatalf("exit code = %d, want 1", exitCode)
 		}
 
-		if !strings.Contains(stderr, "not found") {
-			t.Errorf("stderr should contain 'not found', got %q", stderr)
+		if want := "Error: task \"zzz\" not found\n"; stderr != want {
+			t.Errorf("tick list --parent zzz stderr = %q, want %q", stderr, want)
 		}
 	})
 

@@ -39,7 +39,7 @@ func TestPrettyFormatter(t *testing.T) {
 		result := formatted(t).of(f.FormatTaskList(tasks))
 		lines := strings.Split(result, "\n")
 		if len(lines) != 3 {
-			t.Fatalf("expected 3 lines, got %d:\n%s", len(lines), result)
+			t.Fatalf("len(lines) = %d, want 3:\n%s", len(lines), result)
 		}
 		// Dynamic column widths: ID col should fit longest ID + padding,
 		// STATUS col should fit "in_progress" (11 chars) + padding
@@ -185,7 +185,7 @@ func TestPrettyFormatter(t *testing.T) {
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		if !strings.Contains(result, "Closed:   2026-01-19T16:00:00Z") {
-			t.Errorf("should contain Closed timestamp, got:\n%s", result)
+			t.Errorf("result =\n%s\nwant it to contain Closed timestamp", result)
 		}
 	})
 
@@ -294,11 +294,11 @@ func TestPrettyFormatter(t *testing.T) {
 		result := formatted(t).of(f.FormatTaskList(tasks))
 		lines := strings.Split(result, "\n")
 		if len(lines) != 2 {
-			t.Fatalf("expected 2 lines, got %d:\n%s", len(lines), result)
+			t.Fatalf("len(lines) = %d, want 2:\n%s", len(lines), result)
 		}
 		// Title in list should be truncated with "..."
 		if !strings.HasSuffix(lines[1], "...") {
-			t.Errorf("long title should be truncated with ..., got: %q", lines[1])
+			t.Errorf("long title = %q, want it to be truncated with ...", lines[1])
 		}
 		// Title in list should not exceed 50 chars
 		// Find where title starts (after PRI column)
@@ -321,7 +321,7 @@ func TestPrettyFormatter(t *testing.T) {
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		if !strings.Contains(result, longTitle) {
-			t.Errorf("show should contain full title %q, got:\n%s", longTitle, result)
+			t.Errorf("show =\n%s\nwant it to contain full title %q", longTitle, result)
 		}
 	})
 
@@ -370,7 +370,7 @@ func TestPrettyFormatter(t *testing.T) {
 		result := formatted(t).of(f.FormatTaskList(tasks))
 		lines := strings.Split(result, "\n")
 		if len(lines) != 3 {
-			t.Fatalf("expected 3 lines, got %d:\n%s", len(lines), result)
+			t.Fatalf("len(lines) = %d, want 3:\n%s", len(lines), result)
 		}
 		// Header must have TYPE column between PRI and TITLE
 		header := lines[0]
@@ -403,7 +403,7 @@ func TestPrettyFormatter(t *testing.T) {
 		result := formatted(t).of(f.FormatTaskList(tasks))
 		lines := strings.Split(result, "\n")
 		if len(lines) != 2 {
-			t.Fatalf("expected 2 lines, got %d:\n%s", len(lines), result)
+			t.Fatalf("len(lines) = %d, want 2:\n%s", len(lines), result)
 		}
 		// The TYPE column should show "-" for unset type
 		header := lines[0]
@@ -438,7 +438,7 @@ func TestPrettyFormatter(t *testing.T) {
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		if !strings.Contains(result, "Type:     bug") {
-			t.Errorf("show output should contain 'Type:     bug', got:\n%s", result)
+			t.Errorf("show output =\n%s\nwant it to contain 'Type:     bug'", result)
 		}
 		// Type should appear after Priority
 		priIdx := strings.Index(result, "Priority:")
@@ -459,7 +459,7 @@ func TestPrettyFormatter(t *testing.T) {
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		if !strings.Contains(result, "Type:     -") {
-			t.Errorf("show output should contain 'Type:     -' for unset type, got:\n%s", result)
+			t.Errorf("show output =\n%s\nwant it to contain 'Type:     -' for unset type", result)
 		}
 	})
 
@@ -478,7 +478,7 @@ func TestPrettyFormatter(t *testing.T) {
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		if !strings.Contains(result, "Tags:     backend, ui, urgent") {
-			t.Errorf("should contain 'Tags:     backend, ui, urgent', got:\n%s", result)
+			t.Errorf("result =\n%s\nwant it to contain 'Tags:     backend, ui, urgent'", result)
 		}
 		// Tags should appear after Type
 		typeIdx := strings.Index(result, "Type:")
@@ -499,7 +499,7 @@ func TestPrettyFormatter(t *testing.T) {
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		if strings.Contains(result, "Tags:") {
-			t.Errorf("should not contain Tags section when empty, got:\n%s", result)
+			t.Errorf("result =\n%s\nwant it to not contain Tags section when empty", result)
 		}
 	})
 
@@ -527,13 +527,13 @@ func TestPrettyFormatter(t *testing.T) {
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		if !strings.Contains(result, "Refs:") {
-			t.Errorf("should contain 'Refs:' section, got:\n%s", result)
+			t.Errorf("result =\n%s\nwant it to contain 'Refs:' section", result)
 		}
 		if !strings.Contains(result, "  gh-123") {
-			t.Errorf("should contain indented 'gh-123', got:\n%s", result)
+			t.Errorf("result =\n%s\nwant it to contain indented 'gh-123'", result)
 		}
 		if !strings.Contains(result, "  JIRA-456") {
-			t.Errorf("should contain indented 'JIRA-456', got:\n%s", result)
+			t.Errorf("result =\n%s\nwant it to contain indented 'JIRA-456'", result)
 		}
 		// Refs should appear after Tags (or after Type if no tags)
 		typeIdx := strings.Index(result, "Type:")
@@ -559,7 +559,7 @@ func TestPrettyFormatter(t *testing.T) {
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		for _, ref := range refs {
 			if !strings.Contains(result, "  "+ref) {
-				t.Errorf("should contain indented ref %q, got:\n%s", ref, result)
+				t.Errorf("ref =\n%s\nwant it to contain indented ref %q", ref, result)
 			}
 		}
 	})
@@ -575,7 +575,7 @@ func TestPrettyFormatter(t *testing.T) {
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		if strings.Contains(result, "Refs:") {
-			t.Errorf("should not contain Refs section when empty, got:\n%s", result)
+			t.Errorf("result =\n%s\nwant it to not contain Refs section when empty", result)
 		}
 	})
 
@@ -599,10 +599,10 @@ func TestPrettyFormatter(t *testing.T) {
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		if !strings.Contains(result, "Notes:") {
-			t.Errorf("should contain 'Notes:' section, got:\n%s", result)
+			t.Errorf("result =\n%s\nwant it to contain 'Notes:' section", result)
 		}
 		if !strings.Contains(result, "  2026-02-27 10:00  Started investigating the auth flow") {
-			t.Errorf("should contain note with timestamp prefix, got:\n%s", result)
+			t.Errorf("result =\n%s\nwant it to contain note with timestamp prefix", result)
 		}
 	})
 
@@ -617,7 +617,7 @@ func TestPrettyFormatter(t *testing.T) {
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		if strings.Contains(result, "Notes:") {
-			t.Errorf("should not contain Notes section when empty, got:\n%s", result)
+			t.Errorf("result =\n%s\nwant it to not contain Notes section when empty", result)
 		}
 	})
 
@@ -646,7 +646,7 @@ func TestPrettyFormatter(t *testing.T) {
 			"  2026-02-27 10:00  Started investigating the auth flow\n" +
 			"  2026-02-27 14:30  Root cause found -- token refresh race condition"
 		if !strings.Contains(result, expected) {
-			t.Errorf("should contain chronological notes section, got:\n%s", result)
+			t.Errorf("result =\n%s\nwant it to contain chronological notes section", result)
 		}
 	})
 
@@ -669,7 +669,7 @@ func TestPrettyFormatter(t *testing.T) {
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
 		if !strings.Contains(result, longText) {
-			t.Errorf("should contain full long note text without truncation, got:\n%s", result)
+			t.Errorf("result =\n%s\nwant it to contain full long note text without truncation", result)
 		}
 	})
 }
@@ -820,7 +820,7 @@ func TestPrettyFormatDepTree(t *testing.T) {
 		}
 		got := formatted(t).of(f.FormatDepTree(result))
 		if !strings.HasSuffix(got, "3 chains, longest: 5, 7 blocked") {
-			t.Errorf("should end with summary line, got:\n%s", got)
+			t.Errorf("got =\n%s\nwant it to end with summary line", got)
 		}
 	})
 
@@ -894,7 +894,7 @@ func TestPrettyFormatDepTree(t *testing.T) {
 		}
 		got := formatted(t).of(f.FormatDepTree(result))
 		if strings.Contains(got, "Blocked by:") {
-			t.Errorf("should not contain 'Blocked by:' when there are no blockers, got:\n%s", got)
+			t.Errorf("got =\n%s\nwant it to not contain 'Blocked by:' when there are no blockers", got)
 		}
 	})
 
@@ -921,11 +921,11 @@ func TestPrettyFormatDepTree(t *testing.T) {
 		got := formatted(t).of(f.FormatDepTree(result))
 		// The long title at depth 1 should be truncated with "..."
 		if !strings.Contains(got, "...") {
-			t.Errorf("should contain truncated title with '...', got:\n%s", got)
+			t.Errorf("got =\n%s\nwant it to contain truncated title with '...'", got)
 		}
 		// Full title should NOT appear
 		if strings.Contains(got, longTitle) {
-			t.Errorf("full long title should not appear in output, got:\n%s", got)
+			t.Errorf("full long title =\n%s\nwant it to not appear in output", got)
 		}
 	})
 
@@ -944,10 +944,10 @@ func TestPrettyFormatDepTree(t *testing.T) {
 		}
 		got := formatted(t).of(f.FormatDepTree(result))
 		if !strings.Contains(got, "├── ") {
-			t.Errorf("should contain middle connector (├──), got:\n%s", got)
+			t.Errorf("got =\n%s\nwant it to contain middle connector (├──)", got)
 		}
 		if !strings.Contains(got, "└── ") {
-			t.Errorf("should contain last connector (└──), got:\n%s", got)
+			t.Errorf("got =\n%s\nwant it to contain last connector (└──)", got)
 		}
 	})
 
@@ -967,17 +967,17 @@ func TestPrettyFormatDepTree(t *testing.T) {
 		lines := strings.Split(got, "\n")
 		// First line: root
 		if !strings.Contains(lines[0], "tick-aaa111") {
-			t.Errorf("root line should contain ID, got: %q", lines[0])
+			t.Errorf("root line = %q, want it to contain ID", lines[0])
 		}
 		if !strings.Contains(lines[0], "(done)") {
-			t.Errorf("root line should contain status in parens, got: %q", lines[0])
+			t.Errorf("root line = %q, want it to contain status in parens", lines[0])
 		}
 		// Second line: child
 		if !strings.Contains(lines[1], "tick-bbb222") {
-			t.Errorf("child line should contain ID, got: %q", lines[1])
+			t.Errorf("child line = %q, want it to contain ID", lines[1])
 		}
 		if !strings.Contains(lines[1], "(in_progress)") {
-			t.Errorf("child line should contain status in parens, got: %q", lines[1])
+			t.Errorf("child line = %q, want it to contain status in parens", lines[1])
 		}
 	})
 
@@ -1005,18 +1005,18 @@ func TestPrettyFormatDepTree(t *testing.T) {
 
 		// Must contain task info line
 		if !strings.Contains(got, "tick-aaa111") {
-			t.Errorf("output should contain task ID, got:\n%s", got)
+			t.Errorf("output =\n%s\nwant it to contain task ID", got)
 		}
 		if !strings.Contains(got, "Task A") {
-			t.Errorf("output should contain task title, got:\n%s", got)
+			t.Errorf("output =\n%s\nwant it to contain task title", got)
 		}
 		if !strings.Contains(got, "(open)") {
-			t.Errorf("output should contain task status in parens, got:\n%s", got)
+			t.Errorf("output =\n%s\nwant it to contain task status in parens", got)
 		}
 
 		// Must contain the message
 		if !strings.Contains(got, "No dependencies.") {
-			t.Errorf("output should contain 'No dependencies.', got:\n%s", got)
+			t.Errorf("output =\n%s\nwant it to contain 'No dependencies.'", got)
 		}
 
 		// First line should be the task info

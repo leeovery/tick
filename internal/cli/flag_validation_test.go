@@ -108,7 +108,7 @@ func TestFlagValidationAllCommands(t *testing.T) {
 		t.Run("it accepts all valid flags for "+tc.command, func(t *testing.T) {
 			err := ValidateFlags(tc.command, tc.validArgs, commandFlags)
 			if err != nil {
-				t.Errorf("expected nil for all valid flags on %s, got %v", tc.command, err)
+				t.Errorf("ValidateFlags(tc.command, tc.validArgs, commandFlags) error = %v, want nil for all valid flags on %s", err, tc.command)
 			}
 		})
 
@@ -122,11 +122,11 @@ func TestFlagValidationAllCommands(t *testing.T) {
 		t.Run("it rejects unknown flag for "+tc.command, func(t *testing.T) {
 			err := ValidateFlags(tc.command, []string{"--unknown-flag"}, commandFlags)
 			if err == nil {
-				t.Fatalf("expected error for --unknown-flag on %s, got nil", tc.command)
+				t.Fatalf(`ValidateFlags(tc.command, []string{"--unknown-flag"}, commandFlags) error = nil, want an error for --unknown-flag on %s`, tc.command)
 			}
 			want := `unknown flag "--unknown-flag" for "` + tc.command + `"`
-			if !strings.Contains(err.Error(), want) {
-				t.Errorf("error = %q, want to contain %q", err.Error(), want)
+			if err.Error() != want {
+				t.Errorf(`ValidateFlags(tc.command, []string{"--unknown-flag"}, commandFlags) error = %q, want %q`, err.Error(), want)
 			}
 		})
 	}
@@ -142,11 +142,11 @@ func TestFlagValidationAllCommands(t *testing.T) {
 		t.Run("it rejects unknown flag for "+cmd, func(t *testing.T) {
 			err := ValidateFlags(cmd, []string{"--unknown"}, commandFlags)
 			if err == nil {
-				t.Fatalf("expected error for --unknown on %s, got nil", cmd)
+				t.Fatalf(`ValidateFlags(cmd, []string{"--unknown"}, commandFlags) error = nil, want an error for --unknown on %s`, cmd)
 			}
 			want := `unknown flag "--unknown" for "` + cmd + `"`
-			if !strings.Contains(err.Error(), want) {
-				t.Errorf("error = %q, want to contain %q", err.Error(), want)
+			if err.Error() != want {
+				t.Errorf(`ValidateFlags(cmd, []string{"--unknown"}, commandFlags) error = %q, want %q`, err.Error(), want)
 			}
 		})
 
@@ -181,11 +181,11 @@ func TestReadyRejectsReady(t *testing.T) {
 	t.Run("ready rejects --ready", func(t *testing.T) {
 		err := ValidateFlags("ready", []string{"--ready"}, commandFlags)
 		if err == nil {
-			t.Fatal("expected error for --ready on ready command, got nil")
+			t.Fatal(`ValidateFlags("ready", []string{"--ready"}, commandFlags) error = nil, want an error for --ready on ready command`)
 		}
 		want := `unknown flag "--ready" for "ready"`
-		if !strings.Contains(err.Error(), want) {
-			t.Errorf("error = %q, want to contain %q", err.Error(), want)
+		if err.Error() != want {
+			t.Errorf(`ValidateFlags("ready", []string{"--ready"}, commandFlags) error = %q, want %q`, err.Error(), want)
 		}
 	})
 }
@@ -194,11 +194,11 @@ func TestBlockedRejectsBlocked(t *testing.T) {
 	t.Run("blocked rejects --blocked", func(t *testing.T) {
 		err := ValidateFlags("blocked", []string{"--blocked"}, commandFlags)
 		if err == nil {
-			t.Fatal("expected error for --blocked on blocked command, got nil")
+			t.Fatal(`ValidateFlags("blocked", []string{"--blocked"}, commandFlags) error = nil, want an error for --blocked on blocked command`)
 		}
 		want := `unknown flag "--blocked" for "blocked"`
-		if !strings.Contains(err.Error(), want) {
-			t.Errorf("error = %q, want to contain %q", err.Error(), want)
+		if err.Error() != want {
+			t.Errorf(`ValidateFlags("blocked", []string{"--blocked"}, commandFlags) error = %q, want %q`, err.Error(), want)
 		}
 	})
 }
@@ -212,7 +212,7 @@ func TestGlobalFlagsAcceptedOnAnyCommand(t *testing.T) {
 			t.Run("global flag "+gf+" accepted on "+cmd, func(t *testing.T) {
 				err := ValidateFlags(cmd, []string{gf}, commandFlags)
 				if err != nil {
-					t.Errorf("global flag %s should be accepted on %s, got error: %v", gf, cmd, err)
+					t.Errorf("ValidateFlags(%s, [%s]) error = %v, want the global flag accepted", cmd, gf, err)
 				}
 			})
 		}
@@ -224,7 +224,7 @@ func TestGlobalFlagsMixedWithCommandFlags(t *testing.T) {
 		args := []string{"--json", "title", "--priority", "1", "--verbose"}
 		err := ValidateFlags("create", args, commandFlags)
 		if err != nil {
-			t.Errorf("expected nil, got %v", err)
+			t.Errorf(`ValidateFlags("create", args, commandFlags) error = %v`, err)
 		}
 	})
 
@@ -232,7 +232,7 @@ func TestGlobalFlagsMixedWithCommandFlags(t *testing.T) {
 		args := []string{"--pretty", "--status", "open", "--tag", "api", "-q"}
 		err := ValidateFlags("list", args, commandFlags)
 		if err != nil {
-			t.Errorf("expected nil, got %v", err)
+			t.Errorf(`ValidateFlags("list", args, commandFlags) error = %v`, err)
 		}
 	})
 
@@ -240,7 +240,7 @@ func TestGlobalFlagsMixedWithCommandFlags(t *testing.T) {
 		args := []string{"--verbose", "tick-abc123", "--title", "New Title", "--json", "--clear-description"}
 		err := ValidateFlags("update", args, commandFlags)
 		if err != nil {
-			t.Errorf("expected nil, got %v", err)
+			t.Errorf(`ValidateFlags("update", args, commandFlags) error = %v`, err)
 		}
 	})
 }
@@ -250,7 +250,7 @@ func TestValueTakingFlagSkipping(t *testing.T) {
 		// --description takes a value; --not-a-flag should be treated as the value of --description
 		err := ValidateFlags("create", []string{"--description", "--not-a-flag"}, commandFlags)
 		if err != nil {
-			t.Errorf("expected nil (--not-a-flag should be treated as value of --description), got %v", err)
+			t.Errorf("ValidateFlags(…) error = %v, want nil (--not-a-flag should be treated as value of --description)", err)
 		}
 	})
 
@@ -258,7 +258,7 @@ func TestValueTakingFlagSkipping(t *testing.T) {
 		args := []string{"--priority", "1", "--description", "desc", "--type", "bug"}
 		err := ValidateFlags("create", args, commandFlags)
 		if err != nil {
-			t.Errorf("expected nil for consecutive value-taking flags, got %v", err)
+			t.Errorf(`ValidateFlags("create", args, commandFlags) error = %v, want nil for consecutive value-taking flags`, err)
 		}
 	})
 
@@ -266,7 +266,7 @@ func TestValueTakingFlagSkipping(t *testing.T) {
 		// --description takes a value; even --priority (a known flag) in value position is consumed as value
 		err := ValidateFlags("create", []string{"--description", "--priority"}, commandFlags)
 		if err != nil {
-			t.Errorf("expected nil (--priority consumed as value of --description), got %v", err)
+			t.Errorf("ValidateFlags(…) error = %v, want nil (--priority consumed as value of --description)", err)
 		}
 	})
 
@@ -274,7 +274,7 @@ func TestValueTakingFlagSkipping(t *testing.T) {
 		// --description takes a value; even --json (a global flag) in value position is consumed as value
 		err := ValidateFlags("create", []string{"--description", "--json"}, commandFlags)
 		if err != nil {
-			t.Errorf("expected nil (--json consumed as value of --description), got %v", err)
+			t.Errorf("ValidateFlags(…) error = %v, want nil (--json consumed as value of --description)", err)
 		}
 	})
 
@@ -291,7 +291,7 @@ func TestValueTakingFlagSkipping(t *testing.T) {
 		}
 		err := ValidateFlags("create", args, commandFlags)
 		if err != nil {
-			t.Errorf("expected nil (all values should be skipped), got %v", err)
+			t.Errorf(`ValidateFlags("create", args, commandFlags) error = %v, want nil (all values should be skipped)`, err)
 		}
 	})
 
@@ -308,7 +308,7 @@ func TestValueTakingFlagSkipping(t *testing.T) {
 		}
 		err := ValidateFlags("update", args, commandFlags)
 		if err != nil {
-			t.Errorf("expected nil (all values should be skipped), got %v", err)
+			t.Errorf(`ValidateFlags("update", args, commandFlags) error = %v, want nil (all values should be skipped)`, err)
 		}
 	})
 
@@ -316,10 +316,10 @@ func TestValueTakingFlagSkipping(t *testing.T) {
 		// --clear-description is boolean; --unknown should be checked as a flag
 		err := ValidateFlags("update", []string{"--clear-description", "--unknown"}, commandFlags)
 		if err == nil {
-			t.Fatal("expected error for --unknown after boolean --clear-description, got nil")
+			t.Fatal("ValidateFlags(…) error = nil, want an error for --unknown after boolean --clear-description")
 		}
-		if !strings.Contains(err.Error(), "--unknown") {
-			t.Errorf("error should mention --unknown, got %q", err.Error())
+		if want := "unknown flag \"--unknown\" for \"update\""; err.Error() != want {
+			t.Errorf(`ValidateFlags("update", []string{"--clear-description", "--unknown"}, commandFlags) error = %q, want %q`, err, want)
 		}
 	})
 }
@@ -395,14 +395,14 @@ func TestFlagScanLimit(t *testing.T) {
 	t.Run("it stops inspecting note add after the task id", func(t *testing.T) {
 		err := ValidateFlags("note add", []string{"tick-aaa111", "--bogus", "- text"}, commandFlags)
 		if err != nil {
-			t.Errorf("expected nil for flag-shaped note text, got %v", err)
+			t.Errorf("ValidateFlags(…) error = %v, want nil for flag-shaped note text", err)
 		}
 	})
 
 	t.Run("it still inspects the first note add argument", func(t *testing.T) {
 		err := ValidateFlags("note add", []string{"--bogus", "tick-aaa111"}, commandFlags)
 		if err == nil {
-			t.Fatal("expected error for --bogus in first position on note add, got nil")
+			t.Fatal("ValidateFlags(…) error = nil, want an error for --bogus in first position on note add")
 		}
 	})
 
@@ -416,7 +416,7 @@ func TestFlagScanLimit(t *testing.T) {
 			}
 			err := ValidateFlags(command, []string{"positional", "--bogus"}, commandFlags)
 			if err == nil {
-				t.Errorf("expected error for --bogus in second position on %q, got nil", command)
+				t.Errorf("ValidateFlags(…) error = nil, want an error for --bogus in second position on %q", command)
 			}
 		}
 	})
