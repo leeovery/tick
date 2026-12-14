@@ -86,13 +86,15 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 		_, store := setupMixedCaseStore(t)
 
 		for _, input := range []string{"tick-aaa111", "TICK-AAA111", "aaa"} {
-			p, err := task.ParsePartialID(input)
-			if err != nil {
-				t.Fatalf("ParsePartialID(%q) returned error: %v", input, err)
-			}
-			if got := detailOf(t, store, p).Task.ID; got != "tick-aaa111" {
-				t.Errorf("Detail(%q) = %q, want %q", input, got, "tick-aaa111")
-			}
+			t.Run(input, func(t *testing.T) {
+				p, err := task.ParsePartialID(input)
+				if err != nil {
+					t.Fatalf("ParsePartialID(%q) returned error: %v", input, err)
+				}
+				if got := detailOf(t, store, p).Task.ID; got != "tick-aaa111" {
+					t.Errorf("Detail(%q) = %q, want %q", input, got, "tick-aaa111")
+				}
+			})
 		}
 	})
 

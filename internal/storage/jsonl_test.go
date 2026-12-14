@@ -112,7 +112,7 @@ func TestWriteJSONL(t *testing.T) {
 
 		lines := strings.Split(strings.TrimSpace(string(data)), "\n")
 		if len(lines) != 2 {
-			t.Fatalf("expected 2 lines, got %d", len(lines))
+			t.Fatalf("len(lines) = %d, want 2 lines", len(lines))
 		}
 
 		// Each line should be a valid JSON object (no pretty-printing)
@@ -143,7 +143,7 @@ func TestReadJSONL(t *testing.T) {
 		}
 
 		if len(tasks) != 0 {
-			t.Errorf("expected 0 tasks for empty file, got %d", len(tasks))
+			t.Errorf("len(tasks) = %d, want 0 tasks for empty file", len(tasks))
 		}
 	})
 
@@ -152,7 +152,7 @@ func TestReadJSONL(t *testing.T) {
 
 		_, err := ReadJSONL(path)
 		if err == nil {
-			t.Fatal("expected error for missing file, got nil")
+			t.Fatal("ReadJSONL(path) error = nil, want an error for missing file")
 		}
 	})
 
@@ -173,7 +173,7 @@ func TestReadJSONL(t *testing.T) {
 		}
 
 		if len(tasks) != 2 {
-			t.Fatalf("expected 2 tasks, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 2 tasks", len(tasks))
 		}
 
 		if tasks[0].ID != "tick-a1b2c3" {
@@ -234,7 +234,7 @@ func TestRoundTrip(t *testing.T) {
 			t.Fatalf("ParseJSONL returned error: %v", err)
 		}
 		if len(parsed) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(parsed))
+			t.Fatalf("len(parsed) = %d, want 1 task", len(parsed))
 		}
 		if parsed[0].Seq != 7 {
 			t.Errorf("Seq = %d, want 7", parsed[0].Seq)
@@ -281,7 +281,7 @@ func TestRoundTrip(t *testing.T) {
 		optionalFields := []string{"description", "blocked_by", "parent", "closed"}
 		for _, field := range optionalFields {
 			if strings.Contains(line, `"`+field+`"`) {
-				t.Errorf("optional field %q should be omitted when empty, but found in: %s", field, line)
+				t.Errorf("WriteJSONL wrote %s, want no %q key", line, field)
 			}
 		}
 
@@ -289,7 +289,7 @@ func TestRoundTrip(t *testing.T) {
 		requiredFields := []string{"id", "title", "status", "priority", "created", "updated"}
 		for _, field := range requiredFields {
 			if !strings.Contains(line, `"`+field+`"`) {
-				t.Errorf("required field %q should be present, but not found in: %s", field, line)
+				t.Errorf("WriteJSONL wrote %s, want a %q key", line, field)
 			}
 		}
 	})
@@ -419,7 +419,7 @@ func TestAtomicWrite(t *testing.T) {
 			t.Fatalf("failed to read original file: %v", err)
 		}
 		if !strings.Contains(string(originalData), "Original task") {
-			t.Fatal("original file does not contain expected content")
+			t.Fatalf("WriteJSONL wrote %s, want the original task", originalData)
 		}
 
 		// Write new content (atomic overwrite)
@@ -436,10 +436,10 @@ func TestAtomicWrite(t *testing.T) {
 			t.Fatalf("failed to read updated file: %v", err)
 		}
 		if !strings.Contains(string(newData), "Updated task") {
-			t.Error("updated file does not contain expected content")
+			t.Errorf("WriteJSONL over it wrote %s, want the updated task", newData)
 		}
 		if strings.Contains(string(newData), "Original task") {
-			t.Error("updated file still contains original content")
+			t.Errorf("WriteJSONL over it wrote %s, want the original task gone", newData)
 		}
 
 		// Verify no temp files remain after successful write
@@ -465,7 +465,7 @@ func TestAtomicWrite(t *testing.T) {
 
 		err := WriteJSONL(path, tasks)
 		if err == nil {
-			t.Fatal("expected error when writing to non-existent directory, got nil")
+			t.Fatal("WriteJSONL(path, tasks) error = nil, want an error when writing to non-existent directory")
 		}
 	})
 }
@@ -527,7 +527,7 @@ func TestParseJSONL(t *testing.T) {
 		}
 
 		if len(tasks) != 2 {
-			t.Fatalf("expected 2 tasks, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 2 tasks", len(tasks))
 		}
 
 		if tasks[0].ID != "tick-a1b2c3" {
@@ -544,7 +544,7 @@ func TestParseJSONL(t *testing.T) {
 			t.Fatalf("ParseJSONL returned error for empty input: %v", err)
 		}
 		if len(tasks) != 0 {
-			t.Errorf("expected 0 tasks, got %d", len(tasks))
+			t.Errorf("len(tasks) = %d, want 0 tasks", len(tasks))
 		}
 	})
 
@@ -559,7 +559,7 @@ func TestParseJSONL(t *testing.T) {
 			t.Fatalf("ParseJSONL returned error: %v", err)
 		}
 		if len(tasks) != 2 {
-			t.Fatalf("expected 2 tasks (skipping empty line), got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 2 tasks (skipping empty line)", len(tasks))
 		}
 	})
 
@@ -576,7 +576,7 @@ func TestParseJSONL(t *testing.T) {
 			t.Fatalf("ParseJSONL returned error: %v", err)
 		}
 		if len(tasks) != len(ids) {
-			t.Fatalf("expected %d tasks, got %d", len(ids), len(tasks))
+			t.Fatalf("len(tasks) = %d, want %d tasks", len(tasks), len(ids))
 		}
 		for i, tk := range tasks {
 			if string(tk.ID) != ids[i] {
@@ -626,10 +626,10 @@ func TestParseJSONL(t *testing.T) {
 		content := simpleTaskLine("tick-aaa111") + "\n\n   \n" + simpleTaskLine("tick-bbb222") + "\n"
 		_, err := ParseJSONL([]byte(content))
 		if err == nil {
-			t.Fatal("expected error for whitespace-only line, got nil")
+			t.Fatal("ParseJSONL([]byte(content)) error = nil, want an error for whitespace-only line")
 		}
 		if want := "line 3: unexpected end of JSON input"; err.Error() != want {
-			t.Errorf("err = %q, want %q", err.Error(), want)
+			t.Errorf("ParseJSONL([]byte(content)) error = %q, want %q", err.Error(), want)
 		}
 	})
 
@@ -643,7 +643,7 @@ func TestParseJSONL(t *testing.T) {
 		_, err := ParseJSONL([]byte(content))
 		want := "line 2 (tick-a1b2c3): json: cannot unmarshal string into Go struct field taskJSON.priority of type int"
 		if err == nil || err.Error() != want {
-			t.Errorf("err = %v, want %q", err, want)
+			t.Errorf("ParseJSONL([]byte(content)) error = %v, want %q", err, want)
 		}
 	})
 
@@ -662,7 +662,9 @@ func TestParseJSONL(t *testing.T) {
 			`"tick-a1b2c3"`,
 			`{"id":"tick-a1b2c3","title":`,
 		} {
-			assertParseError(t, simpleTaskLine("tick-aaa111")+"\n"+bad+"\n", "line 2: ", bad)
+			t.Run(bad, func(t *testing.T) {
+				assertParseError(t, simpleTaskLine("tick-aaa111")+"\n"+bad+"\n", "line 2: ", bad)
+			})
 		}
 	})
 
@@ -683,7 +685,7 @@ func assertParseError(t *testing.T, content, prefix, badLine string) {
 	}
 	_, err := ParseJSONL([]byte(content))
 	if want := prefix + reason.Error(); err == nil || err.Error() != want {
-		t.Errorf("err = %v, want %q", err, want)
+		t.Errorf("ParseJSONL([]byte(content)) error = %v, want %q", err, want)
 	}
 }
 
@@ -701,7 +703,7 @@ func TestMarshalJSONL(t *testing.T) {
 
 		lines := strings.Split(strings.TrimSpace(string(data)), "\n")
 		if len(lines) != 2 {
-			t.Fatalf("expected 2 lines, got %d", len(lines))
+			t.Fatalf("len(lines) = %d, want 2 lines", len(lines))
 		}
 
 		// Each line should be a valid JSON object.
@@ -718,7 +720,7 @@ func TestMarshalJSONL(t *testing.T) {
 			t.Fatalf("MarshalJSONL returned error: %v", err)
 		}
 		if len(data) != 0 {
-			t.Errorf("expected empty bytes for nil tasks, got %d bytes", len(data))
+			t.Errorf("len(data) = %d, want empty bytes for nil tasks bytes", len(data))
 		}
 	})
 
@@ -753,7 +755,7 @@ func TestMarshalJSONL(t *testing.T) {
 		}
 
 		if len(parsed) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(parsed))
+			t.Fatalf("len(parsed) = %d, want 1 task", len(parsed))
 		}
 
 		got := parsed[0]
@@ -776,7 +778,7 @@ func TestMarshalJSONL(t *testing.T) {
 }
 
 func TestFieldVariations(t *testing.T) {
-	t.Run("it handles tasks with all fields populated", func(t *testing.T) {
+	t.Run("it writes and reads back a task with its core fields set", func(t *testing.T) {
 		dir := t.TempDir()
 		path := filepath.Join(dir, "tasks.jsonl")
 
@@ -808,11 +810,11 @@ func TestFieldVariations(t *testing.T) {
 
 		line := strings.TrimSpace(string(data))
 
-		// Verify all fields present in output
+		// Verify every field set is present in output
 		allFields := []string{"id", "title", "status", "priority", "description", "blocked_by", "parent", "created", "updated", "closed"}
 		for _, field := range allFields {
 			if !strings.Contains(line, `"`+field+`"`) {
-				t.Errorf("field %q should be present in fully-populated task, but not found in: %s", field, line)
+				t.Errorf("WriteJSONL wrote %s, want a %q key", line, field)
 			}
 		}
 
@@ -859,7 +861,7 @@ func TestFieldVariations(t *testing.T) {
 		}
 
 		if len(tasks) != 1 {
-			t.Fatalf("expected 1 task, got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 1 task", len(tasks))
 		}
 
 		got := tasks[0]
@@ -907,7 +909,7 @@ func TestFieldVariations(t *testing.T) {
 		}
 
 		if len(tasks) != 2 {
-			t.Fatalf("expected 2 tasks (skipping empty line), got %d", len(tasks))
+			t.Fatalf("len(tasks) = %d, want 2 tasks (skipping empty line)", len(tasks))
 		}
 	})
 }
@@ -974,17 +976,26 @@ func TestParseJSONLRefusesDuplicateIDs(t *testing.T) {
 
 		shared, ok := errors.AsType[*SharedIDError](err)
 		if !ok || shared.ID != "tick-aaa111" || !slices.Equal(shared.Lines, []int{1, 2}) {
-			t.Errorf("err = %#v, want a *SharedIDError for tick-aaa111 on lines [1 2]", err)
+			t.Errorf("ParseJSONL([]byte(content)) error = %#v, want a *SharedIDError for tick-aaa111 on lines [1 2]", err)
 		}
 	})
 
 	t.Run("it loads a single task with no ID", func(t *testing.T) {
-		for _, line := range []string{simpleTaskLine(""), noIDTaskLine} {
-			tasks, err := ParseJSONL([]byte(line + "\n" + simpleTaskLine("tick-aaa111") + "\n"))
+		tests := []struct {
+			name string
+			line string
+		}{
+			{"an empty id", simpleTaskLine("")},
+			{"no id key", noIDTaskLine},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				tasks, err := ParseJSONL([]byte(tt.line + "\n" + simpleTaskLine("tick-aaa111") + "\n"))
 
-			if err != nil || len(tasks) != 2 || tasks[0].ID != "" {
-				t.Errorf("ParseJSONL(%q) = (%+v, %v), want two tasks, the first with no ID", line, tasks, err)
-			}
+				if err != nil || len(tasks) != 2 || tasks[0].ID != "" {
+					t.Errorf("ParseJSONL(%q) = (%+v, %v), want two tasks, the first with no ID", tt.line, tasks, err)
+				}
+			})
 		}
 	})
 }
