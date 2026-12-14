@@ -9,6 +9,12 @@ Tick is a CLI task management tool written in Go. It stores tasks in JSONL (appe
 ## Commands
 
 ```bash
+# Every gate, in order, stopping at the first that fails: gofmt, vet,
+# race tests, golangci-lint, build, go.mod tidiness, go fix -diff,
+# govulncheck (needs the network). Work is done when it passes; mint runs it
+# before tagging.
+scripts/gates
+
 # Build
 go build -o tick ./cmd/tick/
 
@@ -34,7 +40,9 @@ internal/storage/         → JSONL persistence + SQLite cache and the queries o
 internal/jsonl/           → tasks.jsonl line reader with no line-length ceiling; read tasks.jsonl through it, never bufio.Scanner
 internal/doctor/          → diagnostic checks (JSONL syntax, dependency cycles, cache staleness)
 internal/testutil/        → shared test helpers (FindRepoRoot, ZeroFields, ReferenceLines)
+internal/guard/           → source-guard helpers: parse (Files) and type-check (Packages) the module, allowances (Allow); only tests import it
 scripts/install.sh        → platform-aware installer (Homebrew on macOS, binary download on Linux)
+scripts/gates             → runs every gate; mint's pre_tag hook
 release                   → runs mint release (see Releasing with mint)
 ```
 
@@ -66,6 +74,7 @@ release                   → runs mint release (see Releasing with mint)
 - **Flag validation:** `ValidateFlags()` in `flags.go` rejects unknown flags, and a value-taking flag that ends the line without its value, before store access. Central `commandFlags` registry maps each command to its valid flags. `ready`/`blocked` flag sets derived from `list` via `copyFlagsExcept()` to prevent drift. Drift-detection tests keep `commandFlags`, and the commands `argumentLimits` refuses any argument, in sync with the help registry.
 - **Flag value spellings:** a value-taking flag accepts `--flag value` and `--flag=value`. `cutFlagValue()` in `flags.go` cuts a flag-shaped argument at its first `=`; `flagScanner` walks a command's flag arguments against its `commandFlags` entry, resolves a value-taking flag's value from either spelling into `value`, and ends the walk with `err` set when that value is missing: it is the one owner of `requires a value`, for `scanFlags` and every parser. Each parser that holds value cases switches on the cut name and records the whole argument for positionals, so text carrying `=` or spelling a flag survives intact. Global flags stay exact-match in `applyGlobalFlag`.
 - **Tests:** stdlib `testing` only (no testify), `t.Run()` subtests, `t.TempDir()` for isolation, `t.Helper()` on helpers. Toon/JSON assertions decode the output and check values (`decodeToonDoc`, `toonRows`, `assertToonFields` in `toon_decode_test.go`); pretty keeps golden-string assertions.
+- **Source guards:** rules no linter can say are tests that read the module's source, each beside the rule's owner, through `internal/guard` (`Files` parses, `Packages` type-checks from `go list`, `Allow` keeps an allowance that fails when an entry goes stale), with a second test proving it fails over a fixture module and refuses to pass over nothing: no `bufio.Scanner` anywhere (`internal/jsonl/guard_test.go`); a task's `Status` assigned, address-taken or keyed in a literal only by the state machine's `changeStatus`, creation, and loading from tasks.jsonl or a cache row (`internal/task/guard_test.go`); every `Run<Command>` handler taking `Input` or a struct embedding it and returning `error`, and no fix (a line break, `Usage:`, `tick help`) inside an `errors.New` or `fmt.Errorf` message (`internal/cli/guard_test.go`).
 - **Conformance inventory:** `conformance_test.go` lists every document the CLI produces (`conformanceDocs`) and decodes each with a real TOON reader and a strict single-value JSON decoder. `TestConformanceInventoryCoversEveryCommand` requires every key of `commandFlags` to be claimed exactly once by the must-parse, prose or out-of-scope set under both drivers — a new command needs an inventory entry or a declared exemption.
 - **README samples are tested:** `readme_samples_test.go` renders each `$ tick …` fence in README.md against a seeded project and compares byte-for-byte (`readmeSampleGroups`). Every prompted fence must be claimed by a `readmeSample` or listed in `readmeSampleExemptions`; the `show` section must document every flag `tick help show` lists; the Global Flags block must list `--`. Changing formatter output or a README sample means updating both.
 
