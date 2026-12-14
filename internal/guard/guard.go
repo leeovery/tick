@@ -158,7 +158,9 @@ type Package struct {
 func Packages(tb testing.TB, root string) []Package {
 	tb.Helper()
 	listed := list(tb, root)
-	// go list names directories with symlinks resolved; root may hold one.
+	// go list names a directory from its working directory, root, which may
+	// run through a symlink (macOS's temp directory does): each file is named
+	// relative to root with every symlink resolved on both sides.
 	realRoot, err := filepath.EvalSymlinks(root)
 	if err != nil {
 		tb.Fatal(err)
@@ -174,7 +176,11 @@ func Packages(tb testing.TB, root string) []Package {
 		}}
 		syntax := make([]*ast.File, len(lp.goFiles))
 		for i, name := range lp.goFiles {
-			f, err := parse(fset, realRoot, filepath.Join(lp.dir, name))
+			p, err := filepath.EvalSymlinks(filepath.Join(lp.dir, name))
+			if err != nil {
+				tb.Fatal(err)
+			}
+			f, err := parse(fset, realRoot, p)
 			if err != nil {
 				tb.Fatal(err)
 			}
