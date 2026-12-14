@@ -20,9 +20,9 @@ func TestAddDepMakesTheTaskBlockedByTheBlocker(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.in.Now = writeAt
 			tasks := []Task{
-				seeded("tick-aaa111", StatusOpen, blockedBy(tt.blockedBy...)),
-				seeded("tick-bbb222", StatusOpen),
-				seeded("tick-ccc333", StatusOpen),
+				newTask("tick-aaa111", blockedBy(tt.blockedBy...)),
+				newTask("tick-bbb222"),
+				newTask("tick-ccc333"),
 			}
 
 			got, dep, err := AddDep(deepCopyTasks(tasks), tt.in)
@@ -33,7 +33,7 @@ func TestAddDepMakesTheTaskBlockedByTheBlocker(t *testing.T) {
 			if want := (Dep{ID: "tick-aaa111", BlockedBy: "tick-bbb222"}); dep != want {
 				t.Errorf("AddDep(%+v) dep = %+v, want %+v", tt.in, dep, want)
 			}
-			want := seeded("tick-aaa111", StatusOpen, blockedBy(append(slices.Clone(tt.blockedBy), "tick-bbb222")...))
+			want := newTask("tick-aaa111", blockedBy(append(slices.Clone(tt.blockedBy), "tick-bbb222")...))
 			want.Updated = writeAt
 			if wantTasks := []Task{want, tasks[1], tasks[2]}; !reflect.DeepEqual(got, wantTasks) {
 				t.Errorf("AddDep(%+v) tasks = %+v, want %+v", tt.in, got, wantTasks)
@@ -44,12 +44,12 @@ func TestAddDepMakesTheTaskBlockedByTheBlocker(t *testing.T) {
 
 func TestAddDepRefuses(t *testing.T) {
 	tasks := []Task{
-		seeded("tick-aaa111", StatusOpen, blockedBy("tick-bbb222")),
-		seeded("tick-bbb222", StatusOpen),
-		seeded("tick-kid001", StatusOpen, childOf("tick-aaa111")),
-		seeded("tick-can001", StatusCancelled),
-		seeded("tick-dup001", StatusOpen),
-		seeded("tick-dup002", StatusOpen),
+		newTask("tick-aaa111", blockedBy("tick-bbb222")),
+		newTask("tick-bbb222"),
+		newTask("tick-kid001", childOf("tick-aaa111")),
+		newTask("tick-can001", cancelled()),
+		newTask("tick-dup001"),
+		newTask("tick-dup002"),
 	}
 	tests := []struct {
 		name string
@@ -98,10 +98,10 @@ func TestRemoveDepFreesTheTaskFromTheBlocker(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.in.Now = writeAt
 			tasks := []Task{
-				seeded("tick-aaa111", StatusOpen, blockedBy("tick-bbb222", "tick-ccc333", "tick-ddd444")),
-				seeded("tick-bbb222", StatusOpen),
-				seeded("tick-ccc333", StatusOpen),
-				seeded("tick-ddd444", StatusOpen),
+				newTask("tick-aaa111", blockedBy("tick-bbb222", "tick-ccc333", "tick-ddd444")),
+				newTask("tick-bbb222"),
+				newTask("tick-ccc333"),
+				newTask("tick-ddd444"),
 			}
 
 			got, dep, err := RemoveDep(deepCopyTasks(tasks), tt.in)
@@ -112,7 +112,7 @@ func TestRemoveDepFreesTheTaskFromTheBlocker(t *testing.T) {
 			if want := (Dep{ID: "tick-aaa111", BlockedBy: tt.removed}); dep != want {
 				t.Errorf("RemoveDep(%+v) dep = %+v, want %+v", tt.in, dep, want)
 			}
-			want := seeded("tick-aaa111", StatusOpen, blockedBy(tt.left...))
+			want := newTask("tick-aaa111", blockedBy(tt.left...))
 			want.Updated = writeAt
 			if wantTasks := append([]Task{want}, tasks[1:]...); !reflect.DeepEqual(got, wantTasks) {
 				t.Errorf("RemoveDep(%+v) tasks = %+v, want %+v", tt.in, got, wantTasks)
@@ -123,9 +123,9 @@ func TestRemoveDepFreesTheTaskFromTheBlocker(t *testing.T) {
 
 func TestRemoveDepRefuses(t *testing.T) {
 	tasks := []Task{
-		seeded("tick-aaa111", StatusOpen, blockedBy("tick-bbb222")),
-		seeded("tick-bbb222", StatusOpen),
-		seeded("tick-ccc333", StatusOpen),
+		newTask("tick-aaa111", blockedBy("tick-bbb222")),
+		newTask("tick-bbb222"),
+		newTask("tick-ccc333"),
 	}
 	tests := []struct {
 		name string

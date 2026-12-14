@@ -42,9 +42,9 @@ func TestUpdateSetsTheFieldsItGives(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.in.ID, tt.in.Now = "tick-aaa111", writeAt
 
-			got, out := mustUpdate(t, []Task{seeded("tick-aaa111", StatusOpen, full)}, tt.in)
+			got, out := mustUpdate(t, []Task{newTask("tick-aaa111", full)}, tt.in)
 
-			want := seeded("tick-aaa111", StatusOpen, full, tt.want)
+			want := newTask("tick-aaa111", full, tt.want)
 			want.Updated = writeAt
 			assertTask(t, got, want)
 			if !reflect.DeepEqual(out.Task, want) {
@@ -60,7 +60,7 @@ func TestUpdateSetsTheFieldsItGives(t *testing.T) {
 func TestUpdateLeavesItsInputUnshared(t *testing.T) {
 	tags := []string{"a"}
 
-	_, out := mustUpdate(t, []Task{seeded("tick-aaa111", StatusOpen)}, UpdateInput{ID: "tick-aaa111", Tags: &tags, Now: writeAt})
+	_, out := mustUpdate(t, []Task{newTask("tick-aaa111")}, UpdateInput{ID: "tick-aaa111", Tags: &tags, Now: writeAt})
 	tags[0] = "changed"
 
 	if out.Task.Tags[0] != "a" {
@@ -81,12 +81,12 @@ func TestUpdateCompletesTheParentTheTaskLeaves(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			old := seeded("tick-old001", StatusInProgress)
+			old := newTask("tick-old001", inProgress())
 			tasks := []Task{
 				old,
-				seeded("tick-sib001", tt.sibling, childOf("tick-old001")),
-				seeded("tick-aaa111", StatusOpen, childOf("tick-old001")),
-				seeded("tick-new001", StatusOpen),
+				newTask("tick-sib001", inStatus(tt.sibling), childOf("tick-old001")),
+				newTask("tick-aaa111", childOf("tick-old001")),
+				newTask("tick-new001"),
 			}
 
 			got, out := mustUpdate(t, tasks, UpdateInput{ID: "tick-aaa111", Parent: new(PartialID(tt.newParent)), Now: writeAt})
@@ -98,7 +98,7 @@ func TestUpdateCompletesTheParentTheTaskLeaves(t *testing.T) {
 			if !reflect.DeepEqual(out.Cascades, wantCascades) {
 				t.Errorf("Update cascades = %+v, want %+v", out.Cascades, wantCascades)
 			}
-			assertTask(t, got, closedAt(old, tt.want))
+			assertTask(t, got, autoClosed(old, tt.want))
 			if p := findTask(t, got, "tick-aaa111").Parent; p != tt.newParent {
 				t.Errorf("Update parent = %q, want %q", p, tt.newParent)
 			}
@@ -107,11 +107,11 @@ func TestUpdateCompletesTheParentTheTaskLeaves(t *testing.T) {
 }
 
 func TestUpdateLeavesAParentWithALiveChildAsItIs(t *testing.T) {
-	old := seeded("tick-old001", StatusInProgress)
+	old := newTask("tick-old001", inProgress())
 	tasks := []Task{
 		old,
-		seeded("tick-sib001", StatusOpen, childOf("tick-old001")),
-		seeded("tick-aaa111", StatusOpen, childOf("tick-old001")),
+		newTask("tick-sib001", childOf("tick-old001")),
+		newTask("tick-aaa111", childOf("tick-old001")),
 	}
 
 	got, out := mustUpdate(t, tasks, UpdateInput{ID: "tick-aaa111", Parent: new(PartialID("")), Now: writeAt})
@@ -146,8 +146,8 @@ func TestUpdateCompletesNoParentTheTaskStaysUnder(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.in.Now = writeAt
 			tasks := []Task{
-				seeded("tick-par001", tt.parent),
-				seeded("tick-aaa111", StatusDone, childOf("tick-par001")),
+				newTask("tick-par001", inStatus(tt.parent)),
+				newTask("tick-aaa111", done(), childOf("tick-par001")),
 			}
 
 			got, out := mustUpdate(t, tasks, tt.in)
@@ -163,12 +163,12 @@ func TestUpdateCompletesNoParentTheTaskStaysUnder(t *testing.T) {
 }
 
 func TestUpdateReopensADoneNewParentBeforeCompletingTheOldOne(t *testing.T) {
-	old := seeded("tick-old001", StatusInProgress)
-	newParent := seeded("tick-new001", StatusDone)
+	old := newTask("tick-old001", inProgress())
+	newParent := newTask("tick-new001", done())
 	tasks := []Task{
 		old,
-		seeded("tick-sib001", StatusDone, childOf("tick-old001")),
-		seeded("tick-aaa111", StatusOpen, childOf("tick-old001")),
+		newTask("tick-sib001", done(), childOf("tick-old001")),
+		newTask("tick-aaa111", childOf("tick-old001")),
 		newParent,
 	}
 
@@ -181,13 +181,13 @@ func TestUpdateReopensADoneNewParentBeforeCompletingTheOldOne(t *testing.T) {
 	if !reflect.DeepEqual(out.Cascades, wantCascades) {
 		t.Errorf("Update cascades = %+v, want %+v", out.Cascades, wantCascades)
 	}
-	assertTask(t, got, reopenedAt(newParent))
+	assertTask(t, got, autoReopened(newParent))
 }
 
 func TestUpdateMakesTheTaskABlockerOfEachItBlocks(t *testing.T) {
-	fresh := seeded("tick-bbb222", StatusOpen)
-	already := seeded("tick-ccc333", StatusOpen, blockedBy("tick-aaa111"))
-	tasks := []Task{seeded("tick-aaa111", StatusOpen), fresh, already}
+	fresh := newTask("tick-bbb222")
+	already := newTask("tick-ccc333", blockedBy("tick-aaa111"))
+	tasks := []Task{newTask("tick-aaa111"), fresh, already}
 
 	got, _ := mustUpdate(t, tasks, UpdateInput{ID: "tick-aaa111", Blocks: []PartialID{"tick-bbb222", "tick-ccc333"}, Now: writeAt})
 
@@ -199,10 +199,10 @@ func TestUpdateMakesTheTaskABlockerOfEachItBlocks(t *testing.T) {
 
 func TestUpdateRefuses(t *testing.T) {
 	tasks := []Task{
-		seeded("tick-aaa111", StatusOpen, blockedBy("tick-bbb222")),
-		seeded("tick-bbb222", StatusOpen),
-		seeded("tick-kid001", StatusOpen, childOf("tick-aaa111")),
-		seeded("tick-can001", StatusCancelled),
+		newTask("tick-aaa111", blockedBy("tick-bbb222")),
+		newTask("tick-bbb222"),
+		newTask("tick-kid001", childOf("tick-aaa111")),
+		newTask("tick-can001", cancelled()),
 	}
 	tests := []struct {
 		name string
@@ -233,9 +233,9 @@ func TestUpdateRefuses(t *testing.T) {
 
 func TestUpdateRefusesADescendantAsTheNewParent(t *testing.T) {
 	tasks := []Task{
-		seeded("tick-aaa111", StatusOpen),
-		seeded("tick-kid001", StatusOpen, childOf("tick-aaa111")),
-		seeded("tick-gkd001", StatusOpen, childOf("tick-kid001")),
+		newTask("tick-aaa111"),
+		newTask("tick-kid001", childOf("tick-aaa111")),
+		newTask("tick-gkd001", childOf("tick-kid001")),
 	}
 	tests := []struct {
 		name   string
@@ -260,9 +260,9 @@ func TestUpdateRefusesADescendantAsTheNewParent(t *testing.T) {
 
 func TestUpdateEndsItsDescendantWalkAtAStoredParentCycle(t *testing.T) {
 	tasks := []Task{
-		seeded("tick-aaa111", StatusOpen),
-		seeded("tick-cy1001", StatusOpen, childOf("tick-cy2001")),
-		seeded("tick-cy2001", StatusOpen, childOf("tick-cy1001")),
+		newTask("tick-aaa111"),
+		newTask("tick-cy1001", childOf("tick-cy2001")),
+		newTask("tick-cy2001", childOf("tick-cy1001")),
 	}
 
 	got, _ := mustUpdate(t, tasks, UpdateInput{ID: "tick-aaa111", Parent: new(PartialID("tick-cy1001")), Now: writeAt})
@@ -274,9 +274,9 @@ func TestUpdateEndsItsDescendantWalkAtAStoredParentCycle(t *testing.T) {
 
 func TestUpdateResolvesTheTasksItNamesAsTyped(t *testing.T) {
 	tasks := []Task{
-		seeded("tick-aaa111", StatusOpen),
-		seeded("tick-par001", StatusOpen),
-		seeded("tick-blk001", StatusOpen),
+		newTask("tick-aaa111"),
+		newTask("tick-par001"),
+		newTask("tick-blk001"),
 	}
 	in := UpdateInput{ID: "aaa", Parent: new(PartialID("par")), Blocks: []PartialID{"blk", "tick-blk001"}, Now: writeAt}
 
@@ -292,10 +292,10 @@ func TestUpdateResolvesTheTasksItNamesAsTyped(t *testing.T) {
 
 func TestUpdateRefusesADoneParentUnderACancelledOne(t *testing.T) {
 	tasks := []Task{
-		seeded("tick-aaa111", StatusOpen, blockedBy("tick-bbb222")),
-		seeded("tick-bbb222", StatusOpen),
-		seeded("tick-gpa001", StatusCancelled),
-		seeded("tick-par001", StatusDone, childOf("tick-gpa001")),
+		newTask("tick-aaa111", blockedBy("tick-bbb222")),
+		newTask("tick-bbb222"),
+		newTask("tick-gpa001", cancelled()),
+		newTask("tick-par001", done(), childOf("tick-gpa001")),
 	}
 	in := UpdateInput{ID: "tick-aaa111", Parent: new(PartialID("tick-par001")), Blocks: []PartialID{"tick-bbb222"}, Now: writeAt}
 
@@ -306,9 +306,9 @@ func TestUpdateRefusesADoneParentUnderACancelledOne(t *testing.T) {
 
 func TestUpdateLeavesTheTasksItWasGivenAsTheyWereWhenItRefuses(t *testing.T) {
 	tasks := []Task{
-		seeded("tick-aaa111", StatusOpen, blockedBy("tick-bbb222")),
-		seeded("tick-bbb222", StatusOpen),
-		seeded("tick-par001", StatusDone),
+		newTask("tick-aaa111", blockedBy("tick-bbb222")),
+		newTask("tick-bbb222"),
+		newTask("tick-par001", done()),
 	}
 	before := deepCopyTasks(tasks)
 	in := UpdateInput{ID: "tick-aaa111", Title: new("New"), Parent: new(PartialID("tick-par001")), Blocks: []PartialID{"tick-bbb222"}, Now: writeAt}

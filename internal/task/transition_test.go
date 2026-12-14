@@ -16,9 +16,9 @@ func TestTransitionMovesTheTaskAndTheTasksItCascadesTo(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.in.Now = writeAt
-			par := seeded("tick-par001", StatusOpen)
-			kid := seeded("tick-kid001", StatusOpen, childOf("tick-par001"))
-			oth := seeded("tick-oth001", StatusOpen)
+			par := newTask("tick-par001")
+			kid := newTask("tick-kid001", childOf("tick-par001"))
+			oth := newTask("tick-oth001")
 			tasks := []Task{par, kid, oth}
 
 			got, moved, err := Transition(deepCopyTasks(tasks), tt.in)
@@ -43,10 +43,10 @@ func TestTransitionMovesTheTaskAndTheTasksItCascadesTo(t *testing.T) {
 
 func TestTransitionRefuses(t *testing.T) {
 	tasks := []Task{
-		seeded("tick-can001", StatusCancelled),
-		seeded("tick-kid001", StatusDone, childOf("tick-can001")),
-		seeded("tick-dup001", StatusOpen),
-		seeded("tick-dup002", StatusOpen),
+		newTask("tick-can001", cancelled()),
+		newTask("tick-kid001", done(), childOf("tick-can001")),
+		newTask("tick-dup001"),
+		newTask("tick-dup002"),
 	}
 	tests := []struct {
 		name string

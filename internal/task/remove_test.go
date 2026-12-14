@@ -9,14 +9,14 @@ import (
 
 func TestPlanRemoval(t *testing.T) {
 	tasks := []Task{
-		seeded("tick-par001", StatusOpen),
-		seeded("tick-kid002", StatusOpen, childOf("tick-par001")),
-		seeded("tick-gkd001", StatusOpen, childOf("tick-kid001")),
-		seeded("tick-kid001", StatusOpen, childOf("tick-par001")),
-		seeded("tick-dep001", StatusOpen, blockedBy("tick-kid001", "tick-oth001")),
-		seeded("tick-oth001", StatusOpen),
-		seeded("tick-dep002", StatusOpen, blockedBy("tick-oth002")),
-		seeded("tick-oth002", StatusOpen),
+		newTask("tick-par001"),
+		newTask("tick-kid002", childOf("tick-par001")),
+		newTask("tick-gkd001", childOf("tick-kid001")),
+		newTask("tick-kid001", childOf("tick-par001")),
+		newTask("tick-dep001", blockedBy("tick-kid001", "tick-oth001")),
+		newTask("tick-oth001"),
+		newTask("tick-dep002", blockedBy("tick-oth002")),
+		newTask("tick-oth002"),
 	}
 	tests := []struct {
 		name        string
@@ -60,9 +60,9 @@ func TestPlanRemoval(t *testing.T) {
 
 func TestPlanRemovalGivesTheTasksAsTheyStand(t *testing.T) {
 	tasks := []Task{
-		seeded("tick-par001", StatusOpen),
-		seeded("tick-kid001", StatusDone, childOf("tick-par001")),
-		seeded("tick-dep001", StatusOpen, blockedBy("tick-par001")),
+		newTask("tick-par001"),
+		newTask("tick-kid001", done(), childOf("tick-par001")),
+		newTask("tick-dep001", blockedBy("tick-par001")),
 	}
 
 	plan, err := PlanRemoval(tasks, []PartialID{"tick-par001"})
@@ -78,9 +78,9 @@ func TestPlanRemovalGivesTheTasksAsTheyStand(t *testing.T) {
 
 func TestPlanRemovalEndsItsDescendantWalkAtAStoredParentCycle(t *testing.T) {
 	tasks := []Task{
-		seeded("tick-cy1001", StatusOpen, childOf("tick-cy2001")),
-		seeded("tick-cy2001", StatusOpen, childOf("tick-cy1001")),
-		seeded("tick-kid001", StatusOpen, childOf("tick-cy2001")),
+		newTask("tick-cy1001", childOf("tick-cy2001")),
+		newTask("tick-cy2001", childOf("tick-cy1001")),
+		newTask("tick-kid001", childOf("tick-cy2001")),
 	}
 
 	plan, err := PlanRemoval(tasks, []PartialID{"tick-cy1001"})
@@ -95,9 +95,9 @@ func TestPlanRemovalEndsItsDescendantWalkAtAStoredParentCycle(t *testing.T) {
 
 func TestPlanRemovalRefuses(t *testing.T) {
 	tasks := []Task{
-		seeded("tick-aaa111", StatusOpen),
-		seeded("tick-dup001", StatusOpen),
-		seeded("tick-dup002", StatusOpen),
+		newTask("tick-aaa111"),
+		newTask("tick-dup001"),
+		newTask("tick-dup002"),
 	}
 	tests := []struct {
 		name string
@@ -119,10 +119,10 @@ func TestPlanRemovalRefuses(t *testing.T) {
 }
 
 func TestRemove(t *testing.T) {
-	par := seeded("tick-par001", StatusOpen)
-	kid := seeded("tick-kid001", StatusOpen, childOf("tick-par001"))
-	oth := seeded("tick-oth001", StatusOpen)
-	dep := seeded("tick-dep001", StatusOpen, blockedBy("tick-oth001", "tick-kid001", "tick-par001"))
+	par := newTask("tick-par001")
+	kid := newTask("tick-kid001", childOf("tick-par001"))
+	oth := newTask("tick-oth001")
+	dep := newTask("tick-dep001", blockedBy("tick-oth001", "tick-kid001", "tick-par001"))
 	tasks := []Task{par, kid, oth, dep}
 
 	got, removal, err := Remove(deepCopyTasks(tasks), RemoveInput{IDs: []PartialID{"tick-par001"}, Now: writeAt})
@@ -130,7 +130,7 @@ func TestRemove(t *testing.T) {
 		t.Fatalf("Remove error = %v", err)
 	}
 
-	stripped := seeded("tick-dep001", StatusOpen, blockedBy("tick-oth001"))
+	stripped := newTask("tick-dep001", blockedBy("tick-oth001"))
 	stripped.Updated = writeAt
 	if want := []Task{oth, stripped}; !reflect.DeepEqual(got, want) {
 		t.Errorf("Remove tasks = %+v, want %+v", got, want)
@@ -145,9 +145,9 @@ func TestRemove(t *testing.T) {
 
 func TestRemoveRemovesTheConfirmedScope(t *testing.T) {
 	tasks := []Task{
-		seeded("tick-par001", StatusOpen),
-		seeded("tick-kid001", StatusOpen, childOf("tick-par001")),
-		seeded("tick-dep001", StatusOpen, blockedBy("tick-par001")),
+		newTask("tick-par001"),
+		newTask("tick-kid001", childOf("tick-par001")),
+		newTask("tick-dep001", blockedBy("tick-par001")),
 	}
 	plan, err := PlanRemoval(tasks, []PartialID{"tick-par001"})
 	if err != nil {
@@ -166,18 +166,18 @@ func TestRemoveRemovesTheConfirmedScope(t *testing.T) {
 }
 
 func TestRemoveRefusesAScopeChangedAfterConfirmation(t *testing.T) {
-	par := seeded("tick-par001", StatusOpen)
-	kid := seeded("tick-kid001", StatusOpen, childOf("tick-par001"))
-	dep := seeded("tick-dep001", StatusOpen, blockedBy("tick-par001"))
+	par := newTask("tick-par001")
+	kid := newTask("tick-kid001", childOf("tick-par001"))
+	dep := newTask("tick-dep001", blockedBy("tick-par001"))
 	confirmedOver := []Task{par, kid, dep}
 	tests := []struct {
 		name string
 		now  []Task
 	}{
-		{"it refuses a child added", []Task{par, kid, dep, seeded("tick-kid002", StatusOpen, childOf("tick-par001"))}},
+		{"it refuses a child added", []Task{par, kid, dep, newTask("tick-kid002", childOf("tick-par001"))}},
 		{"it refuses a descendant gone", []Task{par, dep}},
-		{"it refuses a dependent added", []Task{par, kid, dep, seeded("tick-dep002", StatusOpen, blockedBy("tick-kid001"))}},
-		{"it refuses a dependency gone", []Task{par, kid, seeded("tick-dep001", StatusOpen)}},
+		{"it refuses a dependent added", []Task{par, kid, dep, newTask("tick-dep002", blockedBy("tick-kid001"))}},
+		{"it refuses a dependency gone", []Task{par, kid, newTask("tick-dep001")}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -200,12 +200,12 @@ func TestRemoveRefusesAScopeChangedAfterConfirmation(t *testing.T) {
 }
 
 func TestRemoveWorksFromTheConfirmedTargets(t *testing.T) {
-	confirmedOver := []Task{seeded("tick-hhh111", StatusOpen)}
+	confirmedOver := []Task{newTask("tick-hhh111")}
 	plan, err := PlanRemoval(confirmedOver, []PartialID{"hhh"})
 	if err != nil {
 		t.Fatalf("PlanRemoval error = %v", err)
 	}
-	newcomer := seeded("tick-hhh222", StatusOpen)
+	newcomer := newTask("tick-hhh222")
 	given := []Task{confirmedOver[0], newcomer}
 
 	got, removal, err := Remove(given, RemoveInput{IDs: []PartialID{"hhh"}, Confirmed: new(plan.Scope()), Now: writeAt})
@@ -222,13 +222,13 @@ func TestRemoveWorksFromTheConfirmedTargets(t *testing.T) {
 }
 
 func TestRemoveRefusesAConfirmedTargetGone(t *testing.T) {
-	confirmedOver := []Task{seeded("tick-hhh111", StatusOpen), seeded("tick-aaa111", StatusOpen)}
+	confirmedOver := []Task{newTask("tick-hhh111"), newTask("tick-aaa111")}
 	tests := []struct {
 		name string
 		now  []Task
 	}{
-		{"it refuses a target gone", []Task{seeded("tick-aaa111", StatusOpen)}},
-		{"it refuses a target its typed ID now names another task in place of", []Task{seeded("tick-aaa111", StatusOpen), seeded("tick-hhh222", StatusOpen)}},
+		{"it refuses a target gone", []Task{newTask("tick-aaa111")}},
+		{"it refuses a target its typed ID now names another task in place of", []Task{newTask("tick-aaa111"), newTask("tick-hhh222")}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -252,9 +252,9 @@ func TestRemoveRefusesAConfirmedTargetGone(t *testing.T) {
 
 func TestRemoveWithNoConfirmedScopeRemovesWhatItFinds(t *testing.T) {
 	tasks := []Task{
-		seeded("tick-par001", StatusOpen),
-		seeded("tick-kid001", StatusOpen, childOf("tick-par001")),
-		seeded("tick-kid002", StatusOpen, childOf("tick-par001")),
+		newTask("tick-par001"),
+		newTask("tick-kid001", childOf("tick-par001")),
+		newTask("tick-kid002", childOf("tick-par001")),
 	}
 
 	got, removal, err := Remove(tasks, RemoveInput{IDs: []PartialID{"tick-par001"}})
@@ -271,7 +271,7 @@ func TestRemoveWithNoConfirmedScopeRemovesWhatItFinds(t *testing.T) {
 }
 
 func TestRemoveRefusesATaskThatNamesNone(t *testing.T) {
-	tasks := []Task{seeded("tick-aaa111", StatusOpen)}
+	tasks := []Task{newTask("tick-aaa111")}
 	given := deepCopyTasks(tasks)
 
 	_, _, err := Remove(given, RemoveInput{IDs: []PartialID{"tick-aaa111", "tick-fff999"}})

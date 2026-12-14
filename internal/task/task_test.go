@@ -873,7 +873,7 @@ func TestValidateNewSeqRoom(t *testing.T) {
 func tasksWithSeqs(seqs ...int) []Task {
 	tasks := make([]Task, len(seqs))
 	for i, s := range seqs {
-		tasks[i] = Task{ID: ID(fmt.Sprintf("tick-%06d", i)), Seq: s}
+		tasks[i] = newTask(ID(fmt.Sprintf("tick-%06d", i)), sequenced(s))
 	}
 	return tasks
 }
@@ -965,7 +965,7 @@ func everyFieldTask() Task {
 }
 
 func TestFind(t *testing.T) {
-	tasks := []Task{{ID: "tick-aaa111"}, {ID: "tick-bbb222"}, {ID: "tick-ccc333"}}
+	tasks := []Task{newTask("tick-aaa111"), newTask("tick-bbb222"), newTask("tick-ccc333")}
 	tests := []struct {
 		name      string
 		tasks     []Task
@@ -989,7 +989,7 @@ func TestFind(t *testing.T) {
 }
 
 func TestFindReturnsTheFirstOfTwoTasksSharingAnID(t *testing.T) {
-	tasks := []Task{{ID: "tick-aaa111", Title: "first"}, {ID: "tick-aaa111", Title: "second"}}
+	tasks := []Task{newTask("tick-aaa111", titled("first")), newTask("tick-aaa111", titled("second"))}
 
 	got, _ := Find(tasks, "tick-aaa111")
 

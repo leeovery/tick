@@ -2,27 +2,13 @@ package task
 
 import (
 	"testing"
-	"time"
 )
 
 func TestCascades(t *testing.T) {
-	now := time.Date(2026, 1, 15, 10, 0, 0, 0, time.UTC)
-
-	makeTestTask := func(id ID, status Status, parent ID) Task {
-		return Task{
-			ID:       id,
-			Title:    "Task " + string(id),
-			Status:   status,
-			Priority: 2,
-			Parent:   parent,
-			Created:  now,
-			Updated:  now,
-		}
-	}
 
 	t.Run("it cascades start to open parent", func(t *testing.T) {
-		child := makeTestTask("tick-child1", StatusInProgress, "tick-parent1")
-		parent := makeTestTask("tick-parent1", StatusOpen, "")
+		child := newTask("tick-child1", inProgress(), childOf("tick-parent1"))
+		parent := newTask("tick-parent1")
 		tasks := []Task{child, parent}
 
 		changes := Cascades(tasks, &child, "start")
@@ -45,9 +31,9 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it cascades start through multiple open ancestors", func(t *testing.T) {
-		child := makeTestTask("tick-child1", StatusInProgress, "tick-parent1")
-		parent := makeTestTask("tick-parent1", StatusOpen, "tick-grandp1")
-		grandparent := makeTestTask("tick-grandp1", StatusOpen, "")
+		child := newTask("tick-child1", inProgress(), childOf("tick-parent1"))
+		parent := newTask("tick-parent1", childOf("tick-grandp1"))
+		grandparent := newTask("tick-grandp1")
 		tasks := []Task{child, parent, grandparent}
 
 		changes := Cascades(tasks, &child, "start")
@@ -75,9 +61,9 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it skips ancestor already in_progress", func(t *testing.T) {
-		child := makeTestTask("tick-child1", StatusInProgress, "tick-parent1")
-		parent := makeTestTask("tick-parent1", StatusInProgress, "tick-grandp1")
-		grandparent := makeTestTask("tick-grandp1", StatusOpen, "")
+		child := newTask("tick-child1", inProgress(), childOf("tick-parent1"))
+		parent := newTask("tick-parent1", inProgress(), childOf("tick-grandp1"))
+		grandparent := newTask("tick-grandp1")
 		tasks := []Task{child, parent, grandparent}
 
 		changes := Cascades(tasks, &child, "start")
@@ -92,10 +78,9 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it stops at done terminal ancestor", func(t *testing.T) {
-		child := makeTestTask("tick-child1", StatusInProgress, "tick-parent1")
-		parent := makeTestTask("tick-parent1", StatusDone, "tick-grandp1")
-		parent.Closed = closedTime()
-		grandparent := makeTestTask("tick-grandp1", StatusOpen, "")
+		child := newTask("tick-child1", inProgress(), childOf("tick-parent1"))
+		parent := newTask("tick-parent1", done(), childOf("tick-grandp1"))
+		grandparent := newTask("tick-grandp1")
 		tasks := []Task{child, parent, grandparent}
 
 		changes := Cascades(tasks, &child, "start")
@@ -107,10 +92,9 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it stops at cancelled terminal ancestor", func(t *testing.T) {
-		child := makeTestTask("tick-child1", StatusInProgress, "tick-parent1")
-		parent := makeTestTask("tick-parent1", StatusCancelled, "tick-grandp1")
-		parent.Closed = closedTime()
-		grandparent := makeTestTask("tick-grandp1", StatusOpen, "")
+		child := newTask("tick-child1", inProgress(), childOf("tick-parent1"))
+		parent := newTask("tick-parent1", cancelled(), childOf("tick-grandp1"))
+		grandparent := newTask("tick-grandp1")
 		tasks := []Task{child, parent, grandparent}
 
 		changes := Cascades(tasks, &child, "start")
@@ -122,9 +106,9 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it stops at an ancestor whose status is outside the four", func(t *testing.T) {
-		child := makeTestTask("tick-child1", StatusInProgress, "tick-parent1")
-		parent := makeTestTask("tick-parent1", "closed", "tick-grandp1")
-		grandparent := makeTestTask("tick-grandp1", StatusOpen, "")
+		child := newTask("tick-child1", inProgress(), childOf("tick-parent1"))
+		parent := newTask("tick-parent1", inStatus("closed"), childOf("tick-grandp1"))
+		grandparent := newTask("tick-grandp1")
 		tasks := []Task{child, parent, grandparent}
 
 		changes := Cascades(tasks, &child, ActionStart)
@@ -135,12 +119,12 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it handles deeply nested chain of 5+ levels", func(t *testing.T) {
-		level5 := makeTestTask("tick-lv5", StatusInProgress, "tick-lv4")
-		level4 := makeTestTask("tick-lv4", StatusOpen, "tick-lv3")
-		level3 := makeTestTask("tick-lv3", StatusOpen, "tick-lv2")
-		level2 := makeTestTask("tick-lv2", StatusOpen, "tick-lv1")
-		level1 := makeTestTask("tick-lv1", StatusOpen, "tick-lv0")
-		level0 := makeTestTask("tick-lv0", StatusOpen, "")
+		level5 := newTask("tick-lv5", inProgress(), childOf("tick-lv4"))
+		level4 := newTask("tick-lv4", childOf("tick-lv3"))
+		level3 := newTask("tick-lv3", childOf("tick-lv2"))
+		level2 := newTask("tick-lv2", childOf("tick-lv1"))
+		level1 := newTask("tick-lv1", childOf("tick-lv0"))
+		level0 := newTask("tick-lv0")
 		tasks := []Task{level5, level4, level3, level2, level1, level0}
 
 		changes := Cascades(tasks, &level5, "start")
@@ -158,7 +142,7 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it returns empty for task with no parent", func(t *testing.T) {
-		child := makeTestTask("tick-child1", StatusInProgress, "")
+		child := newTask("tick-child1", inProgress())
 		tasks := []Task{child}
 
 		changes := Cascades(tasks, &child, "start")
@@ -169,8 +153,8 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it returns empty for non-start actions", func(t *testing.T) {
-		child := makeTestTask("tick-child1", StatusDone, "tick-parent1")
-		parent := makeTestTask("tick-parent1", StatusOpen, "")
+		child := newTask("tick-child1", done(), childOf("tick-parent1"))
+		parent := newTask("tick-parent1")
 		tasks := []Task{child, parent}
 
 		actions := []Action{ActionReopen}
@@ -187,9 +171,9 @@ func TestCascades(t *testing.T) {
 	// Downward cascade tests (Rule 4: done/cancel cascade to descendants)
 
 	t.Run("it cascades done to open children", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusDone, "")
-		child1 := makeTestTask("tick-child1", StatusOpen, "tick-parent1")
-		child2 := makeTestTask("tick-child2", StatusOpen, "tick-parent1")
+		parent := newTask("tick-parent1", done())
+		child1 := newTask("tick-child1", childOf("tick-parent1"))
+		child2 := newTask("tick-child2", childOf("tick-parent1"))
 		tasks := []Task{parent, child1, child2}
 
 		changes := Cascades(tasks, &parent, "done")
@@ -211,9 +195,9 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it cascades cancel to in_progress children", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusCancelled, "")
-		child1 := makeTestTask("tick-child1", StatusInProgress, "tick-parent1")
-		child2 := makeTestTask("tick-child2", StatusInProgress, "tick-parent1")
+		parent := newTask("tick-parent1", cancelled())
+		child1 := newTask("tick-child1", inProgress(), childOf("tick-parent1"))
+		child2 := newTask("tick-child2", inProgress(), childOf("tick-parent1"))
 		tasks := []Task{parent, child1, child2}
 
 		changes := Cascades(tasks, &parent, "cancel")
@@ -235,9 +219,9 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it cascades cancel to open children", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusCancelled, "")
-		child1 := makeTestTask("tick-child1", StatusOpen, "tick-parent1")
-		child2 := makeTestTask("tick-child2", StatusOpen, "tick-parent1")
+		parent := newTask("tick-parent1", cancelled())
+		child1 := newTask("tick-child1", childOf("tick-parent1"))
+		child2 := newTask("tick-child2", childOf("tick-parent1"))
 		tasks := []Task{parent, child1, child2}
 
 		changes := Cascades(tasks, &parent, "cancel")
@@ -259,10 +243,9 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it skips children already done", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusCancelled, "")
-		child1 := makeTestTask("tick-child1", StatusDone, "tick-parent1")
-		child1.Closed = closedTime()
-		child2 := makeTestTask("tick-child2", StatusOpen, "tick-parent1")
+		parent := newTask("tick-parent1", cancelled())
+		child1 := newTask("tick-child1", done(), childOf("tick-parent1"))
+		child2 := newTask("tick-child2", childOf("tick-parent1"))
 		tasks := []Task{parent, child1, child2}
 
 		changes := Cascades(tasks, &parent, "cancel")
@@ -276,10 +259,9 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it skips children already cancelled", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusDone, "")
-		child1 := makeTestTask("tick-child1", StatusCancelled, "tick-parent1")
-		child1.Closed = closedTime()
-		child2 := makeTestTask("tick-child2", StatusOpen, "tick-parent1")
+		parent := newTask("tick-parent1", done())
+		child1 := newTask("tick-child1", cancelled(), childOf("tick-parent1"))
+		child2 := newTask("tick-child2", childOf("tick-parent1"))
 		tasks := []Task{parent, child1, child2}
 
 		changes := Cascades(tasks, &parent, "done")
@@ -293,13 +275,11 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it handles mixed terminal and non-terminal children", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusDone, "")
-		childDone := makeTestTask("tick-child1", StatusDone, "tick-parent1")
-		childDone.Closed = closedTime()
-		childCancelled := makeTestTask("tick-child2", StatusCancelled, "tick-parent1")
-		childCancelled.Closed = closedTime()
-		childOpen := makeTestTask("tick-child3", StatusOpen, "tick-parent1")
-		childInProgress := makeTestTask("tick-child4", StatusInProgress, "tick-parent1")
+		parent := newTask("tick-parent1", done())
+		childDone := newTask("tick-child1", done(), childOf("tick-parent1"))
+		childCancelled := newTask("tick-child2", cancelled(), childOf("tick-parent1"))
+		childOpen := newTask("tick-child3", childOf("tick-parent1"))
+		childInProgress := newTask("tick-child4", inProgress(), childOf("tick-parent1"))
 		tasks := []Task{parent, childDone, childCancelled, childOpen, childInProgress}
 
 		changes := Cascades(tasks, &parent, "done")
@@ -326,10 +306,10 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it cascades recursively to grandchildren", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusDone, "")
-		child := makeTestTask("tick-child1", StatusOpen, "tick-parent1")
-		grandchild1 := makeTestTask("tick-grand1", StatusOpen, "tick-child1")
-		grandchild2 := makeTestTask("tick-grand2", StatusInProgress, "tick-child1")
+		parent := newTask("tick-parent1", done())
+		child := newTask("tick-child1", childOf("tick-parent1"))
+		grandchild1 := newTask("tick-grand1", childOf("tick-child1"))
+		grandchild2 := newTask("tick-grand2", inProgress(), childOf("tick-child1"))
 		tasks := []Task{parent, child, grandchild1, grandchild2}
 
 		changes := Cascades(tasks, &parent, "done")
@@ -359,10 +339,10 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it cascades child with unresolved deps", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusDone, "")
-		child := makeTestTask("tick-child1", StatusOpen, "tick-parent1")
+		parent := newTask("tick-parent1", done())
+		child := newTask("tick-child1", childOf("tick-parent1"))
 		child.BlockedBy = []ID{"tick-blocker1"}
-		blocker := makeTestTask("tick-blocker1", StatusOpen, "")
+		blocker := newTask("tick-blocker1")
 		tasks := []Task{parent, child, blocker}
 
 		changes := Cascades(tasks, &parent, "done")
@@ -376,11 +356,9 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it returns empty when all children are terminal", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusDone, "")
-		child1 := makeTestTask("tick-child1", StatusDone, "tick-parent1")
-		child1.Closed = closedTime()
-		child2 := makeTestTask("tick-child2", StatusCancelled, "tick-parent1")
-		child2.Closed = closedTime()
+		parent := newTask("tick-parent1", done())
+		child1 := newTask("tick-child1", done(), childOf("tick-parent1"))
+		child2 := newTask("tick-child2", cancelled(), childOf("tick-parent1"))
 		tasks := []Task{parent, child1, child2}
 
 		changes := Cascades(tasks, &parent, "done")
@@ -391,7 +369,7 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it returns empty for done/cancel on task with no children", func(t *testing.T) {
-		leaf := makeTestTask("tick-leaf1", StatusDone, "")
+		leaf := newTask("tick-leaf1", done())
 		tasks := []Task{leaf}
 
 		for _, action := range []Action{ActionDone, ActionCancel} {
@@ -405,9 +383,9 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it does not mutate any task", func(t *testing.T) {
-		child := makeTestTask("tick-child1", StatusInProgress, "tick-parent1")
-		parent := makeTestTask("tick-parent1", StatusOpen, "tick-grandp1")
-		grandparent := makeTestTask("tick-grandp1", StatusOpen, "")
+		child := newTask("tick-child1", inProgress(), childOf("tick-parent1"))
+		parent := newTask("tick-parent1", childOf("tick-grandp1"))
+		grandparent := newTask("tick-grandp1")
 		tasks := []Task{child, parent, grandparent}
 
 		// Capture original states
@@ -453,13 +431,10 @@ func TestCascades(t *testing.T) {
 	// Upward completion cascade tests (Rule 3)
 
 	t.Run("it cascades parent to done when all children terminal with at least one done", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusInProgress, "")
-		child1 := makeTestTask("tick-child1", StatusDone, "tick-parent1")
-		child1.Closed = closedTime()
-		child2 := makeTestTask("tick-child2", StatusCancelled, "tick-parent1")
-		child2.Closed = closedTime()
-		child3 := makeTestTask("tick-child3", StatusDone, "tick-parent1")
-		child3.Closed = closedTime()
+		parent := newTask("tick-parent1", inProgress())
+		child1 := newTask("tick-child1", done(), childOf("tick-parent1"))
+		child2 := newTask("tick-child2", cancelled(), childOf("tick-parent1"))
+		child3 := newTask("tick-child3", done(), childOf("tick-parent1"))
 		tasks := []Task{parent, child1, child2, child3}
 
 		// child3 just transitioned to done; all siblings are terminal
@@ -487,11 +462,9 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it cascades parent to cancelled when all children cancelled", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusInProgress, "")
-		child1 := makeTestTask("tick-child1", StatusCancelled, "tick-parent1")
-		child1.Closed = closedTime()
-		child2 := makeTestTask("tick-child2", StatusCancelled, "tick-parent1")
-		child2.Closed = closedTime()
+		parent := newTask("tick-parent1", inProgress())
+		child1 := newTask("tick-child1", cancelled(), childOf("tick-parent1"))
+		child2 := newTask("tick-child2", cancelled(), childOf("tick-parent1"))
 		tasks := []Task{parent, child1, child2}
 
 		changes := Cascades(tasks, &child2, "cancel")
@@ -517,10 +490,9 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it does not cascade when some children still non-terminal", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusInProgress, "")
-		child1 := makeTestTask("tick-child1", StatusDone, "tick-parent1")
-		child1.Closed = closedTime()
-		child2 := makeTestTask("tick-child2", StatusOpen, "tick-parent1")
+		parent := newTask("tick-parent1", inProgress())
+		child1 := newTask("tick-child1", done(), childOf("tick-parent1"))
+		child2 := newTask("tick-child2", childOf("tick-parent1"))
 		tasks := []Task{parent, child1, child2}
 
 		changes := Cascades(tasks, &child1, "done")
@@ -534,9 +506,8 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it handles single child done", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusInProgress, "")
-		child := makeTestTask("tick-child1", StatusDone, "tick-parent1")
-		child.Closed = closedTime()
+		parent := newTask("tick-parent1", inProgress())
+		child := newTask("tick-child1", done(), childOf("tick-parent1"))
 		tasks := []Task{parent, child}
 
 		changes := Cascades(tasks, &child, "done")
@@ -556,9 +527,8 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it handles single child cancelled", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusInProgress, "")
-		child := makeTestTask("tick-child1", StatusCancelled, "tick-parent1")
-		child.Closed = closedTime()
+		parent := newTask("tick-parent1", inProgress())
+		child := newTask("tick-child1", cancelled(), childOf("tick-parent1"))
 		tasks := []Task{parent, child}
 
 		changes := Cascades(tasks, &child, "cancel")
@@ -578,10 +548,8 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it skips parent already in terminal state", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusDone, "")
-		parent.Closed = closedTime()
-		child := makeTestTask("tick-child1", StatusDone, "tick-parent1")
-		child.Closed = closedTime()
+		parent := newTask("tick-parent1", done())
+		child := newTask("tick-child1", done(), childOf("tick-parent1"))
 		tasks := []Task{parent, child}
 
 		changes := Cascades(tasks, &child, "done")
@@ -594,8 +562,8 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it does not cascade reopen when parent is in_progress", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusInProgress, "")
-		child := makeTestTask("tick-child1", StatusOpen, "tick-parent1")
+		parent := newTask("tick-parent1", inProgress())
+		child := newTask("tick-child1", childOf("tick-parent1"))
 		tasks := []Task{parent, child}
 
 		changes := Cascades(tasks, &child, "reopen")
@@ -608,9 +576,8 @@ func TestCascades(t *testing.T) {
 	// Upward reopen cascade tests (Rule 5)
 
 	t.Run("it cascades reopen to done parent", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusDone, "")
-		parent.Closed = closedTime()
-		child := makeTestTask("tick-child1", StatusOpen, "tick-parent1")
+		parent := newTask("tick-parent1", done())
+		child := newTask("tick-child1", childOf("tick-parent1"))
 		tasks := []Task{parent, child}
 
 		changes := Cascades(tasks, &child, "reopen")
@@ -633,11 +600,9 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it cascades reopen through multiple done ancestors", func(t *testing.T) {
-		grandparent := makeTestTask("tick-grandp1", StatusDone, "")
-		grandparent.Closed = closedTime()
-		parent := makeTestTask("tick-parent1", StatusDone, "tick-grandp1")
-		parent.Closed = closedTime()
-		child := makeTestTask("tick-child1", StatusOpen, "tick-parent1")
+		grandparent := newTask("tick-grandp1", done())
+		parent := newTask("tick-parent1", done(), childOf("tick-grandp1"))
+		child := newTask("tick-child1", childOf("tick-parent1"))
 		tasks := []Task{grandparent, parent, child}
 
 		changes := Cascades(tasks, &child, "reopen")
@@ -665,8 +630,8 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it stops reopen cascade at non-done parent", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusOpen, "")
-		child := makeTestTask("tick-child1", StatusOpen, "tick-parent1")
+		parent := newTask("tick-parent1")
+		child := newTask("tick-child1", childOf("tick-parent1"))
 		tasks := []Task{parent, child}
 
 		changes := Cascades(tasks, &child, "reopen")
@@ -677,10 +642,9 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it stops reopen cascade at open parent", func(t *testing.T) {
-		grandparent := makeTestTask("tick-grandp1", StatusDone, "")
-		grandparent.Closed = closedTime()
-		parent := makeTestTask("tick-parent1", StatusOpen, "tick-grandp1")
-		child := makeTestTask("tick-child1", StatusOpen, "tick-parent1")
+		grandparent := newTask("tick-grandp1", done())
+		parent := newTask("tick-parent1", childOf("tick-grandp1"))
+		child := newTask("tick-child1", childOf("tick-parent1"))
 		tasks := []Task{grandparent, parent, child}
 
 		changes := Cascades(tasks, &child, "reopen")
@@ -691,13 +655,10 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it stops reopen cascade at cancelled ancestor", func(t *testing.T) {
-		greatgrandparent := makeTestTask("tick-ggp1", StatusDone, "")
-		greatgrandparent.Closed = closedTime()
-		grandparent := makeTestTask("tick-grandp1", StatusCancelled, "tick-ggp1")
-		grandparent.Closed = closedTime()
-		parent := makeTestTask("tick-parent1", StatusDone, "tick-grandp1")
-		parent.Closed = closedTime()
-		child := makeTestTask("tick-child1", StatusOpen, "tick-parent1")
+		greatgrandparent := newTask("tick-ggp1", done())
+		grandparent := newTask("tick-grandp1", cancelled(), childOf("tick-ggp1"))
+		parent := newTask("tick-parent1", done(), childOf("tick-grandp1"))
+		child := newTask("tick-child1", childOf("tick-parent1"))
 		tasks := []Task{greatgrandparent, grandparent, parent, child}
 
 		changes := Cascades(tasks, &child, "reopen")
@@ -712,17 +673,12 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it handles deeply nested done ancestors for reopen", func(t *testing.T) {
-		level0 := makeTestTask("tick-lv0", StatusDone, "")
-		level0.Closed = closedTime()
-		level1 := makeTestTask("tick-lv1", StatusDone, "tick-lv0")
-		level1.Closed = closedTime()
-		level2 := makeTestTask("tick-lv2", StatusDone, "tick-lv1")
-		level2.Closed = closedTime()
-		level3 := makeTestTask("tick-lv3", StatusDone, "tick-lv2")
-		level3.Closed = closedTime()
-		level4 := makeTestTask("tick-lv4", StatusDone, "tick-lv3")
-		level4.Closed = closedTime()
-		level5 := makeTestTask("tick-lv5", StatusOpen, "tick-lv4")
+		level0 := newTask("tick-lv0", done())
+		level1 := newTask("tick-lv1", done(), childOf("tick-lv0"))
+		level2 := newTask("tick-lv2", done(), childOf("tick-lv1"))
+		level3 := newTask("tick-lv3", done(), childOf("tick-lv2"))
+		level4 := newTask("tick-lv4", done(), childOf("tick-lv3"))
+		level5 := newTask("tick-lv5", childOf("tick-lv4"))
 		tasks := []Task{level0, level1, level2, level3, level4, level5}
 
 		changes := Cascades(tasks, &level5, "reopen")
@@ -740,9 +696,8 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it returns empty reopen cascade for non-reopen actions", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusDone, "")
-		parent.Closed = closedTime()
-		child := makeTestTask("tick-child1", StatusInProgress, "tick-parent1")
+		parent := newTask("tick-parent1", done())
+		child := newTask("tick-child1", inProgress(), childOf("tick-parent1"))
 		tasks := []Task{parent, child}
 
 		// start action should not trigger Rule 5 reopen cascade
@@ -757,7 +712,7 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it returns empty reopen cascade when child has no parent", func(t *testing.T) {
-		child := makeTestTask("tick-child1", StatusOpen, "")
+		child := newTask("tick-child1")
 		tasks := []Task{child}
 
 		changes := Cascades(tasks, &child, "reopen")
@@ -768,11 +723,9 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it does not mutate any task on reopen cascade", func(t *testing.T) {
-		grandparent := makeTestTask("tick-grandp1", StatusDone, "")
-		grandparent.Closed = closedTime()
-		parent := makeTestTask("tick-parent1", StatusDone, "tick-grandp1")
-		parent.Closed = closedTime()
-		child := makeTestTask("tick-child1", StatusOpen, "tick-parent1")
+		grandparent := newTask("tick-grandp1", done())
+		parent := newTask("tick-parent1", done(), childOf("tick-grandp1"))
+		child := newTask("tick-child1", childOf("tick-parent1"))
 		tasks := []Task{grandparent, parent, child}
 
 		grandparentStatus := grandparent.Status
@@ -805,7 +758,7 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it does not cascade upward for task with no parent", func(t *testing.T) {
-		task := makeTestTask("tick-task1", StatusDone, "")
+		task := newTask("tick-task1", done())
 		tasks := []Task{task}
 
 		changes := Cascades(tasks, &task, "done")
@@ -816,9 +769,9 @@ func TestCascades(t *testing.T) {
 	})
 
 	t.Run("it does not mutate any task on downward cascade", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusDone, "")
-		child := makeTestTask("tick-child1", StatusOpen, "tick-parent1")
-		grandchild := makeTestTask("tick-grand1", StatusInProgress, "tick-child1")
+		parent := newTask("tick-parent1", done())
+		child := newTask("tick-child1", childOf("tick-parent1"))
+		grandchild := newTask("tick-grand1", inProgress(), childOf("tick-child1"))
 		tasks := []Task{parent, child, grandchild}
 
 		parentStatus := parent.Status
@@ -861,30 +814,12 @@ func TestCascades(t *testing.T) {
 }
 
 func TestEvaluateParentCompletion(t *testing.T) {
-	now := time.Date(2026, 1, 15, 10, 0, 0, 0, time.UTC)
-
-	makeTestTask := func(id ID, status Status, parent ID) Task {
-		t := Task{
-			ID:       id,
-			Title:    "Task " + string(id),
-			Status:   status,
-			Priority: 2,
-			Parent:   parent,
-			Created:  now,
-			Updated:  now,
-		}
-		if status == StatusDone || status == StatusCancelled {
-			closed := now
-			t.Closed = &closed
-		}
-		return t
-	}
 
 	t.Run("it returns done when all children terminal with at least one done", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusInProgress, "")
-		child1 := makeTestTask("tick-child1", StatusDone, "tick-parent1")
-		child2 := makeTestTask("tick-child2", StatusCancelled, "tick-parent1")
-		child3 := makeTestTask("tick-child3", StatusDone, "tick-parent1")
+		parent := newTask("tick-parent1", inProgress())
+		child1 := newTask("tick-child1", done(), childOf("tick-parent1"))
+		child2 := newTask("tick-child2", cancelled(), childOf("tick-parent1"))
+		child3 := newTask("tick-child3", done(), childOf("tick-parent1"))
 		tasks := []Task{parent, child1, child2, child3}
 
 		action, shouldComplete := EvaluateParentCompletion(tasks, "tick-parent1")
@@ -898,9 +833,9 @@ func TestEvaluateParentCompletion(t *testing.T) {
 	})
 
 	t.Run("it returns cancel when all children cancelled", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusInProgress, "")
-		child1 := makeTestTask("tick-child1", StatusCancelled, "tick-parent1")
-		child2 := makeTestTask("tick-child2", StatusCancelled, "tick-parent1")
+		parent := newTask("tick-parent1", inProgress())
+		child1 := newTask("tick-child1", cancelled(), childOf("tick-parent1"))
+		child2 := newTask("tick-child2", cancelled(), childOf("tick-parent1"))
 		tasks := []Task{parent, child1, child2}
 
 		action, shouldComplete := EvaluateParentCompletion(tasks, "tick-parent1")
@@ -914,9 +849,9 @@ func TestEvaluateParentCompletion(t *testing.T) {
 	})
 
 	t.Run("it returns false when some children non-terminal", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusInProgress, "")
-		child1 := makeTestTask("tick-child1", StatusDone, "tick-parent1")
-		child2 := makeTestTask("tick-child2", StatusOpen, "tick-parent1")
+		parent := newTask("tick-parent1", inProgress())
+		child1 := newTask("tick-child1", done(), childOf("tick-parent1"))
+		child2 := newTask("tick-child2", childOf("tick-parent1"))
 		tasks := []Task{parent, child1, child2}
 
 		_, shouldComplete := EvaluateParentCompletion(tasks, "tick-parent1")
@@ -927,7 +862,7 @@ func TestEvaluateParentCompletion(t *testing.T) {
 	})
 
 	t.Run("it returns false when parent not found", func(t *testing.T) {
-		child := makeTestTask("tick-child1", StatusDone, "tick-missing")
+		child := newTask("tick-child1", done(), childOf("tick-missing"))
 		tasks := []Task{child}
 
 		_, shouldComplete := EvaluateParentCompletion(tasks, "tick-missing")
@@ -938,8 +873,8 @@ func TestEvaluateParentCompletion(t *testing.T) {
 	})
 
 	t.Run("it returns false when parent is already terminal", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusDone, "")
-		child := makeTestTask("tick-child1", StatusDone, "tick-parent1")
+		parent := newTask("tick-parent1", done())
+		child := newTask("tick-child1", done(), childOf("tick-parent1"))
 		tasks := []Task{parent, child}
 
 		_, shouldComplete := EvaluateParentCompletion(tasks, "tick-parent1")
@@ -950,7 +885,7 @@ func TestEvaluateParentCompletion(t *testing.T) {
 	})
 
 	t.Run("it returns false when parent has no children", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusInProgress, "")
+		parent := newTask("tick-parent1", inProgress())
 		tasks := []Task{parent}
 
 		_, shouldComplete := EvaluateParentCompletion(tasks, "tick-parent1")
@@ -961,8 +896,8 @@ func TestEvaluateParentCompletion(t *testing.T) {
 	})
 
 	t.Run("it handles single child done", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusInProgress, "")
-		child := makeTestTask("tick-child1", StatusDone, "tick-parent1")
+		parent := newTask("tick-parent1", inProgress())
+		child := newTask("tick-child1", done(), childOf("tick-parent1"))
 		tasks := []Task{parent, child}
 
 		action, shouldComplete := EvaluateParentCompletion(tasks, "tick-parent1")
@@ -976,8 +911,8 @@ func TestEvaluateParentCompletion(t *testing.T) {
 	})
 
 	t.Run("it handles single child cancelled", func(t *testing.T) {
-		parent := makeTestTask("tick-parent1", StatusInProgress, "")
-		child := makeTestTask("tick-child1", StatusCancelled, "tick-parent1")
+		parent := newTask("tick-parent1", inProgress())
+		child := newTask("tick-child1", cancelled(), childOf("tick-parent1"))
 		tasks := []Task{parent, child}
 
 		action, shouldComplete := EvaluateParentCompletion(tasks, "tick-parent1")

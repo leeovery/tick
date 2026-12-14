@@ -2,7 +2,6 @@ package task
 
 import (
 	"testing"
-	"time"
 )
 
 // userTransition is the record of a transition the user asked for, stamped at
@@ -38,22 +37,9 @@ func assertTransition(t *testing.T, task Task, index int, want TransitionRecord)
 }
 
 func TestApplyUserTransition(t *testing.T) {
-	now := time.Date(2026, 1, 15, 10, 0, 0, 0, time.UTC)
-
-	makeTask := func(id ID, status Status, parent ID) Task {
-		return Task{
-			ID:       id,
-			Title:    "Task " + string(id),
-			Status:   status,
-			Priority: 2,
-			Parent:   parent,
-			Created:  now,
-			Updated:  now,
-		}
-	}
 
 	t.Run("it applies primary transition and returns result", func(t *testing.T) {
-		child := makeTask("tick-child1", StatusOpen, "")
+		child := newTask("tick-child1")
 		tasks := []Task{child}
 
 		result, cascades, err := ApplyUserTransition(tasks, &tasks[0], "start", transitionAt())
@@ -76,7 +62,7 @@ func TestApplyUserTransition(t *testing.T) {
 	})
 
 	t.Run("it records transition history on primary task", func(t *testing.T) {
-		child := makeTask("tick-child1", StatusOpen, "")
+		child := newTask("tick-child1")
 		tasks := []Task{child}
 
 		_, _, err := ApplyUserTransition(tasks, &tasks[0], "start", transitionAt())
@@ -88,8 +74,8 @@ func TestApplyUserTransition(t *testing.T) {
 	})
 
 	t.Run("it applies single-level upward start cascade", func(t *testing.T) {
-		parent := makeTask("tick-parent1", StatusOpen, "")
-		child := makeTask("tick-child1", StatusOpen, "tick-parent1")
+		parent := newTask("tick-parent1")
+		child := newTask("tick-child1", childOf("tick-parent1"))
 		tasks := []Task{parent, child}
 
 		result, cascades, err := ApplyUserTransition(tasks, &tasks[1], "start", transitionAt())
@@ -118,9 +104,9 @@ func TestApplyUserTransition(t *testing.T) {
 	})
 
 	t.Run("it applies multi-level downward cancel cascade", func(t *testing.T) {
-		grandparent := makeTask("tick-gp1", StatusInProgress, "")
-		parent := makeTask("tick-parent1", StatusInProgress, "tick-gp1")
-		child := makeTask("tick-child1", StatusOpen, "tick-parent1")
+		grandparent := newTask("tick-gp1", inProgress())
+		parent := newTask("tick-parent1", inProgress(), childOf("tick-gp1"))
+		child := newTask("tick-child1", childOf("tick-parent1"))
 		tasks := []Task{grandparent, parent, child}
 
 		_, cascades, err := ApplyUserTransition(tasks, &tasks[0], "cancel", transitionAt())
@@ -150,11 +136,10 @@ func TestApplyUserTransition(t *testing.T) {
 		// grandparent has parent as only child, parent has child1(done) and child2(open)
 		// When we done child2, all parent's children become terminal -> parent auto-done
 		// Then grandparent's only child (parent) is terminal -> grandparent auto-done
-		grandparent := makeTask("tick-gp1", StatusInProgress, "")
-		parent := makeTask("tick-parent1", StatusInProgress, "tick-gp1")
-		child1 := makeTask("tick-child1", StatusDone, "tick-parent1")
-		child1.Closed = closedTime()
-		child2 := makeTask("tick-child2", StatusOpen, "tick-parent1")
+		grandparent := newTask("tick-gp1", inProgress())
+		parent := newTask("tick-parent1", inProgress(), childOf("tick-gp1"))
+		child1 := newTask("tick-child1", done(), childOf("tick-parent1"))
+		child2 := newTask("tick-child2", childOf("tick-parent1"))
 		tasks := []Task{grandparent, parent, child1, child2}
 
 		_, cascades, err := ApplyUserTransition(tasks, &tasks[3], "done", transitionAt())
@@ -193,8 +178,8 @@ func TestApplyUserTransition(t *testing.T) {
 	})
 
 	t.Run("it stamps every task it changes with the time it is given", func(t *testing.T) {
-		parent := makeTask("tick-parent1", StatusInProgress, "")
-		child := makeTask("tick-child1", StatusOpen, "tick-parent1")
+		parent := newTask("tick-parent1", inProgress())
+		child := newTask("tick-child1", childOf("tick-parent1"))
 		tasks := []Task{parent, child}
 
 		_, _, err := ApplyUserTransition(tasks, &tasks[1], "done", transitionAt())
@@ -215,9 +200,9 @@ func TestApplyUserTransition(t *testing.T) {
 	t.Run("it deduplicates via seen-map", func(t *testing.T) {
 		// Parent with two children. When parent is cancelled, both children get cancel cascade.
 		// The seen-map should prevent processing either child twice even if somehow enqueued again.
-		parent := makeTask("tick-parent1", StatusInProgress, "")
-		child1 := makeTask("tick-child1", StatusOpen, "tick-parent1")
-		child2 := makeTask("tick-child2", StatusOpen, "tick-parent1")
+		parent := newTask("tick-parent1", inProgress())
+		child1 := newTask("tick-child1", childOf("tick-parent1"))
+		child2 := newTask("tick-child2", childOf("tick-parent1"))
 		tasks := []Task{parent, child1, child2}
 
 		_, cascades, err := ApplyUserTransition(tasks, &tasks[0], "cancel", transitionAt())
@@ -238,7 +223,7 @@ func TestApplyUserTransition(t *testing.T) {
 	})
 
 	t.Run("it returns empty cascades for leaf task", func(t *testing.T) {
-		leaf := makeTask("tick-leaf1", StatusOpen, "")
+		leaf := newTask("tick-leaf1")
 		tasks := []Task{leaf}
 
 		_, cascades, err := ApplyUserTransition(tasks, &tasks[0], "start", transitionAt())
@@ -252,8 +237,7 @@ func TestApplyUserTransition(t *testing.T) {
 	})
 
 	t.Run("it returns error for invalid primary transition", func(t *testing.T) {
-		task := makeTask("tick-task1", StatusDone, "")
-		task.Closed = closedTime()
+		task := newTask("tick-task1", done())
 		originalStatus := task.Status
 		tasks := []Task{task}
 
@@ -274,12 +258,9 @@ func TestApplyUserTransition(t *testing.T) {
 	t.Run("it handles reopen cascade chain", func(t *testing.T) {
 		// done grandparent -> done parent -> done child
 		// Reopen child -> parent should reopen (Rule 5) -> grandparent should reopen (Rule 5)
-		grandparent := makeTask("tick-gp1", StatusDone, "")
-		grandparent.Closed = closedTime()
-		parent := makeTask("tick-parent1", StatusDone, "tick-gp1")
-		parent.Closed = closedTime()
-		child := makeTask("tick-child1", StatusDone, "tick-parent1")
-		child.Closed = closedTime()
+		grandparent := newTask("tick-gp1", done())
+		parent := newTask("tick-parent1", done(), childOf("tick-gp1"))
+		child := newTask("tick-child1", done(), childOf("tick-parent1"))
 		tasks := []Task{grandparent, parent, child}
 
 		_, cascades, err := ApplyUserTransition(tasks, &tasks[2], "reopen", transitionAt())
@@ -320,8 +301,8 @@ func TestApplyUserTransition(t *testing.T) {
 	})
 
 	t.Run("it records auto transitions on all cascaded tasks", func(t *testing.T) {
-		parent := makeTask("tick-parent1", StatusOpen, "")
-		child := makeTask("tick-child1", StatusOpen, "tick-parent1")
+		parent := newTask("tick-parent1")
+		child := newTask("tick-child1", childOf("tick-parent1"))
 		tasks := []Task{parent, child}
 
 		_, _, err := ApplyUserTransition(tasks, &tasks[1], "start", transitionAt())
@@ -337,10 +318,8 @@ func TestApplyUserTransition(t *testing.T) {
 	})
 
 	t.Run("it blocks reopen under cancelled direct parent", func(t *testing.T) {
-		parent := makeTask("tick-parent1", StatusCancelled, "")
-		parent.Closed = closedTime()
-		child := makeTask("tick-child1", StatusCancelled, "tick-parent1")
-		child.Closed = closedTime()
+		parent := newTask("tick-parent1", cancelled())
+		child := newTask("tick-child1", cancelled(), childOf("tick-parent1"))
 		tasks := []Task{parent, child}
 
 		_, _, err := ApplyUserTransition(tasks, &tasks[1], "reopen", transitionAt())
@@ -360,8 +339,7 @@ func TestApplyUserTransition(t *testing.T) {
 	})
 
 	t.Run("it allows reopen with no parent", func(t *testing.T) {
-		child := makeTask("tick-child1", StatusCancelled, "")
-		child.Closed = closedTime()
+		child := newTask("tick-child1", cancelled())
 		tasks := []Task{child}
 
 		_, _, err := ApplyUserTransition(tasks, &tasks[0], "reopen", transitionAt())
@@ -375,9 +353,8 @@ func TestApplyUserTransition(t *testing.T) {
 	})
 
 	t.Run("it allows reopen under open parent", func(t *testing.T) {
-		parent := makeTask("tick-parent1", StatusOpen, "")
-		child := makeTask("tick-child1", StatusDone, "tick-parent1")
-		child.Closed = closedTime()
+		parent := newTask("tick-parent1")
+		child := newTask("tick-child1", done(), childOf("tick-parent1"))
 		tasks := []Task{parent, child}
 
 		_, _, err := ApplyUserTransition(tasks, &tasks[1], "reopen", transitionAt())
@@ -391,10 +368,8 @@ func TestApplyUserTransition(t *testing.T) {
 	})
 
 	t.Run("it allows reopen under done parent", func(t *testing.T) {
-		parent := makeTask("tick-parent1", StatusDone, "")
-		parent.Closed = closedTime()
-		child := makeTask("tick-child1", StatusDone, "tick-parent1")
-		child.Closed = closedTime()
+		parent := newTask("tick-parent1", done())
+		child := newTask("tick-child1", done(), childOf("tick-parent1"))
 		tasks := []Task{parent, child}
 
 		_, _, err := ApplyUserTransition(tasks, &tasks[1], "reopen", transitionAt())
@@ -408,9 +383,8 @@ func TestApplyUserTransition(t *testing.T) {
 	})
 
 	t.Run("it allows reopen under in_progress parent", func(t *testing.T) {
-		parent := makeTask("tick-parent1", StatusInProgress, "")
-		child := makeTask("tick-child1", StatusDone, "tick-parent1")
-		child.Closed = closedTime()
+		parent := newTask("tick-parent1", inProgress())
+		child := newTask("tick-child1", done(), childOf("tick-parent1"))
 		tasks := []Task{parent, child}
 
 		_, _, err := ApplyUserTransition(tasks, &tasks[1], "reopen", transitionAt())
@@ -424,12 +398,9 @@ func TestApplyUserTransition(t *testing.T) {
 	})
 
 	t.Run("it allows reopen when grandparent is cancelled but direct parent is not", func(t *testing.T) {
-		grandparent := makeTask("tick-gp1", StatusCancelled, "")
-		grandparent.Closed = closedTime()
-		parent := makeTask("tick-parent1", StatusDone, "tick-gp1")
-		parent.Closed = closedTime()
-		child := makeTask("tick-child1", StatusDone, "tick-parent1")
-		child.Closed = closedTime()
+		grandparent := newTask("tick-gp1", cancelled())
+		parent := newTask("tick-parent1", done(), childOf("tick-gp1"))
+		child := newTask("tick-child1", done(), childOf("tick-parent1"))
 		tasks := []Task{grandparent, parent, child}
 
 		_, _, err := ApplyUserTransition(tasks, &tasks[2], "reopen", transitionAt())
@@ -443,8 +414,7 @@ func TestApplyUserTransition(t *testing.T) {
 	})
 
 	t.Run("it proceeds with reopen when parent ID references non-existent task", func(t *testing.T) {
-		child := makeTask("tick-child1", StatusCancelled, "tick-missing")
-		child.Closed = closedTime()
+		child := newTask("tick-child1", cancelled(), childOf("tick-missing"))
 		tasks := []Task{child}
 
 		_, _, err := ApplyUserTransition(tasks, &tasks[0], "reopen", transitionAt())
@@ -458,9 +428,8 @@ func TestApplyUserTransition(t *testing.T) {
 	})
 
 	t.Run("it skips Rule 9 check for non-reopen actions", func(t *testing.T) {
-		parent := makeTask("tick-parent1", StatusCancelled, "")
-		parent.Closed = closedTime()
-		child := makeTask("tick-child1", StatusOpen, "tick-parent1")
+		parent := newTask("tick-parent1", cancelled())
+		child := newTask("tick-child1", childOf("tick-parent1"))
 		tasks := []Task{parent, child}
 
 		_, _, err := ApplyUserTransition(tasks, &tasks[1], "start", transitionAt())
@@ -474,8 +443,8 @@ func TestApplyUserTransition(t *testing.T) {
 	})
 
 	t.Run("it records auto=false on primary target for user transition", func(t *testing.T) {
-		parent := makeTask("tick-parent1", StatusOpen, "")
-		child := makeTask("tick-child1", StatusOpen, "tick-parent1")
+		parent := newTask("tick-parent1")
+		child := newTask("tick-child1", childOf("tick-parent1"))
 		tasks := []Task{parent, child}
 
 		_, _, err := ApplyUserTransition(tasks, &tasks[1], "start", transitionAt())
@@ -491,9 +460,8 @@ func TestApplyUserTransition(t *testing.T) {
 
 	t.Run("it records auto=true on primary target for system transition", func(t *testing.T) {
 		// Simulate Rule 6: done parent being reopened by system when child is added.
-		parent := makeTask("tick-parent1", StatusDone, "")
-		parent.Closed = closedTime()
-		child := makeTask("tick-child1", StatusOpen, "tick-parent1")
+		parent := newTask("tick-parent1", done())
+		child := newTask("tick-child1", childOf("tick-parent1"))
 		tasks := []Task{parent, child}
 
 		_, _, err := ApplySystemTransition(tasks, &tasks[0], "reopen", transitionAt())

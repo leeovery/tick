@@ -5,49 +5,73 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/leeovery/tick/internal/testutil"
 )
 
-// seededAt is when every seeded task was last written, and writeAt when the
-// write under test runs.
+// built is when a task newTask builds was created and last updated, and closed
+// when it is done or cancelled: a day before writeAt, as tasktest.Built is
+// before testutil.Stamp. writeAt is when the write under test runs.
 var (
-	seededAt = time.Date(2026, 3, 7, 12, 0, 0, 0, time.UTC)
-	writeAt  = time.Date(2026, 3, 7, 13, 0, 0, 0, time.UTC)
+	built   = testutil.Stamp.Add(-24 * time.Hour)
+	writeAt = testutil.Stamp
 )
 
-// seeded is a stored task with id and status, last written at seededAt, closed
-// then when status is terminal, shaped further by opts.
-func seeded(id ID, status Status, opts ...func(*Task)) Task {
+// taskOption shapes a task newTask builds.
+type taskOption func(*Task)
+
+// newTask builds an open task with id, titled "Task <id>", at the default
+// priority, created and last updated at built, shaped further by opts in order.
+// A task opts leave done or cancelled with no closing time is closed as last
+// updated. It is tasktest.New for this package's own tests, which can't import
+// tasktest: tasktest imports task. Its options are tasktest's under the same
+// names, unexported, those these tests use.
+func newTask(id ID, opts ...taskOption) Task {
 	t := Task{
 		ID:       id,
 		Title:    "Task " + string(id),
-		Status:   status,
-		Priority: 2,
-		Created:  seededAt,
-		Updated:  seededAt,
-	}
-	if status.IsTerminal() {
-		t.Closed = new(seededAt)
+		Status:   StatusOpen,
+		Priority: PriorityDefault,
+		Created:  built,
+		Updated:  built,
 	}
 	for _, opt := range opts {
 		opt(&t)
 	}
+	if t.Status.IsTerminal() && t.Closed == nil {
+		t.Closed = new(t.Updated)
+	}
 	return t
 }
 
-func childOf(parent ID) func(*Task) {
+func inProgress() taskOption { return inStatus(StatusInProgress) }
+
+func done() taskOption { return inStatus(StatusDone) }
+
+func cancelled() taskOption { return inStatus(StatusCancelled) }
+
+func inStatus(status Status) taskOption {
+	return func(t *Task) { t.Status = status }
+}
+
+func titled(title string) taskOption {
+	return func(t *Task) { t.Title = title }
+}
+
+func childOf(parent ID) taskOption {
 	return func(t *Task) { t.Parent = parent }
 }
 
-func blockedBy(ids ...ID) func(*Task) {
+func blockedBy(ids ...ID) taskOption {
 	return func(t *Task) { t.BlockedBy = ids }
 }
 
-func withSeq(seq int) func(*Task) {
+func sequenced(seq int) taskOption {
 	return func(t *Task) { t.Seq = seq }
 }
 
-// reopenedAt is t as an automatic reopen at writeAt leaves it.
-func reopenedAt(t Task) Task {
+// autoReopened is t as an automatic reopen at writeAt leaves it.
+func autoReopened(t Task) Task {
 	t.Transitions = append(t.Transitions, TransitionRecord{From: t.Status, To: StatusOpen, At: writeAt, Auto: true})
 	t.Status = StatusOpen
 	t.Updated = writeAt
@@ -55,8 +79,8 @@ func reopenedAt(t Task) Task {
 	return t
 }
 
-// closedAt is t as an automatic move to status at writeAt leaves it.
-func closedAt(t Task, status Status) Task {
+// autoClosed is t as an automatic move to status at writeAt leaves it.
+func autoClosed(t Task, status Status) Task {
 	t.Transitions = append(t.Transitions, TransitionRecord{From: t.Status, To: status, At: writeAt, Auto: true})
 	t.Status = status
 	t.Updated = writeAt

@@ -8,24 +8,6 @@ import (
 	"time"
 )
 
-func makeTask(status Status, closed *time.Time) *Task {
-	now := time.Date(2026, 1, 15, 10, 0, 0, 0, time.UTC)
-	return &Task{
-		ID:       "tick-a1b2c3",
-		Title:    "Test task",
-		Status:   status,
-		Priority: 2,
-		Created:  now,
-		Updated:  now,
-		Closed:   closed,
-	}
-}
-
-func closedTime() *time.Time {
-	t := time.Date(2026, 1, 16, 12, 0, 0, 0, time.UTC)
-	return &t
-}
-
 // transitionAt is the time the tests pass to the functions that stamp it.
 func transitionAt() time.Time {
 	return time.Date(2026, 2, 3, 9, 30, 15, 0, time.UTC)
@@ -37,62 +19,54 @@ func TestChangeStatus_ValidTransitions(t *testing.T) {
 		command    Action
 		fromStatus Status
 		toStatus   Status
-		closed     *time.Time
 	}{
 		{
 			name:       "it transitions open to in_progress via start",
 			command:    "start",
 			fromStatus: StatusOpen,
 			toStatus:   StatusInProgress,
-			closed:     nil,
 		},
 		{
 			name:       "it transitions open to done via done",
 			command:    "done",
 			fromStatus: StatusOpen,
 			toStatus:   StatusDone,
-			closed:     nil,
 		},
 		{
 			name:       "it transitions in_progress to done via done",
 			command:    "done",
 			fromStatus: StatusInProgress,
 			toStatus:   StatusDone,
-			closed:     nil,
 		},
 		{
 			name:       "it transitions open to cancelled via cancel",
 			command:    "cancel",
 			fromStatus: StatusOpen,
 			toStatus:   StatusCancelled,
-			closed:     nil,
 		},
 		{
 			name:       "it transitions in_progress to cancelled via cancel",
 			command:    "cancel",
 			fromStatus: StatusInProgress,
 			toStatus:   StatusCancelled,
-			closed:     nil,
 		},
 		{
 			name:       "it transitions done to open via reopen",
 			command:    "reopen",
 			fromStatus: StatusDone,
 			toStatus:   StatusOpen,
-			closed:     closedTime(),
 		},
 		{
 			name:       "it transitions cancelled to open via reopen",
 			command:    "reopen",
 			fromStatus: StatusCancelled,
 			toStatus:   StatusOpen,
-			closed:     closedTime(),
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			task := makeTask(tt.fromStatus, tt.closed)
+			task := new(newTask("tick-a1b2c3", inStatus(tt.fromStatus)))
 
 			result, err := changeStatus(task, tt.command, transitionAt())
 			if err != nil {
@@ -120,7 +94,6 @@ func TestChangeStatus_InvalidTransitions(t *testing.T) {
 		name       string
 		command    Action
 		fromStatus Status
-		closed     *time.Time
 		want       string
 	}{
 		{
@@ -134,42 +107,36 @@ func TestChangeStatus_InvalidTransitions(t *testing.T) {
 			command:    "start",
 			fromStatus: StatusDone,
 			want:       "cannot start task tick-a1b2c3 — status is 'done'",
-			closed:     closedTime(),
 		},
 		{
 			name:       "it rejects start on cancelled task",
 			command:    "start",
 			fromStatus: StatusCancelled,
 			want:       "cannot start task tick-a1b2c3 — status is 'cancelled'",
-			closed:     closedTime(),
 		},
 		{
 			name:       "it rejects done on done task",
 			command:    "done",
 			fromStatus: StatusDone,
 			want:       "cannot complete task tick-a1b2c3 — status is 'done'",
-			closed:     closedTime(),
 		},
 		{
 			name:       "it rejects done on cancelled task",
 			command:    "done",
 			fromStatus: StatusCancelled,
 			want:       "cannot complete task tick-a1b2c3 — status is 'cancelled'",
-			closed:     closedTime(),
 		},
 		{
 			name:       "it rejects cancel on done task",
 			command:    "cancel",
 			fromStatus: StatusDone,
 			want:       "cannot cancel task tick-a1b2c3 — status is 'done'",
-			closed:     closedTime(),
 		},
 		{
 			name:       "it rejects cancel on cancelled task",
 			command:    "cancel",
 			fromStatus: StatusCancelled,
 			want:       "cannot cancel task tick-a1b2c3 — status is 'cancelled'",
-			closed:     closedTime(),
 		},
 		{
 			name:       "it rejects reopen on open task",
@@ -187,7 +154,7 @@ func TestChangeStatus_InvalidTransitions(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			task := makeTask(tt.fromStatus, tt.closed)
+			task := new(newTask("tick-a1b2c3", inStatus(tt.fromStatus)))
 
 			_, err := changeStatus(task, tt.command, transitionAt())
 			if err == nil {
@@ -203,7 +170,7 @@ func TestChangeStatus_InvalidTransitions(t *testing.T) {
 
 func TestChangeStatus_NoModificationOnError(t *testing.T) {
 	t.Run("it does not modify task on invalid transition", func(t *testing.T) {
-		original := makeTask(StatusDone, closedTime())
+		original := new(newTask("tick-a1b2c3", done()))
 		originalStatus := original.Status
 		originalUpdated := original.Updated
 		originalClosed := *original.Closed
@@ -229,7 +196,7 @@ func TestChangeStatus_NoModificationOnError(t *testing.T) {
 
 func TestChangeStatus_ClosedTimestamp(t *testing.T) {
 	t.Run("it sets closed timestamp when transitioning to done", func(t *testing.T) {
-		task := makeTask(StatusOpen, nil)
+		task := new(newTask("tick-a1b2c3"))
 
 		_, err := changeStatus(task, "done", transitionAt())
 		if err != nil {
@@ -245,7 +212,7 @@ func TestChangeStatus_ClosedTimestamp(t *testing.T) {
 	})
 
 	t.Run("it sets closed timestamp when transitioning to cancelled", func(t *testing.T) {
-		task := makeTask(StatusOpen, nil)
+		task := new(newTask("tick-a1b2c3"))
 
 		_, err := changeStatus(task, "cancel", transitionAt())
 		if err != nil {
@@ -261,7 +228,7 @@ func TestChangeStatus_ClosedTimestamp(t *testing.T) {
 	})
 
 	t.Run("it clears closed timestamp when reopening", func(t *testing.T) {
-		task := makeTask(StatusDone, closedTime())
+		task := new(newTask("tick-a1b2c3", done()))
 
 		_, err := changeStatus(task, "reopen", transitionAt())
 		if err != nil {
@@ -279,17 +246,16 @@ func TestChangeStatus_UpdatedTimestamp(t *testing.T) {
 		commands := []struct {
 			command Action
 			status  Status
-			closed  *time.Time
 		}{
-			{"start", StatusOpen, nil},
-			{"done", StatusOpen, nil},
-			{"cancel", StatusInProgress, nil},
-			{"reopen", StatusDone, closedTime()},
+			{"start", StatusOpen},
+			{"done", StatusOpen},
+			{"cancel", StatusInProgress},
+			{"reopen", StatusDone},
 		}
 
 		for _, cmd := range commands {
 			t.Run(string(cmd.command), func(t *testing.T) {
-				task := makeTask(cmd.status, cmd.closed)
+				task := new(newTask("tick-a1b2c3", inStatus(cmd.status)))
 
 				_, err := changeStatus(task, cmd.command, transitionAt())
 				if err != nil {
@@ -345,8 +311,8 @@ func TestValidateAddDepOverAStoreHeldInMixedCase(t *testing.T) {
 func TestValidateAddDep(t *testing.T) {
 	t.Run("it allows valid dependency between unrelated tasks", func(t *testing.T) {
 		tasks := []Task{
-			{ID: "tick-aaa"},
-			{ID: "tick-bbb"},
+			newTask("tick-aaa"),
+			newTask("tick-bbb"),
 		}
 
 		err := ValidateAddDep(tasks, "tick-aaa", "tick-bbb")
@@ -357,7 +323,7 @@ func TestValidateAddDep(t *testing.T) {
 
 	t.Run("it rejects direct self-reference", func(t *testing.T) {
 		tasks := []Task{
-			{ID: "tick-aaa"},
+			newTask("tick-aaa"),
 		}
 
 		err := ValidateAddDep(tasks, "tick-aaa", "tick-aaa")
@@ -373,8 +339,8 @@ func TestValidateAddDep(t *testing.T) {
 
 	t.Run("it rejects 2-node cycle with path", func(t *testing.T) {
 		tasks := []Task{
-			{ID: "tick-aaa", BlockedBy: []ID{"tick-bbb"}},
-			{ID: "tick-bbb"},
+			newTask("tick-aaa", blockedBy("tick-bbb")),
+			newTask("tick-bbb"),
 		}
 
 		err := ValidateAddDep(tasks, "tick-bbb", "tick-aaa")
@@ -390,9 +356,9 @@ func TestValidateAddDep(t *testing.T) {
 
 	t.Run("it rejects 3+ node cycle with full path", func(t *testing.T) {
 		tasks := []Task{
-			{ID: "tick-aaa", BlockedBy: []ID{"tick-bbb"}},
-			{ID: "tick-bbb", BlockedBy: []ID{"tick-ccc"}},
-			{ID: "tick-ccc"},
+			newTask("tick-aaa", blockedBy("tick-bbb")),
+			newTask("tick-bbb", blockedBy("tick-ccc")),
+			newTask("tick-ccc"),
 		}
 
 		err := ValidateAddDep(tasks, "tick-ccc", "tick-aaa")
@@ -408,8 +374,8 @@ func TestValidateAddDep(t *testing.T) {
 
 	t.Run("it rejects child blocked by own parent", func(t *testing.T) {
 		tasks := []Task{
-			{ID: "tick-parent"},
-			{ID: "tick-child", Parent: "tick-parent"},
+			newTask("tick-parent"),
+			newTask("tick-child", childOf("tick-parent")),
 		}
 
 		err := ValidateAddDep(tasks, "tick-child", "tick-parent")
@@ -425,8 +391,8 @@ func TestValidateAddDep(t *testing.T) {
 
 	t.Run("it allows parent blocked by own child", func(t *testing.T) {
 		tasks := []Task{
-			{ID: "tick-parent"},
-			{ID: "tick-child", Parent: "tick-parent"},
+			newTask("tick-parent"),
+			newTask("tick-child", childOf("tick-parent")),
 		}
 
 		err := ValidateAddDep(tasks, "tick-parent", "tick-child")
@@ -437,9 +403,9 @@ func TestValidateAddDep(t *testing.T) {
 
 	t.Run("it allows sibling dependencies", func(t *testing.T) {
 		tasks := []Task{
-			{ID: "tick-parent"},
-			{ID: "tick-sib1", Parent: "tick-parent"},
-			{ID: "tick-sib2", Parent: "tick-parent"},
+			newTask("tick-parent"),
+			newTask("tick-sib1", childOf("tick-parent")),
+			newTask("tick-sib2", childOf("tick-parent")),
 		}
 
 		err := ValidateAddDep(tasks, "tick-sib1", "tick-sib2")
@@ -450,10 +416,10 @@ func TestValidateAddDep(t *testing.T) {
 
 	t.Run("it allows cross-hierarchy dependencies", func(t *testing.T) {
 		tasks := []Task{
-			{ID: "tick-p1"},
-			{ID: "tick-p2"},
-			{ID: "tick-c1", Parent: "tick-p1"},
-			{ID: "tick-c2", Parent: "tick-p2"},
+			newTask("tick-p1"),
+			newTask("tick-p2"),
+			newTask("tick-c1", childOf("tick-p1")),
+			newTask("tick-c2", childOf("tick-p2")),
 		}
 
 		err := ValidateAddDep(tasks, "tick-c1", "tick-c2")
@@ -466,10 +432,10 @@ func TestValidateAddDep(t *testing.T) {
 		// Chain: tick-a -> tick-b -> tick-c -> tick-d (existing)
 		// Adding tick-d blocked by tick-a would create cycle
 		tasks := []Task{
-			{ID: "tick-a", BlockedBy: []ID{"tick-b"}},
-			{ID: "tick-b", BlockedBy: []ID{"tick-c"}},
-			{ID: "tick-c", BlockedBy: []ID{"tick-d"}},
-			{ID: "tick-d", BlockedBy: nil},
+			newTask("tick-a", blockedBy("tick-b")),
+			newTask("tick-b", blockedBy("tick-c")),
+			newTask("tick-c", blockedBy("tick-d")),
+			newTask("tick-d"),
 		}
 
 		err := ValidateAddDep(tasks, "tick-d", "tick-a")
@@ -485,8 +451,8 @@ func TestValidateAddDep(t *testing.T) {
 
 	t.Run("it blocks adding dependency on cancelled task", func(t *testing.T) {
 		tasks := []Task{
-			{ID: "tick-aaa", Status: StatusOpen},
-			{ID: "tick-bbb", Status: StatusCancelled},
+			newTask("tick-aaa"),
+			newTask("tick-bbb", cancelled()),
 		}
 
 		err := ValidateAddDep(tasks, "tick-aaa", "tick-bbb")
@@ -499,8 +465,8 @@ func TestValidateAddDep(t *testing.T) {
 
 	t.Run("it allows adding dependency on open task", func(t *testing.T) {
 		tasks := []Task{
-			{ID: "tick-aaa", Status: StatusOpen},
-			{ID: "tick-bbb", Status: StatusOpen},
+			newTask("tick-aaa"),
+			newTask("tick-bbb"),
 		}
 
 		err := ValidateAddDep(tasks, "tick-aaa", "tick-bbb")
@@ -511,8 +477,8 @@ func TestValidateAddDep(t *testing.T) {
 
 	t.Run("it allows adding dependency on in_progress task", func(t *testing.T) {
 		tasks := []Task{
-			{ID: "tick-aaa", Status: StatusOpen},
-			{ID: "tick-bbb", Status: StatusInProgress},
+			newTask("tick-aaa"),
+			newTask("tick-bbb", inProgress()),
 		}
 
 		err := ValidateAddDep(tasks, "tick-aaa", "tick-bbb")
@@ -523,8 +489,8 @@ func TestValidateAddDep(t *testing.T) {
 
 	t.Run("it allows adding dependency on done task", func(t *testing.T) {
 		tasks := []Task{
-			{ID: "tick-aaa", Status: StatusOpen},
-			{ID: "tick-bbb", Status: StatusDone},
+			newTask("tick-aaa"),
+			newTask("tick-bbb", done()),
 		}
 
 		err := ValidateAddDep(tasks, "tick-aaa", "tick-bbb")
@@ -535,8 +501,8 @@ func TestValidateAddDep(t *testing.T) {
 
 	t.Run("it still detects cycles after cancelled check passes", func(t *testing.T) {
 		tasks := []Task{
-			{ID: "tick-aaa", Status: StatusOpen, BlockedBy: []ID{"tick-bbb"}},
-			{ID: "tick-bbb", Status: StatusOpen},
+			newTask("tick-aaa", blockedBy("tick-bbb")),
+			newTask("tick-bbb"),
 		}
 
 		err := ValidateAddDep(tasks, "tick-bbb", "tick-aaa")
@@ -552,7 +518,7 @@ func TestValidateAddDep(t *testing.T) {
 
 func TestChangeStatus_DoesNotCheckParentStatus(t *testing.T) {
 	t.Run("it allows reopen under cancelled parent when called directly", func(t *testing.T) {
-		child := Task{ID: "tick-child", Status: StatusCancelled, Parent: "tick-parent", Closed: closedTime()}
+		child := newTask("tick-child", cancelled(), childOf("tick-parent"))
 
 		_, err := changeStatus(&child, "reopen", transitionAt())
 		if err != nil {
@@ -567,7 +533,7 @@ func TestChangeStatus_DoesNotCheckParentStatus(t *testing.T) {
 
 func TestValidateAddChild(t *testing.T) {
 	t.Run("it blocks adding child to cancelled parent", func(t *testing.T) {
-		parent := makeTask(StatusCancelled, closedTime())
+		parent := new(newTask("tick-a1b2c3", cancelled()))
 
 		err := ValidateAddChild(parent)
 		if err == nil {
@@ -578,7 +544,7 @@ func TestValidateAddChild(t *testing.T) {
 	})
 
 	t.Run("it allows adding child to open parent", func(t *testing.T) {
-		parent := makeTask(StatusOpen, nil)
+		parent := new(newTask("tick-a1b2c3"))
 
 		err := ValidateAddChild(parent)
 		if err != nil {
@@ -587,7 +553,7 @@ func TestValidateAddChild(t *testing.T) {
 	})
 
 	t.Run("it allows adding child to in_progress parent", func(t *testing.T) {
-		parent := makeTask(StatusInProgress, nil)
+		parent := new(newTask("tick-a1b2c3", inProgress()))
 
 		err := ValidateAddChild(parent)
 		if err != nil {
@@ -596,7 +562,7 @@ func TestValidateAddChild(t *testing.T) {
 	})
 
 	t.Run("it allows adding child to done parent", func(t *testing.T) {
-		parent := makeTask(StatusDone, closedTime())
+		parent := new(newTask("tick-a1b2c3", done()))
 
 		err := ValidateAddChild(parent)
 		if err != nil {

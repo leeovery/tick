@@ -19,9 +19,9 @@ func TestTransitionsEndAtAStoredParentCycle(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			tasks := []Task{
-				seeded("tick-cy1001", tt.status, childOf("tick-cy3001")),
-				seeded("tick-cy2001", tt.status, childOf("tick-cy1001")),
-				seeded("tick-cy3001", tt.status, childOf("tick-cy2001")),
+				newTask("tick-cy1001", inStatus(tt.status), childOf("tick-cy3001")),
+				newTask("tick-cy2001", inStatus(tt.status), childOf("tick-cy1001")),
+				newTask("tick-cy3001", inStatus(tt.status), childOf("tick-cy2001")),
 			}
 
 			_, cascades, err := ApplyUserTransition(tasks, &tasks[0], tt.action, writeAt)
@@ -49,9 +49,9 @@ func TestCascadesWalkDownAStoredParentCycleOnce(t *testing.T) {
 	for _, action := range []Action{ActionDone, ActionCancel} {
 		t.Run(string(action), func(t *testing.T) {
 			tasks := []Task{
-				seeded("tick-cy1001", StatusOpen, childOf("tick-cy3001")),
-				seeded("tick-cy2001", StatusOpen, childOf("tick-cy1001")),
-				seeded("tick-cy3001", StatusOpen, childOf("tick-cy2001")),
+				newTask("tick-cy1001", childOf("tick-cy3001")),
+				newTask("tick-cy2001", childOf("tick-cy1001")),
+				newTask("tick-cy3001", childOf("tick-cy2001")),
 			}
 
 			got := changedIDs(Cascades(tasks, &tasks[0], action))
@@ -67,9 +67,9 @@ func TestCascadesWalkDownAStoredParentCycleOnce(t *testing.T) {
 // status, with tick-kid001 hanging into it under tick-cy1001.
 func cycleWithAChild(status Status) []Task {
 	return []Task{
-		seeded("tick-cy1001", status, childOf("tick-cy2001")),
-		seeded("tick-cy2001", status, childOf("tick-cy1001")),
-		seeded("tick-kid001", status, childOf("tick-cy1001")),
+		newTask("tick-cy1001", inStatus(status), childOf("tick-cy2001")),
+		newTask("tick-cy2001", inStatus(status), childOf("tick-cy1001")),
+		newTask("tick-kid001", inStatus(status), childOf("tick-cy1001")),
 	}
 }
 

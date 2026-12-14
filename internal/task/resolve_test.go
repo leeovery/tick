@@ -70,11 +70,11 @@ func TestParseParentID(t *testing.T) {
 
 func TestResolveID(t *testing.T) {
 	tasks := []Task{
-		seeded("tick-a3f1b2", StatusOpen),
-		seeded("tick-a3f1b3", StatusOpen),
-		seeded("tick-b12345", StatusOpen),
-		seeded("tick-c0ffee", StatusOpen),
-		seeded("tick-c0ffee1", StatusOpen),
+		newTask("tick-a3f1b2"),
+		newTask("tick-a3f1b3"),
+		newTask("tick-b12345"),
+		newTask("tick-c0ffee"),
+		newTask("tick-c0ffee1"),
 	}
 	tests := []struct {
 		name  string
@@ -103,9 +103,9 @@ func TestResolveID(t *testing.T) {
 
 func TestResolveIDRefuses(t *testing.T) {
 	tasks := []Task{
-		seeded("tick-a3f1b3", StatusOpen),
-		seeded("tick-a3f1b2", StatusOpen),
-		seeded("tick-abc111", StatusOpen),
+		newTask("tick-a3f1b3"),
+		newTask("tick-a3f1b2"),
+		newTask("tick-abc111"),
 	}
 	tests := []struct {
 		name  string
@@ -134,7 +134,7 @@ func TestResolveIDRefuses(t *testing.T) {
 
 func TestIDPartial(t *testing.T) {
 	t.Run("it resolves a whole ID back to it over the longer IDs it starts", func(t *testing.T) {
-		tasks := []Task{seeded("tick-c0ffee", StatusOpen), seeded("tick-c0ffee1", StatusOpen)}
+		tasks := []Task{newTask("tick-c0ffee"), newTask("tick-c0ffee1")}
 		var id ID = "tick-c0ffee"
 
 		got, err := ResolveID(tasks, id.Partial())
@@ -146,7 +146,7 @@ func TestIDPartial(t *testing.T) {
 }
 
 func TestResolveIDs(t *testing.T) {
-	tasks := []Task{seeded("tick-a3f1b2", StatusOpen), seeded("tick-b12345", StatusOpen)}
+	tasks := []Task{newTask("tick-a3f1b2"), newTask("tick-b12345")}
 	parse := func(t *testing.T, inputs ...string) []PartialID {
 		t.Helper()
 		ps, err := ParsePartialIDs(inputs)
