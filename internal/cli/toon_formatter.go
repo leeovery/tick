@@ -50,7 +50,7 @@ type toonPriorityRow struct {
 }
 
 // FormatTaskList renders a list of tasks in TOON tabular format.
-func (f *ToonFormatter) FormatTaskList(tasks []task.Task) (string, error) {
+func (f *ToonFormatter) FormatTaskList(tasks []task.Summary) (string, error) {
 	if len(tasks) == 0 {
 		return emptyToonSection[toonTaskRow]("tasks"), nil
 	}

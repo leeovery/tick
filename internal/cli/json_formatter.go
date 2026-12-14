@@ -25,7 +25,7 @@ type jsonTaskListItem struct {
 
 // FormatTaskList renders a list of tasks as a JSON array.
 // Empty input produces "[]", never "null".
-func (f *JSONFormatter) FormatTaskList(tasks []task.Task) (string, error) {
+func (f *JSONFormatter) FormatTaskList(tasks []task.Summary) (string, error) {
 	items := make([]jsonTaskListItem, 0, len(tasks))
 	for _, t := range tasks {
 		items = append(items, jsonTaskListItem{

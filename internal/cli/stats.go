@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 
+	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
 )
 
@@ -76,10 +77,8 @@ func RunStats(in Input) error {
 			return fmt.Errorf("could not iterate priority counts: %w", err)
 		}
 
-		// Ready count: open or in_progress, no unclosed blockers, no open/in-progress children, no blocked ancestor.
-		readyQuery := "\n\t\t\tSELECT COUNT(*) FROM tasks t\n\t\t\tWHERE " + ReadyWhereClause()
-		if err := db.QueryRow(readyQuery).Scan(&stats.Ready); err != nil {
-			return fmt.Errorf("could not query ready count: %w", err)
+		if stats.Ready, err = storage.CountReady(db); err != nil {
+			return err
 		}
 
 		// Blocked count: live (open or in_progress) AND NOT ready, derived as (Open + InProgress) − Ready.

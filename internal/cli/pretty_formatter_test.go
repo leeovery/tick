@@ -14,10 +14,9 @@ func TestPrettyFormatter(t *testing.T) {
 
 	t.Run("it formats list with aligned columns", func(t *testing.T) {
 		f := &PrettyFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		tasks := []task.Task{
-			{ID: "tick-a1b2", Title: "Setup Sanctum", Status: task.StatusDone, Priority: 1, Created: now, Updated: now},
-			{ID: "tick-c3d4", Title: "Login endpoint", Status: task.StatusInProgress, Priority: 1, Created: now, Updated: now},
+		tasks := []task.Summary{
+			{ID: "tick-a1b2", Title: "Setup Sanctum", Status: task.StatusDone, Priority: 1},
+			{ID: "tick-c3d4", Title: "Login endpoint", Status: task.StatusInProgress, Priority: 1},
 		}
 		result := formatted(t).of(f.FormatTaskList(tasks))
 		expected := "" +
@@ -31,10 +30,9 @@ func TestPrettyFormatter(t *testing.T) {
 
 	t.Run("it aligns with variable-width data", func(t *testing.T) {
 		f := &PrettyFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		tasks := []task.Task{
-			{ID: "tick-a1b2c3", Title: "A short task", Status: task.StatusOpen, Priority: 0, Created: now, Updated: now},
-			{ID: "tick-d4", Title: "Another task here", Status: task.StatusInProgress, Priority: 3, Created: now, Updated: now},
+		tasks := []task.Summary{
+			{ID: "tick-a1b2c3", Title: "A short task", Status: task.StatusOpen, Priority: 0},
+			{ID: "tick-d4", Title: "Another task here", Status: task.StatusInProgress, Priority: 3},
 		}
 		result := formatted(t).of(f.FormatTaskList(tasks))
 		lines := strings.Split(result, "\n")
@@ -64,7 +62,7 @@ func TestPrettyFormatter(t *testing.T) {
 
 	t.Run("it shows No tasks found for empty list", func(t *testing.T) {
 		f := &PrettyFormatter{}
-		result := formatted(t).of(f.FormatTaskList([]task.Task{}))
+		result := formatted(t).of(f.FormatTaskList([]task.Summary{}))
 		expected := "No tasks found."
 		if result != expected {
 			t.Errorf("result = %q, want %q", result, expected)
@@ -287,10 +285,9 @@ func TestPrettyFormatter(t *testing.T) {
 
 	t.Run("it truncates long titles in list", func(t *testing.T) {
 		f := &PrettyFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		longTitle := "This is a very long title that exceeds the maximum display width for list output"
-		tasks := []task.Task{
-			{ID: "tick-a1b2", Title: longTitle, Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+		tasks := []task.Summary{
+			{ID: "tick-a1b2", Title: longTitle, Status: task.StatusOpen, Priority: 2},
 		}
 		result := formatted(t).of(f.FormatTaskList(tasks))
 		lines := strings.Split(result, "\n")
@@ -370,10 +367,9 @@ func TestPrettyFormatter(t *testing.T) {
 
 	t.Run("it shows type column in pretty list output", func(t *testing.T) {
 		f := &PrettyFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		tasks := []task.Task{
-			{ID: "tick-a1b2", Title: "Fix login bug", Status: task.StatusOpen, Priority: 1, Type: "bug", Created: now, Updated: now},
-			{ID: "tick-c3d4", Title: "Add search", Status: task.StatusInProgress, Priority: 2, Type: "feature", Created: now, Updated: now},
+		tasks := []task.Summary{
+			{ID: "tick-a1b2", Title: "Fix login bug", Status: task.StatusOpen, Priority: 1, Type: "bug"},
+			{ID: "tick-c3d4", Title: "Add search", Status: task.StatusInProgress, Priority: 2, Type: "feature"},
 		}
 		result := formatted(t).of(f.FormatTaskList(tasks))
 		lines := strings.Split(result, "\n")
@@ -405,9 +401,8 @@ func TestPrettyFormatter(t *testing.T) {
 
 	t.Run("it shows dash for unset type in pretty list", func(t *testing.T) {
 		f := &PrettyFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		tasks := []task.Task{
-			{ID: "tick-a1b2", Title: "No type task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+		tasks := []task.Summary{
+			{ID: "tick-a1b2", Title: "No type task", Status: task.StatusOpen, Priority: 2},
 		}
 		result := formatted(t).of(f.FormatTaskList(tasks))
 		lines := strings.Split(result, "\n")
@@ -597,25 +592,6 @@ func TestPrettyFormatter(t *testing.T) {
 			if !strings.Contains(result, "  "+ref) {
 				t.Errorf("should contain indented ref %q, got:\n%s", ref, result)
 			}
-		}
-	})
-
-	t.Run("it does not show refs in list output", func(t *testing.T) {
-		f := &PrettyFormatter{}
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		tasks := []task.Task{
-			{ID: "tick-a1b2", Title: "Task with refs", Status: task.StatusOpen, Priority: 2,
-				Refs: []string{"gh-123", "JIRA-456"}, Created: now, Updated: now},
-		}
-		result := formatted(t).of(f.FormatTaskList(tasks))
-		if strings.Contains(result, "gh-123") {
-			t.Errorf("list output should not contain refs, got:\n%s", result)
-		}
-		if strings.Contains(result, "JIRA-456") {
-			t.Errorf("list output should not contain refs, got:\n%s", result)
-		}
-		if strings.Contains(result, "Refs") {
-			t.Errorf("list output should not contain Refs header, got:\n%s", result)
 		}
 	})
 
