@@ -6,16 +6,22 @@ import (
 	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func TestTagFilter(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
+	now := tasktest.Built
 
 	t.Run("it filters list by single tag", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-ui1111", Title: "UI task", Status: task.StatusOpen, Priority: 2, Tags: []string{"ui"}, Created: now, Updated: now},
-			{ID: "tick-api111", Title: "API task", Status: task.StatusOpen, Priority: 2, Tags: []string{"api"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-notag1", Title: "No tag task", Status: task.StatusOpen, Priority: 2, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+			tasktest.New("tick-ui1111", tasktest.Titled("UI task"), tasktest.Tagged("ui")),
+			tasktest.New(
+				"tick-api111",
+				tasktest.Titled("API task"),
+				tasktest.Tagged("api"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New("tick-notag1", tasktest.Titled("No tag task"), tasktest.CreatedAt(now.Add(2*time.Second))),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -37,9 +43,19 @@ func TestTagFilter(t *testing.T) {
 
 	t.Run("it filters list by AND (comma-separated tags)", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-both11", Title: "Both tags", Status: task.StatusOpen, Priority: 2, Tags: []string{"ui", "backend"}, Created: now, Updated: now},
-			{ID: "tick-uionly", Title: "UI only", Status: task.StatusOpen, Priority: 2, Tags: []string{"ui"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-beonly", Title: "Backend only", Status: task.StatusOpen, Priority: 2, Tags: []string{"backend"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+			tasktest.New("tick-both11", tasktest.Titled("Both tags"), tasktest.Tagged("ui", "backend")),
+			tasktest.New(
+				"tick-uionly",
+				tasktest.Titled("UI only"),
+				tasktest.Tagged("ui"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-beonly",
+				tasktest.Titled("Backend only"),
+				tasktest.Tagged("backend"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -61,9 +77,19 @@ func TestTagFilter(t *testing.T) {
 
 	t.Run("it filters list by OR (multiple --tag flags)", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-ui1111", Title: "UI task", Status: task.StatusOpen, Priority: 2, Tags: []string{"ui"}, Created: now, Updated: now},
-			{ID: "tick-api111", Title: "API task", Status: task.StatusOpen, Priority: 2, Tags: []string{"api"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-other1", Title: "Other task", Status: task.StatusOpen, Priority: 2, Tags: []string{"docs"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+			tasktest.New("tick-ui1111", tasktest.Titled("UI task"), tasktest.Tagged("ui")),
+			tasktest.New(
+				"tick-api111",
+				tasktest.Titled("API task"),
+				tasktest.Tagged("api"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-other1",
+				tasktest.Titled("Other task"),
+				tasktest.Tagged("docs"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -85,10 +111,25 @@ func TestTagFilter(t *testing.T) {
 
 	t.Run("it filters list by AND/OR composition (--tag ui,backend --tag api)", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-both11", Title: "Both ui+backend", Status: task.StatusOpen, Priority: 2, Tags: []string{"ui", "backend"}, Created: now, Updated: now},
-			{ID: "tick-uionly", Title: "UI only", Status: task.StatusOpen, Priority: 2, Tags: []string{"ui"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-api111", Title: "API task", Status: task.StatusOpen, Priority: 2, Tags: []string{"api"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-			{ID: "tick-docs11", Title: "Docs task", Status: task.StatusOpen, Priority: 2, Tags: []string{"docs"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
+			tasktest.New("tick-both11", tasktest.Titled("Both ui+backend"), tasktest.Tagged("ui", "backend")),
+			tasktest.New(
+				"tick-uionly",
+				tasktest.Titled("UI only"),
+				tasktest.Tagged("ui"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-api111",
+				tasktest.Titled("API task"),
+				tasktest.Tagged("api"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
+			tasktest.New(
+				"tick-docs11",
+				tasktest.Titled("Docs task"),
+				tasktest.Tagged("docs"),
+				tasktest.CreatedAt(now.Add(3*time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -113,7 +154,7 @@ func TestTagFilter(t *testing.T) {
 
 	t.Run("it returns empty list when no tasks match tag filter", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-ui1111", Title: "UI task", Status: task.StatusOpen, Priority: 2, Tags: []string{"ui"}, Created: now, Updated: now},
+			tasktest.New("tick-ui1111", tasktest.Titled("UI task"), tasktest.Tagged("ui")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -143,8 +184,13 @@ func TestTagFilter(t *testing.T) {
 
 	t.Run("it normalizes tag filter input to lowercase", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-ui1111", Title: "UI task", Status: task.StatusOpen, Priority: 2, Tags: []string{"ui"}, Created: now, Updated: now},
-			{ID: "tick-api111", Title: "API task", Status: task.StatusOpen, Priority: 2, Tags: []string{"api"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			tasktest.New("tick-ui1111", tasktest.Titled("UI task"), tasktest.Tagged("ui")),
+			tasktest.New(
+				"tick-api111",
+				tasktest.Titled("API task"),
+				tasktest.Tagged("api"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -163,8 +209,13 @@ func TestTagFilter(t *testing.T) {
 
 	t.Run("it filters ready tasks by tag", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-ui1111", Title: "UI ready", Status: task.StatusOpen, Priority: 2, Tags: []string{"ui"}, Created: now, Updated: now},
-			{ID: "tick-api111", Title: "API ready", Status: task.StatusOpen, Priority: 2, Tags: []string{"api"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			tasktest.New("tick-ui1111", tasktest.Titled("UI ready"), tasktest.Tagged("ui")),
+			tasktest.New(
+				"tick-api111",
+				tasktest.Titled("API ready"),
+				tasktest.Tagged("api"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -183,9 +234,21 @@ func TestTagFilter(t *testing.T) {
 
 	t.Run("it filters blocked tasks by tag", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-blk000", Title: "Blocker", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-ui1111", Title: "UI blocked", Status: task.StatusOpen, Priority: 2, Tags: []string{"ui"}, BlockedBy: []task.ID{"tick-blk000"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-api111", Title: "API blocked", Status: task.StatusOpen, Priority: 2, Tags: []string{"api"}, BlockedBy: []task.ID{"tick-blk000"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+			tasktest.New("tick-blk000", tasktest.Titled("Blocker")),
+			tasktest.New(
+				"tick-ui1111",
+				tasktest.Titled("UI blocked"),
+				tasktest.BlockedBy("tick-blk000"),
+				tasktest.Tagged("ui"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-api111",
+				tasktest.Titled("API blocked"),
+				tasktest.BlockedBy("tick-blk000"),
+				tasktest.Tagged("api"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -204,9 +267,20 @@ func TestTagFilter(t *testing.T) {
 
 	t.Run("it combines --tag with --status filter", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-ui1111", Title: "UI open", Status: task.StatusOpen, Priority: 2, Tags: []string{"ui"}, Created: now, Updated: now},
-			{ID: "tick-ui2222", Title: "UI in progress", Status: task.StatusInProgress, Priority: 2, Tags: []string{"ui"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-api111", Title: "API open", Status: task.StatusOpen, Priority: 2, Tags: []string{"api"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+			tasktest.New("tick-ui1111", tasktest.Titled("UI open"), tasktest.Tagged("ui")),
+			tasktest.New(
+				"tick-ui2222",
+				tasktest.Titled("UI in progress"),
+				tasktest.InProgress(),
+				tasktest.Tagged("ui"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-api111",
+				tasktest.Titled("API open"),
+				tasktest.Tagged("api"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -228,9 +302,20 @@ func TestTagFilter(t *testing.T) {
 
 	t.Run("it combines --tag with --priority filter", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-ui1111", Title: "UI p1", Status: task.StatusOpen, Priority: 1, Tags: []string{"ui"}, Created: now, Updated: now},
-			{ID: "tick-ui2222", Title: "UI p2", Status: task.StatusOpen, Priority: 2, Tags: []string{"ui"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-api111", Title: "API p1", Status: task.StatusOpen, Priority: 1, Tags: []string{"api"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+			tasktest.New("tick-ui1111", tasktest.Titled("UI p1"), tasktest.Prioritised(1), tasktest.Tagged("ui")),
+			tasktest.New(
+				"tick-ui2222",
+				tasktest.Titled("UI p2"),
+				tasktest.Tagged("ui"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-api111",
+				tasktest.Titled("API p1"),
+				tasktest.Prioritised(1),
+				tasktest.Tagged("api"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -252,10 +337,27 @@ func TestTagFilter(t *testing.T) {
 
 	t.Run("it combines --tag with --parent filter", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-parent", Title: "Parent task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-ui1111", Title: "UI child", Status: task.StatusOpen, Priority: 2, Tags: []string{"ui"}, Parent: "tick-parent", Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-api111", Title: "API child", Status: task.StatusOpen, Priority: 2, Tags: []string{"api"}, Parent: "tick-parent", Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-			{ID: "tick-ui2222", Title: "UI non-child", Status: task.StatusOpen, Priority: 2, Tags: []string{"ui"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
+			tasktest.New("tick-parent", tasktest.Titled("Parent task")),
+			tasktest.New(
+				"tick-ui1111",
+				tasktest.Titled("UI child"),
+				tasktest.ChildOf("tick-parent"),
+				tasktest.Tagged("ui"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-api111",
+				tasktest.Titled("API child"),
+				tasktest.ChildOf("tick-parent"),
+				tasktest.Tagged("api"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
+			tasktest.New(
+				"tick-ui2222",
+				tasktest.Titled("UI non-child"),
+				tasktest.Tagged("ui"),
+				tasktest.CreatedAt(now.Add(3*time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -277,10 +379,27 @@ func TestTagFilter(t *testing.T) {
 
 	t.Run("it combines --tag with --count flag", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-ui1111", Title: "UI 1", Status: task.StatusOpen, Priority: 1, Tags: []string{"ui"}, Created: now, Updated: now},
-			{ID: "tick-ui2222", Title: "UI 2", Status: task.StatusOpen, Priority: 2, Tags: []string{"ui"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-ui3333", Title: "UI 3", Status: task.StatusOpen, Priority: 3, Tags: []string{"ui"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-			{ID: "tick-api111", Title: "API task", Status: task.StatusOpen, Priority: 1, Tags: []string{"api"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
+			tasktest.New("tick-ui1111", tasktest.Titled("UI 1"), tasktest.Prioritised(1), tasktest.Tagged("ui")),
+			tasktest.New(
+				"tick-ui2222",
+				tasktest.Titled("UI 2"),
+				tasktest.Tagged("ui"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-ui3333",
+				tasktest.Titled("UI 3"),
+				tasktest.Prioritised(3),
+				tasktest.Tagged("ui"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
+			tasktest.New(
+				"tick-api111",
+				tasktest.Titled("API task"),
+				tasktest.Prioritised(1),
+				tasktest.Tagged("api"),
+				tasktest.CreatedAt(now.Add(3*time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -307,9 +426,14 @@ func TestTagFilter(t *testing.T) {
 
 	t.Run("it returns all tasks when --tag not specified", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-ui1111", Title: "UI task", Status: task.StatusOpen, Priority: 2, Tags: []string{"ui"}, Created: now, Updated: now},
-			{ID: "tick-api111", Title: "API task", Status: task.StatusOpen, Priority: 2, Tags: []string{"api"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-notag1", Title: "No tag task", Status: task.StatusOpen, Priority: 2, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+			tasktest.New("tick-ui1111", tasktest.Titled("UI task"), tasktest.Tagged("ui")),
+			tasktest.New(
+				"tick-api111",
+				tasktest.Titled("API task"),
+				tasktest.Tagged("api"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New("tick-notag1", tasktest.Titled("No tag task"), tasktest.CreatedAt(now.Add(2*time.Second))),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 

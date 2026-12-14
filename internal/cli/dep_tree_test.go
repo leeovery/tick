@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func TestDepTreeWiring(t *testing.T) {
@@ -180,8 +181,13 @@ func assertJSONDepTreeTask(t *testing.T, node map[string]any, id string, title s
 // cycleTasks returns two tasks that block each other, so no participant is a root.
 func cycleTasks(now time.Time) []task.Task {
 	return []task.Task{
-		{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-bbb222"}, Created: now, Updated: now},
-		{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-aaa111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+		tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-bbb222")),
+		tasktest.New(
+			"tick-bbb222",
+			tasktest.Titled("Task B"),
+			tasktest.BlockedBy("tick-aaa111"),
+			tasktest.CreatedAt(now.Add(time.Second)),
+		),
 	}
 }
 
@@ -189,17 +195,32 @@ func cycleTasks(now time.Time) []task.Task {
 // participant of either cycle reaches the other.
 func twoCycleTasks(now time.Time) []task.Task {
 	return []task.Task{
-		{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-bbb222"}, Created: now, Updated: now},
-		{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-aaa111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-		{ID: "tick-ccc333", Title: "Task C", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-ddd444"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-		{ID: "tick-ddd444", Title: "Task D", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-ccc333"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
+		tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-bbb222")),
+		tasktest.New(
+			"tick-bbb222",
+			tasktest.Titled("Task B"),
+			tasktest.BlockedBy("tick-aaa111"),
+			tasktest.CreatedAt(now.Add(time.Second)),
+		),
+		tasktest.New(
+			"tick-ccc333",
+			tasktest.Titled("Task C"),
+			tasktest.BlockedBy("tick-ddd444"),
+			tasktest.CreatedAt(now.Add(2*time.Second)),
+		),
+		tasktest.New(
+			"tick-ddd444",
+			tasktest.Titled("Task D"),
+			tasktest.BlockedBy("tick-ccc333"),
+			tasktest.CreatedAt(now.Add(3*time.Second)),
+		),
 	}
 }
 
 // danglingBlockerTasks returns a single task blocked by an ID no task record matches.
 func danglingBlockerTasks(now time.Time) []task.Task {
 	return []task.Task{
-		{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-ghost1"}, Created: now, Updated: now},
+		tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-ghost1")),
 	}
 }
 
@@ -207,35 +228,60 @@ func danglingBlockerTasks(now time.Time) []task.Task {
 // so every task record is blocked and the chain hangs beneath the unmatched ID.
 func danglingChainTasks(now time.Time) []task.Task {
 	return []task.Task{
-		{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-bbb222"}, Created: now, Updated: now},
-		{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-ghost1"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+		tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-bbb222")),
+		tasktest.New(
+			"tick-bbb222",
+			tasktest.Titled("Task B"),
+			tasktest.BlockedBy("tick-ghost1"),
+			tasktest.CreatedAt(now.Add(time.Second)),
+		),
 	}
 }
 
 // chainTasks returns a linear A -> B -> C chain rooted at an unblocked task.
 func chainTasks(now time.Time) []task.Task {
 	return []task.Task{
-		{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-aaa111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-		{ID: "tick-ccc333", Title: "Task C", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-bbb222"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+		tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+		tasktest.New(
+			"tick-bbb222",
+			tasktest.Titled("Task B"),
+			tasktest.BlockedBy("tick-aaa111"),
+			tasktest.CreatedAt(now.Add(time.Second)),
+		),
+		tasktest.New(
+			"tick-ccc333",
+			tasktest.Titled("Task C"),
+			tasktest.BlockedBy("tick-bbb222"),
+			tasktest.CreatedAt(now.Add(2*time.Second)),
+		),
 	}
 }
 
 // unconnectedTasks returns two tasks that carry no dependencies in either direction.
 func unconnectedTasks(now time.Time) []task.Task {
 	return []task.Task{
-		{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+		tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+		tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.CreatedAt(now.Add(time.Second))),
 	}
 }
 
 // convergentTasks returns two unblocked blockers converging on a task that blocks a further task.
 func convergentTasks(now time.Time) []task.Task {
 	return []task.Task{
-		{ID: "tick-aaa111", Title: "Alpha", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		{ID: "tick-aaa222", Title: "Alpha2", Status: task.StatusOpen, Priority: 2, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-		{ID: "tick-bbb222", Title: "Beta", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-aaa111", "tick-aaa222"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-		{ID: "tick-ccc333", Title: "Gamma", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-bbb222"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
+		tasktest.New("tick-aaa111", tasktest.Titled("Alpha")),
+		tasktest.New("tick-aaa222", tasktest.Titled("Alpha2"), tasktest.CreatedAt(now.Add(time.Second))),
+		tasktest.New(
+			"tick-bbb222",
+			tasktest.Titled("Beta"),
+			tasktest.BlockedBy("tick-aaa111", "tick-aaa222"),
+			tasktest.CreatedAt(now.Add(2*time.Second)),
+		),
+		tasktest.New(
+			"tick-ccc333",
+			tasktest.Titled("Gamma"),
+			tasktest.BlockedBy("tick-bbb222"),
+			tasktest.CreatedAt(now.Add(3*time.Second)),
+		),
 	}
 }
 
@@ -243,20 +289,50 @@ func convergentTasks(now time.Time) []task.Task {
 // a blocker no task record matches, so the blocker's walk overlaps the chain below it.
 func danglingAboveChainTasks(now time.Time) []task.Task {
 	return []task.Task{
-		{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-aaa111", "tick-ghost1"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-		{ID: "tick-ccc333", Title: "Task C", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-bbb222"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-		{ID: "tick-ddd444", Title: "Task D", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-ccc333"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
+		tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+		tasktest.New(
+			"tick-bbb222",
+			tasktest.Titled("Task B"),
+			tasktest.BlockedBy("tick-aaa111", "tick-ghost1"),
+			tasktest.CreatedAt(now.Add(time.Second)),
+		),
+		tasktest.New(
+			"tick-ccc333",
+			tasktest.Titled("Task C"),
+			tasktest.BlockedBy("tick-bbb222"),
+			tasktest.CreatedAt(now.Add(2*time.Second)),
+		),
+		tasktest.New(
+			"tick-ddd444",
+			tasktest.Titled("Task D"),
+			tasktest.BlockedBy("tick-ccc333"),
+			tasktest.CreatedAt(now.Add(3*time.Second)),
+		),
 	}
 }
 
 // diamondTasks returns a four-task diamond: A blocks B and C, both of which block D.
 func diamondTasks(now time.Time) []task.Task {
 	return []task.Task{
-		{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-aaa111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-		{ID: "tick-ccc333", Title: "Task C", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-aaa111"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-		{ID: "tick-ddd444", Title: "Task D", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-bbb222", "tick-ccc333"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
+		tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+		tasktest.New(
+			"tick-bbb222",
+			tasktest.Titled("Task B"),
+			tasktest.BlockedBy("tick-aaa111"),
+			tasktest.CreatedAt(now.Add(time.Second)),
+		),
+		tasktest.New(
+			"tick-ccc333",
+			tasktest.Titled("Task C"),
+			tasktest.BlockedBy("tick-aaa111"),
+			tasktest.CreatedAt(now.Add(2*time.Second)),
+		),
+		tasktest.New(
+			"tick-ddd444",
+			tasktest.Titled("Task D"),
+			tasktest.BlockedBy("tick-bbb222", "tick-ccc333"),
+			tasktest.CreatedAt(now.Add(3*time.Second)),
+		),
 	}
 }
 
@@ -264,16 +340,36 @@ func diamondTasks(now time.Time) []task.Task {
 // and D blocks E.
 func diamondTailTasks(now time.Time) []task.Task {
 	return []task.Task{
-		{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-aaa111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-		{ID: "tick-ccc333", Title: "Task C", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-aaa111"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-		{ID: "tick-ddd444", Title: "Task D", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-bbb222", "tick-ccc333"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
-		{ID: "tick-eee555", Title: "Task E", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-ddd444"}, Created: now.Add(4 * time.Second), Updated: now.Add(4 * time.Second)},
+		tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+		tasktest.New(
+			"tick-bbb222",
+			tasktest.Titled("Task B"),
+			tasktest.BlockedBy("tick-aaa111"),
+			tasktest.CreatedAt(now.Add(time.Second)),
+		),
+		tasktest.New(
+			"tick-ccc333",
+			tasktest.Titled("Task C"),
+			tasktest.BlockedBy("tick-aaa111"),
+			tasktest.CreatedAt(now.Add(2*time.Second)),
+		),
+		tasktest.New(
+			"tick-ddd444",
+			tasktest.Titled("Task D"),
+			tasktest.BlockedBy("tick-bbb222", "tick-ccc333"),
+			tasktest.CreatedAt(now.Add(3*time.Second)),
+		),
+		tasktest.New(
+			"tick-eee555",
+			tasktest.Titled("Task E"),
+			tasktest.BlockedBy("tick-ddd444"),
+			tasktest.CreatedAt(now.Add(4*time.Second)),
+		),
 	}
 }
 
 func TestRunDepTree(t *testing.T) {
-	now := time.Date(2026, 3, 27, 12, 0, 0, 0, time.UTC)
+	now := tasktest.Built
 
 	t.Run("it still prints the no-dependencies sentence in pretty for an empty project", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
@@ -711,8 +807,8 @@ func TestRunDepTree(t *testing.T) {
 
 	t.Run("it outputs no dependencies for isolated task in focused mode", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.CreatedAt(now.Add(time.Second))),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -740,7 +836,7 @@ func TestRunDepTree(t *testing.T) {
 
 	t.Run("it returns error for nonexistent task ID", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -756,8 +852,8 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it resolves partial task ID", func(t *testing.T) {
 		// Isolated task — focused mode with no deps shows task info directly
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.CreatedAt(now.Add(time.Second))),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -779,8 +875,13 @@ func TestRunDepTree(t *testing.T) {
 
 	t.Run("it suppresses output in quiet mode", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-aaa111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+			tasktest.New(
+				"tick-bbb222",
+				tasktest.Titled("Task B"),
+				tasktest.BlockedBy("tick-aaa111"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -796,7 +897,7 @@ func TestRunDepTree(t *testing.T) {
 
 	t.Run("it emits both directions on a focused document with no dependencies", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -864,8 +965,8 @@ func TestRunDepTree(t *testing.T) {
 	t.Run("it returns error for ambiguous partial ID", func(t *testing.T) {
 		// Two tasks with IDs that share a prefix: tick-aaa111 and tick-aaa222
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task A1", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-aaa222", Title: "Task A2", Status: task.StatusOpen, Priority: 2, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A1")),
+			tasktest.New("tick-aaa222", tasktest.Titled("Task A2"), tasktest.CreatedAt(now.Add(time.Second))),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -880,8 +981,13 @@ func TestRunDepTree(t *testing.T) {
 
 	t.Run("it handles focused view via full App.Run dispatch", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-aaa111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+			tasktest.New(
+				"tick-bbb222",
+				tasktest.Titled("Task B"),
+				tasktest.BlockedBy("tick-aaa111"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 

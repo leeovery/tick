@@ -14,6 +14,7 @@ import (
 	toon "github.com/toon-format/toon-go"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 // conformanceDoc is one document the tool can produce. Its command is the
@@ -39,70 +40,61 @@ const (
 
 var conformanceTime = time.Date(2026, 5, 4, 9, 0, 0, 0, time.UTC)
 
-func conformanceTask(id, title string, status task.Status, priority task.Priority, taskType task.Type) task.Task {
-	return task.Task{
-		ID:       task.ID(id),
-		Title:    title,
-		Status:   status,
-		Priority: priority,
-		Type:     taskType,
-		Created:  conformanceTime,
-		Updated:  conformanceTime,
-	}
+// conformanceTask is a task of type task, created at conformanceTime, shaped
+// further by opts.
+func conformanceTask(id, title string, status task.Status, opts ...tasktest.Option) task.Task {
+	return tasktest.New(task.ID(id), append([]tasktest.Option{
+		tasktest.Titled(title),
+		tasktest.InStatus(status),
+		tasktest.OfType("task"),
+		tasktest.CreatedAt(conformanceTime),
+	}, opts...)...)
 }
 
 var conformanceListTasks = []task.Task{
-	conformanceTask("tick-aaa111", "Write, the parser", task.StatusInProgress, 1, "feature"),
-	conformanceTask("tick-bbb222", "Fix the header", task.StatusOpen, 2, "bug"),
-	conformanceTask("tick-ccc333", "Untyped task", task.StatusOpen, 3, ""),
+	conformanceTask("tick-aaa111", "Write, the parser", task.StatusInProgress, tasktest.Prioritised(1), tasktest.OfType("feature")),
+	conformanceTask("tick-bbb222", "Fix the header", task.StatusOpen, tasktest.OfType("bug")),
+	conformanceTask("tick-ccc333", "Untyped task", task.StatusOpen, tasktest.Prioritised(3), tasktest.OfType("")),
 }
 
 func conformanceBlockedPair() []task.Task {
-	blocker := conformanceTask("tick-ddd444", "Blocker", task.StatusOpen, 1, "task")
-	blocked := conformanceTask("tick-eee555", "Blocked", task.StatusOpen, 2, "task")
-	blocked.BlockedBy = []task.ID{blocker.ID}
+	blocker := conformanceTask("tick-ddd444", "Blocker", task.StatusOpen, tasktest.Prioritised(1))
+	blocked := conformanceTask("tick-eee555", "Blocked", task.StatusOpen, tasktest.BlockedBy(blocker.ID))
 	return []task.Task{blocker, blocked}
 }
 
 func conformanceStatsTasks() []task.Task {
-	blocker := conformanceTask("tick-111aaa", "Blocker", task.StatusOpen, 0, "task")
-	blocked := conformanceTask("tick-222bbb", "Blocked", task.StatusOpen, 1, "bug")
-	blocked.BlockedBy = []task.ID{blocker.ID}
-	done := conformanceTask("tick-333ccc", "Finished", task.StatusDone, 3, "chore")
-	done.Closed = &conformanceTime
-	cancelled := conformanceTask("tick-444ddd", "Dropped", task.StatusCancelled, 4, "task")
-	cancelled.Closed = &conformanceTime
+	blocker := conformanceTask("tick-111aaa", "Blocker", task.StatusOpen, tasktest.Prioritised(0))
+	blocked := conformanceTask("tick-222bbb", "Blocked", task.StatusOpen, tasktest.Prioritised(1), tasktest.OfType("bug"), tasktest.BlockedBy(blocker.ID))
+	done := conformanceTask("tick-333ccc", "Finished", task.StatusDone, tasktest.Prioritised(3), tasktest.OfType("chore"))
+	cancelled := conformanceTask("tick-444ddd", "Dropped", task.StatusCancelled, tasktest.Prioritised(4))
 	return []task.Task{
 		blocker,
 		blocked,
-		conformanceTask("tick-555eee", "Running", task.StatusInProgress, 2, "feature"),
+		conformanceTask("tick-555eee", "Running", task.StatusInProgress, tasktest.OfType("feature")),
 		done,
 		cancelled,
 	}
 }
 
 func conformanceDepGraph() []task.Task {
-	upstream := conformanceTask("tick-a11111", "Upstream", task.StatusOpen, 2, "task")
-	middle := conformanceTask("tick-b22222", "Middle", task.StatusOpen, 2, "task")
-	middle.BlockedBy = []task.ID{upstream.ID}
-	downstream := conformanceTask("tick-c33333", "Downstream", task.StatusOpen, 2, "task")
-	downstream.BlockedBy = []task.ID{middle.ID}
-	lone := conformanceTask("tick-d44444", "Lone", task.StatusOpen, 2, "")
+	upstream := conformanceTask("tick-a11111", "Upstream", task.StatusOpen)
+	middle := conformanceTask("tick-b22222", "Middle", task.StatusOpen, tasktest.BlockedBy(upstream.ID))
+	downstream := conformanceTask("tick-c33333", "Downstream", task.StatusOpen, tasktest.BlockedBy(middle.ID))
+	lone := conformanceTask("tick-d44444", "Lone", task.StatusOpen, tasktest.OfType(""))
 	return []task.Task{upstream, middle, downstream, lone}
 }
 
 func conformanceUnconnectedTasks() []task.Task {
 	return []task.Task{
-		conformanceTask("tick-e11111", "First", task.StatusOpen, 2, "task"),
-		conformanceTask("tick-f22222", "Second", task.StatusOpen, 2, "task"),
+		conformanceTask("tick-e11111", "First", task.StatusOpen),
+		conformanceTask("tick-f22222", "Second", task.StatusOpen),
 	}
 }
 
 func conformanceCyclePair() []task.Task {
-	first := conformanceTask("tick-a99999", "First of the cycle", task.StatusOpen, 2, "task")
-	second := conformanceTask("tick-b88888", "Second of the cycle", task.StatusOpen, 2, "task")
-	first.BlockedBy = []task.ID{second.ID}
-	second.BlockedBy = []task.ID{first.ID}
+	first := conformanceTask("tick-a99999", "First of the cycle", task.StatusOpen, tasktest.BlockedBy("tick-b88888"))
+	second := conformanceTask("tick-b88888", "Second of the cycle", task.StatusOpen, tasktest.BlockedBy(first.ID))
 	return []task.Task{first, second}
 }
 
@@ -111,31 +103,35 @@ var conformanceNotes = []task.Note{
 	{Text: "Second note: with a colon", Created: conformanceTime.Add(time.Hour)},
 }
 
+// conformanceNoted gives a task conformanceNotes, last updated at the later.
+func conformanceNoted() tasktest.Option {
+	return func(tk *task.Task) {
+		tk.Notes = conformanceNotes
+		tk.Updated = conformanceNotes[len(conformanceNotes)-1].Created
+	}
+}
+
 // conformanceDetailTasks returns the dependency graph extended with a task
 // carrying every optional field and the child it refers to; the graph supplies
 // the parent and blocker it names.
 func conformanceDetailTasks() []task.Task {
-	full := conformanceTask("tick-e55555", "Full task", task.StatusDone, 1, "bug")
-	full.Parent = "tick-a11111"
-	full.Tags = []string{"backend", "ui"}
-	full.Refs = []string{"https://x.dev/issues/3"}
-	full.Description = "Line one\nLine two"
-	full.Notes = conformanceNotes
-	full.BlockedBy = []task.ID{"tick-c33333"}
-	full.Closed = &conformanceTime
+	full := conformanceTask("tick-e55555", "Full task", task.StatusDone, tasktest.Prioritised(1), tasktest.OfType("bug"),
+		tasktest.ChildOf("tick-a11111"),
+		tasktest.Tagged("backend", "ui"),
+		tasktest.Referencing("https://x.dev/issues/3"),
+		tasktest.Described("Line one\nLine two"),
+		tasktest.BlockedBy("tick-c33333"),
+		conformanceNoted(),
+		tasktest.ClosedAt(conformanceTime.Add(30*time.Minute)),
+	)
 
-	child := conformanceTask("tick-f66666", "Child task", task.StatusOpen, 3, "task")
-	child.Parent = full.ID
+	child := conformanceTask("tick-f66666", "Child task", task.StatusOpen, tasktest.Prioritised(3), tasktest.ChildOf(full.ID))
 
 	return append(conformanceDepGraph(), full, child)
 }
 
-func conformanceStatusTask(id, title string, status task.Status) task.Task {
-	tk := conformanceTask(id, title, status, 2, "task")
-	if status == task.StatusDone || status == task.StatusCancelled {
-		tk.Closed = &conformanceTime
-	}
-	return tk
+func conformanceStatusTask(id, title string, status task.Status, opts ...tasktest.Option) task.Task {
+	return conformanceTask(id, title, status, opts...)
 }
 
 func conformanceLoneTask(status task.Status) []task.Task {
@@ -144,8 +140,7 @@ func conformanceLoneTask(status task.Status) []task.Task {
 
 func conformanceStatusFamily(parentStatus, childStatus task.Status) []task.Task {
 	parent := conformanceStatusTask("tick-p00001", "Parent", parentStatus)
-	child := conformanceStatusTask("tick-c00001", "Child", childStatus)
-	child.Parent = parent.ID
+	child := conformanceStatusTask("tick-c00001", "Child", childStatus, tasktest.ChildOf(parent.ID))
 	return []task.Task{parent, child}
 }
 
@@ -153,14 +148,12 @@ func conformanceStatusFamily(parentStatus, childStatus task.Status) []task.Task 
 // a child under it reopens both.
 func conformanceDoneLineage() []task.Task {
 	grandparent := conformanceStatusTask("tick-g00001", "Grandparent", task.StatusDone)
-	parent := conformanceStatusTask("tick-p00001", "Parent", task.StatusDone)
-	parent.Parent = grandparent.ID
+	parent := conformanceStatusTask("tick-p00001", "Parent", task.StatusDone, tasktest.ChildOf(grandparent.ID))
 	return []task.Task{grandparent, parent}
 }
 
 func conformanceNotedTask() []task.Task {
-	noted := conformanceTask("tick-t00001", "Noted", task.StatusOpen, 2, "task")
-	noted.Notes = conformanceNotes
+	noted := conformanceTask("tick-t00001", "Noted", task.StatusOpen, conformanceNoted())
 	return []task.Task{noted}
 }
 
@@ -169,25 +162,20 @@ const conformanceSelectedID = "tick-x00001"
 const conformanceSelectedDescription = "Line one\nLine two"
 
 func conformanceSelectedTask() []task.Task {
-	selected := conformanceTask(conformanceSelectedID, "Selected", task.StatusOpen, 2, "task")
-	selected.Description = conformanceSelectedDescription
-	selected.Notes = conformanceNotes
+	selected := conformanceTask(conformanceSelectedID, "Selected", task.StatusOpen, tasktest.Described(conformanceSelectedDescription), conformanceNoted())
 	return []task.Task{selected}
 }
 
-func conformanceMovingTask() task.Task {
-	return conformanceTask("tick-m00001", "Moving", task.StatusOpen, 2, "task")
+func conformanceMovingTask(opts ...tasktest.Option) task.Task {
+	return conformanceTask("tick-m00001", "Moving", task.StatusOpen, opts...)
 }
 
 // conformanceCompletingParent returns a parent under parentID whose only
 // other child is finished, so moving its open child away completes it.
 func conformanceCompletingParent(parentID string) []task.Task {
-	parent := conformanceTask("tick-o00001", "Old parent", task.StatusOpen, 2, "task")
-	parent.Parent = task.ID(parentID)
-	moving := conformanceMovingTask()
-	moving.Parent = parent.ID
-	sibling := conformanceStatusTask("tick-s00001", "Sibling", task.StatusDone)
-	sibling.Parent = parent.ID
+	parent := conformanceTask("tick-o00001", "Old parent", task.StatusOpen, tasktest.ChildOf(task.ID(parentID)))
+	moving := conformanceMovingTask(tasktest.ChildOf(parent.ID))
+	sibling := conformanceStatusTask("tick-s00001", "Sibling", task.StatusDone, tasktest.ChildOf(parent.ID))
 	return []task.Task{parent, moving, sibling}
 }
 
@@ -196,8 +184,7 @@ func conformanceCompletingParent(parentID string) []task.Task {
 // that child arrives.
 func conformanceSharedAncestor() []task.Task {
 	root := conformanceStatusTask("tick-r00001", "Root", task.StatusDone)
-	newParent := conformanceStatusTask("tick-n00001", "New parent", task.StatusDone)
-	newParent.Parent = root.ID
+	newParent := conformanceStatusTask("tick-n00001", "New parent", task.StatusDone, tasktest.ChildOf(root.ID))
 	return append([]task.Task{root, newParent}, conformanceCompletingParent(string(root.ID))...)
 }
 
@@ -243,7 +230,7 @@ var conformanceDocs = []conformanceDoc{
 		name:    "ready with no results",
 		command: "ready",
 		seed: func(t *testing.T) (string, []string) {
-			dir, _ := setupTickProjectWithTasks(t, []task.Task{conformanceTask("tick-fff666", "Closed", task.StatusDone, 1, "task")})
+			dir, _ := setupTickProjectWithTasks(t, []task.Task{conformanceTask("tick-fff666", "Closed", task.StatusDone, tasktest.Prioritised(1))})
 			return dir, []string{"ready"}
 		},
 	},
@@ -517,7 +504,7 @@ var conformanceDocs = []conformanceDoc{
 		name:    "update moving a task away from a completed parent",
 		command: "update",
 		seed: func(t *testing.T) (string, []string) {
-			tasks := append(conformanceCompletingParent(""), conformanceTask("tick-k00001", "Other parent", task.StatusOpen, 2, "task"))
+			tasks := append(conformanceCompletingParent(""), conformanceTask("tick-k00001", "Other parent", task.StatusOpen))
 			dir, _ := setupTickProjectWithTasks(t, tasks)
 			return dir, []string{"update", "tick-m00001", "--parent", "tick-k00001"}
 		},
@@ -1099,8 +1086,8 @@ func TestToonDetailConformance(t *testing.T) {
 			"type":        "bug",
 			"parent":      "tick-a11111",
 			"created":     task.FormatTimestamp(conformanceTime),
-			"updated":     task.FormatTimestamp(conformanceTime),
-			"closed":      task.FormatTimestamp(conformanceTime),
+			"updated":     task.FormatTimestamp(conformanceNotes[1].Created),
+			"closed":      task.FormatTimestamp(conformanceTime.Add(30 * time.Minute)),
 			"description": "Line one\nLine two",
 		})
 		assertToonStringList(t, doc, "tags", []string{"backend", "ui"})

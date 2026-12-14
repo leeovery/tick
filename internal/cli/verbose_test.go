@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func TestVerboseLogger(t *testing.T) {
@@ -63,9 +64,8 @@ func TestVerboseLogger(t *testing.T) {
 
 	t.Run("it allows quiet + verbose simultaneously", func(t *testing.T) {
 		// quiet affects stdout, verbose affects stderr — they are orthogonal.
-		now := time.Date(2026, 2, 10, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task"), tasktest.Prioritised(1)),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -92,9 +92,8 @@ func TestVerboseLogger(t *testing.T) {
 	})
 
 	t.Run("it works with each format flag without contamination", func(t *testing.T) {
-		now := time.Date(2026, 2, 10, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task"), tasktest.Prioritised(1)),
 		}
 
 		formats := []string{"--toon", "--pretty", "--json"}
@@ -125,10 +124,10 @@ func TestVerboseLogger(t *testing.T) {
 	})
 
 	t.Run("it produces clean piped output with verbose enabled", func(t *testing.T) {
-		now := time.Date(2026, 2, 10, 10, 0, 0, 0, time.UTC)
+		now := tasktest.Built
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "First", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Second", Status: task.StatusOpen, Priority: 2, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			tasktest.New("tick-aaa111", tasktest.Titled("First"), tasktest.Prioritised(1)),
+			tasktest.New("tick-bbb222", tasktest.Titled("Second"), tasktest.CreatedAt(now.Add(time.Second))),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -156,9 +155,8 @@ func TestVerboseLogger(t *testing.T) {
 	})
 
 	t.Run("it writes nothing to stderr when verbose off", func(t *testing.T) {
-		now := time.Date(2026, 2, 10, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task"), tasktest.Prioritised(1)),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 

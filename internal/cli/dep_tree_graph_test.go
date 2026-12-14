@@ -2,29 +2,16 @@ package cli
 
 import (
 	"testing"
-	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
-
-func makeTask(id, title string, status task.Status, blockedBy ...task.ID) task.Task {
-	now := time.Date(2026, 3, 27, 12, 0, 0, 0, time.UTC)
-	return task.Task{
-		ID:        task.ID(id),
-		Title:     title,
-		Status:    status,
-		Priority:  2,
-		BlockedBy: blockedBy,
-		Created:   now,
-		Updated:   now,
-	}
-}
 
 func TestBuildFullDepTree(t *testing.T) {
 	t.Run("it returns empty result for project with no dependencies", func(t *testing.T) {
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen),
-			makeTask("tick-bbb222", "Task B", task.StatusOpen),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B")),
 		}
 
 		result := BuildFullDepTree(tasks)
@@ -76,9 +63,9 @@ func TestBuildFullDepTree(t *testing.T) {
 		// A blocks B blocks C: A -> B -> C
 		// BlockedBy is the reverse: B blocked by A, C blocked by B
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen),
-			makeTask("tick-bbb222", "Task B", task.StatusInProgress, "tick-aaa111"),
-			makeTask("tick-ccc333", "Task C", task.StatusOpen, "tick-bbb222"),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.InProgress(), tasktest.BlockedBy("tick-aaa111")),
+			tasktest.New("tick-ccc333", tasktest.Titled("Task C"), tasktest.BlockedBy("tick-bbb222")),
 		}
 
 		result := BuildFullDepTree(tasks)
@@ -123,10 +110,10 @@ func TestBuildFullDepTree(t *testing.T) {
 		// Chain 1: A -> B
 		// Chain 2: C -> D
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen),
-			makeTask("tick-bbb222", "Task B", task.StatusOpen, "tick-aaa111"),
-			makeTask("tick-ccc333", "Task C", task.StatusOpen),
-			makeTask("tick-ddd444", "Task D", task.StatusOpen, "tick-ccc333"),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.BlockedBy("tick-aaa111")),
+			tasktest.New("tick-ccc333", tasktest.Titled("Task C")),
+			tasktest.New("tick-ddd444", tasktest.Titled("Task D"), tasktest.BlockedBy("tick-ccc333")),
 		}
 
 		result := BuildFullDepTree(tasks)
@@ -163,10 +150,10 @@ func TestBuildFullDepTree(t *testing.T) {
 		// A blocks B and C, both B and C block D
 		// Diamond: A -> B -> D, A -> C -> D
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen),
-			makeTask("tick-bbb222", "Task B", task.StatusOpen, "tick-aaa111"),
-			makeTask("tick-ccc333", "Task C", task.StatusOpen, "tick-aaa111"),
-			makeTask("tick-ddd444", "Task D", task.StatusOpen, "tick-bbb222", "tick-ccc333"),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.BlockedBy("tick-aaa111")),
+			tasktest.New("tick-ccc333", tasktest.Titled("Task C"), tasktest.BlockedBy("tick-aaa111")),
+			tasktest.New("tick-ddd444", tasktest.Titled("Task D"), tasktest.BlockedBy("tick-bbb222", "tick-ccc333")),
 		}
 
 		result := BuildFullDepTree(tasks)
@@ -196,9 +183,9 @@ func TestBuildFullDepTree(t *testing.T) {
 	t.Run("it omits tasks with no dependency relationships", func(t *testing.T) {
 		// A -> B, C has no deps
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen),
-			makeTask("tick-bbb222", "Task B", task.StatusOpen, "tick-aaa111"),
-			makeTask("tick-ccc333", "Task C (no deps)", task.StatusOpen),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.BlockedBy("tick-aaa111")),
+			tasktest.New("tick-ccc333", tasktest.Titled("Task C (no deps)")),
 		}
 
 		result := BuildFullDepTree(tasks)
@@ -218,9 +205,9 @@ func TestBuildFullDepTree(t *testing.T) {
 	t.Run("it handles task blocked by multiple roots", func(t *testing.T) {
 		// A blocks C, B blocks C (A and B are both roots)
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen),
-			makeTask("tick-bbb222", "Task B", task.StatusOpen),
-			makeTask("tick-ccc333", "Task C", task.StatusOpen, "tick-aaa111", "tick-bbb222"),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B")),
+			tasktest.New("tick-ccc333", tasktest.Titled("Task C"), tasktest.BlockedBy("tick-aaa111", "tick-bbb222")),
 		}
 
 		result := BuildFullDepTree(tasks)
@@ -244,11 +231,11 @@ func TestBuildFullDepTree(t *testing.T) {
 		// Chain 1: A -> B (length 1)
 		// Chain 2: C -> D -> E (length 2)
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen),
-			makeTask("tick-bbb222", "Task B", task.StatusOpen, "tick-aaa111"),
-			makeTask("tick-ccc333", "Task C", task.StatusOpen),
-			makeTask("tick-ddd444", "Task D", task.StatusOpen, "tick-ccc333"),
-			makeTask("tick-eee555", "Task E", task.StatusOpen, "tick-ddd444"),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.BlockedBy("tick-aaa111")),
+			tasktest.New("tick-ccc333", tasktest.Titled("Task C")),
+			tasktest.New("tick-ddd444", tasktest.Titled("Task D"), tasktest.BlockedBy("tick-ccc333")),
+			tasktest.New("tick-eee555", tasktest.Titled("Task E"), tasktest.BlockedBy("tick-ddd444")),
 		}
 
 		result := BuildFullDepTree(tasks)
@@ -270,9 +257,9 @@ func TestBuildFullDepTree(t *testing.T) {
 	t.Run("it counts blocked tasks correctly", func(t *testing.T) {
 		// A -> B, A -> C: 2 blocked tasks
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen),
-			makeTask("tick-bbb222", "Task B", task.StatusOpen, "tick-aaa111"),
-			makeTask("tick-ccc333", "Task C", task.StatusOpen, "tick-aaa111"),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.BlockedBy("tick-aaa111")),
+			tasktest.New("tick-ccc333", tasktest.Titled("Task C"), tasktest.BlockedBy("tick-aaa111")),
 		}
 
 		result := BuildFullDepTree(tasks)
@@ -292,7 +279,7 @@ func TestBuildFullDepTree(t *testing.T) {
 	})
 
 	t.Run("it seeds a participant with no task record with status missing", func(t *testing.T) {
-		now := time.Date(2026, 3, 27, 12, 0, 0, 0, time.UTC)
+		now := tasktest.Built
 
 		result := BuildFullDepTree(danglingBlockerTasks(now))
 
@@ -314,7 +301,7 @@ func TestBuildFullDepTree(t *testing.T) {
 	})
 
 	t.Run("it seeds the dangling blocker rather than the chain beneath it", func(t *testing.T) {
-		now := time.Date(2026, 3, 27, 12, 0, 0, 0, time.UTC)
+		now := tasktest.Built
 
 		result := BuildFullDepTree(danglingChainTasks(now))
 
@@ -347,7 +334,7 @@ func TestBuildFullDepTree(t *testing.T) {
 	})
 
 	t.Run("it still covers a cycle where every participant is blocked", func(t *testing.T) {
-		now := time.Date(2026, 3, 27, 12, 0, 0, 0, time.UTC)
+		now := tasktest.Built
 
 		result := BuildFullDepTree(cycleTasks(now))
 
@@ -371,7 +358,7 @@ func TestBuildFullDepTree(t *testing.T) {
 	})
 
 	t.Run("it seeds a second cycle the first cycle's seed does not reach", func(t *testing.T) {
-		now := time.Date(2026, 3, 27, 12, 0, 0, 0, time.UTC)
+		now := tasktest.Built
 
 		result := BuildFullDepTree(twoCycleTasks(now))
 
@@ -393,7 +380,7 @@ func TestBuildFullDepTree(t *testing.T) {
 	})
 
 	t.Run("it keeps real statuses on a cycle's participants", func(t *testing.T) {
-		now := time.Date(2026, 3, 27, 12, 0, 0, 0, time.UTC)
+		now := tasktest.Built
 
 		result := BuildFullDepTree(cycleTasks(now))
 
@@ -423,9 +410,9 @@ func TestBuildFocusedDepTree(t *testing.T) {
 	t.Run("it builds focused upstream tree", func(t *testing.T) {
 		// A -> B -> C, focused on C
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen),
-			makeTask("tick-bbb222", "Task B", task.StatusOpen, "tick-aaa111"),
-			makeTask("tick-ccc333", "Task C", task.StatusOpen, "tick-bbb222"),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.BlockedBy("tick-aaa111")),
+			tasktest.New("tick-ccc333", tasktest.Titled("Task C"), tasktest.BlockedBy("tick-bbb222")),
 		}
 
 		result, err := BuildFocusedDepTree(tasks, "tick-ccc333")
@@ -461,9 +448,9 @@ func TestBuildFocusedDepTree(t *testing.T) {
 	t.Run("it builds focused downstream tree", func(t *testing.T) {
 		// A -> B -> C, focused on A
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen),
-			makeTask("tick-bbb222", "Task B", task.StatusOpen, "tick-aaa111"),
-			makeTask("tick-ccc333", "Task C", task.StatusOpen, "tick-bbb222"),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.BlockedBy("tick-aaa111")),
+			tasktest.New("tick-ccc333", tasktest.Titled("Task C"), tasktest.BlockedBy("tick-bbb222")),
 		}
 
 		result, err := BuildFocusedDepTree(tasks, "tick-aaa111")
@@ -493,9 +480,9 @@ func TestBuildFocusedDepTree(t *testing.T) {
 	t.Run("it builds focused view for mid-chain task", func(t *testing.T) {
 		// A -> B -> C, focused on B
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen),
-			makeTask("tick-bbb222", "Task B", task.StatusInProgress, "tick-aaa111"),
-			makeTask("tick-ccc333", "Task C", task.StatusOpen, "tick-bbb222"),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.InProgress(), tasktest.BlockedBy("tick-aaa111")),
+			tasktest.New("tick-ccc333", tasktest.Titled("Task C"), tasktest.BlockedBy("tick-bbb222")),
 		}
 
 		result, err := BuildFocusedDepTree(tasks, "tick-bbb222")
@@ -524,8 +511,8 @@ func TestBuildFocusedDepTree(t *testing.T) {
 
 	t.Run("it returns no dependencies for isolated task in focused mode", func(t *testing.T) {
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen),
-			makeTask("tick-bbb222", "Task B", task.StatusOpen),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B")),
 		}
 
 		result, err := BuildFocusedDepTree(tasks, "tick-aaa111")
@@ -552,7 +539,7 @@ func TestBuildFocusedDepTree(t *testing.T) {
 
 	t.Run("it returns error for nonexistent task ID in focused mode", func(t *testing.T) {
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
 		}
 
 		_, err := BuildFocusedDepTree(tasks, "tick-nonexist")
@@ -567,8 +554,8 @@ func TestBuildFocusedDepTree(t *testing.T) {
 
 	t.Run("it resolves the task as typed over the tasks it is given", func(t *testing.T) {
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen),
-			makeTask("tick-bbb222", "Task B", task.StatusOpen, "tick-aaa111"),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.BlockedBy("tick-aaa111")),
 		}
 
 		result, err := BuildFocusedDepTree(tasks, "tick-bbb")
@@ -582,8 +569,8 @@ func TestBuildFocusedDepTree(t *testing.T) {
 
 	t.Run("it refuses a task as typed that names several", func(t *testing.T) {
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen),
-			makeTask("tick-aaa222", "Task B", task.StatusOpen),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+			tasktest.New("tick-aaa222", tasktest.Titled("Task B")),
 		}
 
 		_, err := BuildFocusedDepTree(tasks, "tick-aaa")
@@ -597,10 +584,10 @@ func TestBuildFocusedDepTree(t *testing.T) {
 		// A blocks B and C, B and C both block D
 		// Focused on A: downstream shows B->D and C->D (D duplicated)
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen),
-			makeTask("tick-bbb222", "Task B", task.StatusOpen, "tick-aaa111"),
-			makeTask("tick-ccc333", "Task C", task.StatusOpen, "tick-aaa111"),
-			makeTask("tick-ddd444", "Task D", task.StatusOpen, "tick-bbb222", "tick-ccc333"),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.BlockedBy("tick-aaa111")),
+			tasktest.New("tick-ccc333", tasktest.Titled("Task C"), tasktest.BlockedBy("tick-aaa111")),
+			tasktest.New("tick-ddd444", tasktest.Titled("Task D"), tasktest.BlockedBy("tick-bbb222", "tick-ccc333")),
 		}
 
 		result, err := BuildFocusedDepTree(tasks, "tick-aaa111")
@@ -626,8 +613,8 @@ func TestBuildFocusedDepTree(t *testing.T) {
 	t.Run("it handles focused view with only upstream dependencies", func(t *testing.T) {
 		// A -> B, focused on B (only upstream, nothing downstream)
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen),
-			makeTask("tick-bbb222", "Task B", task.StatusOpen, "tick-aaa111"),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.BlockedBy("tick-aaa111")),
 		}
 
 		result, err := BuildFocusedDepTree(tasks, "tick-bbb222")
@@ -652,8 +639,8 @@ func TestBuildFocusedDepTree(t *testing.T) {
 	t.Run("it handles focused view with only downstream dependencies", func(t *testing.T) {
 		// A -> B, focused on A (only downstream, nothing upstream)
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen),
-			makeTask("tick-bbb222", "Task B", task.StatusOpen, "tick-aaa111"),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.BlockedBy("tick-aaa111")),
 		}
 
 		result, err := BuildFocusedDepTree(tasks, "tick-aaa111")
@@ -680,8 +667,8 @@ func TestCycleGuard(t *testing.T) {
 	t.Run("it terminates walkDownstream with circular dependency A blocks B blocks A", func(t *testing.T) {
 		// Corrupted data: A blocked by B, B blocked by A — a cycle
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen, "tick-bbb222"),
-			makeTask("tick-bbb222", "Task B", task.StatusOpen, "tick-aaa111"),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-bbb222")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.BlockedBy("tick-aaa111")),
 		}
 
 		// Full graph: no task has empty BlockedBy, so no roots.
@@ -709,8 +696,8 @@ func TestCycleGuard(t *testing.T) {
 	t.Run("it terminates walkUpstream with circular dependency A blocks B blocks A", func(t *testing.T) {
 		// Corrupted data: A blocked by B, B blocked by A — a cycle
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen, "tick-bbb222"),
-			makeTask("tick-bbb222", "Task B", task.StatusOpen, "tick-aaa111"),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-bbb222")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.BlockedBy("tick-aaa111")),
 		}
 
 		result, err := BuildFocusedDepTree(tasks, "tick-aaa111")
@@ -734,9 +721,9 @@ func TestCycleGuard(t *testing.T) {
 	t.Run("it terminates walkDownstream with three-node cycle", func(t *testing.T) {
 		// Corrupted data: A->B->C->A cycle
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen, "tick-ccc333"),
-			makeTask("tick-bbb222", "Task B", task.StatusOpen, "tick-aaa111"),
-			makeTask("tick-ccc333", "Task C", task.StatusOpen, "tick-bbb222"),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-ccc333")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.BlockedBy("tick-aaa111")),
+			tasktest.New("tick-ccc333", tasktest.Titled("Task C"), tasktest.BlockedBy("tick-bbb222")),
 		}
 
 		result, err := BuildFocusedDepTree(tasks, "tick-aaa111")
@@ -754,8 +741,8 @@ func TestCycleGuard(t *testing.T) {
 	t.Run("it terminates full graph with circular dependency", func(t *testing.T) {
 		// Every task in the cycle is blocked, so the cycle is covered by a seeded tree
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen, "tick-bbb222"),
-			makeTask("tick-bbb222", "Task B", task.StatusOpen, "tick-aaa111"),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-bbb222")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.BlockedBy("tick-aaa111")),
 		}
 
 		result := BuildFullDepTree(tasks)
@@ -778,10 +765,10 @@ func TestCycleGuard(t *testing.T) {
 	t.Run("it preserves acyclic diamond duplication after cycle guard addition", func(t *testing.T) {
 		// Diamond: A -> B -> D, A -> C -> D (D should still be duplicated)
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen),
-			makeTask("tick-bbb222", "Task B", task.StatusOpen, "tick-aaa111"),
-			makeTask("tick-ccc333", "Task C", task.StatusOpen, "tick-aaa111"),
-			makeTask("tick-ddd444", "Task D", task.StatusOpen, "tick-bbb222", "tick-ccc333"),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.BlockedBy("tick-aaa111")),
+			tasktest.New("tick-ccc333", tasktest.Titled("Task C"), tasktest.BlockedBy("tick-aaa111")),
+			tasktest.New("tick-ddd444", tasktest.Titled("Task D"), tasktest.BlockedBy("tick-bbb222", "tick-ccc333")),
 		}
 
 		result := BuildFullDepTree(tasks)
@@ -810,11 +797,11 @@ func TestCycleGuard(t *testing.T) {
 		// D has child E. With permanent-visited, D visited via B would suppress
 		// D's children when reached via C. Ancestor tracking fixes this.
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen),
-			makeTask("tick-bbb222", "Task B", task.StatusOpen, "tick-aaa111"),
-			makeTask("tick-ccc333", "Task C", task.StatusOpen, "tick-aaa111"),
-			makeTask("tick-ddd444", "Task D", task.StatusOpen, "tick-bbb222", "tick-ccc333"),
-			makeTask("tick-eee555", "Task E", task.StatusOpen, "tick-ddd444"),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.BlockedBy("tick-aaa111")),
+			tasktest.New("tick-ccc333", tasktest.Titled("Task C"), tasktest.BlockedBy("tick-aaa111")),
+			tasktest.New("tick-ddd444", tasktest.Titled("Task D"), tasktest.BlockedBy("tick-bbb222", "tick-ccc333")),
+			tasktest.New("tick-eee555", tasktest.Titled("Task E"), tasktest.BlockedBy("tick-ddd444")),
 		}
 
 		result := BuildFullDepTree(tasks)
@@ -850,9 +837,9 @@ func TestCycleGuard(t *testing.T) {
 	t.Run("it preserves acyclic focused view after cycle guard addition", func(t *testing.T) {
 		// A -> B -> C, focused on B
 		tasks := []task.Task{
-			makeTask("tick-aaa111", "Task A", task.StatusOpen),
-			makeTask("tick-bbb222", "Task B", task.StatusInProgress, "tick-aaa111"),
-			makeTask("tick-ccc333", "Task C", task.StatusOpen, "tick-bbb222"),
+			tasktest.New("tick-aaa111", tasktest.Titled("Task A")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task B"), tasktest.InProgress(), tasktest.BlockedBy("tick-aaa111")),
+			tasktest.New("tick-ccc333", tasktest.Titled("Task C"), tasktest.BlockedBy("tick-bbb222")),
 		}
 
 		result, err := BuildFocusedDepTree(tasks, "tick-bbb222")

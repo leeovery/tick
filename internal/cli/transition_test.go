@@ -3,19 +3,15 @@ package cli
 import (
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func TestTransitionCommands(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
 	t.Run("it transitions task to in_progress via tick start", func(t *testing.T) {
-		openTask := task.Task{
-			ID: "tick-aaa111", Title: "Open task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		openTask := tasktest.New("tick-aaa111", tasktest.Titled("Open task"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{openTask})
 
 		_, _, exitCode := runTick(t, dir, "start", "tick-aaa111")
@@ -33,10 +29,7 @@ func TestTransitionCommands(t *testing.T) {
 	})
 
 	t.Run("it transitions task to done via tick done from open", func(t *testing.T) {
-		openTask := task.Task{
-			ID: "tick-aaa111", Title: "Open task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		openTask := tasktest.New("tick-aaa111", tasktest.Titled("Open task"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{openTask})
 
 		_, _, exitCode := runTick(t, dir, "done", "tick-aaa111")
@@ -51,10 +44,7 @@ func TestTransitionCommands(t *testing.T) {
 	})
 
 	t.Run("it transitions task to done via tick done from in_progress", func(t *testing.T) {
-		ipTask := task.Task{
-			ID: "tick-aaa111", Title: "IP task", Status: task.StatusInProgress,
-			Priority: 2, Created: now, Updated: now,
-		}
+		ipTask := tasktest.New("tick-aaa111", tasktest.Titled("IP task"), tasktest.InProgress())
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{ipTask})
 
 		_, _, exitCode := runTick(t, dir, "done", "tick-aaa111")
@@ -69,10 +59,7 @@ func TestTransitionCommands(t *testing.T) {
 	})
 
 	t.Run("it transitions task to cancelled via tick cancel from open", func(t *testing.T) {
-		openTask := task.Task{
-			ID: "tick-aaa111", Title: "Open task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		openTask := tasktest.New("tick-aaa111", tasktest.Titled("Open task"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{openTask})
 
 		_, _, exitCode := runTick(t, dir, "cancel", "tick-aaa111")
@@ -87,10 +74,7 @@ func TestTransitionCommands(t *testing.T) {
 	})
 
 	t.Run("it transitions task to cancelled via tick cancel from in_progress", func(t *testing.T) {
-		ipTask := task.Task{
-			ID: "tick-aaa111", Title: "IP task", Status: task.StatusInProgress,
-			Priority: 2, Created: now, Updated: now,
-		}
+		ipTask := tasktest.New("tick-aaa111", tasktest.Titled("IP task"), tasktest.InProgress())
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{ipTask})
 
 		_, _, exitCode := runTick(t, dir, "cancel", "tick-aaa111")
@@ -105,11 +89,7 @@ func TestTransitionCommands(t *testing.T) {
 	})
 
 	t.Run("it transitions task to open via tick reopen from done", func(t *testing.T) {
-		closedAt := now
-		doneTask := task.Task{
-			ID: "tick-aaa111", Title: "Done task", Status: task.StatusDone,
-			Priority: 2, Created: now, Updated: now, Closed: &closedAt,
-		}
+		doneTask := tasktest.New("tick-aaa111", tasktest.Titled("Done task"), tasktest.Done())
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{doneTask})
 
 		_, _, exitCode := runTick(t, dir, "reopen", "tick-aaa111")
@@ -124,11 +104,7 @@ func TestTransitionCommands(t *testing.T) {
 	})
 
 	t.Run("it transitions task to open via tick reopen from cancelled", func(t *testing.T) {
-		closedAt := now
-		cancelledTask := task.Task{
-			ID: "tick-aaa111", Title: "Cancelled task", Status: task.StatusCancelled,
-			Priority: 2, Created: now, Updated: now, Closed: &closedAt,
-		}
+		cancelledTask := tasktest.New("tick-aaa111", tasktest.Titled("Cancelled task"), tasktest.Cancelled())
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{cancelledTask})
 
 		_, _, exitCode := runTick(t, dir, "reopen", "tick-aaa111")
@@ -143,10 +119,7 @@ func TestTransitionCommands(t *testing.T) {
 	})
 
 	t.Run("it outputs status transition line on success", func(t *testing.T) {
-		openTask := task.Task{
-			ID: "tick-aaa111", Title: "Open task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		openTask := tasktest.New("tick-aaa111", tasktest.Titled("Open task"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{openTask})
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "start", "tick-aaa111")
@@ -161,10 +134,7 @@ func TestTransitionCommands(t *testing.T) {
 	})
 
 	t.Run("it suppresses output with --quiet flag", func(t *testing.T) {
-		openTask := task.Task{
-			ID: "tick-aaa111", Title: "Open task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		openTask := tasktest.New("tick-aaa111", tasktest.Titled("Open task"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{openTask})
 
 		stdout, stderr, exitCode := runTick(t, dir, "start", "--quiet", "tick-aaa111")
@@ -207,11 +177,7 @@ func TestTransitionCommands(t *testing.T) {
 	})
 
 	t.Run("it errors on invalid transition", func(t *testing.T) {
-		closedAt := now
-		doneTask := task.Task{
-			ID: "tick-aaa111", Title: "Done task", Status: task.StatusDone,
-			Priority: 2, Created: now, Updated: now, Closed: &closedAt,
-		}
+		doneTask := tasktest.New("tick-aaa111", tasktest.Titled("Done task"), tasktest.Done())
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{doneTask})
 
 		_, stderr, exitCode := runTick(t, dir, "start", "tick-aaa111")
@@ -236,16 +202,8 @@ func TestTransitionCommands(t *testing.T) {
 	})
 
 	t.Run("it blocks reopening task under cancelled parent", func(t *testing.T) {
-		closedAt := now
-		parentTask := task.Task{
-			ID: "tick-ppp111", Title: "Parent", Status: task.StatusCancelled,
-			Priority: 2, Created: now, Updated: now, Closed: &closedAt,
-		}
-		childTask := task.Task{
-			ID: "tick-ccc111", Title: "Child", Status: task.StatusCancelled,
-			Priority: 2, Parent: "tick-ppp111",
-			Created: now, Updated: now, Closed: &closedAt,
-		}
+		parentTask := tasktest.New("tick-ppp111", tasktest.Titled("Parent"), tasktest.Cancelled())
+		childTask := tasktest.New("tick-ccc111", tasktest.Titled("Child"), tasktest.Cancelled(), tasktest.ChildOf("tick-ppp111"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parentTask, childTask})
 
 		_, stderr, exitCode := runTick(t, dir, "reopen", "tick-ccc111")
@@ -268,10 +226,7 @@ func TestTransitionCommands(t *testing.T) {
 	})
 
 	t.Run("it normalizes task ID to lowercase", func(t *testing.T) {
-		openTask := task.Task{
-			ID: "tick-aaa111", Title: "Open task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		openTask := tasktest.New("tick-aaa111", tasktest.Titled("Open task"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{openTask})
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "start", "TICK-AAA111")
@@ -292,10 +247,7 @@ func TestTransitionCommands(t *testing.T) {
 	})
 
 	t.Run("it persists status change via atomic write", func(t *testing.T) {
-		openTask := task.Task{
-			ID: "tick-aaa111", Title: "Open task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		openTask := tasktest.New("tick-aaa111", tasktest.Titled("Open task"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{openTask})
 
 		_, _, exitCode := runTick(t, dir, "start", "tick-aaa111")
@@ -329,10 +281,7 @@ func TestTransitionCommands(t *testing.T) {
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
-				openTask := task.Task{
-					ID: "tick-aaa111", Title: "Open task", Status: task.StatusOpen,
-					Priority: 2, Created: now, Updated: now,
-				}
+				openTask := tasktest.New("tick-aaa111", tasktest.Titled("Open task"))
 				dir, tickDir := setupTickProjectWithTasks(t, []task.Task{openTask})
 
 				_, _, exitCode := runTick(t, dir, tt.command, "tick-aaa111")
@@ -352,11 +301,7 @@ func TestTransitionCommands(t *testing.T) {
 	})
 
 	t.Run("it clears closed timestamp on reopen", func(t *testing.T) {
-		closedAt := now
-		doneTask := task.Task{
-			ID: "tick-aaa111", Title: "Done task", Status: task.StatusDone,
-			Priority: 2, Created: now, Updated: now, Closed: &closedAt,
-		}
+		doneTask := tasktest.New("tick-aaa111", tasktest.Titled("Done task"), tasktest.Done())
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{doneTask})
 
 		_, _, exitCode := runTick(t, dir, "reopen", "tick-aaa111")
@@ -371,10 +316,7 @@ func TestTransitionCommands(t *testing.T) {
 	})
 
 	t.Run("it renders a single transition as the pretty arrow line", func(t *testing.T) {
-		openTask := task.Task{
-			ID: "tick-aaa111", Title: "Solo task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		openTask := tasktest.New("tick-aaa111", tasktest.Titled("Solo task"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{openTask})
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "start", "tick-aaa111")
@@ -390,15 +332,8 @@ func TestTransitionCommands(t *testing.T) {
 
 	t.Run("it renders cascade output when done triggers downward cascade", func(t *testing.T) {
 		// Parent with open child: done on parent should cascade to child.
-		parentTask := task.Task{
-			ID: "tick-ppp111", Title: "Parent task", Status: task.StatusInProgress,
-			Priority: 2, Created: now, Updated: now,
-		}
-		childTask := task.Task{
-			ID: "tick-ccc111", Title: "Child task", Status: task.StatusOpen,
-			Priority: 2, Parent: "tick-ppp111",
-			Created: now, Updated: now,
-		}
+		parentTask := tasktest.New("tick-ppp111", tasktest.Titled("Parent task"), tasktest.InProgress())
+		childTask := tasktest.New("tick-ccc111", tasktest.Titled("Child task"), tasktest.ChildOf("tick-ppp111"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parentTask, childTask})
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "done", "tick-ppp111")
@@ -425,15 +360,8 @@ func TestTransitionCommands(t *testing.T) {
 
 	t.Run("it renders cascade output when start triggers upward cascade", func(t *testing.T) {
 		// Open parent, open child: start on child should cascade parent to in_progress.
-		parentTask := task.Task{
-			ID: "tick-ppp111", Title: "Parent task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		childTask := task.Task{
-			ID: "tick-ccc111", Title: "Child task", Status: task.StatusOpen,
-			Priority: 2, Parent: "tick-ppp111",
-			Created: now, Updated: now,
-		}
+		parentTask := tasktest.New("tick-ppp111", tasktest.Titled("Parent task"))
+		childTask := tasktest.New("tick-ccc111", tasktest.Titled("Child task"), tasktest.ChildOf("tick-ppp111"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parentTask, childTask})
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "start", "tick-ccc111")
@@ -453,15 +381,8 @@ func TestTransitionCommands(t *testing.T) {
 
 	t.Run("it persists all cascade changes atomically", func(t *testing.T) {
 		// Parent with open child: done on parent should persist both changes.
-		parentTask := task.Task{
-			ID: "tick-ppp111", Title: "Parent task", Status: task.StatusInProgress,
-			Priority: 2, Created: now, Updated: now,
-		}
-		childTask := task.Task{
-			ID: "tick-ccc111", Title: "Child task", Status: task.StatusOpen,
-			Priority: 2, Parent: "tick-ppp111",
-			Created: now, Updated: now,
-		}
+		parentTask := tasktest.New("tick-ppp111", tasktest.Titled("Parent task"), tasktest.InProgress())
+		childTask := tasktest.New("tick-ccc111", tasktest.Titled("Child task"), tasktest.ChildOf("tick-ppp111"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parentTask, childTask})
 
 		_, _, exitCode := runTick(t, dir, "done", "tick-ppp111")
@@ -496,20 +417,9 @@ func TestTransitionCommands(t *testing.T) {
 	t.Run("it renders upward cascade entries flat not nested", func(t *testing.T) {
 		// 3-level hierarchy: grandparent > parent > child.
 		// Starting child should cascade parent and grandparent to in_progress.
-		grandparent := task.Task{
-			ID: "tick-ggg111", Title: "Grandparent", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		parent := task.Task{
-			ID: "tick-ppp111", Title: "Parent", Status: task.StatusOpen,
-			Priority: 2, Parent: "tick-ggg111",
-			Created: now, Updated: now,
-		}
-		child := task.Task{
-			ID: "tick-ccc111", Title: "Child", Status: task.StatusOpen,
-			Priority: 2, Parent: "tick-ppp111",
-			Created: now, Updated: now,
-		}
+		grandparent := tasktest.New("tick-ggg111", tasktest.Titled("Grandparent"))
+		parent := tasktest.New("tick-ppp111", tasktest.Titled("Parent"), tasktest.ChildOf("tick-ggg111"))
+		child := tasktest.New("tick-ccc111", tasktest.Titled("Child"), tasktest.ChildOf("tick-ppp111"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{grandparent, parent, child})
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "start", "tick-ccc111")
@@ -531,18 +441,9 @@ func TestTransitionCommands(t *testing.T) {
 		// Child is the primary task; parent and grandparent cascaded upward.
 		// All cascade entries should have ParentID = primary task ID (child),
 		// making them flat roots in the tree (no nesting).
-		grandparent := task.Task{
-			ID: "tick-ggg111", Title: "Grandparent", Status: task.StatusOpen,
-			Priority: 2, Parent: "", Created: now, Updated: now,
-		}
-		parent := task.Task{
-			ID: "tick-ppp111", Title: "Parent", Status: task.StatusOpen,
-			Priority: 2, Parent: "tick-ggg111", Created: now, Updated: now,
-		}
-		child := task.Task{
-			ID: "tick-ccc111", Title: "Child", Status: task.StatusOpen,
-			Priority: 2, Parent: "tick-ppp111", Created: now, Updated: now,
-		}
+		grandparent := tasktest.New("tick-ggg111", tasktest.Titled("Grandparent"), tasktest.ChildOf(""))
+		parent := tasktest.New("tick-ppp111", tasktest.Titled("Parent"), tasktest.ChildOf("tick-ggg111"))
+		child := tasktest.New("tick-ccc111", tasktest.Titled("Child"), tasktest.ChildOf("tick-ppp111"))
 
 		primaryResult := task.TransitionResult{
 			OldStatus: task.StatusOpen,
@@ -569,21 +470,9 @@ func TestTransitionCommands(t *testing.T) {
 	t.Run("it excludes terminal siblings from cascade output", func(t *testing.T) {
 		// Parent with one open child and one already-done child.
 		// Cancel parent: open child cascades, done child must NOT appear in output.
-		closedAt := now
-		parentTask := task.Task{
-			ID: "tick-ppp111", Title: "Parent task", Status: task.StatusInProgress,
-			Priority: 2, Created: now, Updated: now,
-		}
-		openChild := task.Task{
-			ID: "tick-ccc111", Title: "Open child", Status: task.StatusOpen,
-			Priority: 2, Parent: "tick-ppp111",
-			Created: now, Updated: now,
-		}
-		doneChild := task.Task{
-			ID: "tick-ccc222", Title: "Done child", Status: task.StatusDone,
-			Priority: 2, Parent: "tick-ppp111",
-			Created: now, Updated: now, Closed: &closedAt,
-		}
+		parentTask := tasktest.New("tick-ppp111", tasktest.Titled("Parent task"), tasktest.InProgress())
+		openChild := tasktest.New("tick-ccc111", tasktest.Titled("Open child"), tasktest.ChildOf("tick-ppp111"))
+		doneChild := tasktest.New("tick-ccc222", tasktest.Titled("Done child"), tasktest.Done(), tasktest.ChildOf("tick-ppp111"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parentTask, openChild, doneChild})
 
 		stdout, _, exitCode := runTick(t, dir, "--pretty", "cancel", "tick-ppp111")
@@ -607,15 +496,8 @@ func TestTransitionCommands(t *testing.T) {
 
 	t.Run("it suppresses cascade output in quiet mode", func(t *testing.T) {
 		// Parent with open child: done on parent with --quiet should print nothing.
-		parentTask := task.Task{
-			ID: "tick-ppp111", Title: "Parent task", Status: task.StatusInProgress,
-			Priority: 2, Created: now, Updated: now,
-		}
-		childTask := task.Task{
-			ID: "tick-ccc111", Title: "Child task", Status: task.StatusOpen,
-			Priority: 2, Parent: "tick-ppp111",
-			Created: now, Updated: now,
-		}
+		parentTask := tasktest.New("tick-ppp111", tasktest.Titled("Parent task"), tasktest.InProgress())
+		childTask := tasktest.New("tick-ccc111", tasktest.Titled("Child task"), tasktest.ChildOf("tick-ppp111"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parentTask, childTask})
 
 		stdout, stderr, exitCode := runTick(t, dir, "done", "--quiet", "tick-ppp111")
@@ -632,27 +514,17 @@ func TestTransitionCommands(t *testing.T) {
 }
 
 func TestTransitionJSONOutput(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
 	parentAndOpenChild := func(t *testing.T, parentStatus task.Status) string {
 		t.Helper()
-		parent := task.Task{
-			ID: "tick-ppp111", Title: "Parent task", Status: parentStatus,
-			Priority: 2, Created: now, Updated: now,
-		}
-		child := task.Task{
-			ID: "tick-ccc111", Title: "Child task", Status: task.StatusOpen,
-			Priority: 2, Parent: "tick-ppp111", Created: now, Updated: now,
-		}
+		parent := tasktest.New("tick-ppp111", tasktest.Titled("Parent task"), tasktest.InStatus(parentStatus))
+		child := tasktest.New("tick-ccc111", tasktest.Titled("Child task"), tasktest.ChildOf("tick-ppp111"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{parent, child})
 		return dir
 	}
 
 	t.Run("it renders a single transition as a one-element changed list", func(t *testing.T) {
-		openTask := task.Task{
-			ID: "tick-aaa111", Title: "Solo task", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		openTask := tasktest.New("tick-aaa111", tasktest.Titled("Solo task"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{openTask})
 
 		stdout, _, exitCode := runTick(t, dir, "start", "tick-aaa111", "--json")

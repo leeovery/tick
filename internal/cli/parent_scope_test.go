@@ -6,17 +6,28 @@ import (
 	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func TestParentScope(t *testing.T) {
-	now := time.Date(2026, 2, 10, 10, 0, 0, 0, time.UTC)
+	now := tasktest.Built
 
 	t.Run("it returns all descendants of parent (direct children)", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-parent", Title: "Parent task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-ch1111", Title: "Child one", Status: task.StatusOpen, Priority: 2, Parent: "tick-parent", Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-ch2222", Title: "Child two", Status: task.StatusOpen, Priority: 2, Parent: "tick-parent", Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-			{ID: "tick-other1", Title: "Unrelated", Status: task.StatusOpen, Priority: 2, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
+			tasktest.New("tick-parent", tasktest.Titled("Parent task")),
+			tasktest.New(
+				"tick-ch1111",
+				tasktest.Titled("Child one"),
+				tasktest.ChildOf("tick-parent"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-ch2222",
+				tasktest.Titled("Child two"),
+				tasktest.ChildOf("tick-parent"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
+			tasktest.New("tick-other1", tasktest.Titled("Unrelated"), tasktest.CreatedAt(now.Add(3*time.Second))),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -38,10 +49,25 @@ func TestParentScope(t *testing.T) {
 
 	t.Run("it returns all descendants recursively (3+ levels deep)", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-root01", Title: "Root", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-lvl1a1", Title: "Level 1a", Status: task.StatusOpen, Priority: 2, Parent: "tick-root01", Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-lvl2a1", Title: "Level 2a", Status: task.StatusOpen, Priority: 2, Parent: "tick-lvl1a1", Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-			{ID: "tick-lvl3a1", Title: "Level 3a", Status: task.StatusOpen, Priority: 2, Parent: "tick-lvl2a1", Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
+			tasktest.New("tick-root01", tasktest.Titled("Root")),
+			tasktest.New(
+				"tick-lvl1a1",
+				tasktest.Titled("Level 1a"),
+				tasktest.ChildOf("tick-root01"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-lvl2a1",
+				tasktest.Titled("Level 2a"),
+				tasktest.ChildOf("tick-lvl1a1"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
+			tasktest.New(
+				"tick-lvl3a1",
+				tasktest.Titled("Level 3a"),
+				tasktest.ChildOf("tick-lvl2a1"),
+				tasktest.CreatedAt(now.Add(3*time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -63,8 +89,13 @@ func TestParentScope(t *testing.T) {
 
 	t.Run("it excludes parent task itself from results", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-parent", Title: "Parent task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-ch1111", Title: "Child one", Status: task.StatusOpen, Priority: 2, Parent: "tick-parent", Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			tasktest.New("tick-parent", tasktest.Titled("Parent task")),
+			tasktest.New(
+				"tick-ch1111",
+				tasktest.Titled("Child one"),
+				tasktest.ChildOf("tick-parent"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -83,7 +114,7 @@ func TestParentScope(t *testing.T) {
 
 	t.Run("it returns empty result when parent has no descendants", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-lonely", Title: "Lonely parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-lonely", tasktest.Titled("Lonely parent")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -113,14 +144,25 @@ func TestParentScope(t *testing.T) {
 
 	t.Run("it returns only ready tasks within parent scope with tick ready --parent", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-parent", Title: "Parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-parent", tasktest.Titled("Parent")),
 			// ch1 is open, no blockers, no children => ready
-			{ID: "tick-ch1111", Title: "Ready child", Status: task.StatusOpen, Priority: 2, Parent: "tick-parent", Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			tasktest.New(
+				"tick-ch1111",
+				tasktest.Titled("Ready child"),
+				tasktest.ChildOf("tick-parent"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
 			// ch2 is open, blocked by blk => NOT ready
-			{ID: "tick-blk001", Title: "Blocker", Status: task.StatusOpen, Priority: 2, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-			{ID: "tick-ch2222", Title: "Blocked child", Status: task.StatusOpen, Priority: 2, Parent: "tick-parent", BlockedBy: []task.ID{"tick-blk001"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
+			tasktest.New("tick-blk001", tasktest.Titled("Blocker"), tasktest.CreatedAt(now.Add(2*time.Second))),
+			tasktest.New(
+				"tick-ch2222",
+				tasktest.Titled("Blocked child"),
+				tasktest.ChildOf("tick-parent"),
+				tasktest.BlockedBy("tick-blk001"),
+				tasktest.CreatedAt(now.Add(3*time.Second)),
+			),
 			// An outside ready task that should not appear
-			{ID: "tick-out001", Title: "Outside ready", Status: task.StatusOpen, Priority: 2, Created: now.Add(4 * time.Second), Updated: now.Add(4 * time.Second)},
+			tasktest.New("tick-out001", tasktest.Titled("Outside ready"), tasktest.CreatedAt(now.Add(4*time.Second))),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -142,14 +184,30 @@ func TestParentScope(t *testing.T) {
 
 	t.Run("it returns only blocked tasks within parent scope with tick blocked --parent", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-parent", Title: "Parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-parent", tasktest.Titled("Parent")),
 			// ch1 is open, blocked => blocked
-			{ID: "tick-blk001", Title: "Blocker", Status: task.StatusOpen, Priority: 2, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-ch1111", Title: "Blocked child", Status: task.StatusOpen, Priority: 2, Parent: "tick-parent", BlockedBy: []task.ID{"tick-blk001"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+			tasktest.New("tick-blk001", tasktest.Titled("Blocker"), tasktest.CreatedAt(now.Add(time.Second))),
+			tasktest.New(
+				"tick-ch1111",
+				tasktest.Titled("Blocked child"),
+				tasktest.ChildOf("tick-parent"),
+				tasktest.BlockedBy("tick-blk001"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
 			// ch2 is open, ready
-			{ID: "tick-ch2222", Title: "Ready child", Status: task.StatusOpen, Priority: 2, Parent: "tick-parent", Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
+			tasktest.New(
+				"tick-ch2222",
+				tasktest.Titled("Ready child"),
+				tasktest.ChildOf("tick-parent"),
+				tasktest.CreatedAt(now.Add(3*time.Second)),
+			),
 			// An outside blocked task that should not appear
-			{ID: "tick-out001", Title: "Outside blocked", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-blk001"}, Created: now.Add(4 * time.Second), Updated: now.Add(4 * time.Second)},
+			tasktest.New(
+				"tick-out001",
+				tasktest.Titled("Outside blocked"),
+				tasktest.BlockedBy("tick-blk001"),
+				tasktest.CreatedAt(now.Add(4*time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -170,11 +228,21 @@ func TestParentScope(t *testing.T) {
 	})
 
 	t.Run("it combines --parent with --status filter", func(t *testing.T) {
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
-			{ID: "tick-parent", Title: "Parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-ch1111", Title: "Open child", Status: task.StatusOpen, Priority: 2, Parent: "tick-parent", Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-ch2222", Title: "Done child", Status: task.StatusDone, Priority: 2, Parent: "tick-parent", Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second), Closed: &closedTime},
+			tasktest.New("tick-parent", tasktest.Titled("Parent")),
+			tasktest.New(
+				"tick-ch1111",
+				tasktest.Titled("Open child"),
+				tasktest.ChildOf("tick-parent"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-ch2222",
+				tasktest.Titled("Done child"),
+				tasktest.Done(),
+				tasktest.ChildOf("tick-parent"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -193,9 +261,21 @@ func TestParentScope(t *testing.T) {
 
 	t.Run("it combines --parent with --priority filter", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-parent", Title: "Parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-ch1111", Title: "P1 child", Status: task.StatusOpen, Priority: 1, Parent: "tick-parent", Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-ch2222", Title: "P3 child", Status: task.StatusOpen, Priority: 3, Parent: "tick-parent", Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+			tasktest.New("tick-parent", tasktest.Titled("Parent")),
+			tasktest.New(
+				"tick-ch1111",
+				tasktest.Titled("P1 child"),
+				tasktest.Prioritised(1),
+				tasktest.ChildOf("tick-parent"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-ch2222",
+				tasktest.Titled("P3 child"),
+				tasktest.Prioritised(3),
+				tasktest.ChildOf("tick-parent"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -214,11 +294,30 @@ func TestParentScope(t *testing.T) {
 
 	t.Run("it combines --parent with --ready and --priority", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-parent", Title: "Parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-ch1111", Title: "Ready p1 child", Status: task.StatusOpen, Priority: 1, Parent: "tick-parent", Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-ch2222", Title: "Ready p3 child", Status: task.StatusOpen, Priority: 3, Parent: "tick-parent", Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-			{ID: "tick-blk001", Title: "Blocker", Status: task.StatusOpen, Priority: 2, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
-			{ID: "tick-ch3333", Title: "Blocked p1 child", Status: task.StatusOpen, Priority: 1, Parent: "tick-parent", BlockedBy: []task.ID{"tick-blk001"}, Created: now.Add(4 * time.Second), Updated: now.Add(4 * time.Second)},
+			tasktest.New("tick-parent", tasktest.Titled("Parent")),
+			tasktest.New(
+				"tick-ch1111",
+				tasktest.Titled("Ready p1 child"),
+				tasktest.Prioritised(1),
+				tasktest.ChildOf("tick-parent"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-ch2222",
+				tasktest.Titled("Ready p3 child"),
+				tasktest.Prioritised(3),
+				tasktest.ChildOf("tick-parent"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
+			tasktest.New("tick-blk001", tasktest.Titled("Blocker"), tasktest.CreatedAt(now.Add(3*time.Second))),
+			tasktest.New(
+				"tick-ch3333",
+				tasktest.Titled("Blocked p1 child"),
+				tasktest.Prioritised(1),
+				tasktest.ChildOf("tick-parent"),
+				tasktest.BlockedBy("tick-blk001"),
+				tasktest.CreatedAt(now.Add(4*time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -242,9 +341,15 @@ func TestParentScope(t *testing.T) {
 		// This is a bit unusual (blocked implies open status), so --blocked + --status open
 		// should work. --blocked + --status done is contradictory => empty.
 		tasks := []task.Task{
-			{ID: "tick-parent", Title: "Parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-blk001", Title: "Blocker", Status: task.StatusOpen, Priority: 2, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-ch1111", Title: "Blocked child", Status: task.StatusOpen, Priority: 2, Parent: "tick-parent", BlockedBy: []task.ID{"tick-blk001"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+			tasktest.New("tick-parent", tasktest.Titled("Parent")),
+			tasktest.New("tick-blk001", tasktest.Titled("Blocker"), tasktest.CreatedAt(now.Add(time.Second))),
+			tasktest.New(
+				"tick-ch1111",
+				tasktest.Titled("Blocked child"),
+				tasktest.ChildOf("tick-parent"),
+				tasktest.BlockedBy("tick-blk001"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -261,8 +366,13 @@ func TestParentScope(t *testing.T) {
 
 	t.Run("it handles case-insensitive parent ID", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-parent", Title: "Parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-ch1111", Title: "Child one", Status: task.StatusOpen, Priority: 2, Parent: "tick-parent", Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			tasktest.New("tick-parent", tasktest.Titled("Parent")),
+			tasktest.New(
+				"tick-ch1111",
+				tasktest.Titled("Child one"),
+				tasktest.ChildOf("tick-parent"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -278,11 +388,21 @@ func TestParentScope(t *testing.T) {
 
 	t.Run("it excludes tasks outside the parent subtree", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-par001", Title: "Parent A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-par002", Title: "Parent B", Status: task.StatusOpen, Priority: 2, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-ch1111", Title: "Child of A", Status: task.StatusOpen, Priority: 2, Parent: "tick-par001", Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-			{ID: "tick-ch2222", Title: "Child of B", Status: task.StatusOpen, Priority: 2, Parent: "tick-par002", Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
-			{ID: "tick-orphan", Title: "No parent", Status: task.StatusOpen, Priority: 2, Created: now.Add(4 * time.Second), Updated: now.Add(4 * time.Second)},
+			tasktest.New("tick-par001", tasktest.Titled("Parent A")),
+			tasktest.New("tick-par002", tasktest.Titled("Parent B"), tasktest.CreatedAt(now.Add(time.Second))),
+			tasktest.New(
+				"tick-ch1111",
+				tasktest.Titled("Child of A"),
+				tasktest.ChildOf("tick-par001"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
+			tasktest.New(
+				"tick-ch2222",
+				tasktest.Titled("Child of B"),
+				tasktest.ChildOf("tick-par002"),
+				tasktest.CreatedAt(now.Add(3*time.Second)),
+			),
+			tasktest.New("tick-orphan", tasktest.Titled("No parent"), tasktest.CreatedAt(now.Add(4*time.Second))),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -304,10 +424,21 @@ func TestParentScope(t *testing.T) {
 
 	t.Run("it outputs IDs only with --quiet within scoped set", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-parent", Title: "Parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-ch1111", Title: "Child one", Status: task.StatusOpen, Priority: 1, Parent: "tick-parent", Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-ch2222", Title: "Child two", Status: task.StatusOpen, Priority: 2, Parent: "tick-parent", Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-			{ID: "tick-other1", Title: "Outside", Status: task.StatusOpen, Priority: 2, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
+			tasktest.New("tick-parent", tasktest.Titled("Parent")),
+			tasktest.New(
+				"tick-ch1111",
+				tasktest.Titled("Child one"),
+				tasktest.Prioritised(1),
+				tasktest.ChildOf("tick-parent"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-ch2222",
+				tasktest.Titled("Child two"),
+				tasktest.ChildOf("tick-parent"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
+			tasktest.New("tick-other1", tasktest.Titled("Outside"), tasktest.CreatedAt(now.Add(3*time.Second))),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -324,10 +455,20 @@ func TestParentScope(t *testing.T) {
 
 	t.Run("it resolves partial parent ID and returns children", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-a3f1b2", Title: "Parent task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-ch1111", Title: "Child one", Status: task.StatusOpen, Priority: 2, Parent: "tick-a3f1b2", Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-ch2222", Title: "Child two", Status: task.StatusOpen, Priority: 2, Parent: "tick-a3f1b2", Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-			{ID: "tick-other1", Title: "Unrelated", Status: task.StatusOpen, Priority: 2, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
+			tasktest.New("tick-a3f1b2", tasktest.Titled("Parent task")),
+			tasktest.New(
+				"tick-ch1111",
+				tasktest.Titled("Child one"),
+				tasktest.ChildOf("tick-a3f1b2"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-ch2222",
+				tasktest.Titled("Child two"),
+				tasktest.ChildOf("tick-a3f1b2"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
+			tasktest.New("tick-other1", tasktest.Titled("Unrelated"), tasktest.CreatedAt(now.Add(3*time.Second))),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -349,9 +490,14 @@ func TestParentScope(t *testing.T) {
 
 	t.Run("it errors with ambiguous partial parent ID", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-a3f1b2", Title: "Parent A", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-a3f1b3", Title: "Parent B", Status: task.StatusOpen, Priority: 2, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-ch1111", Title: "Child of A", Status: task.StatusOpen, Priority: 2, Parent: "tick-a3f1b2", Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+			tasktest.New("tick-a3f1b2", tasktest.Titled("Parent A")),
+			tasktest.New("tick-a3f1b3", tasktest.Titled("Parent B"), tasktest.CreatedAt(now.Add(time.Second))),
+			tasktest.New(
+				"tick-ch1111",
+				tasktest.Titled("Child of A"),
+				tasktest.ChildOf("tick-a3f1b2"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -373,7 +519,7 @@ func TestParentScope(t *testing.T) {
 
 	t.Run("it errors with not found for non-matching partial parent ID", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-a3f1b2", Title: "Some task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-a3f1b2", tasktest.Titled("Some task")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -388,11 +534,21 @@ func TestParentScope(t *testing.T) {
 	})
 
 	t.Run("it returns No tasks found when descendants exist but none match filters", func(t *testing.T) {
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
-			{ID: "tick-parent", Title: "Parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-ch1111", Title: "Open child", Status: task.StatusOpen, Priority: 2, Parent: "tick-parent", Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-ch2222", Title: "Done child", Status: task.StatusDone, Priority: 2, Parent: "tick-parent", Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second), Closed: &closedTime},
+			tasktest.New("tick-parent", tasktest.Titled("Parent")),
+			tasktest.New(
+				"tick-ch1111",
+				tasktest.Titled("Open child"),
+				tasktest.ChildOf("tick-parent"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-ch2222",
+				tasktest.Titled("Done child"),
+				tasktest.Done(),
+				tasktest.ChildOf("tick-parent"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 

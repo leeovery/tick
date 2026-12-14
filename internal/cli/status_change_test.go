@@ -3,9 +3,9 @@ package cli
 import (
 	"reflect"
 	"testing"
-	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 // statusChangeBlock is the cascade block of primary, automatic when its Auto
@@ -30,16 +30,9 @@ func statusChangeBlock(primary StatusChange, cascades ...StatusChange) CascadeRe
 }
 
 func TestStatusChanges(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
-	parent := task.Task{
-		ID: "tick-ppp111", Title: "Parent", Status: task.StatusOpen,
-		Priority: 2, Created: now, Updated: now,
-	}
-	child := task.Task{
-		ID: "tick-ccc111", Title: "Child", Status: task.StatusOpen,
-		Priority: 2, Parent: "tick-ppp111", Created: now, Updated: now,
-	}
+	parent := tasktest.New("tick-ppp111", tasktest.Titled("Parent"))
+	child := tasktest.New("tick-ccc111", tasktest.Titled("Child"), tasktest.ChildOf("tick-ppp111"))
 	primaryResult := task.TransitionResult{OldStatus: task.StatusOpen, NewStatus: task.StatusInProgress}
 	autoPrimaryResult := task.TransitionResult{OldStatus: task.StatusOpen, NewStatus: task.StatusInProgress, Auto: true}
 	cascades := []task.CascadeChange{

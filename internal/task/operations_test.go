@@ -48,10 +48,10 @@ func TestOperationsLeaveTheTasksTheyWereGivenAsTheyWere(t *testing.T) {
 		t.Run("it leaves them as they were after "+tt.name, func(t *testing.T) {
 			fixture := func() []Task {
 				return []Task{
-					seeded("tick-par001", StatusDone, withHistory),
-					seeded("tick-aaa111", StatusDone, childOf("tick-par001"), blockedBy("tick-bbb222"), withNotes("First", "Second"), withHistory),
-					seeded("tick-bbb222", StatusOpen, withHistory),
-					seeded("tick-ccc333", StatusOpen, withHistory),
+					newTask("tick-par001", done(), withHistory),
+					newTask("tick-aaa111", done(), childOf("tick-par001"), blockedBy("tick-bbb222"), withNotes("First", "Second"), withHistory),
+					newTask("tick-bbb222", withHistory),
+					newTask("tick-ccc333", withHistory),
 				}
 			}
 			tasks, given := fixture(), fixture()
@@ -80,7 +80,7 @@ func TestOperationsLeaveTheTasksTheyWereGivenAsTheyWere(t *testing.T) {
 func withHistory(t *Task) {
 	t.Tags = slices.Grow([]string{"tag"}, 4)
 	t.Refs = slices.Grow([]string{"ref"}, 4)
-	t.Transitions = slices.Grow([]TransitionRecord{{From: StatusOpen, To: t.Status, At: seededAt}}, 4)
+	t.Transitions = slices.Grow([]TransitionRecord{{From: StatusOpen, To: t.Status, At: built}}, 4)
 	t.Notes = slices.Grow(t.Notes, 4)
 	t.BlockedBy = slices.Grow(t.BlockedBy, 4)
 }
@@ -98,7 +98,7 @@ func assertRoomUnwritten[E comparable](t *testing.T, name ID, list []E) {
 }
 
 func TestCloneTasksSharesNothingWithTheTasksItCopies(t *testing.T) {
-	tasks := []Task{seeded("tick-aaa111", StatusDone, blockedBy("tick-bbb222"), withNotes("First"), withHistory)}
+	tasks := []Task{newTask("tick-aaa111", done(), blockedBy("tick-bbb222"), withNotes("First"), withHistory)}
 	before := deepCopyTasks(tasks)
 
 	cloned := cloneTasks(tasks)

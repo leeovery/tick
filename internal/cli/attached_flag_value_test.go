@@ -4,17 +4,13 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func TestAttachedFlagValue(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-	existingTask := task.Task{
-		ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-		Priority: 2, Created: now, Updated: now,
-	}
+	existingTask := tasktest.New("tick-aaa111", tasktest.Titled("Task A"))
 
 	t.Run("it stores a title of exactly two dashes given in the attached form", func(t *testing.T) {
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{existingTask})

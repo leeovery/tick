@@ -177,11 +177,11 @@ func TestNoteTaskJSON(t *testing.T) {
 	})
 }
 
-// withNotes gives a seeded task notes of each text, made at seededAt.
+// withNotes gives a seeded task notes of each text, made at built.
 func withNotes(texts ...string) func(*Task) {
 	return func(t *Task) {
 		for _, text := range texts {
-			t.Notes = append(t.Notes, Note{Text: text, Created: seededAt})
+			t.Notes = append(t.Notes, Note{Text: text, Created: built})
 		}
 	}
 }
@@ -199,14 +199,14 @@ func TestAddNoteAddsANoteAtTheEnd(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.in.Text, tt.in.Now = "Looked into it", writeAt
-			tasks := []Task{seeded("tick-aaa111", StatusOpen, withNotes(tt.existing...)), seeded("tick-bbb222", StatusOpen)}
+			tasks := []Task{newTask("tick-aaa111", withNotes(tt.existing...)), newTask("tick-bbb222")}
 
 			got, noted, err := AddNote(deepCopyTasks(tasks), tt.in)
 			if err != nil {
 				t.Fatalf("AddNote(%+v) error = %v", tt.in, err)
 			}
 
-			want := seeded("tick-aaa111", StatusOpen, withNotes(tt.existing...))
+			want := newTask("tick-aaa111", withNotes(tt.existing...))
 			want.Notes = append(want.Notes, Note{Text: "Looked into it", Created: writeAt})
 			want.Updated = writeAt
 			if !reflect.DeepEqual(noted, want) {
@@ -220,7 +220,7 @@ func TestAddNoteAddsANoteAtTheEnd(t *testing.T) {
 }
 
 func TestAddNoteRefusesATaskThatNamesNone(t *testing.T) {
-	tasks := []Task{seeded("tick-aaa111", StatusOpen)}
+	tasks := []Task{newTask("tick-aaa111")}
 	given := deepCopyTasks(tasks)
 	in := AddNoteInput{ID: "tick-fff999", Text: "Note", Now: writeAt}
 
@@ -248,14 +248,14 @@ func TestRemoveNoteRemovesTheNoteAtTheIndex(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.in.Now = writeAt
-			tasks := []Task{seeded("tick-aaa111", StatusOpen, withNotes("First", "Second", "Third")), seeded("tick-bbb222", StatusOpen)}
+			tasks := []Task{newTask("tick-aaa111", withNotes("First", "Second", "Third")), newTask("tick-bbb222")}
 
 			got, noted, err := RemoveNote(deepCopyTasks(tasks), tt.in)
 			if err != nil {
 				t.Fatalf("RemoveNote(%+v) error = %v", tt.in, err)
 			}
 
-			want := seeded("tick-aaa111", StatusOpen, withNotes(tt.left...))
+			want := newTask("tick-aaa111", withNotes(tt.left...))
 			want.Updated = writeAt
 			if !reflect.DeepEqual(noted, want) {
 				t.Errorf("RemoveNote(%+v) task = %+v, want %+v", tt.in, noted, want)
@@ -269,8 +269,8 @@ func TestRemoveNoteRemovesTheNoteAtTheIndex(t *testing.T) {
 
 func TestRemoveNoteRefuses(t *testing.T) {
 	tasks := []Task{
-		seeded("tick-aaa111", StatusOpen, withNotes("First", "Second")),
-		seeded("tick-bbb222", StatusOpen),
+		newTask("tick-aaa111", withNotes("First", "Second")),
+		newTask("tick-bbb222"),
 	}
 	tests := []struct {
 		name string

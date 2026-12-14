@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/leeovery/tick/internal/testutil"
 )
 
 // testClock is the clock every test App reads. Its instant lies off UTC and
@@ -17,7 +19,7 @@ func testClock() time.Time {
 }
 
 // testStamp is the timestamp a command stamps under testClock.
-var testStamp = time.Date(2030, 6, 15, 9, 30, 45, 0, time.UTC)
+var testStamp = testutil.Stamp
 
 // testApp is an App run the way a test runs it, holding the buffers that
 // record what its standard output and error received.

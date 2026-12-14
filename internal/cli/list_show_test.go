@@ -8,14 +8,21 @@ import (
 	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func TestList(t *testing.T) {
 	t.Run("it lists all tasks with aligned columns", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
+		now := tasktest.Built
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Setup Sanctum", Status: task.StatusDone, Priority: 1, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Login endpoint", Status: task.StatusInProgress, Priority: 1, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			tasktest.New("tick-aaa111", tasktest.Titled("Setup Sanctum"), tasktest.Done(), tasktest.Prioritised(1)),
+			tasktest.New(
+				"tick-bbb222",
+				tasktest.Titled("Login endpoint"),
+				tasktest.InProgress(),
+				tasktest.Prioritised(1),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -47,12 +54,22 @@ func TestList(t *testing.T) {
 	})
 
 	t.Run("it lists tasks ordered by priority then created date", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
+		now := tasktest.Built
 		tasks := []task.Task{
-			{ID: "tick-low111", Title: "Low priority old", Status: task.StatusOpen, Priority: 3, Created: now, Updated: now},
-			{ID: "tick-hi2222", Title: "High priority", Status: task.StatusOpen, Priority: 1, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-low222", Title: "Low priority new", Status: task.StatusOpen, Priority: 3, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-			{ID: "tick-hi1111", Title: "High priority first", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
+			tasktest.New("tick-low111", tasktest.Titled("Low priority old"), tasktest.Prioritised(3)),
+			tasktest.New(
+				"tick-hi2222",
+				tasktest.Titled("High priority"),
+				tasktest.Prioritised(1),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-low222",
+				tasktest.Titled("Low priority new"),
+				tasktest.Prioritised(3),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
+			tasktest.New("tick-hi1111", tasktest.Titled("High priority first"), tasktest.Prioritised(1)),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -97,10 +114,10 @@ func TestList(t *testing.T) {
 	})
 
 	t.Run("it prints only task IDs with --quiet flag on list", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
+		now := tasktest.Built
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "First", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Second", Status: task.StatusOpen, Priority: 2, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			tasktest.New("tick-aaa111", tasktest.Titled("First"), tasktest.Prioritised(1)),
+			tasktest.New("tick-bbb222", tasktest.Titled("Second"), tasktest.CreatedAt(now.Add(time.Second))),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -117,9 +134,8 @@ func TestList(t *testing.T) {
 	})
 
 	t.Run("it executes through storage engine read flow (shared lock, freshness check)", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task one", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task one")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -138,10 +154,8 @@ func TestList(t *testing.T) {
 	})
 
 	t.Run("it does not show refs in list output", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task with refs", Status: task.StatusOpen, Priority: 2,
-				Refs: []string{"gh-123", "JIRA-456"}, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task with refs"), tasktest.Referencing("gh-123", "JIRA-456")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -162,7 +176,14 @@ func TestShow(t *testing.T) {
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		updated := time.Date(2026, 1, 19, 14, 30, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-c3d4c3", Title: "Login endpoint", Status: task.StatusInProgress, Priority: 1, Created: now, Updated: updated},
+			tasktest.New(
+				"tick-c3d4c3",
+				tasktest.Titled("Login endpoint"),
+				tasktest.InProgress(),
+				tasktest.Prioritised(1),
+				tasktest.CreatedAt(now),
+				tasktest.UpdatedAt(updated),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -185,10 +206,14 @@ func TestShow(t *testing.T) {
 	})
 
 	t.Run("it shows blocked_by section with ID, title, and status of each blocker", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Setup Sanctum", Status: task.StatusDone, Priority: 1, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Login endpoint", Status: task.StatusOpen, Priority: 1, BlockedBy: []task.ID{"tick-aaa111"}, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Setup Sanctum"), tasktest.Done(), tasktest.Prioritised(1)),
+			tasktest.New(
+				"tick-bbb222",
+				tasktest.Titled("Login endpoint"),
+				tasktest.Prioritised(1),
+				tasktest.BlockedBy("tick-aaa111"),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -206,10 +231,9 @@ func TestShow(t *testing.T) {
 	})
 
 	t.Run("it shows children section with ID, title, and status of each child", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-parent", Title: "Auth System", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
-			{ID: "tick-child1", Title: "Sub-task one", Status: task.StatusOpen, Priority: 2, Parent: "tick-parent", Created: now, Updated: now},
+			tasktest.New("tick-parent", tasktest.Titled("Auth System"), tasktest.Prioritised(1)),
+			tasktest.New("tick-child1", tasktest.Titled("Sub-task one"), tasktest.ChildOf("tick-parent")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -227,9 +251,13 @@ func TestShow(t *testing.T) {
 	})
 
 	t.Run("it shows description section when description is present", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Login endpoint", Status: task.StatusOpen, Priority: 1, Description: "Implement the login endpoint...", Created: now, Updated: now},
+			tasktest.New(
+				"tick-aaa111",
+				tasktest.Titled("Login endpoint"),
+				tasktest.Prioritised(1),
+				tasktest.Described("Implement the login endpoint..."),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -247,9 +275,8 @@ func TestShow(t *testing.T) {
 	})
 
 	t.Run("it omits blocked_by section when task has no dependencies", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "No deps", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("No deps"), tasktest.Prioritised(1)),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -264,9 +291,8 @@ func TestShow(t *testing.T) {
 	})
 
 	t.Run("it omits children section when task has no children", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "No children", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("No children"), tasktest.Prioritised(1)),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -281,9 +307,8 @@ func TestShow(t *testing.T) {
 	})
 
 	t.Run("it omits description section when description is empty", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "No desc", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("No desc"), tasktest.Prioritised(1)),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -298,10 +323,14 @@ func TestShow(t *testing.T) {
 	})
 
 	t.Run("it shows parent field with ID and title when parent is set", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-parent", Title: "Auth System", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
-			{ID: "tick-child1", Title: "Login endpoint", Status: task.StatusOpen, Priority: 1, Parent: "tick-parent", Created: now, Updated: now},
+			tasktest.New("tick-parent", tasktest.Titled("Auth System"), tasktest.Prioritised(1)),
+			tasktest.New(
+				"tick-child1",
+				tasktest.Titled("Login endpoint"),
+				tasktest.Prioritised(1),
+				tasktest.ChildOf("tick-parent"),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -316,9 +345,8 @@ func TestShow(t *testing.T) {
 	})
 
 	t.Run("it omits parent field when parent is null", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "No parent", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("No parent"), tasktest.Prioritised(1)),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -333,10 +361,19 @@ func TestShow(t *testing.T) {
 	})
 
 	t.Run("it shows closed timestamp when task is done or cancelled", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
+		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		closedTime := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
+		updated := time.Date(2026, 1, 19, 16, 30, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-done11", Title: "Done task", Status: task.StatusDone, Priority: 1, Created: now, Updated: closedTime, Closed: &closedTime},
+			tasktest.New(
+				"tick-done11",
+				tasktest.Titled("Done task"),
+				tasktest.Done(),
+				tasktest.Prioritised(1),
+				tasktest.CreatedAt(created),
+				tasktest.UpdatedAt(updated),
+				tasktest.ClosedAt(closedTime),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -351,9 +388,8 @@ func TestShow(t *testing.T) {
 	})
 
 	t.Run("it omits closed field when task is open or in_progress", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-open11", Title: "Open task", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
+			tasktest.New("tick-open11", tasktest.Titled("Open task"), tasktest.Prioritised(1)),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -392,9 +428,8 @@ func TestShow(t *testing.T) {
 	})
 
 	t.Run("it normalizes input ID to lowercase for show lookup", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Found it", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Found it"), tasktest.Prioritised(1)),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -409,9 +444,8 @@ func TestShow(t *testing.T) {
 	})
 
 	t.Run("it outputs only task ID with --quiet flag on show", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Quiet show", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Quiet show"), tasktest.Prioritised(1)),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -427,9 +461,8 @@ func TestShow(t *testing.T) {
 	})
 
 	t.Run("it executes through storage engine read flow (shared lock, freshness check)", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Storage flow", Status: task.StatusOpen, Priority: 1, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Storage flow"), tasktest.Prioritised(1)),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -448,9 +481,8 @@ func TestShow(t *testing.T) {
 	})
 
 	t.Run("it displays tags in show output", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Tagged task", Status: task.StatusOpen, Priority: 2, Tags: []string{"backend", "ui"}, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Tagged task"), tasktest.Tagged("backend", "ui")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -465,9 +497,8 @@ func TestShow(t *testing.T) {
 	})
 
 	t.Run("it omits tags section in show output when task has no tags", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "No tags task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("No tags task")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -482,9 +513,8 @@ func TestShow(t *testing.T) {
 	})
 
 	t.Run("it displays tags in alphabetical order", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Sorted tags", Status: task.StatusOpen, Priority: 2, Tags: []string{"zebra", "alpha", "middle"}, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Sorted tags"), tasktest.Tagged("zebra", "alpha", "middle")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -499,10 +529,9 @@ func TestShow(t *testing.T) {
 	})
 
 	t.Run("it displays all 10 tags when task has maximum tags", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tags := []string{"alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel", "india", "juliet"}
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Max tags", Status: task.StatusOpen, Priority: 2, Tags: tags, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Max tags"), tasktest.Tagged(tags...)),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -519,10 +548,12 @@ func TestShow(t *testing.T) {
 	})
 
 	t.Run("it displays refs in show output when task has refs", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task with refs", Status: task.StatusOpen, Priority: 2,
-				Refs: []string{"gh-123", "JIRA-456"}, Created: now, Updated: now},
+			tasktest.New(
+				"tick-aaa111",
+				tasktest.Titled("Task with refs"),
+				tasktest.Referencing("gh-123", "JIRA-456"),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -543,10 +574,8 @@ func TestShow(t *testing.T) {
 	})
 
 	t.Run("it omits refs section in show when task has no refs", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "No refs task", Status: task.StatusOpen, Priority: 2,
-				Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("No refs task")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -563,12 +592,18 @@ func TestShow(t *testing.T) {
 	t.Run("it displays notes in show output when task has notes", func(t *testing.T) {
 		now := time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task with notes", Status: task.StatusInProgress, Priority: 1,
-				Notes: []task.Note{
-					{Text: "Started investigating", Created: now},
-					{Text: "Root cause found", Created: time.Date(2026, 2, 27, 14, 30, 0, 0, time.UTC)},
-				},
-				Created: now, Updated: now},
+			tasktest.New(
+				"tick-aaa111",
+				tasktest.Titled("Task with notes"),
+				tasktest.InProgress(),
+				tasktest.Prioritised(1),
+				tasktest.Noted(
+					task.Note{Text: "Started investigating", Created: now},
+					task.Note{Text: "Root cause found", Created: time.Date(2026, 2, 27, 14, 30, 0, 0, time.UTC)},
+				),
+				tasktest.CreatedAt(now),
+				tasktest.UpdatedAt(time.Date(2026, 2, 27, 14, 30, 0, 0, time.UTC)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -589,10 +624,8 @@ func TestShow(t *testing.T) {
 	})
 
 	t.Run("it omits notes section in show when task has no notes", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "No notes task", Status: task.StatusOpen, Priority: 2,
-				Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("No notes task")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -607,10 +640,8 @@ func TestShow(t *testing.T) {
 	})
 
 	t.Run("it displays type in show output when task has a type", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Bug task", Status: task.StatusOpen, Priority: 2,
-				Type: "bug", Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Bug task"), tasktest.OfType("bug")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -625,10 +656,8 @@ func TestShow(t *testing.T) {
 	})
 
 	t.Run("it displays dash for type in show output when task has no type", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "No type task", Status: task.StatusOpen, Priority: 2,
-				Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("No type task")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -656,10 +685,8 @@ func TestShow(t *testing.T) {
 	})
 
 	t.Run("it displays type in post-mutation output after update", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Feature task", Status: task.StatusOpen, Priority: 2,
-				Type: "feature", Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Feature task"), tasktest.OfType("feature")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -681,10 +708,15 @@ func TestShowBareField(t *testing.T) {
 	newProject := func(t *testing.T) string {
 		t.Helper()
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{
-			{ID: "tick-a1b2c3", Title: "Add login", Status: task.StatusOpen, Priority: 2,
-				Description: description, Created: created, Updated: created,
-				Tags: []string{"api"}, Refs: []string{"https://example.com"},
-				Notes: []task.Note{{Text: "looked at it", Created: created}}},
+			tasktest.New(
+				"tick-a1b2c3",
+				tasktest.Titled("Add login"),
+				tasktest.Described(description),
+				tasktest.Tagged("api"),
+				tasktest.Referencing("https://example.com"),
+				tasktest.Noted(task.Note{Text: "looked at it", Created: created}),
+				tasktest.CreatedAt(created),
+			),
 		})
 		return dir
 	}
@@ -714,8 +746,7 @@ func TestShowBareField(t *testing.T) {
 
 	t.Run("it prints a dash-leading value unescaped", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{
-			{ID: "tick-a1b2c3", Title: "- read the header", Status: task.StatusOpen, Priority: 2,
-				Created: created, Updated: created},
+			tasktest.New("tick-a1b2c3", tasktest.Titled("- read the header"), tasktest.CreatedAt(created)),
 		})
 
 		got := bare(t, dir, "tick-a1b2c3", "--field", "title")
@@ -726,8 +757,12 @@ func TestShowBareField(t *testing.T) {
 
 	t.Run("it prints a header-shaped value unescaped", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{
-			{ID: "tick-a1b2c3", Title: "Add login", Status: task.StatusOpen, Priority: 2,
-				Description: "Steps:\nDescription: nested", Created: created, Updated: created},
+			tasktest.New(
+				"tick-a1b2c3",
+				tasktest.Titled("Add login"),
+				tasktest.Described("Steps:\nDescription: nested"),
+				tasktest.CreatedAt(created),
+			),
 		})
 
 		got := bare(t, dir, "tick-a1b2c3", "--field", "description")
@@ -764,8 +799,7 @@ func TestShowBareField(t *testing.T) {
 
 	t.Run("it prints nothing for an empty description", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{
-			{ID: "tick-a1b2c3", Title: "Add login", Status: task.StatusOpen, Priority: 2,
-				Created: created, Updated: created},
+			tasktest.New("tick-a1b2c3", tasktest.Titled("Add login"), tasktest.CreatedAt(created)),
 		})
 
 		got := bare(t, dir, "tick-a1b2c3", "--field", "description")
@@ -817,10 +851,15 @@ func TestShowFilteredDocument(t *testing.T) {
 	richProject := func(t *testing.T) string {
 		t.Helper()
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{
-			{ID: "tick-a1b2c3", Title: "Add login", Status: task.StatusOpen, Priority: 2,
-				Description: description, Created: created, Updated: created,
-				Tags: []string{"api"}, Refs: []string{"https://example.com"},
-				Notes: []task.Note{{Text: "looked at it", Created: created}}},
+			tasktest.New(
+				"tick-a1b2c3",
+				tasktest.Titled("Add login"),
+				tasktest.Described(description),
+				tasktest.Tagged("api"),
+				tasktest.Referencing("https://example.com"),
+				tasktest.Noted(task.Note{Text: "looked at it", Created: created}),
+				tasktest.CreatedAt(created),
+			),
 		})
 		return dir
 	}
@@ -828,8 +867,7 @@ func TestShowFilteredDocument(t *testing.T) {
 	bareProject := func(t *testing.T) string {
 		t.Helper()
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{
-			{ID: "tick-a1b2c3", Title: "Add login", Status: task.StatusOpen, Priority: 2,
-				Created: created, Updated: created},
+			tasktest.New("tick-a1b2c3", tasktest.Titled("Add login"), tasktest.CreatedAt(created)),
 		})
 		return dir
 	}
@@ -1027,17 +1065,30 @@ func TestShowFieldPositions(t *testing.T) {
 	newProject := func(t *testing.T) string {
 		t.Helper()
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{
-			{ID: "tick-b1b1b1", Title: "Blocker one", Status: task.StatusOpen, Priority: 2,
-				Created: created, Updated: created},
-			{ID: "tick-b2b2b2", Title: "Blocker two", Status: task.StatusOpen, Priority: 2,
-				Created: created, Updated: created},
-			{ID: "tick-a1b2c3", Title: "Add login", Status: task.StatusOpen, Priority: 2,
-				Created: created, Updated: created, Tags: tags, Refs: refs, Notes: notes,
-				BlockedBy: []task.ID{"tick-b1b1b1", "tick-b2b2b2"}},
-			{ID: "tick-c1c1c1", Title: "Child one", Status: task.StatusOpen, Priority: 2,
-				Parent: "tick-a1b2c3", Created: created, Updated: created},
-			{ID: "tick-c2c2c2", Title: "Child two", Status: task.StatusOpen, Priority: 2,
-				Parent: "tick-a1b2c3", Created: created, Updated: created},
+			tasktest.New("tick-b1b1b1", tasktest.Titled("Blocker one"), tasktest.CreatedAt(created)),
+			tasktest.New("tick-b2b2b2", tasktest.Titled("Blocker two"), tasktest.CreatedAt(created)),
+			tasktest.New(
+				"tick-a1b2c3",
+				tasktest.Titled("Add login"),
+				tasktest.BlockedBy("tick-b1b1b1", "tick-b2b2b2"),
+				tasktest.Tagged(tags...),
+				tasktest.Referencing(refs...),
+				tasktest.Noted(notes...),
+				tasktest.CreatedAt(created),
+				tasktest.UpdatedAt(notes[2].Created),
+			),
+			tasktest.New(
+				"tick-c1c1c1",
+				tasktest.Titled("Child one"),
+				tasktest.ChildOf("tick-a1b2c3"),
+				tasktest.CreatedAt(created),
+			),
+			tasktest.New(
+				"tick-c2c2c2",
+				tasktest.Titled("Child two"),
+				tasktest.ChildOf("tick-a1b2c3"),
+				tasktest.CreatedAt(created),
+			),
 		})
 		return dir
 	}
@@ -1240,14 +1291,23 @@ func TestShowFieldPositionOutOfRange(t *testing.T) {
 	richProject := func(t *testing.T) string {
 		t.Helper()
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{
-			{ID: "tick-b1b1b1", Title: "Blocker", Status: task.StatusOpen, Priority: 2,
-				Created: created, Updated: created},
-			{ID: "tick-a1b2c3", Title: "Add login", Status: task.StatusOpen, Priority: 2,
-				Created: created, Updated: created, Tags: []string{"api", "ui"},
-				Refs: []string{"https://example.com"}, Notes: notes,
-				BlockedBy: []task.ID{"tick-b1b1b1"}},
-			{ID: "tick-c1c1c1", Title: "Child one", Status: task.StatusOpen, Priority: 2,
-				Parent: "tick-a1b2c3", Created: created, Updated: created},
+			tasktest.New("tick-b1b1b1", tasktest.Titled("Blocker"), tasktest.CreatedAt(created)),
+			tasktest.New(
+				"tick-a1b2c3",
+				tasktest.Titled("Add login"),
+				tasktest.BlockedBy("tick-b1b1b1"),
+				tasktest.Tagged("api", "ui"),
+				tasktest.Referencing("https://example.com"),
+				tasktest.Noted(notes...),
+				tasktest.CreatedAt(created),
+				tasktest.UpdatedAt(notes[1].Created),
+			),
+			tasktest.New(
+				"tick-c1c1c1",
+				tasktest.Titled("Child one"),
+				tasktest.ChildOf("tick-a1b2c3"),
+				tasktest.CreatedAt(created),
+			),
 		})
 		return dir
 	}
@@ -1255,8 +1315,7 @@ func TestShowFieldPositionOutOfRange(t *testing.T) {
 	bareProject := func(t *testing.T) string {
 		t.Helper()
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{
-			{ID: "tick-a1b2c3", Title: "Add login", Status: task.StatusOpen, Priority: 2,
-				Created: created, Updated: created},
+			tasktest.New("tick-a1b2c3", tasktest.Titled("Add login"), tasktest.CreatedAt(created)),
 		})
 		return dir
 	}

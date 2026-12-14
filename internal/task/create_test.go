@@ -19,8 +19,8 @@ func mustCreate(t *testing.T, tasks []Task, in CreateInput) ([]Task, Outcome) {
 
 func TestCreateMakesAnOpenTaskFromItsInput(t *testing.T) {
 	tasks := []Task{
-		seeded("tick-par001", StatusOpen, withSeq(1)),
-		seeded("tick-dep001", StatusOpen, withSeq(2)),
+		newTask("tick-par001", sequenced(1)),
+		newTask("tick-dep001", sequenced(2)),
 	}
 	in := CreateInput{
 		Title:       "Write the docs",
@@ -98,8 +98,8 @@ func TestCreateNumbersTheTaskAboveTheHighestSeq(t *testing.T) {
 }
 
 func TestCreateReopensADoneParentAndItsDoneAncestors(t *testing.T) {
-	grandparent := seeded("tick-gpa001", StatusDone)
-	parent := seeded("tick-par001", StatusDone, childOf("tick-gpa001"))
+	grandparent := newTask("tick-gpa001", done())
+	parent := newTask("tick-par001", done(), childOf("tick-gpa001"))
 	tasks := []Task{grandparent, parent}
 
 	got, out := mustCreate(t, tasks, CreateInput{Title: "T", Parent: "tick-par001", Now: writeAt})
@@ -114,14 +114,14 @@ func TestCreateReopensADoneParentAndItsDoneAncestors(t *testing.T) {
 	if !reflect.DeepEqual(out.Cascades, wantCascades) {
 		t.Errorf("Create cascades = %+v, want %+v", out.Cascades, wantCascades)
 	}
-	assertTask(t, got, reopenedAt(parent))
-	assertTask(t, got, reopenedAt(grandparent))
+	assertTask(t, got, autoReopened(parent))
+	assertTask(t, got, autoReopened(grandparent))
 }
 
 func TestCreateLeavesALiveParentAsItIs(t *testing.T) {
 	for _, status := range []Status{StatusOpen, StatusInProgress} {
 		t.Run("it leaves an "+string(status)+" parent as it is", func(t *testing.T) {
-			parent := seeded("tick-par001", status)
+			parent := newTask("tick-par001", inStatus(status))
 
 			got, out := mustCreate(t, []Task{parent}, CreateInput{Title: "T", Parent: "tick-par001", Now: writeAt})
 
@@ -134,10 +134,10 @@ func TestCreateLeavesALiveParentAsItIs(t *testing.T) {
 }
 
 func TestCreateMakesTheTaskABlockerOfEachItBlocks(t *testing.T) {
-	first := seeded("tick-aaa111", StatusOpen, blockedBy("tick-zzz999"))
-	untouched := seeded("tick-bbb222", StatusOpen)
-	second := seeded("tick-ccc333", StatusOpen)
-	tasks := []Task{first, untouched, second, seeded("tick-zzz999", StatusOpen)}
+	first := newTask("tick-aaa111", blockedBy("tick-zzz999"))
+	untouched := newTask("tick-bbb222")
+	second := newTask("tick-ccc333")
+	tasks := []Task{first, untouched, second, newTask("tick-zzz999")}
 
 	got, out := mustCreate(t, tasks, CreateInput{Title: "T", Blocks: []PartialID{"tick-aaa111", "tick-ccc333"}, Now: writeAt})
 
@@ -152,8 +152,8 @@ func TestCreateMakesTheTaskABlockerOfEachItBlocks(t *testing.T) {
 
 func TestCreateRefuses(t *testing.T) {
 	tasks := []Task{
-		seeded("tick-aaa111", StatusOpen),
-		seeded("tick-can001", StatusCancelled),
+		newTask("tick-aaa111"),
+		newTask("tick-can001", cancelled()),
 	}
 	tests := []struct {
 		name string
@@ -180,7 +180,7 @@ func TestCreateRefuses(t *testing.T) {
 }
 
 func TestCreateRefusesADependencyCycle(t *testing.T) {
-	tasks := []Task{seeded("tick-aaa111", StatusOpen)}
+	tasks := []Task{newTask("tick-aaa111")}
 	in := CreateInput{Title: "T", BlockedBy: []PartialID{"tick-aaa111"}, Blocks: []PartialID{"tick-aaa111"}, Now: writeAt}
 
 	_, _, err := Create(tasks, in)
@@ -191,7 +191,7 @@ func TestCreateRefusesADependencyCycle(t *testing.T) {
 }
 
 func TestCreateRefusesATaskBlockedByItsParent(t *testing.T) {
-	tasks := []Task{seeded("tick-par001", StatusOpen)}
+	tasks := []Task{newTask("tick-par001")}
 	in := CreateInput{Title: "T", Parent: "tick-par001", BlockedBy: []PartialID{"tick-par001"}, Now: writeAt}
 
 	_, _, err := Create(tasks, in)
@@ -203,9 +203,9 @@ func TestCreateRefusesATaskBlockedByItsParent(t *testing.T) {
 
 func TestCreateResolvesTheTasksItNamesAsTyped(t *testing.T) {
 	tasks := []Task{
-		seeded("tick-par001", StatusOpen),
-		seeded("tick-dep001", StatusOpen),
-		seeded("tick-blk001", StatusOpen),
+		newTask("tick-par001"),
+		newTask("tick-dep001"),
+		newTask("tick-blk001"),
 	}
 	in := CreateInput{
 		Title:     "T",
@@ -230,9 +230,9 @@ func TestCreateResolvesTheTasksItNamesAsTyped(t *testing.T) {
 
 func TestCreateRefusesADoneParentUnderACancelledOne(t *testing.T) {
 	tasks := []Task{
-		seeded("tick-gpa001", StatusCancelled),
-		seeded("tick-par001", StatusDone, childOf("tick-gpa001")),
-		seeded("tick-can001", StatusCancelled),
+		newTask("tick-gpa001", cancelled()),
+		newTask("tick-par001", done(), childOf("tick-gpa001")),
+		newTask("tick-can001", cancelled()),
 	}
 	in := CreateInput{Title: "T", Parent: "tick-par001", BlockedBy: []PartialID{"tick-can001"}, Now: writeAt}
 
@@ -243,8 +243,8 @@ func TestCreateRefusesADoneParentUnderACancelledOne(t *testing.T) {
 
 func TestCreateLeavesTheTasksItWasGivenAsTheyWereWhenItRefuses(t *testing.T) {
 	tasks := []Task{
-		seeded("tick-par001", StatusDone),
-		seeded("tick-aaa111", StatusOpen),
+		newTask("tick-par001", done()),
+		newTask("tick-aaa111"),
 	}
 	before := deepCopyTasks(tasks)
 	in := CreateInput{Title: "T", Parent: "tick-par001", BlockedBy: []PartialID{"tick-aaa111"}, Blocks: []PartialID{"tick-aaa111"}, Now: writeAt}

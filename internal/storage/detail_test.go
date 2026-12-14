@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 // detailWorld is a project around one task, tick-d00001, holding every field,
@@ -19,18 +20,51 @@ import (
 //	d00004 First     open p0 bug, blocker
 //	d00005 Child b   open, under d00001, created second, seq 6
 //	d00006 Child a   open, under d00001, created second, seq 5
-//	d00007 Child c   open, under d00001, created first
+//	d00007 Child c   open, under d00001, created first, updated last
 func detailWorld() []task.Task {
 	at := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 	sec := func(n int) time.Time { return at.Add(time.Duration(n) * time.Second) }
 	return []task.Task{
 		wholeTask(sec),
-		{ID: "tick-d00002", Title: "Parent", Status: task.StatusOpen, Priority: 2, Created: sec(0), Updated: sec(0), Seq: 2},
-		{ID: "tick-d00003", Title: "Second", Status: task.StatusDone, Priority: 2, Created: sec(0), Updated: sec(1), Closed: new(sec(1)), Seq: 3},
-		{ID: "tick-d00004", Title: "First", Status: task.StatusOpen, Priority: 0, Type: task.TypeBug, Created: sec(0), Updated: sec(0), Seq: 4},
-		{ID: "tick-d00005", Title: "Child b", Status: task.StatusOpen, Priority: 2, Parent: "tick-d00001", Created: sec(5), Updated: sec(5), Seq: 6},
-		{ID: "tick-d00006", Title: "Child a", Status: task.StatusOpen, Priority: 2, Parent: "tick-d00001", Created: sec(5), Updated: sec(5), Seq: 5},
-		{ID: "tick-d00007", Title: "Child c", Status: task.StatusOpen, Priority: 2, Parent: "tick-d00001", Created: sec(4), Updated: sec(4), Seq: 7},
+		tasktest.New("tick-d00002", tasktest.Titled("Parent"), tasktest.Sequenced(2), tasktest.CreatedAt(sec(0))),
+		tasktest.New(
+			"tick-d00003",
+			tasktest.Titled("Second"),
+			tasktest.Done(),
+			tasktest.Sequenced(3),
+			tasktest.CreatedAt(sec(0)),
+			tasktest.UpdatedAt(sec(1)),
+		),
+		tasktest.New(
+			"tick-d00004",
+			tasktest.Titled("First"),
+			tasktest.Prioritised(0),
+			tasktest.OfType(task.TypeBug),
+			tasktest.Sequenced(4),
+			tasktest.CreatedAt(sec(0)),
+		),
+		tasktest.New(
+			"tick-d00005",
+			tasktest.Titled("Child b"),
+			tasktest.ChildOf("tick-d00001"),
+			tasktest.Sequenced(6),
+			tasktest.CreatedAt(sec(5)),
+		),
+		tasktest.New(
+			"tick-d00006",
+			tasktest.Titled("Child a"),
+			tasktest.ChildOf("tick-d00001"),
+			tasktest.Sequenced(5),
+			tasktest.CreatedAt(sec(5)),
+		),
+		tasktest.New(
+			"tick-d00007",
+			tasktest.Titled("Child c"),
+			tasktest.ChildOf("tick-d00001"),
+			tasktest.Sequenced(7),
+			tasktest.CreatedAt(sec(4)),
+			tasktest.UpdatedAt(sec(9)),
+		),
 	}
 }
 
@@ -38,30 +72,30 @@ func detailWorld() []task.Task {
 // sorted order, and its notes and transitions out of time order, so only the
 // order the store holds them in reads them back as stored.
 func wholeTask(sec func(int) time.Time) task.Task {
-	return task.Task{
-		ID:          "tick-d00001",
-		Title:       "Whole",
-		Status:      task.StatusInProgress,
-		Priority:    1,
-		Type:        task.TypeFeature,
-		Tags:        []string{"api", "backend"},
-		Refs:        []string{"gh-1", "https://example.com/a"},
-		Description: "All of it.",
-		Notes: []task.Note{
-			{Text: "stored first, stamped later", Created: sec(3)},
-			{Text: "stored second, stamped earlier", Created: sec(2)},
-		},
-		Transitions: []task.TransitionRecord{
-			{From: task.StatusOpen, To: task.StatusInProgress, At: sec(4)},
-			{From: task.StatusInProgress, To: task.StatusDone, At: sec(2), Auto: true},
-			{From: task.StatusDone, To: task.StatusInProgress, At: sec(3)},
-		},
-		BlockedBy: []task.ID{"tick-d00004", "tick-d00003"},
-		Parent:    "tick-d00002",
-		Seq:       1,
-		Created:   sec(0),
-		Updated:   sec(4),
-	}
+	return tasktest.New(
+		"tick-d00001",
+		tasktest.Titled("Whole"),
+		tasktest.InProgress(),
+		tasktest.Prioritised(1),
+		tasktest.OfType(task.TypeFeature),
+		tasktest.Described("All of it."),
+		tasktest.ChildOf("tick-d00002"),
+		tasktest.BlockedBy("tick-d00004", "tick-d00003"),
+		tasktest.Tagged("api", "backend"),
+		tasktest.Referencing("gh-1", "https://example.com/a"),
+		tasktest.Noted(
+			task.Note{Text: "stored first, stamped later", Created: sec(3)},
+			task.Note{Text: "stored second, stamped earlier", Created: sec(2)},
+		),
+		tasktest.Transitioned(
+			task.TransitionRecord{From: task.StatusOpen, To: task.StatusInProgress, At: sec(4)},
+			task.TransitionRecord{From: task.StatusInProgress, To: task.StatusDone, At: sec(2), Auto: true},
+			task.TransitionRecord{From: task.StatusDone, To: task.StatusInProgress, At: sec(3)},
+		),
+		tasktest.Sequenced(1),
+		tasktest.CreatedAt(sec(0)),
+		tasktest.UpdatedAt(sec(4)),
+	)
 }
 
 // detailOf returns store.Detail(t.Context(), id), failing the test on an error.
@@ -132,11 +166,13 @@ func TestStoreDetail(t *testing.T) {
 func TestStoreDetailOrdersTagsAndRefs(t *testing.T) {
 	t.Run("it returns the tags and refs sorted, as the detail document lists them", func(t *testing.T) {
 		at := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		store := openListStore(t, []task.Task{{
-			ID: "tick-e00001", Title: "Unsorted", Status: task.StatusOpen, Priority: 2,
-			Tags: []string{"zeta", "alpha", "mid"}, Refs: []string{"b-ref", "a-ref"},
-			Created: at, Updated: at,
-		}})
+		store := openListStore(t, []task.Task{tasktest.New(
+			"tick-e00001",
+			tasktest.Titled("Unsorted"),
+			tasktest.Tagged("zeta", "alpha", "mid"),
+			tasktest.Referencing("b-ref", "a-ref"),
+			tasktest.CreatedAt(at),
+		)})
 
 		d := detailOf(t, store, "tick-e00001")
 		if want := []string{"alpha", "mid", "zeta"}; !slices.Equal(d.Task.Tags, want) {
@@ -151,11 +187,13 @@ func TestStoreDetailOrdersTagsAndRefs(t *testing.T) {
 func TestStoreDetailWithMissingRelations(t *testing.T) {
 	t.Run("it leaves out the parent's title and a blocker the store doesn't hold", func(t *testing.T) {
 		at := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		store := openListStore(t, []task.Task{{
-			ID: "tick-f00001", Title: "Orphan", Status: task.StatusOpen, Priority: 2,
-			Parent: "tick-f0000a", BlockedBy: []task.ID{"tick-f0000b"},
-			Created: at, Updated: at,
-		}})
+		store := openListStore(t, []task.Task{tasktest.New(
+			"tick-f00001",
+			tasktest.Titled("Orphan"),
+			tasktest.ChildOf("tick-f0000a"),
+			tasktest.BlockedBy("tick-f0000b"),
+			tasktest.CreatedAt(at),
+		)})
 
 		d := detailOf(t, store, "tick-f00001")
 		if d.Task.Parent != "tick-f0000a" || d.ParentTitle != "" {

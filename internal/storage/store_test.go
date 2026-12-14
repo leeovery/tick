@@ -16,6 +16,7 @@ import (
 
 	"github.com/gofrs/flock"
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 // setupTickDir creates a .tick/ directory with an empty tasks.jsonl file for testing.
@@ -71,7 +72,12 @@ func TestStoreMutate(t *testing.T) {
 
 	t.Run("it refuses, writing nothing, a mutation leaving a task backfill cannot number", func(t *testing.T) {
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		top := task.Task{ID: "tick-aaa111", Title: "Top", Status: task.StatusOpen, Priority: 2, Seq: math.MaxInt - 1, Created: now, Updated: now}
+		top := tasktest.New(
+			"tick-aaa111",
+			tasktest.Titled("Top"),
+			tasktest.Sequenced(math.MaxInt-1),
+			tasktest.CreatedAt(now),
+		)
 		tickDir := setupTickDirWithTasks(t, []task.Task{top})
 		jsonlPath := filepath.Join(tickDir, "tasks.jsonl")
 		before, err := os.ReadFile(jsonlPath)
@@ -85,7 +91,7 @@ func TestStoreMutate(t *testing.T) {
 		defer store.Close()
 
 		err = store.Mutate(t.Context(), func(tasks []task.Task) ([]task.Task, error) {
-			return append(tasks, task.Task{ID: "tick-bbb222", Title: "Unnumbered", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now}), nil
+			return append(tasks, tasktest.New("tick-bbb222", tasktest.Titled("Unnumbered"), tasktest.CreatedAt(now))), nil
 		})
 
 		want := fmt.Sprintf("seq %d on task tick-aaa111 leaves no sequence for the tasks stored without one", math.MaxInt-1)
@@ -347,16 +353,8 @@ func TestStoreConcurrentLocks(t *testing.T) {
 
 func TestStoreWriteFlow(t *testing.T) {
 	t.Run("it executes full write flow: lock -> read JSONL -> freshness check -> mutate -> atomic write -> update cache -> unlock", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		initialTasks := []task.Task{
-			{
-				ID:       "tick-aaaaaa",
-				Title:    "Existing task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Existing task")),
 		}
 		tickDir := setupTickDirWithTasks(t, initialTasks)
 
@@ -367,14 +365,7 @@ func TestStoreWriteFlow(t *testing.T) {
 		defer store.Close()
 
 		// Mutate: add a new task.
-		newTask := task.Task{
-			ID:       "tick-bbbbbb",
-			Title:    "New task",
-			Status:   task.StatusOpen,
-			Priority: 1,
-			Created:  created,
-			Updated:  created,
-		}
+		newTask := tasktest.New("tick-bbbbbb", tasktest.Titled("New task"), tasktest.Prioritised(1))
 
 		err = store.Mutate(t.Context(), func(tasks []task.Task) ([]task.Task, error) {
 			if len(tasks) != 1 {
@@ -429,24 +420,9 @@ func TestStoreWriteFlow(t *testing.T) {
 
 func TestStoreReadFlow(t *testing.T) {
 	t.Run("it executes full read flow: lock -> read JSONL -> freshness check -> query SQLite -> unlock", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{
-				ID:       "tick-aaaaaa",
-				Title:    "Task A",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
-			{
-				ID:       "tick-bbbbbb",
-				Title:    "Task B",
-				Status:   task.StatusDone,
-				Priority: 1,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Task A")),
+			tasktest.New("tick-bbbbbb", tasktest.Titled("Task B"), tasktest.Done(), tasktest.Prioritised(1)),
 		}
 		tickDir := setupTickDirWithTasks(t, tasks)
 
@@ -536,16 +512,8 @@ func TestStoreLockRelease(t *testing.T) {
 
 func TestStoreSQLiteFailure(t *testing.T) {
 	t.Run("it continues when JSONL write succeeds but SQLite update fails", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		initialTasks := []task.Task{
-			{
-				ID:       "tick-aaaaaa",
-				Title:    "Existing task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Existing task")),
 		}
 		tickDir := setupTickDirWithTasks(t, initialTasks)
 
@@ -555,14 +523,7 @@ func TestStoreSQLiteFailure(t *testing.T) {
 		}
 		defer store.Close()
 
-		newTask := task.Task{
-			ID:       "tick-bbbbbb",
-			Title:    "New task",
-			Status:   task.StatusOpen,
-			Priority: 1,
-			Created:  created,
-			Updated:  created,
-		}
+		newTask := tasktest.New("tick-bbbbbb", tasktest.Titled("New task"), tasktest.Prioritised(1))
 
 		// Make cache.db path a directory to force SQLite rebuild failure.
 		cachePath := filepath.Join(tickDir, "cache.db")
@@ -617,10 +578,9 @@ func TestStoreSQLiteFailure(t *testing.T) {
 
 func TestStoreRebuild(t *testing.T) {
 	t.Run("it rebuilds cache from JSONL and returns task count", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaaaaa", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: created, Updated: created},
-			{ID: "tick-bbbbbb", Title: "Task B", Status: task.StatusDone, Priority: 1, Created: created, Updated: created},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Task A")),
+			tasktest.New("tick-bbbbbb", tasktest.Titled("Task B"), tasktest.Done(), tasktest.Prioritised(1)),
 		}
 		tickDir := setupTickDirWithTasks(t, tasks)
 
@@ -655,9 +615,8 @@ func TestStoreRebuild(t *testing.T) {
 	})
 
 	t.Run("it works when cache.db does not exist", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaaaaa", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: created, Updated: created},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Task A")),
 		}
 		tickDir := setupTickDirWithTasks(t, tasks)
 
@@ -686,9 +645,8 @@ func TestStoreRebuild(t *testing.T) {
 	})
 
 	t.Run("it works when cache.db is corrupted", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaaaaa", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: created, Updated: created},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Task A")),
 		}
 		tickDir := setupTickDirWithTasks(t, tasks)
 
@@ -729,9 +687,8 @@ func TestStoreRebuild(t *testing.T) {
 	})
 
 	t.Run("it leaves cache.db unchanged when tasks.jsonl fails to parse", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaaaaa", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: created, Updated: created},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Task A")),
 		}
 		tickDir := setupTickDirWithTasks(t, tasks)
 
@@ -783,9 +740,8 @@ func TestStoreRebuild(t *testing.T) {
 	})
 
 	t.Run("it updates hash in metadata after rebuild", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaaaaa", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: created, Updated: created},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Task A")),
 		}
 		tickDir := setupTickDirWithTasks(t, tasks)
 
@@ -848,9 +804,8 @@ func TestStoreRebuild(t *testing.T) {
 	})
 
 	t.Run("it logs verbose messages during rebuild", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaaaaa", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: created, Updated: created},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Task A")),
 		}
 		tickDir := setupTickDirWithTasks(t, tasks)
 
@@ -912,16 +867,8 @@ func TestStoreRebuild(t *testing.T) {
 
 func TestStoreCacheFreshnessRecovery(t *testing.T) {
 	t.Run("it rebuilds automatically when cache.db is missing", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{
-				ID:       "tick-aaaaaa",
-				Title:    "Test task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Test task")),
 		}
 		tickDir := setupTickDirWithTasks(t, tasks)
 
@@ -952,16 +899,8 @@ func TestStoreCacheFreshnessRecovery(t *testing.T) {
 	})
 
 	t.Run("it deletes and rebuilds when cache.db is corrupted", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{
-				ID:       "tick-aaaaaa",
-				Title:    "Test task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Test task")),
 		}
 		tickDir := setupTickDirWithTasks(t, tasks)
 
@@ -994,16 +933,8 @@ func TestStoreCacheFreshnessRecovery(t *testing.T) {
 	})
 
 	t.Run("it detects stale cache via hash mismatch and rebuilds", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		initialTasks := []task.Task{
-			{
-				ID:       "tick-aaaaaa",
-				Title:    "Original task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Original task")),
 		}
 		tickDir := setupTickDirWithTasks(t, initialTasks)
 
@@ -1021,22 +952,8 @@ func TestStoreCacheFreshnessRecovery(t *testing.T) {
 
 		// Externally modify JSONL to make the cache stale.
 		updatedTasks := []task.Task{
-			{
-				ID:       "tick-aaaaaa",
-				Title:    "Updated task",
-				Status:   task.StatusDone,
-				Priority: 1,
-				Created:  created,
-				Updated:  created,
-			},
-			{
-				ID:       "tick-bbbbbb",
-				Title:    "New external task",
-				Status:   task.StatusOpen,
-				Priority: 3,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Updated task"), tasktest.Done(), tasktest.Prioritised(1)),
+			tasktest.New("tick-bbbbbb", tasktest.Titled("New external task"), tasktest.Prioritised(3)),
 		}
 		jsonlPath := filepath.Join(tickDir, "tasks.jsonl")
 		if wErr := WriteJSONL(jsonlPath, updatedTasks); wErr != nil {
@@ -1068,16 +985,8 @@ func TestStoreCacheFreshnessRecovery(t *testing.T) {
 	})
 
 	t.Run("it handles freshness check errors from corrupted metadata", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{
-				ID:       "tick-aaaaaa",
-				Title:    "Test task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Test task")),
 		}
 		tickDir := setupTickDirWithTasks(t, tasks)
 
@@ -1141,10 +1050,9 @@ func TestStoreCacheFreshnessRecovery(t *testing.T) {
 
 func TestReadTasks(t *testing.T) {
 	t.Run("it returns parsed tasks from JSONL under shared lock", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaaaaa", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: created, Updated: created},
-			{ID: "tick-bbbbbb", Title: "Task B", Status: task.StatusDone, Priority: 1, Created: created, Updated: created},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Task A")),
+			tasktest.New("tick-bbbbbb", tasktest.Titled("Task B"), tasktest.Done(), tasktest.Prioritised(1)),
 		}
 		tickDir := setupTickDirWithTasks(t, tasks)
 
@@ -1188,9 +1096,8 @@ func TestReadTasks(t *testing.T) {
 	})
 
 	t.Run("it uses shared lock (not exclusive)", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaaaaa", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: created, Updated: created},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Task A")),
 		}
 		tickDir := setupTickDirWithTasks(t, tasks)
 		lockPath := filepath.Join(tickDir, "lock")
@@ -1247,9 +1154,8 @@ func TestReadTasks(t *testing.T) {
 	})
 
 	t.Run("it does not write to JSONL", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaaaaa", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: created, Updated: created},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Task A")),
 		}
 		tickDir := setupTickDirWithTasks(t, tasks)
 
@@ -1294,16 +1200,8 @@ func TestReadTasks(t *testing.T) {
 
 func TestStoreStaleCacheRebuild(t *testing.T) {
 	t.Run("it rebuilds stale cache during write before applying mutation", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{
-				ID:       "tick-aaaaaa",
-				Title:    "Task A",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Task A")),
 		}
 		tickDir := setupTickDirWithTasks(t, tasks)
 
@@ -1321,22 +1219,8 @@ func TestStoreStaleCacheRebuild(t *testing.T) {
 
 		// Externally modify JSONL (simulating git pull).
 		modifiedTasks := []task.Task{
-			{
-				ID:       "tick-aaaaaa",
-				Title:    "Task A Modified",
-				Status:   task.StatusDone,
-				Priority: 1,
-				Created:  created,
-				Updated:  created,
-			},
-			{
-				ID:       "tick-cccccc",
-				Title:    "Task C External",
-				Status:   task.StatusOpen,
-				Priority: 3,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Task A Modified"), tasktest.Done(), tasktest.Prioritised(1)),
+			tasktest.New("tick-cccccc", tasktest.Titled("Task C External"), tasktest.Prioritised(3)),
 		}
 		jsonlPath := filepath.Join(tickDir, "tasks.jsonl")
 		if err := WriteJSONL(jsonlPath, modifiedTasks); err != nil {
@@ -1360,16 +1244,8 @@ func TestStoreStaleCacheRebuild(t *testing.T) {
 	})
 
 	t.Run("it rebuilds stale cache during read before running query", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{
-				ID:       "tick-aaaaaa",
-				Title:    "Task A",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Task A")),
 		}
 		tickDir := setupTickDirWithTasks(t, tasks)
 
@@ -1387,22 +1263,8 @@ func TestStoreStaleCacheRebuild(t *testing.T) {
 
 		// Externally modify JSONL.
 		modifiedTasks := []task.Task{
-			{
-				ID:       "tick-aaaaaa",
-				Title:    "Task A Updated",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
-			{
-				ID:       "tick-dddddd",
-				Title:    "Task D External",
-				Status:   task.StatusOpen,
-				Priority: 1,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Task A Updated")),
+			tasktest.New("tick-dddddd", tasktest.Titled("Task D External"), tasktest.Prioritised(1)),
 		}
 		jsonlPath := filepath.Join(tickDir, "tasks.jsonl")
 		if err := WriteJSONL(jsonlPath, modifiedTasks); err != nil {
@@ -1436,9 +1298,8 @@ func TestStoreStaleCacheRebuild(t *testing.T) {
 
 func TestStoreSchemaVersionCheck(t *testing.T) {
 	t.Run("it deletes and rebuilds cache when schema_version is wrong", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaaaaa", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: created, Updated: created},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Task A")),
 		}
 		tickDir := setupTickDirWithTasks(t, tasks)
 
@@ -1510,9 +1371,8 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 	})
 
 	t.Run("it deletes and rebuilds cache when schema_version row is missing", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaaaaa", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: created, Updated: created},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Task A")),
 		}
 		tickDir := setupTickDirWithTasks(t, tasks)
 
@@ -1575,9 +1435,8 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 	})
 
 	t.Run("it preserves cache when schema_version matches", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaaaaa", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: created, Updated: created},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Task A")),
 		}
 		tickDir := setupTickDirWithTasks(t, tasks)
 
@@ -1623,9 +1482,8 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 	})
 
 	t.Run("it handles SchemaVersion query error gracefully", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaaaaa", Title: "Task A", Status: task.StatusOpen, Priority: 2, Created: created, Updated: created},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Task A")),
 		}
 		tickDir := setupTickDirWithTasks(t, tasks)
 
@@ -1690,17 +1548,8 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 
 func TestStoreSchemaVersionUpgrade(t *testing.T) {
 	t.Run("it recovers from pre-versioning cache with missing column and serves correct query results", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{
-				ID:       "tick-aaaaaa",
-				Title:    "Task A",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Type:     "feature",
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Task A"), tasktest.OfType("feature")),
 		}
 		tickDir := setupTickDirWithTasks(t, tasks)
 
@@ -1806,16 +1655,8 @@ func TestStoreSchemaVersionUpgrade(t *testing.T) {
 	})
 
 	t.Run("it handles sequential queries after version-triggered rebuild without re-triggering rebuild", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{
-				ID:       "tick-bbbbbb",
-				Title:    "Task B",
-				Status:   task.StatusOpen,
-				Priority: 1,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-bbbbbb", tasktest.Titled("Task B"), tasktest.Prioritised(1)),
 		}
 		tickDir := setupTickDirWithTasks(t, tasks)
 

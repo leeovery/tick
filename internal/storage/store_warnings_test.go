@@ -13,12 +13,12 @@ import (
 	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func warningsTestTasks() []task.Task {
-	created := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
 	return []task.Task{
-		{ID: "tick-aaaaaa", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: created, Updated: created},
+		tasktest.New("tick-aaaaaa", tasktest.Titled("Task")),
 	}
 }
 
@@ -111,8 +111,11 @@ func TestStoreWarnings(t *testing.T) {
 		if err != nil {
 			t.Fatalf("NewStore: %v", err)
 		}
-		added := task.Task{ID: "tick-bbbbbb", Title: "Added", Status: task.StatusOpen, Priority: 2,
-			Created: time.Date(2026, 12, 14, 10, 0, 0, 0, time.UTC), Updated: time.Date(2026, 12, 14, 10, 0, 0, 0, time.UTC)}
+		added := tasktest.New(
+			"tick-bbbbbb",
+			tasktest.Titled("Added"),
+			tasktest.CreatedAt(time.Date(2026, 12, 14, 10, 0, 0, 0, time.UTC)),
+		)
 		err = store.Mutate(t.Context(), func(tasks []task.Task) ([]task.Task, error) {
 			return append(tasks, added), nil
 		})

@@ -9,16 +9,14 @@ import (
 	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func TestNoteAdd(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
+	now := tasktest.Built
 
 	t.Run("it adds a note to a task", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, _, exitCode := runTick(t, dir, "note", "add", "tick-aaa111", "Started investigating")
@@ -43,10 +41,7 @@ func TestNoteAdd(t *testing.T) {
 	})
 
 	t.Run("it collects text from multiple remaining args", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, _, exitCode := runTick(t, dir, "note", "add", "tick-aaa111", "Started", "investigating", "the", "issue")
@@ -83,10 +78,7 @@ func TestNoteAdd(t *testing.T) {
 	})
 
 	t.Run("it errors when text is missing", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := runTick(t, dir, "note", "add", "tick-aaa111")
@@ -99,10 +91,7 @@ func TestNoteAdd(t *testing.T) {
 	})
 
 	t.Run("it errors when text exceeds 2000 chars", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		longText := strings.Repeat("a", 2001)
@@ -128,10 +117,7 @@ func TestNoteAdd(t *testing.T) {
 	})
 
 	t.Run("it resolves partial ID for note add", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-a3f1b2", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-a3f1b2", tasktest.Titled("Task A"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, _, exitCode := runTick(t, dir, "note", "add", "a3f", "A partial ID note")
@@ -157,10 +143,7 @@ func TestNoteAdd(t *testing.T) {
 
 	t.Run("it updates task Updated timestamp", func(t *testing.T) {
 		pastTime := now.Add(-1 * time.Hour)
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: pastTime, Updated: pastTime,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.CreatedAt(pastTime))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, _, exitCode := runTick(t, dir, "note", "add", "tick-aaa111", "Updating timestamp")
@@ -182,10 +165,7 @@ func TestNoteAdd(t *testing.T) {
 	})
 
 	t.Run("it stamps the note with the clock's time", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, _, exitCode := runTick(t, dir, "note", "add", "tick-aaa111", "Timestamped note")
@@ -211,17 +191,17 @@ func TestNoteAdd(t *testing.T) {
 }
 
 func TestNoteRemove(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
+	now := tasktest.Built
 
 	t.Run("it removes note at index 1", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-			Notes: []task.Note{
-				{Text: "First note", Created: now},
-				{Text: "Second note", Created: now},
-			},
-		}
+		taskA := tasktest.New(
+			"tick-aaa111",
+			tasktest.Titled("Task A"),
+			tasktest.Noted(
+				task.Note{Text: "First note", Created: now},
+				task.Note{Text: "Second note", Created: now},
+			),
+		)
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, _, exitCode := runTick(t, dir, "note", "remove", "tick-aaa111", "1")
@@ -246,15 +226,15 @@ func TestNoteRemove(t *testing.T) {
 	})
 
 	t.Run("it removes note at last index", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-			Notes: []task.Note{
-				{Text: "First note", Created: now},
-				{Text: "Second note", Created: now},
-				{Text: "Third note", Created: now},
-			},
-		}
+		taskA := tasktest.New(
+			"tick-aaa111",
+			tasktest.Titled("Task A"),
+			tasktest.Noted(
+				task.Note{Text: "First note", Created: now},
+				task.Note{Text: "Second note", Created: now},
+				task.Note{Text: "Third note", Created: now},
+			),
+		)
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, _, exitCode := runTick(t, dir, "note", "remove", "tick-aaa111", "3")
@@ -282,15 +262,15 @@ func TestNoteRemove(t *testing.T) {
 	})
 
 	t.Run("it removes middle note preserving order", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-			Notes: []task.Note{
-				{Text: "First note", Created: now},
-				{Text: "Second note", Created: now},
-				{Text: "Third note", Created: now},
-			},
-		}
+		taskA := tasktest.New(
+			"tick-aaa111",
+			tasktest.Titled("Task A"),
+			tasktest.Noted(
+				task.Note{Text: "First note", Created: now},
+				task.Note{Text: "Second note", Created: now},
+				task.Note{Text: "Third note", Created: now},
+			),
+		)
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, _, exitCode := runTick(t, dir, "note", "remove", "tick-aaa111", "2")
@@ -318,13 +298,13 @@ func TestNoteRemove(t *testing.T) {
 	})
 
 	t.Run("it errors on index 0", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-			Notes: []task.Note{
-				{Text: "First note", Created: now},
-			},
-		}
+		taskA := tasktest.New(
+			"tick-aaa111",
+			tasktest.Titled("Task A"),
+			tasktest.Noted(
+				task.Note{Text: "First note", Created: now},
+			),
+		)
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := runTick(t, dir, "note", "remove", "tick-aaa111", "0")
@@ -337,13 +317,13 @@ func TestNoteRemove(t *testing.T) {
 	})
 
 	t.Run("it errors on negative index", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-			Notes: []task.Note{
-				{Text: "First note", Created: now},
-			},
-		}
+		taskA := tasktest.New(
+			"tick-aaa111",
+			tasktest.Titled("Task A"),
+			tasktest.Noted(
+				task.Note{Text: "First note", Created: now},
+			),
+		)
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := runTick(t, dir, "note", "remove", "tick-aaa111", "-1")
@@ -356,14 +336,14 @@ func TestNoteRemove(t *testing.T) {
 	})
 
 	t.Run("it errors when index exceeds note count", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-			Notes: []task.Note{
-				{Text: "First note", Created: now},
-				{Text: "Second note", Created: now},
-			},
-		}
+		taskA := tasktest.New(
+			"tick-aaa111",
+			tasktest.Titled("Task A"),
+			tasktest.Noted(
+				task.Note{Text: "First note", Created: now},
+				task.Note{Text: "Second note", Created: now},
+			),
+		)
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := runTick(t, dir, "note", "remove", "tick-aaa111", "3")
@@ -379,13 +359,13 @@ func TestNoteRemove(t *testing.T) {
 	})
 
 	t.Run("it errors on non-integer index", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-			Notes: []task.Note{
-				{Text: "First note", Created: now},
-			},
-		}
+		taskA := tasktest.New(
+			"tick-aaa111",
+			tasktest.Titled("Task A"),
+			tasktest.Noted(
+				task.Note{Text: "First note", Created: now},
+			),
+		)
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := runTick(t, dir, "note", "remove", "tick-aaa111", "abc")
@@ -398,10 +378,7 @@ func TestNoteRemove(t *testing.T) {
 	})
 
 	t.Run("it errors when task has no notes", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"))
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, stderr, exitCode := runTick(t, dir, "note", "remove", "tick-aaa111", "1")
@@ -426,14 +403,14 @@ func TestNoteRemove(t *testing.T) {
 	})
 
 	t.Run("it resolves partial ID for note remove", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-a3f1b2", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-			Notes: []task.Note{
-				{Text: "First note", Created: now},
-				{Text: "Second note", Created: now},
-			},
-		}
+		taskA := tasktest.New(
+			"tick-a3f1b2",
+			tasktest.Titled("Task A"),
+			tasktest.Noted(
+				task.Note{Text: "First note", Created: now},
+				task.Note{Text: "Second note", Created: now},
+			),
+		)
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, _, exitCode := runTick(t, dir, "note", "remove", "a3f", "1")
@@ -459,13 +436,14 @@ func TestNoteRemove(t *testing.T) {
 
 	t.Run("it updates task Updated timestamp on remove", func(t *testing.T) {
 		pastTime := now.Add(-1 * time.Hour)
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: pastTime, Updated: pastTime,
-			Notes: []task.Note{
-				{Text: "First note", Created: pastTime},
-			},
-		}
+		taskA := tasktest.New(
+			"tick-aaa111",
+			tasktest.Titled("Task A"),
+			tasktest.Noted(
+				task.Note{Text: "First note", Created: pastTime},
+			),
+			tasktest.CreatedAt(pastTime),
+		)
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		_, _, exitCode := runTick(t, dir, "note", "remove", "tick-aaa111", "1")
@@ -531,13 +509,10 @@ func TestNoteTreeRejection(t *testing.T) {
 }
 
 func TestNoteIndex(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
+	now := tasktest.Built
 
 	t.Run("it matches the index note remove accepts", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		for _, text := range []string{"First note", "Second note", "Third note"} {
@@ -632,14 +607,14 @@ func TestNoteIndex(t *testing.T) {
 	})
 
 	t.Run("it keeps insertion order for notes sharing a created timestamp", func(t *testing.T) {
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-			Notes: []task.Note{
-				{Text: "Zulu first", Created: now},
-				{Text: "Alpha second", Created: now},
-			},
-		}
+		taskA := tasktest.New(
+			"tick-aaa111",
+			tasktest.Titled("Task A"),
+			tasktest.Noted(
+				task.Note{Text: "Zulu first", Created: now},
+				task.Note{Text: "Alpha second", Created: now},
+			),
+		)
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{taskA})
 
 		stdout, _, code := runTick(t, dir, "show", "tick-aaa111", "--toon")
@@ -665,14 +640,16 @@ func TestNoteIndex(t *testing.T) {
 // descendingStampTask returns a task whose stored notes carry stamps running
 // backwards against their stored order.
 func descendingStampTask(now time.Time) task.Task {
-	return task.Task{
-		ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-		Priority: 2, Created: now, Updated: now,
-		Notes: []task.Note{
-			{Text: "FIRST in file, later stamp", Created: now},
-			{Text: "SECOND in file, earlier stamp", Created: now.Add(-time.Hour)},
-		},
-	}
+	return tasktest.New(
+		"tick-aaa111",
+		tasktest.Titled("Task A"),
+		tasktest.Noted(
+			task.Note{Text: "FIRST in file, later stamp", Created: now},
+			task.Note{Text: "SECOND in file, earlier stamp", Created: now.Add(-time.Hour)},
+		),
+		tasktest.CreatedAt(now.Add(-time.Hour)),
+		tasktest.UpdatedAt(now),
+	)
 }
 
 // notesTextsOf returns the note texts of the named task, in stored order.
@@ -693,11 +670,7 @@ func notesTextsOf(t *testing.T, tasks []task.Task, id task.ID) []string {
 }
 
 func TestNoteAddFreeText(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-	existingTask := task.Task{
-		ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-		Priority: 2, Created: now, Updated: now,
-	}
+	existingTask := tasktest.New("tick-aaa111", tasktest.Titled("Task A"))
 
 	addedNoteText := func(t *testing.T, tickDir string) string {
 		t.Helper()

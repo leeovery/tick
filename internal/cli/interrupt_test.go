@@ -11,6 +11,7 @@ import (
 
 	"github.com/leeovery/tick/internal/doctor"
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 // interruptedContext is a context already ended, as an interrupt ends a run's.
@@ -43,8 +44,7 @@ func (r *interruptingReader) Read([]byte) (int, error) {
 }
 
 func TestInterruptExits130AndPrintsNothing(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-	seeded := []task.Task{{ID: "tick-aaa111", Title: "Kept", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now}}
+	seeded := []task.Task{tasktest.New("tick-aaa111", tasktest.Titled("Kept"))}
 
 	tests := []struct {
 		name string
@@ -183,8 +183,7 @@ func unlogged(stderr string) []string {
 }
 
 func TestInterruptDuringTheWriteReportsTheWrite(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-	seeded := []task.Task{{ID: "tick-aaa111", Title: "Kept", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now}}
+	seeded := []task.Task{tasktest.New("tick-aaa111", tasktest.Titled("Kept"))}
 
 	tests := []struct {
 		name      string

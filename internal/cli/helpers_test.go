@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func TestParseCommaSeparatedIDs(t *testing.T) {
@@ -72,9 +72,8 @@ func TestParseCommaSeparatedIDs(t *testing.T) {
 
 func TestOutputMutationResult(t *testing.T) {
 	t.Run("it outputs only the ID in quiet mode", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Test task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Test task")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -100,9 +99,8 @@ func TestOutputMutationResult(t *testing.T) {
 	})
 
 	t.Run("it outputs full task detail in non-quiet mode", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Test task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Test task")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -160,7 +158,6 @@ func TestOutputMutationResult(t *testing.T) {
 }
 
 func TestOutputStatusChanges(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
 	t.Run("it writes the toon changed table with a trailing newline", func(t *testing.T) {
 		var buf strings.Builder
@@ -187,8 +184,8 @@ func TestOutputStatusChanges(t *testing.T) {
 	t.Run("it writes the pretty cascade tree", func(t *testing.T) {
 		var buf strings.Builder
 
-		parent := task.Task{ID: "tick-parent1", Title: "Parent", Status: task.StatusCancelled, Created: now, Updated: now}
-		child := task.Task{ID: "tick-child1", Title: "Child", Status: task.StatusCancelled, Parent: "tick-parent1", Created: now, Updated: now}
+		parent := tasktest.New("tick-parent1", tasktest.Titled("Parent"), tasktest.Cancelled())
+		child := tasktest.New("tick-child1", tasktest.Titled("Child"), tasktest.Cancelled(), tasktest.ChildOf("tick-parent1"))
 		tasks := []task.Task{parent, child}
 		result := task.TransitionResult{OldStatus: task.StatusInProgress, NewStatus: task.StatusCancelled}
 		cascades := []task.CascadeChange{

@@ -1,53 +1,128 @@
 package task
 
 import (
+	"fmt"
 	"reflect"
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/leeovery/tick/internal/testutil"
 )
 
-// seededAt is when every seeded task was last written, and writeAt when the
-// write under test runs.
+// built is when a task newTask builds was created and last updated, and closed
+// when it is done or cancelled: a day before writeAt, as tasktest.Built is
+// before testutil.Stamp. writeAt is when the write under test runs.
 var (
-	seededAt = time.Date(2026, 3, 7, 12, 0, 0, 0, time.UTC)
-	writeAt  = time.Date(2026, 3, 7, 13, 0, 0, 0, time.UTC)
+	built   = testutil.Stamp.Add(-24 * time.Hour)
+	writeAt = testutil.Stamp
 )
 
-// seeded is a stored task with id and status, last written at seededAt, closed
-// then when status is terminal, shaped further by opts.
-func seeded(id ID, status Status, opts ...func(*Task)) Task {
+// taskOption shapes a task newTask builds.
+type taskOption func(*Task)
+
+// newTask builds an open task with id, titled "Task <id>", at the default
+// priority, created at built, shaped further by opts. A task no option gives an
+// update time was last updated when it was created, and one left done or
+// cancelled with no closing time closed when last updated, so the options read
+// the same in any order. It panics, naming the task, on a task no store could
+// hold. It is tasktest.New for this package's own tests, which can't
+// import tasktest (tasktest imports task); its options are tasktest's under
+// the same names, unexported, and twin_test.go holds the two to one result.
+func newTask(id ID, opts ...taskOption) Task {
 	t := Task{
 		ID:       id,
 		Title:    "Task " + string(id),
-		Status:   status,
-		Priority: 2,
-		Created:  seededAt,
-		Updated:  seededAt,
+		Priority: PriorityDefault,
+		Created:  built,
 	}
-	if status.IsTerminal() {
-		t.Closed = new(seededAt)
-	}
+	inStatus(StatusOpen)(&t)
 	for _, opt := range opts {
 		opt(&t)
+	}
+	if t.Updated.IsZero() {
+		t.Updated = t.Created
+	}
+	if t.Status.IsTerminal() && t.Closed == nil {
+		t.Closed = new(t.Updated)
+	}
+	if problem := impossible(t); problem != "" {
+		panic(fmt.Sprintf("newTask(%s): %s", id, problem))
 	}
 	return t
 }
 
-func childOf(parent ID) func(*Task) {
+// impossible is tasktest's: it names the first thing about t no stored task
+// could hold, or returns "" when there is none.
+func impossible(t Task) string {
+	if t.Closed != nil && !t.Status.IsTerminal() {
+		return fmt.Sprintf("closed %s while %s", FormatTimestamp(*t.Closed), t.Status)
+	}
+	if t.Updated.Before(t.Created) {
+		return fmt.Sprintf("updated %s before created %s", FormatTimestamp(t.Updated), FormatTimestamp(t.Created))
+	}
+	outside := func(what string, at time.Time) string {
+		return fmt.Sprintf("%s at %s outside created %s to updated %s", what, FormatTimestamp(at), FormatTimestamp(t.Created), FormatTimestamp(t.Updated))
+	}
+	inSpan := func(at time.Time) bool { return !at.Before(t.Created) && !at.After(t.Updated) }
+	if t.Closed != nil && !inSpan(*t.Closed) {
+		return outside("closed", *t.Closed)
+	}
+	for i, r := range t.Transitions {
+		if !inSpan(r.At) {
+			return outside(fmt.Sprintf("transition %d", i+1), r.At)
+		}
+	}
+	for i, n := range t.Notes {
+		if !inSpan(n.Created) {
+			return outside(fmt.Sprintf("note %d", i+1), n.Created)
+		}
+	}
+	return ""
+}
+
+func inProgress() taskOption { return inStatus(StatusInProgress) }
+
+func done() taskOption { return inStatus(StatusDone) }
+
+func cancelled() taskOption { return inStatus(StatusCancelled) }
+
+func inStatus(status Status) taskOption {
+	return func(t *Task) { t.Status = status }
+}
+
+func titled(title string) taskOption {
+	return func(t *Task) { t.Title = title }
+}
+
+func childOf(parent ID) taskOption {
 	return func(t *Task) { t.Parent = parent }
 }
 
-func blockedBy(ids ...ID) func(*Task) {
+func blockedBy(ids ...ID) taskOption {
 	return func(t *Task) { t.BlockedBy = ids }
 }
 
-func withSeq(seq int) func(*Task) {
+// createdAt makes the task created at at, and last updated then unless
+// updatedAt says otherwise.
+func createdAt(at time.Time) taskOption {
+	return func(t *Task) { t.Created = at }
+}
+
+func updatedAt(at time.Time) taskOption {
+	return func(t *Task) { t.Updated = at }
+}
+
+func closedAt(at time.Time) taskOption {
+	return func(t *Task) { t.Closed = new(at) }
+}
+
+func sequenced(seq int) taskOption {
 	return func(t *Task) { t.Seq = seq }
 }
 
-// reopenedAt is t as an automatic reopen at writeAt leaves it.
-func reopenedAt(t Task) Task {
+// autoReopened is t as an automatic reopen at writeAt leaves it.
+func autoReopened(t Task) Task {
 	t.Transitions = append(t.Transitions, TransitionRecord{From: t.Status, To: StatusOpen, At: writeAt, Auto: true})
 	t.Status = StatusOpen
 	t.Updated = writeAt
@@ -55,8 +130,8 @@ func reopenedAt(t Task) Task {
 	return t
 }
 
-// closedAt is t as an automatic move to status at writeAt leaves it.
-func closedAt(t Task, status Status) Task {
+// autoClosed is t as an automatic move to status at writeAt leaves it.
+func autoClosed(t Task, status Status) Task {
 	t.Transitions = append(t.Transitions, TransitionRecord{From: t.Status, To: status, At: writeAt, Auto: true})
 	t.Status = status
 	t.Updated = writeAt

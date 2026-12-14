@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 var errStdoutFull = errors.New("no space left on device")
@@ -26,10 +26,9 @@ func escapingOutputProject(t *testing.T) (dir, tickDir string) {
 // escapingOutputTasks returns two open tasks, tick-aaa111 and tick-bbb222, with
 // edit, when given, applied to tick-aaa111.
 func escapingOutputTasks(edit func(*task.Task)) []task.Task {
-	now := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
 	tasks := []task.Task{
-		{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-		{ID: "tick-bbb222", Title: "Other", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+		tasktest.New("tick-aaa111", tasktest.Titled("Task")),
+		tasktest.New("tick-bbb222", tasktest.Titled("Other")),
 	}
 	if edit != nil {
 		edit(&tasks[0])

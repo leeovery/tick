@@ -7,16 +7,15 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func TestUpdate(t *testing.T) {
 	t.Run("it updates title with --title flag", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Old title", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Old title")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -35,9 +34,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it updates description with --description flag", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -53,9 +51,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it rejects empty --description on update", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Description: "Existing desc", Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task"), tasktest.Described("Existing desc")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -75,9 +72,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it rejects whitespace-only --description on update", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Description: "Existing desc", Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task"), tasktest.Described("Existing desc")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -96,9 +92,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it clears description with --clear-description", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Description: "Existing desc", Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task"), tasktest.Described("Existing desc")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -114,9 +109,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it rejects --description and --clear-description together", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -130,9 +124,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it trims description on update", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -148,9 +141,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it updates priority with --priority flag", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -166,10 +158,9 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it updates parent with --parent flag", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Child", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Parent")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Child")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -191,10 +182,9 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it clears parent with --parent empty string", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Child", Status: task.StatusOpen, Priority: 2, Parent: "tick-aaa111", Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Parent")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Child"), tasktest.ChildOf("tick-aaa111")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -216,11 +206,9 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it blocks reparenting to cancelled parent", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		closedAt := now
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Cancelled parent", Status: task.StatusCancelled, Priority: 2, Created: now, Updated: now, Closed: &closedAt},
-			{ID: "tick-bbb222", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Cancelled parent"), tasktest.Cancelled()),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -235,10 +223,9 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it updates blocks with --blocks flag", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Blocker", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Target", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Blocker")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Target")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -264,10 +251,9 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it updates multiple fields in a single command", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-ppp111", Title: "Parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-aaa111", Title: "Old title", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-ppp111", tasktest.Titled("Parent")),
+			tasktest.New("tick-aaa111", tasktest.Titled("Old title")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -303,9 +289,9 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it refreshes updated timestamp on any change", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
+		now := tasktest.Built
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -325,9 +311,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it outputs full task details on success", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -355,9 +340,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it outputs only task ID with --quiet flag", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -373,9 +357,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it errors when no flags are provided", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -417,9 +400,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it errors on invalid title (empty/500/newlines)", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task")),
 		}
 
 		tests := []struct {
@@ -447,9 +429,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it errors on invalid priority (outside 0-4 or not an integer), in one wording", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task")),
 		}
 
 		tests := []struct {
@@ -478,9 +459,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it errors on non-existent parent/blocks IDs", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task")),
 		}
 
 		tests := []struct {
@@ -506,9 +486,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it errors on self-referencing parent", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -522,10 +501,9 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it normalizes input IDs to lowercase", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Parent")),
+			tasktest.New("tick-bbb222", tasktest.Titled("Task")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -547,9 +525,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it persists changes via atomic write", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Old title", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Old title")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -569,16 +546,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it rejects --blocks that would create child-blocked-by-parent dependency", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		parentTask := task.Task{
-			ID: "tick-ppp111", Title: "Parent", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		childTask := task.Task{
-			ID: "tick-ccc111", Title: "Child", Status: task.StatusOpen,
-			Priority: 2, Parent: "tick-ppp111",
-			Created: now, Updated: now,
-		}
+		parentTask := tasktest.New("tick-ppp111", tasktest.Titled("Parent"))
+		childTask := tasktest.New("tick-ccc111", tasktest.Titled("Child"), tasktest.ChildOf("tick-ppp111"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{parentTask, childTask})
 
 		// Parent --blocks child => child.blocked_by += [parent_id] => child blocked by parent => rejected
@@ -605,16 +574,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it does not duplicate blocked_by when --blocks with existing dependency", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		blocker := task.Task{
-			ID: "tick-aaa111", Title: "Blocker", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
-		target := task.Task{
-			ID: "tick-bbb222", Title: "Target", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []task.ID{"tick-aaa111"},
-			Created: now, Updated: now,
-		}
+		blocker := tasktest.New("tick-aaa111", tasktest.Titled("Blocker"))
+		target := tasktest.New("tick-bbb222", tasktest.Titled("Target"), tasktest.BlockedBy("tick-aaa111"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{blocker, target})
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--blocks", "tick-bbb222", "--title", "Blocker updated")
@@ -639,9 +600,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it updates task type with --type chore", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -657,9 +617,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it clears task type with --clear-type", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Type: "bug", Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task"), tasktest.OfType("bug")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -675,9 +634,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it errors on update with --type and --clear-type together", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -691,9 +649,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it errors on update with empty --type value", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Type: "bug", Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task"), tasktest.OfType("bug")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -713,9 +670,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it errors on update with invalid --type value", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Type: "bug", Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task"), tasktest.OfType("bug")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -735,9 +691,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it updates task tags with --tags api,frontend", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Tags: []string{"old-tag"}, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task"), tasktest.Tagged("old-tag")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -759,9 +714,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it clears task tags with --clear-tags", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Tags: []string{"backend", "ui"}, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task"), tasktest.Tagged("backend", "ui")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -777,9 +731,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it errors on update with --tags and --clear-tags together", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -793,9 +746,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it errors on update with empty --tags value", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Tags: []string{"old"}, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task"), tasktest.Tagged("old")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -815,9 +767,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it succeeds with --clear-tags on task with no tags (idempotent)", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -856,9 +807,8 @@ func TestUpdate(t *testing.T) {
 
 	t.Run("it updates hasChanges correctly for --tags and --clear-tags", func(t *testing.T) {
 		// Test that --tags alone triggers hasChanges
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -884,9 +834,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it updates task refs with --refs new-ref", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Refs: []string{"old-ref"}, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task"), tasktest.Referencing("old-ref")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -905,9 +854,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it clears task refs with --clear-refs", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Refs: []string{"gh-123", "JIRA-456"}, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task"), tasktest.Referencing("gh-123", "JIRA-456")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -923,9 +871,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it errors on update with --refs and --clear-refs together", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -939,9 +886,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it errors on update with empty --refs value", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Refs: []string{"old-ref"}, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task"), tasktest.Referencing("old-ref")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -961,9 +907,8 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it succeeds with --clear-refs on task with no refs (idempotent)", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -979,11 +924,9 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it reopens done parent when reparenting to it", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		closedAt := now
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Done parent", Status: task.StatusDone, Priority: 2, Created: now, Updated: now, Closed: &closedAt},
-			{ID: "tick-bbb222", Title: "Child", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Done parent"), tasktest.Done()),
+			tasktest.New("tick-bbb222", tasktest.Titled("Child")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -1019,13 +962,16 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it triggers Rule 3 on original parent when reparenting away", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		closedAt := now
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Original parent", Status: task.StatusInProgress, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Child done", Status: task.StatusDone, Priority: 2, Parent: "tick-aaa111", Created: now, Updated: now, Closed: &closedAt},
-			{ID: "tick-ccc333", Title: "Child moving", Status: task.StatusOpen, Priority: 2, Parent: "tick-aaa111", Created: now, Updated: now},
-			{ID: "tick-ddd444", Title: "New parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Original parent"), tasktest.InProgress()),
+			tasktest.New(
+				"tick-bbb222",
+				tasktest.Titled("Child done"),
+				tasktest.Done(),
+				tasktest.ChildOf("tick-aaa111"),
+			),
+			tasktest.New("tick-ccc333", tasktest.Titled("Child moving"), tasktest.ChildOf("tick-aaa111")),
+			tasktest.New("tick-ddd444", tasktest.Titled("New parent")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -1056,13 +1002,16 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it triggers Rule 3 with cancelled result when all remaining children cancelled", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		closedAt := now
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Original parent", Status: task.StatusInProgress, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Cancelled child", Status: task.StatusCancelled, Priority: 2, Parent: "tick-aaa111", Created: now, Updated: now, Closed: &closedAt},
-			{ID: "tick-ccc333", Title: "Child moving", Status: task.StatusOpen, Priority: 2, Parent: "tick-aaa111", Created: now, Updated: now},
-			{ID: "tick-ddd444", Title: "New parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Original parent"), tasktest.InProgress()),
+			tasktest.New(
+				"tick-bbb222",
+				tasktest.Titled("Cancelled child"),
+				tasktest.Cancelled(),
+				tasktest.ChildOf("tick-aaa111"),
+			),
+			tasktest.New("tick-ccc333", tasktest.Titled("Child moving"), tasktest.ChildOf("tick-aaa111")),
+			tasktest.New("tick-ddd444", tasktest.Titled("New parent")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -1092,14 +1041,22 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it triggers Rule 3 with done result when remaining children are mix of done and cancelled", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		closedAt := now
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Original parent", Status: task.StatusInProgress, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Done child", Status: task.StatusDone, Priority: 2, Parent: "tick-aaa111", Created: now, Updated: now, Closed: &closedAt},
-			{ID: "tick-ccc333", Title: "Cancelled child", Status: task.StatusCancelled, Priority: 2, Parent: "tick-aaa111", Created: now, Updated: now, Closed: &closedAt},
-			{ID: "tick-ddd444", Title: "Child moving", Status: task.StatusOpen, Priority: 2, Parent: "tick-aaa111", Created: now, Updated: now},
-			{ID: "tick-eee555", Title: "New parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Original parent"), tasktest.InProgress()),
+			tasktest.New(
+				"tick-bbb222",
+				tasktest.Titled("Done child"),
+				tasktest.Done(),
+				tasktest.ChildOf("tick-aaa111"),
+			),
+			tasktest.New(
+				"tick-ccc333",
+				tasktest.Titled("Cancelled child"),
+				tasktest.Cancelled(),
+				tasktest.ChildOf("tick-aaa111"),
+			),
+			tasktest.New("tick-ddd444", tasktest.Titled("Child moving"), tasktest.ChildOf("tick-aaa111")),
+			tasktest.New("tick-eee555", tasktest.Titled("New parent")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -1129,12 +1086,11 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it does not trigger Rule 3 when original parent still has non-terminal children", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Original parent", Status: task.StatusInProgress, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Open child", Status: task.StatusOpen, Priority: 2, Parent: "tick-aaa111", Created: now, Updated: now},
-			{ID: "tick-ccc333", Title: "Child moving", Status: task.StatusOpen, Priority: 2, Parent: "tick-aaa111", Created: now, Updated: now},
-			{ID: "tick-ddd444", Title: "New parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Original parent"), tasktest.InProgress()),
+			tasktest.New("tick-bbb222", tasktest.Titled("Open child"), tasktest.ChildOf("tick-aaa111")),
+			tasktest.New("tick-ccc333", tasktest.Titled("Child moving"), tasktest.ChildOf("tick-aaa111")),
+			tasktest.New("tick-ddd444", tasktest.Titled("New parent")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -1157,12 +1113,15 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it handles clearing parent with Rule 3 evaluation", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		closedAt := now
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Original parent", Status: task.StatusInProgress, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Done child", Status: task.StatusDone, Priority: 2, Parent: "tick-aaa111", Created: now, Updated: now, Closed: &closedAt},
-			{ID: "tick-ccc333", Title: "Child clearing parent", Status: task.StatusOpen, Priority: 2, Parent: "tick-aaa111", Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Original parent"), tasktest.InProgress()),
+			tasktest.New(
+				"tick-bbb222",
+				tasktest.Titled("Done child"),
+				tasktest.Done(),
+				tasktest.ChildOf("tick-aaa111"),
+			),
+			tasktest.New("tick-ccc333", tasktest.Titled("Child clearing parent"), tasktest.ChildOf("tick-aaa111")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -1185,13 +1144,16 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it handles reparent to done parent plus Rule 3 on original", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		closedAt := now
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Original parent", Status: task.StatusInProgress, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Done child", Status: task.StatusDone, Priority: 2, Parent: "tick-aaa111", Created: now, Updated: now, Closed: &closedAt},
-			{ID: "tick-ccc333", Title: "Child moving", Status: task.StatusOpen, Priority: 2, Parent: "tick-aaa111", Created: now, Updated: now},
-			{ID: "tick-ddd444", Title: "Done new parent", Status: task.StatusDone, Priority: 2, Created: now, Updated: now, Closed: &closedAt},
+			tasktest.New("tick-aaa111", tasktest.Titled("Original parent"), tasktest.InProgress()),
+			tasktest.New(
+				"tick-bbb222",
+				tasktest.Titled("Done child"),
+				tasktest.Done(),
+				tasktest.ChildOf("tick-aaa111"),
+			),
+			tasktest.New("tick-ccc333", tasktest.Titled("Child moving"), tasktest.ChildOf("tick-aaa111")),
+			tasktest.New("tick-ddd444", tasktest.Titled("Done new parent"), tasktest.Done()),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -1226,21 +1188,13 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it rejects --blocks that would create a cycle", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		// taskA is blocked by taskB. Updating taskB --blocks taskA would create:
 		// taskA.blocked_by += [taskB] => but taskA already has taskB in blocked_by.
 		// That's a duplicate, not a cycle.
 		// Better: taskA blocked by taskB. Update taskA --blocks taskB.
 		// => taskB.blocked_by += [taskA] => cycle: taskA -> taskB -> taskA
-		taskA := task.Task{
-			ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
-			Priority: 2, BlockedBy: []task.ID{"tick-bbb222"},
-			Created: now, Updated: now,
-		}
-		taskB := task.Task{
-			ID: "tick-bbb222", Title: "Task B", Status: task.StatusOpen,
-			Priority: 2, Created: now, Updated: now,
-		}
+		taskA := tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-bbb222"))
+		taskB := tasktest.New("tick-bbb222", tasktest.Titled("Task B"))
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA, taskB})
 
 		_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--blocks", "tick-bbb222", "--title", "Updated A")
@@ -1266,13 +1220,16 @@ func TestUpdate(t *testing.T) {
 	})
 
 	t.Run("it records auto=true on original parent auto-completion when reparenting away", func(t *testing.T) {
-		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		closedAt := now
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Original parent", Status: task.StatusInProgress, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Child done", Status: task.StatusDone, Priority: 2, Parent: "tick-aaa111", Created: now, Updated: now, Closed: &closedAt},
-			{ID: "tick-ccc333", Title: "Child moving", Status: task.StatusOpen, Priority: 2, Parent: "tick-aaa111", Created: now, Updated: now},
-			{ID: "tick-ddd444", Title: "New parent", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Original parent"), tasktest.InProgress()),
+			tasktest.New(
+				"tick-bbb222",
+				tasktest.Titled("Child done"),
+				tasktest.Done(),
+				tasktest.ChildOf("tick-aaa111"),
+			),
+			tasktest.New("tick-ccc333", tasktest.Titled("Child moving"), tasktest.ChildOf("tick-aaa111")),
+			tasktest.New("tick-ddd444", tasktest.Titled("New parent")),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
 
@@ -1308,17 +1265,20 @@ func TestUpdate(t *testing.T) {
 }
 
 func TestUpdateChangedSection(t *testing.T) {
-	now := time.Date(2026, 4, 1, 9, 0, 0, 0, time.UTC)
-	closedAt := now
 
 	// Moving tick-ccc333 from tick-aaa111 to tick-ddd444 fires Rule 6 on the new
 	// parent and Rule 3 on the original one.
 	bothRules := func() []task.Task {
 		return []task.Task{
-			{ID: "tick-aaa111", Title: "Original parent", Status: task.StatusInProgress, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-bbb222", Title: "Child done", Status: task.StatusDone, Priority: 2, Parent: "tick-aaa111", Created: now, Updated: now, Closed: &closedAt},
-			{ID: "tick-ccc333", Title: "Child moving", Status: task.StatusOpen, Priority: 2, Parent: "tick-aaa111", Created: now, Updated: now},
-			{ID: "tick-ddd444", Title: "New parent", Status: task.StatusDone, Priority: 2, Created: now, Updated: now, Closed: &closedAt},
+			tasktest.New("tick-aaa111", tasktest.Titled("Original parent"), tasktest.InProgress()),
+			tasktest.New(
+				"tick-bbb222",
+				tasktest.Titled("Child done"),
+				tasktest.Done(),
+				tasktest.ChildOf("tick-aaa111"),
+			),
+			tasktest.New("tick-ccc333", tasktest.Titled("Child moving"), tasktest.ChildOf("tick-aaa111")),
+			tasktest.New("tick-ddd444", tasktest.Titled("New parent"), tasktest.Done()),
 		}
 	}
 
@@ -1349,11 +1309,31 @@ func TestUpdateChangedSection(t *testing.T) {
 
 	t.Run("it drops a shared ancestor that ends where it started", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-ggg111", Title: "Grandparent", Status: task.StatusDone, Priority: 2, Created: now, Updated: now, Closed: &closedAt},
-			{ID: "tick-bbb222", Title: "New parent", Status: task.StatusDone, Priority: 2, Parent: "tick-ggg111", Created: now, Updated: now, Closed: &closedAt},
-			{ID: "tick-aaa111", Title: "Original parent", Status: task.StatusInProgress, Priority: 2, Parent: "tick-bbb222", Created: now, Updated: now},
-			{ID: "tick-ccc333", Title: "Child moving", Status: task.StatusDone, Priority: 2, Parent: "tick-aaa111", Created: now, Updated: now, Closed: &closedAt},
-			{ID: "tick-yyy555", Title: "Child staying", Status: task.StatusDone, Priority: 2, Parent: "tick-aaa111", Created: now, Updated: now, Closed: &closedAt},
+			tasktest.New("tick-ggg111", tasktest.Titled("Grandparent"), tasktest.Done()),
+			tasktest.New(
+				"tick-bbb222",
+				tasktest.Titled("New parent"),
+				tasktest.Done(),
+				tasktest.ChildOf("tick-ggg111"),
+			),
+			tasktest.New(
+				"tick-aaa111",
+				tasktest.Titled("Original parent"),
+				tasktest.InProgress(),
+				tasktest.ChildOf("tick-bbb222"),
+			),
+			tasktest.New(
+				"tick-ccc333",
+				tasktest.Titled("Child moving"),
+				tasktest.Done(),
+				tasktest.ChildOf("tick-aaa111"),
+			),
+			tasktest.New(
+				"tick-yyy555",
+				tasktest.Titled("Child staying"),
+				tasktest.Done(),
+				tasktest.ChildOf("tick-aaa111"),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -1399,7 +1379,7 @@ func TestUpdateChangedSection(t *testing.T) {
 
 	t.Run("it emits changed[0] when no status moved", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Task")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -1440,9 +1420,8 @@ func TestUpdateChangedSection(t *testing.T) {
 }
 
 func TestUpdateDescriptionCap(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 	seedTask := func(description string) task.Task {
-		return task.Task{ID: "tick-aaa111", Title: "Original", Description: description, Status: task.StatusOpen, Priority: 2, Created: now, Updated: now}
+		return tasktest.New("tick-aaa111", tasktest.Titled("Original"), tasktest.Described(description))
 	}
 	persistedTask := func(t *testing.T, tickDir string) task.Task {
 		t.Helper()

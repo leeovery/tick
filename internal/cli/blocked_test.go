@@ -7,15 +7,21 @@ import (
 	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func TestBlocked(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
+	now := tasktest.Built
 
 	t.Run("it returns open task blocked by open dep", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-blk111", Title: "Blocker open", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-dep111", Title: "Depends on open", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-blk111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			tasktest.New("tick-blk111", tasktest.Titled("Blocker open")),
+			tasktest.New(
+				"tick-dep111",
+				tasktest.Titled("Depends on open"),
+				tasktest.BlockedBy("tick-blk111"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -38,8 +44,13 @@ func TestBlocked(t *testing.T) {
 
 	t.Run("it returns open task blocked by in_progress dep", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-blk111", Title: "Blocker in progress", Status: task.StatusInProgress, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-dep111", Title: "Depends on in_progress", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-blk111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			tasktest.New("tick-blk111", tasktest.Titled("Blocker in progress"), tasktest.InProgress()),
+			tasktest.New(
+				"tick-dep111",
+				tasktest.Titled("Depends on in_progress"),
+				tasktest.BlockedBy("tick-blk111"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -55,8 +66,13 @@ func TestBlocked(t *testing.T) {
 
 	t.Run("it returns parent with open children", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-parent", Title: "Parent task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-child1", Title: "Open child", Status: task.StatusOpen, Priority: 2, Parent: "tick-parent", Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			tasktest.New("tick-parent", tasktest.Titled("Parent task")),
+			tasktest.New(
+				"tick-child1",
+				tasktest.Titled("Open child"),
+				tasktest.ChildOf("tick-parent"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -72,8 +88,14 @@ func TestBlocked(t *testing.T) {
 
 	t.Run("it returns parent with in_progress children", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-parent", Title: "Parent task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-child1", Title: "In progress child", Status: task.StatusInProgress, Priority: 2, Parent: "tick-parent", Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			tasktest.New("tick-parent", tasktest.Titled("Parent task")),
+			tasktest.New(
+				"tick-child1",
+				tasktest.Titled("In progress child"),
+				tasktest.InProgress(),
+				tasktest.ChildOf("tick-parent"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -88,11 +110,15 @@ func TestBlocked(t *testing.T) {
 	})
 
 	t.Run("it excludes task when all blockers done or cancelled", func(t *testing.T) {
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
-			{ID: "tick-blk111", Title: "Blocker done", Status: task.StatusDone, Priority: 2, Created: now, Updated: now, Closed: &closedTime},
-			{ID: "tick-blk222", Title: "Blocker cancelled", Status: task.StatusCancelled, Priority: 2, Created: now, Updated: now, Closed: &closedTime},
-			{ID: "tick-dep111", Title: "Unblocked", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-blk111", "tick-blk222"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			tasktest.New("tick-blk111", tasktest.Titled("Blocker done"), tasktest.Done()),
+			tasktest.New("tick-blk222", tasktest.Titled("Blocker cancelled"), tasktest.Cancelled()),
+			tasktest.New(
+				"tick-dep111",
+				tasktest.Titled("Unblocked"),
+				tasktest.BlockedBy("tick-blk111", "tick-blk222"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -111,8 +137,14 @@ func TestBlocked(t *testing.T) {
 		// so an in_progress task can have an unclosed blocker. Blocked is blocked
 		// regardless of status — it appears in blocked, never ready (Spec AC #3).
 		tasks := []task.Task{
-			{ID: "tick-blk111", Title: "Blocker open", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-aaa111", Title: "In progress blocked", Status: task.StatusInProgress, Priority: 2, BlockedBy: []task.ID{"tick-blk111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			tasktest.New("tick-blk111", tasktest.Titled("Blocker open")),
+			tasktest.New(
+				"tick-aaa111",
+				tasktest.Titled("In progress blocked"),
+				tasktest.InProgress(),
+				tasktest.BlockedBy("tick-blk111"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -127,9 +159,8 @@ func TestBlocked(t *testing.T) {
 	})
 
 	t.Run("it excludes done tasks from output", func(t *testing.T) {
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Done task", Status: task.StatusDone, Priority: 2, Created: now, Updated: now, Closed: &closedTime},
+			tasktest.New("tick-aaa111", tasktest.Titled("Done task"), tasktest.Done()),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -144,9 +175,8 @@ func TestBlocked(t *testing.T) {
 	})
 
 	t.Run("it excludes cancelled tasks from output", func(t *testing.T) {
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Cancelled task", Status: task.StatusCancelled, Priority: 2, Created: now, Updated: now, Closed: &closedTime},
+			tasktest.New("tick-aaa111", tasktest.Titled("Cancelled task"), tasktest.Cancelled()),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -163,7 +193,7 @@ func TestBlocked(t *testing.T) {
 	t.Run("it returns empty when no blocked tasks", func(t *testing.T) {
 		// All tasks are ready (open, no blockers, no children)
 		tasks := []task.Task{
-			{ID: "tick-aaa111", Title: "Ready task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
+			tasktest.New("tick-aaa111", tasktest.Titled("Ready task")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -195,11 +225,35 @@ func TestBlocked(t *testing.T) {
 	t.Run("it orders by priority ASC then created ASC", func(t *testing.T) {
 		// All tasks are blocked by a common open blocker
 		tasks := []task.Task{
-			{ID: "tick-blk000", Title: "Common blocker", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-low111", Title: "Low priority old", Status: task.StatusOpen, Priority: 3, BlockedBy: []task.ID{"tick-blk000"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-hi2222", Title: "High priority new", Status: task.StatusOpen, Priority: 1, BlockedBy: []task.ID{"tick-blk000"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-			{ID: "tick-low222", Title: "Low priority new", Status: task.StatusOpen, Priority: 3, BlockedBy: []task.ID{"tick-blk000"}, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
-			{ID: "tick-hi1111", Title: "High priority old", Status: task.StatusOpen, Priority: 1, BlockedBy: []task.ID{"tick-blk000"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			tasktest.New("tick-blk000", tasktest.Titled("Common blocker")),
+			tasktest.New(
+				"tick-low111",
+				tasktest.Titled("Low priority old"),
+				tasktest.Prioritised(3),
+				tasktest.BlockedBy("tick-blk000"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-hi2222",
+				tasktest.Titled("High priority new"),
+				tasktest.Prioritised(1),
+				tasktest.BlockedBy("tick-blk000"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
+			tasktest.New(
+				"tick-low222",
+				tasktest.Titled("Low priority new"),
+				tasktest.Prioritised(3),
+				tasktest.BlockedBy("tick-blk000"),
+				tasktest.CreatedAt(now.Add(3*time.Second)),
+			),
+			tasktest.New(
+				"tick-hi1111",
+				tasktest.Titled("High priority old"),
+				tasktest.Prioritised(1),
+				tasktest.BlockedBy("tick-blk000"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -231,9 +285,20 @@ func TestBlocked(t *testing.T) {
 
 	t.Run("it outputs aligned columns via tick blocked", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-blk000", Title: "Blocker", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-aaa111", Title: "Setup Sanctum", Status: task.StatusOpen, Priority: 1, BlockedBy: []task.ID{"tick-blk000"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-bbb222", Title: "Login endpoint", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-blk000"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+			tasktest.New("tick-blk000", tasktest.Titled("Blocker")),
+			tasktest.New(
+				"tick-aaa111",
+				tasktest.Titled("Setup Sanctum"),
+				tasktest.Prioritised(1),
+				tasktest.BlockedBy("tick-blk000"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-bbb222",
+				tasktest.Titled("Login endpoint"),
+				tasktest.BlockedBy("tick-blk000"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -278,9 +343,20 @@ func TestBlocked(t *testing.T) {
 
 	t.Run("it outputs IDs only with --quiet", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-blk000", Title: "Blocker", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-aaa111", Title: "First", Status: task.StatusOpen, Priority: 1, BlockedBy: []task.ID{"tick-blk000"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-bbb222", Title: "Second", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-blk000"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+			tasktest.New("tick-blk000", tasktest.Titled("Blocker")),
+			tasktest.New(
+				"tick-aaa111",
+				tasktest.Titled("First"),
+				tasktest.Prioritised(1),
+				tasktest.BlockedBy("tick-blk000"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-bbb222",
+				tasktest.Titled("Second"),
+				tasktest.BlockedBy("tick-blk000"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -300,9 +376,19 @@ func TestBlocked(t *testing.T) {
 		// Phase 2 (open, blocked_by: Phase 1)
 		//   └─ subtask-A (open) -- should be blocked due to ancestor
 		tasks := []task.Task{
-			{ID: "tick-phase1", Title: "Phase 1", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-phase2", Title: "Phase 2", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-phase1"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-sub00a", Title: "Subtask A", Status: task.StatusOpen, Priority: 2, Parent: "tick-phase2", Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+			tasktest.New("tick-phase1", tasktest.Titled("Phase 1")),
+			tasktest.New(
+				"tick-phase2",
+				tasktest.Titled("Phase 2"),
+				tasktest.BlockedBy("tick-phase1"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-sub00a",
+				tasktest.Titled("Subtask A"),
+				tasktest.ChildOf("tick-phase2"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -322,10 +408,25 @@ func TestBlocked(t *testing.T) {
 		//   └─ Parent (open, no own blockers)
 		//       └─ Grandchild (open) -- should be blocked
 		tasks := []task.Task{
-			{ID: "tick-blkr01", Title: "Blocker", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-gp0001", Title: "Grandparent", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-blkr01"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-par001", Title: "Parent", Status: task.StatusOpen, Priority: 2, Parent: "tick-gp0001", Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-			{ID: "tick-gc0001", Title: "Grandchild", Status: task.StatusOpen, Priority: 2, Parent: "tick-par001", Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
+			tasktest.New("tick-blkr01", tasktest.Titled("Blocker")),
+			tasktest.New(
+				"tick-gp0001",
+				tasktest.Titled("Grandparent"),
+				tasktest.BlockedBy("tick-blkr01"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-par001",
+				tasktest.Titled("Parent"),
+				tasktest.ChildOf("tick-gp0001"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
+			tasktest.New(
+				"tick-gc0001",
+				tasktest.Titled("Grandchild"),
+				tasktest.ChildOf("tick-par001"),
+				tasktest.CreatedAt(now.Add(3*time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -345,10 +446,25 @@ func TestBlocked(t *testing.T) {
 		//   └─ Group A (open, no own blockers)
 		//       └─ subtask-X (open) -- should be blocked
 		tasks := []task.Task{
-			{ID: "tick-phase1", Title: "Phase 1", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-phase2", Title: "Phase 2", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-phase1"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-grp00a", Title: "Group A", Status: task.StatusOpen, Priority: 2, Parent: "tick-phase2", Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-			{ID: "tick-sub00x", Title: "Subtask X", Status: task.StatusOpen, Priority: 2, Parent: "tick-grp00a", Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
+			tasktest.New("tick-phase1", tasktest.Titled("Phase 1")),
+			tasktest.New(
+				"tick-phase2",
+				tasktest.Titled("Phase 2"),
+				tasktest.BlockedBy("tick-phase1"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-grp00a",
+				tasktest.Titled("Group A"),
+				tasktest.ChildOf("tick-phase2"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
+			tasktest.New(
+				"tick-sub00x",
+				tasktest.Titled("Subtask X"),
+				tasktest.ChildOf("tick-grp00a"),
+				tasktest.CreatedAt(now.Add(3*time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -366,11 +482,20 @@ func TestBlocked(t *testing.T) {
 		// Phase 1 (done) -- blocker is resolved
 		// Phase 2 (open, blocked_by: Phase 1) -- blocker is done, so Phase 2 is unblocked
 		//   └─ subtask-A (open) -- should NOT be blocked (ancestor unblocked)
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
-			{ID: "tick-phase1", Title: "Phase 1", Status: task.StatusDone, Priority: 2, Created: now, Updated: now, Closed: &closedTime},
-			{ID: "tick-phase2", Title: "Phase 2", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-phase1"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-sub00a", Title: "Subtask A", Status: task.StatusOpen, Priority: 2, Parent: "tick-phase2", Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+			tasktest.New("tick-phase1", tasktest.Titled("Phase 1"), tasktest.Done()),
+			tasktest.New(
+				"tick-phase2",
+				tasktest.Titled("Phase 2"),
+				tasktest.BlockedBy("tick-phase1"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-sub00a",
+				tasktest.Titled("Subtask A"),
+				tasktest.ChildOf("tick-phase2"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -391,10 +516,20 @@ func TestBlocked(t *testing.T) {
 		//   └─ subtask-A (open) -- blocked (ancestor)
 		// Independent (open) -- ready
 		tasks := []task.Task{
-			{ID: "tick-phase1", Title: "Phase 1", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-phase2", Title: "Phase 2", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-phase1"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-sub00a", Title: "Subtask A", Status: task.StatusOpen, Priority: 2, Parent: "tick-phase2", Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
-			{ID: "tick-indep1", Title: "Independent", Status: task.StatusOpen, Priority: 2, Created: now.Add(3 * time.Second), Updated: now.Add(3 * time.Second)},
+			tasktest.New("tick-phase1", tasktest.Titled("Phase 1")),
+			tasktest.New(
+				"tick-phase2",
+				tasktest.Titled("Phase 2"),
+				tasktest.BlockedBy("tick-phase1"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-sub00a",
+				tasktest.Titled("Subtask A"),
+				tasktest.ChildOf("tick-phase2"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
+			tasktest.New("tick-indep1", tasktest.Titled("Independent"), tasktest.CreatedAt(now.Add(3*time.Second))),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -438,11 +573,15 @@ func TestBlocked(t *testing.T) {
 	})
 
 	t.Run("partial unblock: two blockers one cancelled still blocked", func(t *testing.T) {
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
-			{ID: "tick-blk111", Title: "Blocker cancelled", Status: task.StatusCancelled, Priority: 2, Created: now, Updated: now, Closed: &closedTime},
-			{ID: "tick-blk222", Title: "Blocker still open", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-dep111", Title: "Partially unblocked", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-blk111", "tick-blk222"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			tasktest.New("tick-blk111", tasktest.Titled("Blocker cancelled"), tasktest.Cancelled()),
+			tasktest.New("tick-blk222", tasktest.Titled("Blocker still open")),
+			tasktest.New(
+				"tick-dep111",
+				tasktest.Titled("Partially unblocked"),
+				tasktest.BlockedBy("tick-blk111", "tick-blk222"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -458,12 +597,17 @@ func TestBlocked(t *testing.T) {
 }
 
 func TestCancelUnblocksDependents(t *testing.T) {
-	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
+	now := tasktest.Built
 
 	t.Run("cancel unblocks single dependent moves to ready", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-blk111", Title: "Blocker", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-dep111", Title: "Dependent", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-blk111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			tasktest.New("tick-blk111", tasktest.Titled("Blocker")),
+			tasktest.New(
+				"tick-dep111",
+				tasktest.Titled("Dependent"),
+				tasktest.BlockedBy("tick-blk111"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -502,9 +646,19 @@ func TestCancelUnblocksDependents(t *testing.T) {
 
 	t.Run("cancel unblocks multiple dependents", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-blk111", Title: "Blocker", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-dep111", Title: "Dependent 1", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-blk111"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
-			{ID: "tick-dep222", Title: "Dependent 2", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-blk111"}, Created: now.Add(2 * time.Second), Updated: now.Add(2 * time.Second)},
+			tasktest.New("tick-blk111", tasktest.Titled("Blocker")),
+			tasktest.New(
+				"tick-dep111",
+				tasktest.Titled("Dependent 1"),
+				tasktest.BlockedBy("tick-blk111"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
+			tasktest.New(
+				"tick-dep222",
+				tasktest.Titled("Dependent 2"),
+				tasktest.BlockedBy("tick-blk111"),
+				tasktest.CreatedAt(now.Add(2*time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -541,9 +695,14 @@ func TestCancelUnblocksDependents(t *testing.T) {
 
 	t.Run("cancel does not unblock dependent still blocked by another", func(t *testing.T) {
 		tasks := []task.Task{
-			{ID: "tick-blk111", Title: "Blocker 1", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-blk222", Title: "Blocker 2", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
-			{ID: "tick-dep111", Title: "Dependent", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-blk111", "tick-blk222"}, Created: now.Add(time.Second), Updated: now.Add(time.Second)},
+			tasktest.New("tick-blk111", tasktest.Titled("Blocker 1")),
+			tasktest.New("tick-blk222", tasktest.Titled("Blocker 2")),
+			tasktest.New(
+				"tick-dep111",
+				tasktest.Titled("Dependent"),
+				tasktest.BlockedBy("tick-blk111", "tick-blk222"),
+				tasktest.CreatedAt(now.Add(time.Second)),
+			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 

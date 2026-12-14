@@ -4,18 +4,17 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
-	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 // The resolution rules are task.ResolveID's, and its tests pin them; these pin
 // that Detail and List hand it the tasks of the read they answer from, and
 // return its refusal.
 func TestStoreResolvesIDsAsTyped(t *testing.T) {
-	created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 	stored := func(id task.ID, parent task.ID) task.Task {
-		return task.Task{ID: id, Title: "Task", Status: task.StatusOpen, Priority: 2, Parent: parent, Created: created, Updated: created}
+		return tasktest.New(id, tasktest.Titled("Task"), tasktest.ChildOf(parent))
 	}
 	world := []task.Task{stored("tick-a3f1b2", ""), stored("tick-abc111", ""), stored("tick-abc222", "tick-a3f1b2")}
 

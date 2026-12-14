@@ -9,6 +9,7 @@ import (
 	toon "github.com/toon-format/toon-go"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 // decodeToonDoc decodes a TOON document and fails the test if it does not
@@ -166,33 +167,50 @@ func assertToonRowsEmpty(t *testing.T, doc map[string]any, keys ...string) {
 
 func TestToonTaskDetailConformance(t *testing.T) {
 	created := time.Date(2026, 2, 10, 10, 0, 0, 0, time.UTC)
-	updated := time.Date(2026, 2, 11, 8, 30, 0, 0, time.UTC)
+	updated := time.Date(2026, 2, 11, 9, 30, 0, 0, time.UTC)
 	closed := time.Date(2026, 2, 11, 9, 0, 0, 0, time.UTC)
 
 	notes := []task.Note{
 		{Text: "First note", Created: created},
 		{Text: "Second note: with a colon", Created: created.Add(time.Hour)},
 	}
-	fullTask := task.Task{
-		ID:          "tick-aaa111",
-		Title:       "Full task",
-		Status:      task.StatusDone,
-		Priority:    1,
-		Type:        "bug",
-		Parent:      "tick-ccc333",
-		Tags:        []string{"backend", "ui"},
-		Refs:        []string{"https://x.dev/issues/3"},
-		Description: "Line one\nLine two",
-		Notes:       notes,
-		BlockedBy:   []task.ID{"tick-ddd444"},
-		Created:     created,
-		Updated:     updated,
-		Closed:      &closed,
-	}
-	blocker := task.Task{ID: "tick-ddd444", Title: "Blocking task", Status: task.StatusDone, Priority: 2, Created: created, Updated: created, Closed: &closed}
-	child := task.Task{ID: "tick-eee555", Title: "Child task", Status: task.StatusOpen, Priority: 3, Parent: "tick-aaa111", Created: created, Updated: created}
-	parent := task.Task{ID: "tick-ccc333", Title: "Parent task", Status: task.StatusOpen, Priority: 1, Created: created, Updated: created}
-	bareTask := task.Task{ID: "tick-bbb222", Title: "Bare task", Status: task.StatusOpen, Priority: 2, Created: created, Updated: created}
+	fullTask := tasktest.New(
+		"tick-aaa111",
+		tasktest.Titled("Full task"),
+		tasktest.Done(),
+		tasktest.Prioritised(1),
+		tasktest.OfType("bug"),
+		tasktest.Described("Line one\nLine two"),
+		tasktest.ChildOf("tick-ccc333"),
+		tasktest.BlockedBy("tick-ddd444"),
+		tasktest.Tagged("backend", "ui"),
+		tasktest.Referencing("https://x.dev/issues/3"),
+		tasktest.Noted(notes...),
+		tasktest.CreatedAt(created),
+		tasktest.UpdatedAt(updated),
+		tasktest.ClosedAt(closed),
+	)
+	blocker := tasktest.New(
+		"tick-ddd444",
+		tasktest.Titled("Blocking task"),
+		tasktest.Done(),
+		tasktest.CreatedAt(created),
+		tasktest.UpdatedAt(closed),
+	)
+	child := tasktest.New(
+		"tick-eee555",
+		tasktest.Titled("Child task"),
+		tasktest.Prioritised(3),
+		tasktest.ChildOf("tick-aaa111"),
+		tasktest.CreatedAt(created),
+	)
+	parent := tasktest.New(
+		"tick-ccc333",
+		tasktest.Titled("Parent task"),
+		tasktest.Prioritised(1),
+		tasktest.CreatedAt(created),
+	)
+	bareTask := tasktest.New("tick-bbb222", tasktest.Titled("Bare task"), tasktest.CreatedAt(created))
 
 	seed := []task.Task{parent, blocker, child, fullTask, bareTask}
 
@@ -264,10 +282,9 @@ func TestToonTaskDetailConformance(t *testing.T) {
 const changedHeader = "{id,title,from,to,auto}:"
 
 func TestToonStatusChangeConformance(t *testing.T) {
-	now := time.Date(2026, 3, 1, 9, 0, 0, 0, time.UTC)
-	solo := task.Task{ID: "tick-aaa111", Title: "Solo task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now}
-	parent := task.Task{ID: "tick-ppp111", Title: "Parse, the header", Status: task.StatusInProgress, Priority: 2, Created: now, Updated: now}
-	child := task.Task{ID: "tick-ccc111", Title: "Child task", Status: task.StatusOpen, Priority: 2, Parent: "tick-ppp111", Created: now, Updated: now}
+	solo := tasktest.New("tick-aaa111", tasktest.Titled("Solo task"))
+	parent := tasktest.New("tick-ppp111", tasktest.Titled("Parse, the header"), tasktest.InProgress())
+	child := tasktest.New("tick-ccc111", tasktest.Titled("Child task"), tasktest.ChildOf("tick-ppp111"))
 
 	t.Run("it renders a single transition as a one-row changed table", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{solo})
@@ -383,11 +400,10 @@ func assertToonEdgeRows(t *testing.T, doc map[string]any, key string, want []too
 }
 
 func TestToonDepTreeFocusedConformance(t *testing.T) {
-	now := time.Date(2026, 4, 2, 9, 0, 0, 0, time.UTC)
-	upstream := task.Task{ID: "tick-aaa111", Title: "Upstream", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now}
-	middle := task.Task{ID: "tick-bbb222", Title: "Middle, with a comma", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-aaa111"}, Created: now, Updated: now}
-	downstream := task.Task{ID: "tick-ccc333", Title: "Downstream", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-bbb222"}, Created: now, Updated: now}
-	lone := task.Task{ID: "tick-ddd444", Title: "Lone", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now}
+	upstream := tasktest.New("tick-aaa111", tasktest.Titled("Upstream"))
+	middle := tasktest.New("tick-bbb222", tasktest.Titled("Middle, with a comma"), tasktest.BlockedBy("tick-aaa111"))
+	downstream := tasktest.New("tick-ccc333", tasktest.Titled("Downstream"), tasktest.BlockedBy("tick-bbb222"))
+	lone := tasktest.New("tick-ddd444", tasktest.Titled("Lone"))
 
 	seed := []task.Task{upstream, middle, downstream, lone}
 
