@@ -175,8 +175,8 @@ func TestCreate(t *testing.T) {
 
 	t.Run("it generates a unique ID for the created task", func(t *testing.T) {
 		dir, tickDir := setupTickProject(t)
-		runTick(t, dir, "create", "Task one")
-		runTick(t, dir, "create", "Task two")
+		runTickOK(t, dir, "create", "Task one")
+		runTickOK(t, dir, "create", "Task two")
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 2 {

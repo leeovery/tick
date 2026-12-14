@@ -136,14 +136,13 @@ func TestRunDoctorWithholdsAReportTheInterruptCameDuring(t *testing.T) {
 type interruptingStderr struct {
 	interrupt context.CancelFunc
 	at        string
-	bytes.Buffer
 }
 
 func (w *interruptingStderr) Write(p []byte) (int, error) {
 	if string(p) == "verbose: "+w.at+"\n" {
 		w.interrupt()
 	}
-	return w.Buffer.Write(p)
+	return len(p), nil
 }
 
 // runInterruptedAt runs tick --verbose with args, interrupting it when the
@@ -152,9 +151,8 @@ func runInterruptedAt(t *testing.T, dir, at string, args ...string) (stdout, std
 	t.Helper()
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	stderrBuf := &interruptingStderr{interrupt: cancel, at: at}
-	stdout, _, code = newTestApp(t, inDir(dir), withStderr(stderrBuf)).runIn(ctx, append([]string{"--verbose"}, args...)...)
-	return stdout, stderrBuf.String(), code
+	app := newTestApp(t, inDir(dir), withStderr(&interruptingStderr{interrupt: cancel, at: at}))
+	return app.runIn(ctx, append([]string{"--verbose"}, args...)...)
 }
 
 func TestInterruptDuringTheWriteReportsTheWrite(t *testing.T) {

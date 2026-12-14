@@ -19,42 +19,44 @@ func testClock() time.Time {
 // testStamp is the timestamp a command stamps under testClock.
 var testStamp = time.Date(2030, 6, 15, 9, 30, 45, 0, time.UTC)
 
-// testApp is an App run the way a test runs it, holding the buffers its
-// standard output and error write to.
+// testApp is an App run the way a test runs it, holding the buffers that
+// record what its standard output and error received.
 type testApp struct {
 	*App
 	stdout, stderr *bytes.Buffer
 }
 
 // testAppOption sets one of a test App's fields away from its default.
-type testAppOption func(*App)
+type testAppOption func(*testApp)
 
 // inDir runs the App in dir, as if tick were started there.
 func inDir(dir string) testAppOption {
-	return func(a *App) { a.Getwd = func() (string, error) { return dir, nil } }
+	return withGetwd(func() (string, error) { return dir, nil })
 }
 
 // withGetwd gives the App getwd to find its working directory with.
 func withGetwd(getwd func() (string, error)) testAppOption {
-	return func(a *App) { a.Getwd = getwd }
+	return func(ta *testApp) { ta.Getwd = getwd }
 }
 
 // onTTY runs the App with its output on a terminal.
-func onTTY(a *App) { a.IsTTY = true }
+func onTTY(ta *testApp) { ta.IsTTY = true }
 
 // withStdin gives the App r as its standard input.
 func withStdin(r io.Reader) testAppOption {
-	return func(a *App) { a.Stdin = r }
+	return func(ta *testApp) { ta.Stdin = r }
 }
 
-// withStdout sends the App's standard output to w in place of its buffer.
+// withStdout sends the App's standard output to w; the run still returns what
+// w accepted.
 func withStdout(w io.Writer) testAppOption {
-	return func(a *App) { a.Stdout = w }
+	return func(ta *testApp) { ta.Stdout = io.MultiWriter(w, ta.stdout) }
 }
 
-// withStderr sends the App's standard error to w in place of its buffer.
+// withStderr sends the App's standard error to w; the run still returns what
+// w accepted.
 func withStderr(w io.Writer) testAppOption {
-	return func(a *App) { a.Stderr = w }
+	return func(ta *testApp) { ta.Stderr = io.MultiWriter(w, ta.stderr) }
 }
 
 // newTestApp returns an App with the tests' defaults: the clock testClock,
@@ -63,17 +65,19 @@ func withStderr(w io.Writer) testAppOption {
 // unless a flag names another format. Options set what a test cares about.
 func newTestApp(t *testing.T, opts ...testAppOption) *testApp {
 	t.Helper()
-	dir := t.TempDir()
 	ta := &testApp{stdout: &bytes.Buffer{}, stderr: &bytes.Buffer{}}
 	ta.App = &App{
 		Stdout: ta.stdout,
 		Stderr: ta.stderr,
 		Stdin:  strings.NewReader(""),
-		Getwd:  func() (string, error) { return dir, nil },
 		Clock:  testClock,
 	}
 	for _, opt := range opts {
-		opt(ta.App)
+		opt(ta)
+	}
+	if ta.Getwd == nil {
+		dir := t.TempDir()
+		ta.Getwd = func() (string, error) { return dir, nil }
 	}
 	return ta
 }

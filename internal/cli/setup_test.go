@@ -47,7 +47,7 @@ func TestSetup(t *testing.T) {
 	t.Run("it prints the setup guide and exits 0 in a project", func(t *testing.T) {
 		dir, _ := setupTickProject(t)
 
-		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "setup")
+		stdout, stderr, exitCode := runTick(t, dir, "setup")
 
 		if exitCode != 0 || stdout != setupGuide || stderr != "" {
 			t.Errorf("tick setup = %d, stdout %q, stderr %q; want 0, the guide and nothing", exitCode, stdout, stderr)
@@ -57,7 +57,7 @@ func TestSetup(t *testing.T) {
 	t.Run("it prints the setup guide outside any project", func(t *testing.T) {
 		dir := t.TempDir()
 
-		stdout, stderr, exitCode := runTick(t, dir, "--pretty", "setup")
+		stdout, stderr, exitCode := runTick(t, dir, "setup")
 
 		if exitCode != 0 || stdout != setupGuide || stderr != "" {
 			t.Errorf("tick setup = %d, stdout %q, stderr %q; want 0, the guide and nothing", exitCode, stdout, stderr)

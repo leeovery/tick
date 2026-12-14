@@ -714,7 +714,7 @@ func TestVerboseNamesTickDirInUse(t *testing.T) {
 
 	t.Run("it names the .tick/ doctor checks", func(t *testing.T) {
 		worktree, mainTick := newWorktreeProject(t)
-		runTickOK(t, worktree, "--pretty", "list")
+		runTickOK(t, worktree, "list")
 
 		_, stderr, exitCode := runTick(t, worktree, "--verbose", "doctor")
 		if exitCode != 0 {
@@ -770,7 +770,7 @@ func newGitProject(t *testing.T, main string) string {
 // title, commits dir's .tick/tasks.jsonl, and returns the task's ID.
 func commitTickList(t *testing.T, dir, title string) string {
 	t.Helper()
-	runTickOK(t, dir, "--pretty", "init")
+	runTickOK(t, dir, "init")
 	id := strings.TrimSpace(runTickOK(t, dir, "--quiet", "create", title))
 	runGit(t, dir, "add", ".tick/tasks.jsonl")
 	runGit(t, dir, "commit", "--quiet", "-m", "Track tasks")
@@ -880,7 +880,7 @@ func TestLinkedWorktreeSharesMainList(t *testing.T) {
 				main, worktree, committedID := newGitWorktree(t)
 				nested := filepath.Join(main, "vendor", "lib")
 				gitInit(t, nested)
-				runTickOK(t, nested, "--pretty", "init")
+				runTickOK(t, nested, "init")
 				nestedJSONL := filepath.Join(nested, ".tick", "tasks.jsonl")
 				nestedList := readFileBytes(t, nestedJSONL)
 				if tc.worktreeRepo != "" {
@@ -989,7 +989,7 @@ func TestLinkedWorktreeSharesMainList(t *testing.T) {
 		main, worktree, committedID := newGitWorktree(t)
 		repo := filepath.Join(worktree, "vendor", "lib")
 		gitInit(t, repo)
-		runTickOK(t, repo, "--pretty", "init")
+		runTickOK(t, repo, "init")
 
 		repoID := strings.TrimSpace(runTickOK(t, repo, "--quiet", "create", "Library task"))
 
@@ -1009,7 +1009,7 @@ func TestLinkedWorktreeSharesMainList(t *testing.T) {
 		gitInit(t, repo)
 
 		mainID := strings.TrimSpace(runTickOK(t, repo, "--quiet", "create", "Main task"))
-		runTickOK(t, repo, "--pretty", "init")
+		runTickOK(t, repo, "init")
 		repoID := strings.TrimSpace(runTickOK(t, repo, "--quiet", "create", "Library task"))
 
 		if got := parseQuietIDs(runTickOK(t, main, "--quiet", "list")); !slices.Equal(got, []string{committedID, mainID}) {
@@ -1054,7 +1054,7 @@ func TestLinkedWorktreeSharesMainList(t *testing.T) {
 
 		for _, name := range []string{"main", "feat"} {
 			worktree := filepath.Join(proj, name)
-			runTickOK(t, worktree, "--pretty", "init")
+			runTickOK(t, worktree, "init")
 			assertDiscovers(t, worktree, filepath.Join(worktree, ".tick"))
 		}
 		if _, err := os.Stat(filepath.Join(proj, ".tick")); !errors.Is(err, fs.ErrNotExist) {

@@ -16,11 +16,10 @@ import (
 	"github.com/leeovery/tick/internal/task"
 )
 
-// promptRefusingWriter refuses its first write, the prompt, and records the
+// promptRefusingWriter refuses its first write, the prompt, and accepts the
 // rest.
 type promptRefusingWriter struct {
 	refused bool
-	bytes.Buffer
 }
 
 func (w *promptRefusingWriter) Write(p []byte) (int, error) {
@@ -28,7 +27,7 @@ func (w *promptRefusingWriter) Write(p []byte) (int, error) {
 		w.refused = true
 		return 0, errStdoutFull
 	}
-	return w.Buffer.Write(p)
+	return len(p), nil
 }
 
 // readJSONLBytes reads the raw bytes of the tasks.jsonl file.
@@ -273,13 +272,13 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		stderr := &promptRefusingWriter{}
-		app := newTestApp(t, inDir(dir), withStdin(strings.NewReader("y\n")), withStderr(stderr))
-		if _, _, code := app.run(t, "remove", "tick-abc123"); code != 1 {
+		app := newTestApp(t, inDir(dir), withStdin(strings.NewReader("y\n")), withStderr(&promptRefusingWriter{}))
+		_, stderr, code := app.run(t, "remove", "tick-abc123")
+		if code != 1 {
 			t.Errorf("exit code = %d, want 1", code)
 		}
-		if want := "Error: could not show the confirmation prompt: no space left on device\n"; stderr.String() != want {
-			t.Errorf("stderr after the prompt = %q, want %q", stderr.String(), want)
+		if want := "Error: could not show the confirmation prompt: no space left on device\n"; stderr != want {
+			t.Errorf("stderr after the prompt = %q, want %q", stderr, want)
 		}
 
 		if tasks := readPersistedTasks(t, tickDir); len(tasks) != 1 {
@@ -320,14 +319,15 @@ func TestRunRemove(t *testing.T) {
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
 
-		_, stderr, code := runTick(t, dir, "remove", "tick-abc123", "--force")
+		app := newTestApp(t, inDir(dir), withStdin(strings.NewReader("y\n")))
+		_, stderr, code := app.run(t, "remove", "tick-abc123")
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderr)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 0 {
-			t.Errorf("expected 0 tasks after remove, got %d", len(tasks))
+			t.Errorf("expected the confirmed task removed, got %d tasks", len(tasks))
 		}
 	})
 

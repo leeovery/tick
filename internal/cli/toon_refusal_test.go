@@ -27,11 +27,11 @@ func createRefusedTitleTaskAtPriority(t *testing.T, dir, priority string) string
 }
 
 // blockAgainstOrdinaryTask blocks id on a newly created encodable task and
-// asserts the dependency was stored, the document confirming it being refused.
+// asserts the dependency was stored.
 func blockAgainstOrdinaryTask(t *testing.T, dir, id string) {
 	t.Helper()
 	blocker := createCarryingValue(t, dir, "title", "an ordinary blocker")
-	runTick(t, dir, "dep", "add", id, blocker)
+	runTickOK(t, dir, "dep", "add", id, blocker)
 	stdout, stderr, exitCode := runTick(t, dir, "blocked", "--quiet")
 	if exitCode != 0 {
 		t.Fatalf("blocked --quiet exit code = %d, want 0; stderr = %q", exitCode, stderr)
@@ -107,21 +107,21 @@ func refusedDocumentCommands() []refusedDocumentCommand {
 	}
 }
 
-// addStoredNote adds a note and asserts it was stored, the document confirming
-// it being refused.
+// addStoredNote adds a note and asserts it was stored. It runs quiet, since the
+// document confirming it would be refused.
 func addStoredNote(t *testing.T, env refusalEnv) {
 	t.Helper()
-	runTick(t, env.dir, "note", "add", env.id, "--", "an ordinary note")
+	runTickOK(t, env.dir, "--quiet", "note", "add", env.id, "--", "an ordinary note")
 	if got := len(storedFixture(t, env.tickDir).Notes); got != 1 {
 		t.Fatalf("stored note count = %d, want 1", got)
 	}
 }
 
-// closeTask moves the task to done and asserts it got there, the document
-// confirming the transition being refused.
+// closeTask moves the task to done and asserts it got there. It runs quiet,
+// since the document confirming the transition would be refused.
 func closeTask(t *testing.T, env refusalEnv) {
 	t.Helper()
-	runTick(t, env.dir, "done", env.id)
+	runTickOK(t, env.dir, "--quiet", "done", env.id)
 	if got := storedFixture(t, env.tickDir).Status; got != task.StatusDone {
 		t.Fatalf("stored status = %q, want %q", got, task.StatusDone)
 	}
@@ -249,7 +249,7 @@ func TestToonRefusesUnencodableValues(t *testing.T) {
 		dir, _ := setupTickProject(t)
 		blocked := createCarryingValue(t, dir, "title", "an ordinary blocked task")
 		blocker := createRefusedTitleTask(t, dir)
-		runTick(t, dir, "dep", "add", blocked, blocker)
+		runTickOK(t, dir, "dep", "add", blocked, blocker)
 
 		stdout, stderr, exitCode := runTick(t, dir, "show", blocked)
 
