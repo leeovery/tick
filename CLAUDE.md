@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Tick is a CLI task management tool written in Go. It stores tasks in JSONL (append-only source of truth) with a SQLite cache for fast queries. File locking (gofrs/flock) ensures safe concurrent access.
+Tick is a CLI task management tool written in Go. It stores tasks in JSONL (the source of truth, rewritten whole and atomically on each change) with a SQLite cache for fast queries. File locking (gofrs/flock) ensures safe concurrent access.
 
 ## Commands
 
