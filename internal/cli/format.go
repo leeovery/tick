@@ -33,9 +33,9 @@ func DetectTTY(f *os.File) bool {
 	return stat.Mode()&os.ModeCharDevice != 0
 }
 
-// ResolveFormat determines the output format based on flags and TTY detection.
-// Returns an error if more than one format flag is set.
-func ResolveFormat(flags globalFlags, isTTY bool) (Format, error) {
+// ResolveFormat determines the output format: the one a format flag names, or
+// auto when none does. Returns an error if more than one format flag is set.
+func ResolveFormat(flags globalFlags, auto Format) (Format, error) {
 	count := 0
 	if flags.toon {
 		count++
@@ -59,10 +59,7 @@ func ResolveFormat(flags globalFlags, isTTY bool) (Format, error) {
 	if flags.json {
 		return FormatJSON, nil
 	}
-	if isTTY {
-		return FormatPretty, nil
-	}
-	return FormatToon, nil
+	return auto, nil
 }
 
 // FormatConfig holds resolved formatting configuration passed to all command handlers.
@@ -77,9 +74,10 @@ type FormatConfig struct {
 	Warnings io.Writer
 }
 
-// NewFormatConfig builds a FormatConfig from parsed global flags and TTY state.
-func NewFormatConfig(flags globalFlags, isTTY bool) (FormatConfig, error) {
-	f, err := ResolveFormat(flags, isTTY)
+// NewFormatConfig builds a FormatConfig from parsed global flags, with auto as
+// the format when no flag names one.
+func NewFormatConfig(flags globalFlags, auto Format) (FormatConfig, error) {
+	f, err := ResolveFormat(flags, auto)
 	if err != nil {
 		return FormatConfig{}, err
 	}

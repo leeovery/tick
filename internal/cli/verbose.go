@@ -27,10 +27,10 @@ func (vl *VerboseLogger) Log(msg string) {
 	fmt.Fprintf(vl.w, "verbose: %s\n", msg)
 }
 
-// verboseLogger returns a VerboseLogger writing to the App's stderr when verbose is set,
-// and nil otherwise.
-func (a *App) verboseLogger(verbose bool) *VerboseLogger {
-	if !verbose {
+// verboseLogger returns a VerboseLogger writing to the App's stderr when flags
+// ask for verbose output, and nil otherwise.
+func (a *App) verboseLogger(flags globalFlags) *VerboseLogger {
+	if !flags.verbose {
 		return nil
 	}
 	return NewVerboseLogger(a.Stderr)

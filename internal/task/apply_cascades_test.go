@@ -5,23 +5,35 @@ import (
 	"time"
 )
 
-func assertTransition(t *testing.T, task Task, index int, from, to Status, auto bool) {
+// userTransition is the record of a transition the user asked for, stamped at
+// transitionAt.
+func userTransition(from, to Status) TransitionRecord {
+	return TransitionRecord{From: from, To: to, At: transitionAt()}
+}
+
+// autoTransition is the record of a transition the system made, stamped at
+// transitionAt.
+func autoTransition(from, to Status) TransitionRecord {
+	return TransitionRecord{From: from, To: to, At: transitionAt(), Auto: true}
+}
+
+func assertTransition(t *testing.T, task Task, index int, want TransitionRecord) {
 	t.Helper()
 	if len(task.Transitions) <= index {
 		t.Fatalf("expected at least %d transition(s), got %d", index+1, len(task.Transitions))
 	}
 	tr := task.Transitions[index]
-	if tr.From != from {
-		t.Errorf("Transitions[%d].From = %q, want %q", index, tr.From, from)
+	if tr.From != want.From {
+		t.Errorf("Transitions[%d].From = %q, want %q", index, tr.From, want.From)
 	}
-	if tr.To != to {
-		t.Errorf("Transitions[%d].To = %q, want %q", index, tr.To, to)
+	if tr.To != want.To {
+		t.Errorf("Transitions[%d].To = %q, want %q", index, tr.To, want.To)
 	}
-	if tr.Auto != auto {
-		t.Errorf("Transitions[%d].Auto = %v, want %v", index, tr.Auto, auto)
+	if tr.Auto != want.Auto {
+		t.Errorf("Transitions[%d].Auto = %v, want %v", index, tr.Auto, want.Auto)
 	}
-	if !tr.At.Equal(transitionAt()) {
-		t.Errorf("Transitions[%d].At = %v, want %v", index, tr.At, transitionAt())
+	if !tr.At.Equal(want.At) {
+		t.Errorf("Transitions[%d].At = %v, want %v", index, tr.At, want.At)
 	}
 }
 
@@ -72,7 +84,7 @@ func TestApplyUserTransition(t *testing.T) {
 			t.Fatalf("unexpected error: %v", err)
 		}
 
-		assertTransition(t, tasks[0], 0, StatusOpen, StatusInProgress, false)
+		assertTransition(t, tasks[0], 0, userTransition(StatusOpen, StatusInProgress))
 	})
 
 	t.Run("it applies single-level upward start cascade", func(t *testing.T) {
@@ -130,8 +142,8 @@ func TestApplyUserTransition(t *testing.T) {
 		}
 
 		// Verify transition records on cascaded tasks
-		assertTransition(t, tasks[1], 0, StatusInProgress, StatusCancelled, true)
-		assertTransition(t, tasks[2], 0, StatusOpen, StatusCancelled, true)
+		assertTransition(t, tasks[1], 0, autoTransition(StatusInProgress, StatusCancelled))
+		assertTransition(t, tasks[2], 0, autoTransition(StatusOpen, StatusCancelled))
 	})
 
 	t.Run("it chains upward completion after downward cascade", func(t *testing.T) {
@@ -176,8 +188,8 @@ func TestApplyUserTransition(t *testing.T) {
 		}
 
 		// Verify transition records on cascaded tasks
-		assertTransition(t, tasks[0], 0, StatusInProgress, StatusDone, true)
-		assertTransition(t, tasks[1], 0, StatusInProgress, StatusDone, true)
+		assertTransition(t, tasks[0], 0, autoTransition(StatusInProgress, StatusDone))
+		assertTransition(t, tasks[1], 0, autoTransition(StatusInProgress, StatusDone))
 	})
 
 	t.Run("it stamps every task it changes with the time it is given", func(t *testing.T) {
@@ -303,8 +315,8 @@ func TestApplyUserTransition(t *testing.T) {
 		}
 
 		// Verify transition records on cascaded tasks
-		assertTransition(t, tasks[0], 0, StatusDone, StatusOpen, true)
-		assertTransition(t, tasks[1], 0, StatusDone, StatusOpen, true)
+		assertTransition(t, tasks[0], 0, autoTransition(StatusDone, StatusOpen))
+		assertTransition(t, tasks[1], 0, autoTransition(StatusDone, StatusOpen))
 	})
 
 	t.Run("it records auto transitions on all cascaded tasks", func(t *testing.T) {
@@ -318,10 +330,10 @@ func TestApplyUserTransition(t *testing.T) {
 		}
 
 		// Primary task: Auto = false
-		assertTransition(t, tasks[1], 0, StatusOpen, StatusInProgress, false)
+		assertTransition(t, tasks[1], 0, userTransition(StatusOpen, StatusInProgress))
 
 		// Cascaded parent: Auto = true
-		assertTransition(t, tasks[0], 0, StatusOpen, StatusInProgress, true)
+		assertTransition(t, tasks[0], 0, autoTransition(StatusOpen, StatusInProgress))
 	})
 
 	t.Run("it blocks reopen under cancelled direct parent", func(t *testing.T) {
@@ -471,10 +483,10 @@ func TestApplyUserTransition(t *testing.T) {
 			t.Fatalf("unexpected error: %v", err)
 		}
 
-		assertTransition(t, tasks[1], 0, StatusOpen, StatusInProgress, false)
+		assertTransition(t, tasks[1], 0, userTransition(StatusOpen, StatusInProgress))
 
 		// Cascade transitions should still be Auto = true
-		assertTransition(t, tasks[0], 0, StatusOpen, StatusInProgress, true)
+		assertTransition(t, tasks[0], 0, autoTransition(StatusOpen, StatusInProgress))
 	})
 
 	t.Run("it records auto=true on primary target for system transition", func(t *testing.T) {
@@ -489,6 +501,6 @@ func TestApplyUserTransition(t *testing.T) {
 			t.Fatalf("unexpected error: %v", err)
 		}
 
-		assertTransition(t, tasks[0], 0, StatusDone, StatusOpen, true)
+		assertTransition(t, tasks[0], 0, autoTransition(StatusDone, StatusOpen))
 	})
 }

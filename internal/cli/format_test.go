@@ -55,23 +55,15 @@ func TestDetectTTY(t *testing.T) {
 }
 
 func TestResolveFormat(t *testing.T) {
-	t.Run("it defaults to Toon when non-TTY", func(t *testing.T) {
-		format, err := ResolveFormat(globalFlags{}, false)
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if format != FormatToon {
-			t.Errorf("format = %d, want FormatToon (%d)", format, FormatToon)
-		}
-	})
-
-	t.Run("it defaults to Pretty when TTY", func(t *testing.T) {
-		format, err := ResolveFormat(globalFlags{}, true)
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if format != FormatPretty {
-			t.Errorf("format = %d, want FormatPretty (%d)", format, FormatPretty)
+	t.Run("it takes the auto format when no flag names one", func(t *testing.T) {
+		for _, auto := range []Format{FormatToon, FormatPretty, FormatJSON} {
+			format, err := ResolveFormat(globalFlags{}, auto)
+			if err != nil {
+				t.Fatalf("ResolveFormat(no flags, %d): unexpected error: %v", auto, err)
+			}
+			if format != auto {
+				t.Errorf("ResolveFormat(no flags, %d) = %d, want %d", auto, format, auto)
+			}
 		}
 	})
 
@@ -79,19 +71,19 @@ func TestResolveFormat(t *testing.T) {
 		tests := []struct {
 			name   string
 			flags  globalFlags
-			isTTY  bool
+			auto   Format
 			expect Format
 		}{
-			{"--toon overrides TTY", globalFlags{toon: true}, true, FormatToon},
-			{"--toon with non-TTY", globalFlags{toon: true}, false, FormatToon},
-			{"--pretty overrides non-TTY", globalFlags{pretty: true}, false, FormatPretty},
-			{"--pretty with TTY", globalFlags{pretty: true}, true, FormatPretty},
-			{"--json overrides TTY", globalFlags{json: true}, true, FormatJSON},
-			{"--json overrides non-TTY", globalFlags{json: true}, false, FormatJSON},
+			{"--toon overrides pretty", globalFlags{toon: true}, FormatPretty, FormatToon},
+			{"--toon with toon", globalFlags{toon: true}, FormatToon, FormatToon},
+			{"--pretty overrides toon", globalFlags{pretty: true}, FormatToon, FormatPretty},
+			{"--pretty with pretty", globalFlags{pretty: true}, FormatPretty, FormatPretty},
+			{"--json overrides pretty", globalFlags{json: true}, FormatPretty, FormatJSON},
+			{"--json overrides toon", globalFlags{json: true}, FormatToon, FormatJSON},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
-				format, err := ResolveFormat(tt.flags, tt.isTTY)
+				format, err := ResolveFormat(tt.flags, tt.auto)
 				if err != nil {
 					t.Fatalf("unexpected error: %v", err)
 				}
@@ -114,7 +106,7 @@ func TestResolveFormat(t *testing.T) {
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
-				_, err := ResolveFormat(tt.flags, false)
+				_, err := ResolveFormat(tt.flags, FormatToon)
 				if err == nil {
 					t.Fatal("expected error when multiple format flags set, got nil")
 				}
@@ -157,9 +149,9 @@ func TestFormatConfig(t *testing.T) {
 }
 
 func TestNewFormatConfig(t *testing.T) {
-	t.Run("it builds FormatConfig from flags and TTY detection", func(t *testing.T) {
+	t.Run("it builds FormatConfig from flags and the auto format", func(t *testing.T) {
 		flags := globalFlags{quiet: true, verbose: true}
-		cfg, err := NewFormatConfig(flags, true)
+		cfg, err := NewFormatConfig(flags, FormatPretty)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -176,7 +168,7 @@ func TestNewFormatConfig(t *testing.T) {
 
 	t.Run("it returns error from conflicting flags", func(t *testing.T) {
 		flags := globalFlags{toon: true, json: true}
-		_, err := NewFormatConfig(flags, true)
+		_, err := NewFormatConfig(flags, FormatPretty)
 		if err == nil {
 			t.Fatal("expected error for conflicting flags, got nil")
 		}

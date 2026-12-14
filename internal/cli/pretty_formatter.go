@@ -29,7 +29,7 @@ func prettyNoteTime(t time.Time) string {
 	return t.UTC().Format(prettyNoteTimeLayout)
 }
 
-// treeStyle defines the box-drawing characters used by writeTree.
+// treeStyle defines the box-drawing characters a treeShape draws with.
 type treeStyle struct {
 	mid       string // connector prefix for non-last siblings (e.g. "├── ")
 	last      string // connector prefix for last sibling (e.g. "└── ")
@@ -37,27 +37,34 @@ type treeStyle struct {
 	childLast string // indentation prefix under last sibling (e.g. "    ")
 }
 
-// writeTree renders a generic tree of nodes with box-drawing connectors.
-// Each node is preceded by a newline. renderLine writes the node content
-// (excluding the newline) given the writer, node, combined prefix, and depth.
-// getChildren returns the child nodes for recursion.
-func writeTree[T any](w io.Writer, nodes []T, prefix string, depth int, style treeStyle, renderLine func(io.Writer, T, string, int), getChildren func(T) []T) {
+// treeShape is how one kind of tree is drawn: its connectors, a node's line
+// (written without its newline, given the node's combined prefix and depth),
+// and a node's children.
+type treeShape[T any] struct {
+	style    treeStyle
+	line     func(w io.Writer, node T, prefix string, depth int)
+	children func(node T) []T
+}
+
+// write renders nodes, and their children beneath each, with box-drawing
+// connectors. Each node is preceded by a newline.
+func (s treeShape[T]) write(w io.Writer, nodes []T, prefix string, depth int) {
 	for i, node := range nodes {
 		isLast := i == len(nodes)-1
-		connector := style.mid
+		connector := s.style.mid
 		if isLast {
-			connector = style.last
+			connector = s.style.last
 		}
 		fmt.Fprint(w, "\n")
-		renderLine(w, node, prefix+connector, depth)
+		s.line(w, node, prefix+connector, depth)
 
-		kids := getChildren(node)
+		kids := s.children(node)
 		if len(kids) > 0 {
-			childPrefix := prefix + style.childMid
+			childPrefix := prefix + s.style.childMid
 			if isLast {
-				childPrefix = prefix + style.childLast
+				childPrefix = prefix + s.style.childLast
 			}
-			writeTree(w, kids, childPrefix, depth+1, style, renderLine, getChildren)
+			s.write(w, kids, childPrefix, depth+1)
 		}
 	}
 }
@@ -343,29 +350,25 @@ func (f *PrettyFormatter) cascadeTransition(result CascadeResult) string {
 	}
 
 	b.WriteString("\n\nCascaded:")
-	writeCascadeTree(&b, roots, "")
+	cascadeTree.write(&b, roots, "", 0)
 
 	return b.String()
 }
 
-// cascadeTreeStyle defines box-drawing characters for cascade transition trees.
-var cascadeTreeStyle = treeStyle{
-	mid:       "\u251c\u2500",
-	last:      "\u2514\u2500",
-	childMid:  "\u2502  ",
-	childLast: "   ",
-}
-
-// writeCascadeTree recursively renders tree nodes with box-drawing characters.
-func writeCascadeTree(b *strings.Builder, nodes []*cascadeNode, prefix string) {
-	writeTree(b, nodes, prefix, 0, cascadeTreeStyle,
-		func(w io.Writer, n *cascadeNode, linePrefix string, _ int) {
-			fmt.Fprintf(w, "%s %s", linePrefix, n.text)
-		},
-		func(n *cascadeNode) []*cascadeNode {
-			return n.children
-		},
-	)
+// cascadeTree draws cascade transition trees with box-drawing characters.
+var cascadeTree = treeShape[*cascadeNode]{
+	style: treeStyle{
+		mid:       "\u251c\u2500",
+		last:      "\u2514\u2500",
+		childMid:  "\u2502  ",
+		childLast: "   ",
+	},
+	line: func(w io.Writer, n *cascadeNode, prefix string, _ int) {
+		fmt.Fprintf(w, "%s %s", prefix, n.text)
+	},
+	children: func(n *cascadeNode) []*cascadeNode {
+		return n.children
+	},
 }
 
 // depTreeLineWidth is the assumed terminal width for title truncation in dep tree output.
@@ -395,7 +398,7 @@ func (f *PrettyFormatter) formatFullDepTree(result DepTreeResult) string {
 			b.WriteString("\n")
 		}
 		writeDepTreeTaskLine(&b, tree.Task, "", 0)
-		writeDepTreeNodes(&b, tree.Children, "", 1)
+		depTree.write(&b, tree.Children, "", 1)
 		b.WriteString("\n")
 	}
 	b.WriteString("\n")
@@ -418,12 +421,12 @@ func (f *PrettyFormatter) formatFocusedDepTree(result DepTreeResult) string {
 
 	if len(result.BlockedBy) > 0 {
 		b.WriteString("\n\nBlocked by:")
-		writeDepTreeNodes(&b, result.BlockedBy, "", 1)
+		depTree.write(&b, result.BlockedBy, "", 1)
 	}
 
 	if len(result.Blocks) > 0 {
 		b.WriteString("\n\nBlocks:")
-		writeDepTreeNodes(&b, result.Blocks, "", 1)
+		depTree.write(&b, result.Blocks, "", 1)
 	}
 
 	return b.String()
@@ -436,25 +439,20 @@ func writeDepTreeTaskLine(w io.Writer, task DepTreeTask, prefix string, depth in
 	fmt.Fprintf(w, "%s%s  %s (%s)", prefix, task.ID, title, task.Status)
 }
 
-// depTreeStyle defines box-drawing characters for dependency tree rendering.
-var depTreeStyle = treeStyle{
-	mid:       "├── ",
-	last:      "└── ",
-	childMid:  "│   ",
-	childLast: "    ",
-}
-
-// writeDepTreeNodes recursively renders tree nodes with box-drawing characters.
-// Each node is written as a new line (prefixed with \n).
-func writeDepTreeNodes(b *strings.Builder, nodes []DepTreeNode, prefix string, depth int) {
-	writeTree(b, nodes, prefix, depth, depTreeStyle,
-		func(w io.Writer, node DepTreeNode, linePrefix string, d int) {
-			writeDepTreeTaskLine(w, node.Task, linePrefix, d)
-		},
-		func(node DepTreeNode) []DepTreeNode {
-			return node.Children
-		},
-	)
+// depTree draws dependency trees with box-drawing characters.
+var depTree = treeShape[DepTreeNode]{
+	style: treeStyle{
+		mid:       "├── ",
+		last:      "└── ",
+		childMid:  "│   ",
+		childLast: "    ",
+	},
+	line: func(w io.Writer, node DepTreeNode, prefix string, depth int) {
+		writeDepTreeTaskLine(w, node.Task, prefix, depth)
+	},
+	children: func(node DepTreeNode) []DepTreeNode {
+		return node.Children
+	},
 }
 
 // truncateDepTreeTitle truncates a title to fit the available width in dep tree output.

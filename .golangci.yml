@@ -53,6 +53,7 @@ linters:
     - usetesting      # t.Context, t.TempDir, t.Setenv and t.Chdir over their os versions
     # - thelper       # a helper calls t.Helper first; slice 5.3 turns it on
     # Hygiene
+    - revive          # bool flags, long parameter lists, undocumented exports, ctx first
     - nolintlint      # a nolint names its linter and says why
     - modernize       # the go fix suite as a lint: the idioms the go line allows
     - misspell        # typos in comments and strings
@@ -163,6 +164,14 @@ linters:
           msg: "write to an io.Writer you were given"
         - pattern: ^os\.(Stdin|Stdout|Stderr)$
           msg: "take the stream as a parameter: an io.Reader or io.Writer, or an *os.File where a terminal is asked about"
+
+    revive:
+      rules:
+        - name: flag-parameter       # Send(m, true) says nothing at the call (gates.md: what it misses)
+        - name: argument-limit       # past five, take a struct
+          arguments: [5]
+        - name: exported             # every exported name documented, and none stutters
+        - name: context-as-argument  # ctx comes first
 
     # 5.2 removes exclude-functions and the test-file exclusion, discarding
     # with `_ =` instead.

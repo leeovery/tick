@@ -12,12 +12,12 @@ import (
 )
 
 // outputMutationResult handles post-mutation output for the commands that render a task
-// detail. In quiet mode it prints only the task ID; otherwise it asks the store for the task's
-// detail and formats it via the Formatter. A nil changes leaves the
-// document without a changed section.
-func outputMutationResult(store *storage.Store, id task.ID, fc FormatConfig, fmtr Formatter, stdout io.Writer, changes *StatusChanges) error {
-	if fc.Quiet {
-		return printLine(stdout, string(id))
+// detail, to in's stdout in in's format. In quiet mode it prints only the task ID; otherwise
+// it asks the store for the task's detail and formats it via in's Formatter. A nil changes
+// leaves the document without a changed section.
+func outputMutationResult(in Input, store *storage.Store, id task.ID, changes *StatusChanges) error {
+	if in.Format.Quiet {
+		return printLine(in.Stdout, string(id))
 	}
 
 	d, err := store.Detail(id)
@@ -26,8 +26,8 @@ func outputMutationResult(store *storage.Store, id task.ID, fc FormatConfig, fmt
 	}
 
 	detail := TaskDetail{Detail: d, Changes: changes}
-	document, err := fmtr.FormatTaskDetail(detail)
-	return printDocument(stdout, document, err)
+	document, err := in.Formatter.FormatTaskDetail(detail)
+	return printDocument(in.Stdout, document, err)
 }
 
 // parseOrdinal reads a count, index or position named what from s, refusing

@@ -130,7 +130,7 @@ func RunUpdate(in Input) error {
 		return err
 	}
 
-	return outputMutationResult(store, outcome.Task.ID, in.Format, in.Formatter, in.Stdout, statusChangesOf(outcome))
+	return outputMutationResult(in, store, outcome.Task.ID, statusChangesOf(outcome))
 }
 
 // input checks the fields o's flags give, and returns them as Update takes
@@ -147,10 +147,12 @@ func (o updateOpts) input() (task.UpdateInput, error) {
 	if input.Type, err = o.typeInput(); err != nil {
 		return input, err
 	}
-	if input.Tags, err = listInput(o.tags, o.clearTags, "--tags", "Use --clear-tags to remove all tags.", validateTagsFlag); err != nil {
+	tags := listFlag{name: "--tags", values: o.tags, clear: o.clearTags, emptyFix: "Use --clear-tags to remove all tags.", validate: validateTagsFlag}
+	if input.Tags, err = tags.input(); err != nil {
 		return input, err
 	}
-	input.Refs, err = listInput(o.refs, o.clearRefs, "--refs", "Use --clear-refs to remove all refs.", validateRefsFlag)
+	refs := listFlag{name: "--refs", values: o.refs, clear: o.clearRefs, emptyFix: "Use --clear-refs to remove all refs.", validate: validateRefsFlag}
+	input.Refs, err = refs.input()
 	return input, err
 }
 
@@ -210,20 +212,30 @@ func (o updateOpts) typeInput() (*task.Type, error) {
 	return &typ, nil
 }
 
-// listInput is a list flag's values, checked by validate with emptyFix as the
-// fix for an empty list, nil values for its clear flag, or nil when neither is
-// given.
-func listInput(values *[]string, clear bool, flag, emptyFix string, validate func([]string, string) ([]string, error)) (*[]string, error) {
-	if values != nil && clear {
-		return nil, usage(fmt.Errorf("%s and --clear-%s are mutually exclusive", flag, strings.TrimPrefix(flag, "--")))
+// listFlag is a list flag as given: its values (nil when not given), whether
+// its clear flag was given, the fix for an empty list, and the check its
+// values pass.
+type listFlag struct {
+	name     string
+	values   *[]string
+	clear    bool
+	emptyFix string
+	validate func(values []string, emptyFix string) ([]string, error)
+}
+
+// input is f's values, checked, nil values for its clear flag, or nil when
+// neither is given.
+func (f listFlag) input() (*[]string, error) {
+	if f.values != nil && f.clear {
+		return nil, usage(fmt.Errorf("%s and --clear-%s are mutually exclusive", f.name, strings.TrimPrefix(f.name, "--")))
 	}
-	if clear {
+	if f.clear {
 		return new([]string(nil)), nil
 	}
-	if values == nil {
+	if f.values == nil {
 		return nil, nil
 	}
-	checked, err := validate(*values, emptyFix)
+	checked, err := f.validate(*f.values, f.emptyFix)
 	if err != nil {
 		return nil, usage(err)
 	}

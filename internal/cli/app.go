@@ -90,7 +90,7 @@ func (a *App) Run(args []string) int {
 		if err := validateCommandLine(subcmd, flagArgs, literals); err != nil {
 			return a.exitCode(err)
 		}
-		in.Format.Logger = a.verboseLogger(flags.verbose)
+		in.Format.Logger = a.verboseLogger(flags)
 		if cmd.readsProject {
 			var err error
 			if in.Dir, err = a.workingDir(); err != nil {
@@ -100,12 +100,12 @@ func (a *App) Run(args []string) int {
 		return a.exitCode(cmd.run(in))
 	}
 
-	fc, err := NewFormatConfig(flags, a.IsTTY)
+	fc, err := NewFormatConfig(flags, a.autoFormat())
 	if err != nil {
 		return a.exitCode(err)
 	}
 
-	fc.Logger = a.verboseLogger(fc.Verbose)
+	fc.Logger = a.verboseLogger(flags)
 	fc.Warnings = a.Stderr
 
 	fmtr := NewFormatter(fc.Format)
@@ -133,6 +133,15 @@ func (a *App) Run(args []string) int {
 		return a.exitCode(err)
 	}
 	return a.exitCode(dispatch(subcmd, in))
+}
+
+// autoFormat is the format output takes when no flag names one: pretty for a
+// terminal, toon for anything else.
+func (a *App) autoFormat() Format {
+	if a.IsTTY {
+		return FormatPretty
+	}
+	return FormatToon
 }
 
 // workingDir returns the directory tick runs in, the start of its search for

@@ -798,27 +798,19 @@ func TestTTYDetection(t *testing.T) {
 	})
 
 	t.Run("it defaults to Toon when not TTY", func(t *testing.T) {
-		format, err := ResolveFormat(globalFlags{}, false)
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if format != FormatToon {
-			t.Errorf("format = %d, want FormatToon (%d)", format, FormatToon)
+		if got := (&App{}).autoFormat(); got != FormatToon {
+			t.Errorf("autoFormat() off a TTY = %d, want FormatToon (%d)", got, FormatToon)
 		}
 	})
 
 	t.Run("it defaults to Pretty when TTY", func(t *testing.T) {
-		format, err := ResolveFormat(globalFlags{}, true)
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if format != FormatPretty {
-			t.Errorf("format = %d, want FormatPretty (%d)", format, FormatPretty)
+		if got := (&App{IsTTY: true}).autoFormat(); got != FormatPretty {
+			t.Errorf("autoFormat() on a TTY = %d, want FormatPretty (%d)", got, FormatPretty)
 		}
 	})
 
 	t.Run("it overrides with --toon flag", func(t *testing.T) {
-		format, err := ResolveFormat(globalFlags{toon: true}, true)
+		format, err := ResolveFormat(globalFlags{toon: true}, FormatPretty)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -828,7 +820,7 @@ func TestTTYDetection(t *testing.T) {
 	})
 
 	t.Run("it overrides with --pretty flag", func(t *testing.T) {
-		format, err := ResolveFormat(globalFlags{pretty: true}, false)
+		format, err := ResolveFormat(globalFlags{pretty: true}, FormatToon)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -838,7 +830,7 @@ func TestTTYDetection(t *testing.T) {
 	})
 
 	t.Run("it overrides with --json flag", func(t *testing.T) {
-		format, err := ResolveFormat(globalFlags{json: true}, true)
+		format, err := ResolveFormat(globalFlags{json: true}, FormatPretty)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
