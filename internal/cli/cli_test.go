@@ -245,14 +245,13 @@ func TestInit(t *testing.T) {
 
 	t.Run("it fails with the os error alone, naming the file it could not write once", func(t *testing.T) {
 		tests := []struct {
-			name  string
-			setup func(t *testing.T, dir string)
-			want  func(dir string) string
+			name string
+			seed func(t *testing.T, dir string)
+			want func(dir string) string
 		}{
 			{
 				name: "CLAUDE.md is a directory",
-				setup: func(t *testing.T, dir string) {
-					t.Helper()
+				seed: func(t *testing.T, dir string) {
 					if err := os.Mkdir(filepath.Join(dir, "CLAUDE.md"), 0755); err != nil {
 						t.Fatalf("failed to create CLAUDE.md directory: %v", err)
 					}
@@ -261,8 +260,7 @@ func TestInit(t *testing.T) {
 			},
 			{
 				name: ".tick is a plain file",
-				setup: func(t *testing.T, dir string) {
-					t.Helper()
+				seed: func(t *testing.T, dir string) {
 					writeFile(t, filepath.Join(dir, ".tick"), "")
 				},
 				want: func(dir string) string {
@@ -271,8 +269,7 @@ func TestInit(t *testing.T) {
 			},
 			{
 				name: "CLAUDE.md lacking the heading is unwritable",
-				setup: func(t *testing.T, dir string) {
-					t.Helper()
+				seed: func(t *testing.T, dir string) {
 					if os.Geteuid() == 0 {
 						t.Skip("file permissions do not bind root")
 					}
@@ -286,8 +283,7 @@ func TestInit(t *testing.T) {
 			},
 			{
 				name: "the project directory is read-only",
-				setup: func(t *testing.T, dir string) {
-					t.Helper()
+				seed: func(t *testing.T, dir string) {
 					if os.Geteuid() == 0 {
 						t.Skip("file permissions do not bind root")
 					}
@@ -302,7 +298,7 @@ func TestInit(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				dir := t.TempDir()
-				tt.setup(t, dir)
+				tt.seed(t, dir)
 
 				var stdout bytes.Buffer
 				err := RunInit(t.Context(), Input{Dir: dir, Formatter: &PrettyFormatter{}, Stdout: &stdout})

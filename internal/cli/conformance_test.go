@@ -939,11 +939,9 @@ func TestConformanceDecodeFailureReporting(t *testing.T) {
 		if err == nil {
 			t.Fatal("decode of a malformed document succeeded, want an error")
 		}
-		if !strings.Contains(err.Error(), "list on a populated project") {
-			t.Errorf("error %q does not name the entry", err)
-		}
-		if !strings.Contains(err.Error(), malformed) {
-			t.Errorf("error %q does not carry the document text", err)
+		want := fmt.Sprintf("list on a populated project: decode failed: %v\ndocument:\n%s", errors.Unwrap(err), malformed)
+		if err.Error() != want {
+			t.Errorf("decodeConformanceDoc(%q) error = %q, want %q, naming the entry and carrying the document", malformed, err, want)
 		}
 	})
 }
@@ -1713,11 +1711,9 @@ func TestJSONConformanceChecks(t *testing.T) {
 		if err == nil {
 			t.Fatal("decode of a two-document stream succeeded, want an error")
 		}
-		if !strings.Contains(err.Error(), "two documents") {
-			t.Errorf("error %q does not name the entry", err)
-		}
-		if !strings.Contains(err.Error(), stream) {
-			t.Errorf("error %q does not carry the stream text", err)
+		want := "two documents: a second value follows the document: map[string]interface {}{\"id\":\"tick-b00002\"}\nstream:\n" + stream
+		if err.Error() != want {
+			t.Errorf("decodeSingleJSONValue(%q) error = %q, want %q, naming the entry and carrying the stream", stream, err, want)
 		}
 	})
 

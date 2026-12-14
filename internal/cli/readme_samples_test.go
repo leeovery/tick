@@ -609,8 +609,8 @@ func TestREADMEPromptedSamplesAreClaimed(t *testing.T) {
 		if len(errs) != 1 {
 			t.Fatalf("got %d errors, want 1: %v", len(errs), errs)
 		}
-		if !strings.Contains(errs[0].Error(), "$ tick list") {
-			t.Errorf("error %q does not name the unclaimed prompt line", errs[0])
+		if want := `README sample "$ tick list" is rendered by no readmeSample`; errs[0].Error() != want {
+			t.Errorf("readmeCoverageErrors(an unclaimed fence) = %q, want %q", errs[0], want)
 		}
 	})
 
@@ -620,8 +620,8 @@ func TestREADMEPromptedSamplesAreClaimed(t *testing.T) {
 		if len(errs) != 1 {
 			t.Fatalf("got %d errors, want 1: %v", len(errs), errs)
 		}
-		if !strings.Contains(errs[0].Error(), "$ tick list --stauts open") {
-			t.Errorf("error %q does not name the unused exemption", errs[0])
+		if want := `README sample exemption "$ tick list --stauts open" (documents a flag error) matches no prompted fence`; errs[0].Error() != want {
+			t.Errorf("readmeCoverageErrors(an unused exemption) = %q, want %q", errs[0], want)
 		}
 	})
 }
