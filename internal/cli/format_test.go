@@ -188,7 +188,7 @@ func TestTaskDetailStruct(t *testing.T) {
 		detail := TaskDetail{
 			Detail: task.Detail{
 				Task:        task.Task{ID: "tick-abc123", Title: "Test task"},
-				BlockedBy:   []task.Summary{{ID: "tick-111111", Title: "blocker", Status: "open"}},
+				Blockers:    []task.Summary{{ID: "tick-111111", Title: "blocker", Status: "open"}},
 				Children:    []task.Summary{{ID: "tick-222222", Title: "subtask", Status: "done"}},
 				ParentTitle: "parent",
 			},
@@ -196,11 +196,11 @@ func TestTaskDetailStruct(t *testing.T) {
 		if detail.Task.ID != "tick-abc123" {
 			t.Errorf("Task.ID = %q, want %q", detail.Task.ID, "tick-abc123")
 		}
-		if len(detail.BlockedBy) != 1 {
-			t.Errorf("BlockedBy length = %d, want 1", len(detail.BlockedBy))
+		if len(detail.Blockers) != 1 {
+			t.Errorf("Blockers length = %d, want 1", len(detail.Blockers))
 		}
-		if detail.BlockedBy[0].ID != "tick-111111" {
-			t.Errorf("BlockedBy[0].ID = %q, want %q", detail.BlockedBy[0].ID, "tick-111111")
+		if detail.Blockers[0].ID != "tick-111111" {
+			t.Errorf("Blockers[0].ID = %q, want %q", detail.Blockers[0].ID, "tick-111111")
 		}
 		if len(detail.Children) != 1 {
 			t.Errorf("Children length = %d, want 1", len(detail.Children))
@@ -219,8 +219,8 @@ func TestTaskDetailStruct(t *testing.T) {
 				Task: task.Task{ID: "tick-abc123"},
 			},
 		}
-		if len(detail.BlockedBy) != 0 {
-			t.Errorf("BlockedBy should be empty, got %d", len(detail.BlockedBy))
+		if len(detail.Blockers) != 0 {
+			t.Errorf("Blockers should be empty, got %d", len(detail.Blockers))
 		}
 		if len(detail.Children) != 0 {
 			t.Errorf("Children should be empty, got %d", len(detail.Children))

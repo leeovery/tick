@@ -3,6 +3,7 @@ package storage
 import (
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -34,7 +35,8 @@ func detailWorld() []task.Task {
 }
 
 // wholeTask is tick-d00001 with every field set, its tags and refs already in
-// sorted order.
+// sorted order, and its notes and transitions out of time order, so only the
+// order the store holds them in reads them back as stored.
 func wholeTask(sec func(int) time.Time) task.Task {
 	return task.Task{
 		ID:          "tick-d00001",
@@ -46,13 +48,13 @@ func wholeTask(sec func(int) time.Time) task.Task {
 		Refs:        []string{"gh-1", "https://example.com/a"},
 		Description: "All of it.",
 		Notes: []task.Note{
-			{Text: "first note", Created: sec(2)},
-			{Text: "second note", Created: sec(3)},
+			{Text: "stored first, stamped later", Created: sec(3)},
+			{Text: "stored second, stamped earlier", Created: sec(2)},
 		},
 		Transitions: []task.TransitionRecord{
-			{From: task.StatusOpen, To: task.StatusInProgress, At: sec(2)},
-			{From: task.StatusInProgress, To: task.StatusDone, At: sec(3), Auto: true},
-			{From: task.StatusDone, To: task.StatusInProgress, At: sec(4)},
+			{From: task.StatusOpen, To: task.StatusInProgress, At: sec(4)},
+			{From: task.StatusInProgress, To: task.StatusDone, At: sec(2), Auto: true},
+			{From: task.StatusDone, To: task.StatusInProgress, At: sec(3)},
 		},
 		BlockedBy: []task.ID{"tick-d00004", "tick-d00003"},
 		Parent:    "tick-d00002",
@@ -77,7 +79,7 @@ func TestStoreDetail(t *testing.T) {
 	store := openListStore(t, world)
 	d := detailOf(t, store, "tick-d00001")
 
-	t.Run("it returns the task whole, as the store holds it", func(t *testing.T) {
+	t.Run("it returns the task whole, as the store holds it, notes and transitions in stored order", func(t *testing.T) {
 		if !reflect.DeepEqual(d.Task, world[0]) {
 			t.Errorf("Task = %+v\nwant %+v", d.Task, world[0])
 		}
@@ -94,8 +96,8 @@ func TestStoreDetail(t *testing.T) {
 			{ID: "tick-d00004", Title: "First", Status: task.StatusOpen, Priority: 0, Type: task.TypeBug},
 			{ID: "tick-d00003", Title: "Second", Status: task.StatusDone, Priority: 2},
 		}
-		if !slices.Equal(d.BlockedBy, want) {
-			t.Errorf("BlockedBy = %+v, want %+v", d.BlockedBy, want)
+		if !slices.Equal(d.Blockers, want) {
+			t.Errorf("BlockedBy = %+v, want %+v", d.Blockers, want)
 		}
 	})
 
@@ -159,8 +161,36 @@ func TestStoreDetailWithMissingRelations(t *testing.T) {
 		if d.Task.Parent != "tick-f0000a" || d.ParentTitle != "" {
 			t.Errorf("Parent = %q, ParentTitle = %q, want %q and no title", d.Task.Parent, d.ParentTitle, "tick-f0000a")
 		}
-		if !slices.Equal(d.Task.BlockedBy, []task.ID{"tick-f0000b"}) || len(d.BlockedBy) != 0 {
-			t.Errorf("Task.BlockedBy = %v, BlockedBy = %+v, want the ID kept and no blocker row", d.Task.BlockedBy, d.BlockedBy)
+		if !slices.Equal(d.Task.BlockedBy, []task.ID{"tick-f0000b"}) || len(d.Blockers) != 0 {
+			t.Errorf("Task.BlockedBy = %v, BlockedBy = %+v, want the ID kept and no blocker row", d.Task.BlockedBy, d.Blockers)
 		}
 	})
+}
+
+func TestStoreDetailRefusesAnUnreadableTimestamp(t *testing.T) {
+	tests := []struct {
+		name string
+		sql  string
+		want string
+	}{
+		{"created", `UPDATE tasks SET created = 'not a time'`, "could not read task tick-aaaaaa: created: "},
+		{"updated", `UPDATE tasks SET updated = 'not a time'`, "could not read task tick-aaaaaa: updated: "},
+		{"closed", `UPDATE tasks SET closed = 'not a time'`, "could not read task tick-aaaaaa: closed: "},
+		{"a note's", `INSERT INTO task_notes (task_id, text, created) VALUES ('tick-aaaaaa', 'note', 'not a time')`, "could not query notes of task tick-aaaaaa: note created: "},
+		{"a transition's", `INSERT INTO task_transitions (task_id, from_status, to_status, at, auto) VALUES ('tick-aaaaaa', 'open', 'in_progress', 'not a time', 0)`, "could not query transitions of task tick-aaaaaa: transition at: "},
+	}
+	for _, tt := range tests {
+		t.Run("it fails the read on "+tt.name+" timestamp the cache holds unparsable", func(t *testing.T) {
+			store, err := NewStore(builtCacheStore(t, tt.sql))
+			if err != nil {
+				t.Fatalf("NewStore: %v", err)
+			}
+			defer store.Close()
+
+			_, err = store.Detail("tick-aaaaaa")
+			if err == nil || !strings.HasPrefix(err.Error(), tt.want) {
+				t.Errorf("Detail error = %v, want one starting %q", err, tt.want)
+			}
+		})
+	}
 }

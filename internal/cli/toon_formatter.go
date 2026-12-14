@@ -77,7 +77,7 @@ func (f *ToonFormatter) FormatTaskDetail(detail TaskDetail) (string, error) {
 	doc.add(buildTaskSection(detail.Task, sel))
 
 	if sel.includes(fieldBlockedBy) {
-		doc.add(buildRelatedSection("blocked_by", sections.BlockedBy))
+		doc.add(buildRelatedSection("blocked_by", sections.Blockers))
 	}
 
 	if sel.includes(fieldChildren) {

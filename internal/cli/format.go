@@ -105,7 +105,7 @@ type TaskDetail struct {
 // positions Fields requests, with NotePositions giving each kept note its
 // whole-section position.
 type selectedSections struct {
-	BlockedBy     []task.Summary
+	Blockers      []task.Summary
 	Children      []task.Summary
 	Tags          []string
 	Refs          []string
@@ -116,14 +116,14 @@ type selectedSections struct {
 // selectedSections narrows every list section through d.Fields. A nil
 // selection keeps every item and every position.
 func (d TaskDetail) selectedSections() selectedSections {
-	blockedBy, _ := selectedItems(d.BlockedBy, d.Fields.Positions(fieldBlockedBy))
+	blockers, _ := selectedItems(d.Blockers, d.Fields.Positions(fieldBlockedBy))
 	children, _ := selectedItems(d.Children, d.Fields.Positions(fieldChildren))
 	tags, _ := selectedItems(d.Task.Tags, d.Fields.Positions(fieldTags))
 	refs, _ := selectedItems(d.Task.Refs, d.Fields.Positions(fieldRefs))
 	notes, notePositions := selectedItems(d.Task.Notes, d.Fields.Positions(fieldNotes))
 
 	return selectedSections{
-		BlockedBy:     blockedBy,
+		Blockers:      blockers,
 		Children:      children,
 		Tags:          tags,
 		Refs:          refs,

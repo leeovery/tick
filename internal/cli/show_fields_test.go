@@ -636,8 +636,8 @@ func TestValidatePositions(t *testing.T) {
 				Refs:  []string{"https://example.com"},
 				Notes: []task.Note{{Text: "looked at it", Created: created}, {Text: "and again", Created: created}},
 			},
-			Children:  []task.Summary{{ID: "tick-c1c1c1", Title: "Child one", Status: "open"}},
-			BlockedBy: []task.Summary{{ID: "tick-b1b1b1", Title: "Blocker", Status: "open"}},
+			Children: []task.Summary{{ID: "tick-c1c1c1", Title: "Child one", Status: "open"}},
+			Blockers: []task.Summary{{ID: "tick-b1b1b1", Title: "Blocker", Status: "open"}},
 		},
 	}
 
@@ -743,8 +743,8 @@ func TestFieldSelectionNilReceiver(t *testing.T) {
 				Refs:  []string{"https://example.com"},
 				Notes: []task.Note{{Text: "looked at it", Created: created}},
 			},
-			Children:  []task.Summary{{ID: "tick-c1c1c1", Title: "Child one", Status: "open"}},
-			BlockedBy: []task.Summary{{ID: "tick-b1b1b1", Title: "Blocker", Status: "open"}},
+			Children: []task.Summary{{ID: "tick-c1c1c1", Title: "Child one", Status: "open"}},
+			Blockers: []task.Summary{{ID: "tick-b1b1b1", Title: "Blocker", Status: "open"}},
 		},
 	}
 
@@ -792,8 +792,8 @@ func TestTaskDetailWithoutFieldSelection(t *testing.T) {
 				Refs:        []string{"https://example.com"},
 				Notes:       []task.Note{{Text: "looked at it", Created: created}},
 			},
-			Children:  []task.Summary{{ID: "tick-c1c1c1", Title: "Child one", Status: "open"}},
-			BlockedBy: []task.Summary{{ID: "tick-b1b1b1", Title: "Blocker", Status: "open"}},
+			Children: []task.Summary{{ID: "tick-c1c1c1", Title: "Child one", Status: "open"}},
+			Blockers: []task.Summary{{ID: "tick-b1b1b1", Title: "Blocker", Status: "open"}},
 		},
 	}
 	want := []string{

@@ -86,8 +86,8 @@ type Cache struct {
 	path string
 }
 
-// OpenCache opens or creates a SQLite cache at the given path and ensures the schema exists.
-func OpenCache(path string) (*Cache, error) {
+// newCache opens or creates a SQLite cache at the given path and ensures the schema exists.
+func newCache(path string) (*Cache, error) {
 	db, err := sql.Open("sqlite", path)
 	if err != nil {
 		return nil, err
@@ -104,11 +104,6 @@ func OpenCache(path string) (*Cache, error) {
 // Close closes the underlying database connection.
 func (c *Cache) Close() error {
 	return c.db.Close()
-}
-
-// DB returns the underlying *sql.DB for direct queries (used in tests).
-func (c *Cache) DB() *sql.DB {
-	return c.db
 }
 
 // Rebuild clears all existing data and repopulates the cache from the given tasks and raw JSONL content.
@@ -275,28 +270,35 @@ func (c *Cache) Rebuild(tasks []task.Task, rawJSONL []byte) error {
 // IsFresh checks whether the cache is up-to-date with the given raw JSONL content.
 // Returns true if the stored hash matches the computed hash of rawJSONL.
 func (c *Cache) IsFresh(rawJSONL []byte) (bool, error) {
-	var storedHash string
-	err := c.db.QueryRow("SELECT value FROM metadata WHERE key = 'jsonl_hash'").Scan(&storedHash)
+	storedHash, err := readStoredHash(c.db)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("read JSONL hash: %w", err)
+		return false, err
 	}
+	return storedHash == computeHash(rawJSONL), nil
+}
 
-	currentHash := computeHash(rawJSONL)
-	return storedHash == currentHash, nil
+// readStoredHash reads the hash of the tasks.jsonl a cache database was built
+// from. A cache recording none is sql.ErrNoRows.
+func readStoredHash(db *sql.DB) (string, error) {
+	var hash string
+	if err := db.QueryRow("SELECT value FROM metadata WHERE key = 'jsonl_hash'").Scan(&hash); err != nil {
+		return "", fmt.Errorf("read JSONL hash: %w", err)
+	}
+	return hash, nil
 }
 
 // SchemaVersion reads the schema version from the metadata table.
 // Returns 0, nil when the row is missing (pre-versioning cache).
 func (c *Cache) SchemaVersion() (int, error) {
-	return ReadSchemaVersion(c.db)
+	return readSchemaVersion(c.db)
 }
 
-// ReadSchemaVersion reads the schema version a cache database records in its
+// readSchemaVersion reads the schema version a cache database records in its
 // metadata table. Returns 0, nil when the row is missing (pre-versioning cache).
-func ReadSchemaVersion(db *sql.DB) (int, error) {
+func readSchemaVersion(db *sql.DB) (int, error) {
 	var value string
 	err := db.QueryRow("SELECT value FROM metadata WHERE key = 'schema_version'").Scan(&value)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -310,6 +312,36 @@ func ReadSchemaVersion(db *sql.DB) (int, error) {
 		return 0, fmt.Errorf("schema version: %w", err)
 	}
 	return v, nil
+}
+
+// CacheStamp is what a cache.db records of how it was built: the hash of the
+// tasks.jsonl it holds, and the schema version it was built for.
+type CacheStamp struct {
+	Hash string
+	// SchemaVersion is 0 for a cache that records none, from before versioning.
+	SchemaVersion int
+}
+
+// ReadCacheStamp opens the cache.db at path read-only and reads its stamp,
+// changing nothing. It reads the hash first: a cache it cannot open or whose
+// hash it cannot read returns a zero stamp and the error; one whose schema
+// version it cannot read returns the stamp with its Hash set, and the error.
+func ReadCacheStamp(path string) (CacheStamp, error) {
+	db, err := sql.Open("sqlite", "file:"+path+"?mode=ro")
+	if err != nil {
+		return CacheStamp{}, fmt.Errorf("open cache: %w", err)
+	}
+	defer db.Close()
+
+	hash, err := readStoredHash(db)
+	if err != nil {
+		return CacheStamp{}, err
+	}
+	stamp := CacheStamp{Hash: hash}
+	if stamp.SchemaVersion, err = readSchemaVersion(db); err != nil {
+		return stamp, err
+	}
+	return stamp, nil
 }
 
 // CurrentSchemaVersion returns the compiled-in schema version constant.

@@ -95,7 +95,7 @@ func TestPrettyFormatter(t *testing.T) {
 					Created:     now,
 					Updated:     updated,
 				},
-				BlockedBy: []task.Summary{
+				Blockers: []task.Summary{
 					{ID: "tick-a1b2", Title: "Setup Sanctum", Status: "done"},
 				},
 				Children: []task.Summary{
@@ -141,8 +141,8 @@ func TestPrettyFormatter(t *testing.T) {
 					Created:  now,
 					Updated:  now,
 				},
-				BlockedBy: []task.Summary{},
-				Children:  []task.Summary{},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -184,8 +184,8 @@ func TestPrettyFormatter(t *testing.T) {
 					Updated:  now,
 					Closed:   &closed,
 				},
-				BlockedBy: []task.Summary{},
-				Children:  []task.Summary{},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -328,8 +328,8 @@ func TestPrettyFormatter(t *testing.T) {
 					Created:  now,
 					Updated:  now,
 				},
-				BlockedBy: []task.Summary{},
-				Children:  []task.Summary{},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -449,8 +449,8 @@ func TestPrettyFormatter(t *testing.T) {
 					Created:  now,
 					Updated:  now,
 				},
-				BlockedBy: []task.Summary{},
-				Children:  []task.Summary{},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -478,8 +478,8 @@ func TestPrettyFormatter(t *testing.T) {
 					Created:  now,
 					Updated:  now,
 				},
-				BlockedBy: []task.Summary{},
-				Children:  []task.Summary{},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -502,8 +502,8 @@ func TestPrettyFormatter(t *testing.T) {
 					Updated:  now,
 					Tags:     []string{"backend", "ui", "urgent"},
 				},
-				BlockedBy: []task.Summary{},
-				Children:  []task.Summary{},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -531,8 +531,8 @@ func TestPrettyFormatter(t *testing.T) {
 					Created:  now,
 					Updated:  now,
 				},
-				BlockedBy: []task.Summary{},
-				Children:  []task.Summary{},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -564,8 +564,8 @@ func TestPrettyFormatter(t *testing.T) {
 					Updated:  now,
 					Refs:     []string{"gh-123", "JIRA-456"},
 				},
-				BlockedBy: []task.Summary{},
-				Children:  []task.Summary{},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -604,8 +604,8 @@ func TestPrettyFormatter(t *testing.T) {
 					Updated:  now,
 					Refs:     refs,
 				},
-				BlockedBy: []task.Summary{},
-				Children:  []task.Summary{},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -629,8 +629,8 @@ func TestPrettyFormatter(t *testing.T) {
 					Created:  now,
 					Updated:  now,
 				},
-				BlockedBy: []task.Summary{},
-				Children:  []task.Summary{},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -655,8 +655,8 @@ func TestPrettyFormatter(t *testing.T) {
 						{Text: "Started investigating the auth flow", Created: time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)},
 					},
 				},
-				BlockedBy: []task.Summary{},
-				Children:  []task.Summary{},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -681,8 +681,8 @@ func TestPrettyFormatter(t *testing.T) {
 					Created:  now,
 					Updated:  now,
 				},
-				BlockedBy: []task.Summary{},
-				Children:  []task.Summary{},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -708,8 +708,8 @@ func TestPrettyFormatter(t *testing.T) {
 						{Text: "Root cause found -- token refresh race condition", Created: time.Date(2026, 2, 27, 14, 30, 0, 0, time.UTC)},
 					},
 				},
-				BlockedBy: []task.Summary{},
-				Children:  []task.Summary{},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -738,8 +738,8 @@ func TestPrettyFormatter(t *testing.T) {
 						{Text: longText, Created: now},
 					},
 				},
-				BlockedBy: []task.Summary{},
-				Children:  []task.Summary{},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))

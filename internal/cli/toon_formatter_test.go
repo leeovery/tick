@@ -30,8 +30,8 @@ func detailWithDescription(description string) TaskDetail {
 				Created:     now,
 				Updated:     now,
 			},
-			BlockedBy: []task.Summary{},
-			Children:  []task.Summary{},
+			Blockers: []task.Summary{},
+			Children: []task.Summary{},
 		},
 	}
 }
@@ -49,8 +49,8 @@ func detailWithNotes(notes []task.Note) TaskDetail {
 				Updated:  now,
 				Notes:    notes,
 			},
-			BlockedBy: []task.Summary{},
-			Children:  []task.Summary{},
+			Blockers: []task.Summary{},
+			Children: []task.Summary{},
 		},
 	}
 }
@@ -133,7 +133,7 @@ func TestToonFormatter(t *testing.T) {
 					Created:     now,
 					Updated:     updated,
 				},
-				BlockedBy: []task.Summary{
+				Blockers: []task.Summary{
 					{ID: "tick-c3d4", Title: "Database migrations", Status: "done"},
 					{ID: "tick-g7h8", Title: "Config setup", Status: "in_progress"},
 				},
@@ -188,8 +188,8 @@ func TestToonFormatter(t *testing.T) {
 					Created:  now,
 					Updated:  now,
 				},
-				BlockedBy: []task.Summary{},
-				Children:  []task.Summary{},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -218,8 +218,8 @@ func TestToonFormatter(t *testing.T) {
 					Created:  now,
 					Updated:  now,
 				},
-				BlockedBy: []task.Summary{},
-				Children:  []task.Summary{},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -240,8 +240,8 @@ func TestToonFormatter(t *testing.T) {
 					Created:  now,
 					Updated:  now,
 				},
-				BlockedBy: []task.Summary{},
-				Children:  []task.Summary{},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -317,8 +317,8 @@ func TestToonFormatter(t *testing.T) {
 					Refs:        []string{"gh-123"},
 					Notes:       []task.Note{{Text: "Started investigating", Created: now}},
 				},
-				BlockedBy: []task.Summary{{ID: "tick-c3d4", Title: "Migrations", Status: "done"}},
-				Children:  []task.Summary{{ID: "tick-g7h8", Title: "Config setup", Status: "open"}},
+				Blockers: []task.Summary{{ID: "tick-c3d4", Title: "Migrations", Status: "done"}},
+				Children: []task.Summary{{ID: "tick-g7h8", Title: "Config setup", Status: "open"}},
 			},
 		}
 		doc := decodeToonDoc(t, formatted(t).of(f.FormatTaskDetail(detail)))
@@ -474,8 +474,8 @@ func TestToonFormatter(t *testing.T) {
 					Updated:  now,
 					Closed:   &closed,
 				},
-				BlockedBy: []task.Summary{},
-				Children:  []task.Summary{},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -533,8 +533,8 @@ func TestToonFormatter(t *testing.T) {
 					Created:  now,
 					Updated:  now,
 				},
-				BlockedBy: []task.Summary{},
-				Children:  []task.Summary{},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -563,8 +563,8 @@ func TestToonFormatter(t *testing.T) {
 					Created:  now,
 					Updated:  now,
 				},
-				BlockedBy: []task.Summary{},
-				Children:  []task.Summary{},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -586,8 +586,8 @@ func TestToonFormatter(t *testing.T) {
 					Tags:     tags,
 					Refs:     refs,
 				},
-				BlockedBy: []task.Summary{},
-				Children:  []task.Summary{},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 	}
@@ -668,7 +668,7 @@ func TestToonFormatter(t *testing.T) {
 					Updated:  now,
 					Closed:   &closed,
 				},
-				BlockedBy:   []task.Summary{},
+				Blockers:    []task.Summary{},
 				Children:    []task.Summary{},
 				ParentTitle: "Parent task",
 			},
@@ -760,8 +760,8 @@ func TestToonFormatter(t *testing.T) {
 					Updated:  now,
 					Closed:   &closed,
 				},
-				BlockedBy: []task.Summary{},
-				Children:  []task.Summary{},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 		result := formatted(t).of(f.FormatTaskDetail(detail))
@@ -802,8 +802,8 @@ func TestToonFormatter(t *testing.T) {
 					Created:  now,
 					Updated:  now,
 				},
-				BlockedBy: []task.Summary{},
-				Children:  []task.Summary{},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 		doc := decodeToonDoc(t, formatted(t).of(f.FormatTaskDetail(detail)))
@@ -826,8 +826,8 @@ func TestToonFormatter(t *testing.T) {
 					Created:  created,
 					Updated:  updated,
 				},
-				BlockedBy: []task.Summary{},
-				Children:  []task.Summary{},
+				Blockers: []task.Summary{},
+				Children: []task.Summary{},
 			},
 		}
 		doc := decodeToonDoc(t, formatted(t).of(f.FormatTaskDetail(detail)))
@@ -860,8 +860,8 @@ func TestToonFormatter(t *testing.T) {
 					Updated:  now,
 					Notes:    []task.Note{{Text: "Started investigating", Created: now}},
 				},
-				BlockedBy: []task.Summary{{ID: "tick-c3d4", Title: "Migrations", Status: "done"}},
-				Children:  []task.Summary{{ID: "tick-g7h8", Title: "Config setup", Status: "open"}},
+				Blockers: []task.Summary{{ID: "tick-c3d4", Title: "Migrations", Status: "done"}},
+				Children: []task.Summary{{ID: "tick-g7h8", Title: "Config setup", Status: "open"}},
 			},
 		}
 		doc := decodeToonDoc(t, formatted(t).of(f.FormatTaskDetail(detail)))
@@ -1242,8 +1242,8 @@ func richDetail() TaskDetail {
 				Refs:        []string{"https://example.com"},
 				Notes:       []task.Note{{Text: "Retried twice before it stuck", Created: created}},
 			},
-			BlockedBy: []task.Summary{{ID: "tick-c3d4", Title: "Blocker", Status: "open"}},
-			Children:  []task.Summary{{ID: "tick-e5f6", Title: "Child", Status: "open"}},
+			Blockers: []task.Summary{{ID: "tick-c3d4", Title: "Blocker", Status: "open"}},
+			Children: []task.Summary{{ID: "tick-e5f6", Title: "Child", Status: "open"}},
 		},
 	}
 }
@@ -1414,7 +1414,7 @@ func TestToonFilteredTaskDetail(t *testing.T) {
 			"closed":      "2026-03-02T09:00:00Z",
 			"description": detail.Task.Description,
 		})
-		assertToonRelatedRow(t, doc, "blocked_by", detail.BlockedBy[0])
+		assertToonRelatedRow(t, doc, "blocked_by", detail.Blockers[0])
 		assertToonRelatedRow(t, doc, "children", detail.Children[0])
 		assertToonStringList(t, doc, "tags", detail.Task.Tags)
 		assertToonStringList(t, doc, "refs", detail.Task.Refs)

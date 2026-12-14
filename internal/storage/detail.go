@@ -39,7 +39,7 @@ func queryDetail(db *sql.DB, id task.ID) (task.Detail, error) {
 		{"refs", readRows(&t.Refs, scanString, refsQuery)},
 		{"notes", readRows(&t.Notes, scanNote, notesQuery)},
 		{"transitions", readRows(&t.Transitions, scanTransition, transitionsQuery)},
-		{"blockers", readRows(&d.BlockedBy, scanSummary, blockersQuery)},
+		{"blockers", readRows(&d.Blockers, scanSummary, blockersQuery)},
 		{"children", readRows(&d.Children, scanSummary, childrenQuery)},
 	}
 	for _, section := range sections {

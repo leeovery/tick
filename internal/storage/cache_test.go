@@ -17,13 +17,13 @@ func TestCacheSchema(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
-		db := cache.DB()
+		db := cache.db
 
 		// Verify tasks table exists with correct columns
 		taskCols := queryColumns(t, db, "tasks")
@@ -83,13 +83,13 @@ func TestCacheSchema(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
-		db := cache.DB()
+		db := cache.db
 
 		// Verify task_tags table exists with correct columns
 		tagCols := queryColumns(t, db, "task_tags")
@@ -114,13 +114,13 @@ func TestCacheSchema(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
-		db := cache.DB()
+		db := cache.db
 
 		// Verify task_notes table exists with correct columns
 		noteCols := queryColumns(t, db, "task_notes")
@@ -145,13 +145,13 @@ func TestCacheSchema(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
-		db := cache.DB()
+		db := cache.db
 
 		// Verify task_refs table exists with correct columns
 		refCols := queryColumns(t, db, "task_refs")
@@ -212,9 +212,9 @@ func queryIndexes(t *testing.T, db *sql.DB) map[string]bool {
 
 func TestCacheRebuild(t *testing.T) {
 	t.Run("it stores each task's creation sequence in the seq column", func(t *testing.T) {
-		cache, err := OpenCache(filepath.Join(t.TempDir(), "cache.db"))
+		cache, err := newCache(filepath.Join(t.TempDir(), "cache.db"))
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -229,7 +229,7 @@ func TestCacheRebuild(t *testing.T) {
 
 		for _, want := range tasks {
 			var seq int
-			if err := cache.DB().QueryRow("SELECT seq FROM tasks WHERE id = ?", want.ID).Scan(&seq); err != nil {
+			if err := cache.db.QueryRow("SELECT seq FROM tasks WHERE id = ?", want.ID).Scan(&seq); err != nil {
 				t.Fatalf("querying seq for %s: %v", want.ID, err)
 			}
 			if seq != want.Seq {
@@ -242,9 +242,9 @@ func TestCacheRebuild(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -274,7 +274,7 @@ func TestCacheRebuild(t *testing.T) {
 			t.Fatalf("Rebuild returned error: %v", err)
 		}
 
-		db := cache.DB()
+		db := cache.db
 
 		// Query the task back and verify all fields.
 		var id, title, status, createdStr, updatedStr string
@@ -323,9 +323,9 @@ func TestCacheRebuild(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -346,7 +346,7 @@ func TestCacheRebuild(t *testing.T) {
 			t.Fatalf("Rebuild returned error: %v", err)
 		}
 
-		db := cache.DB()
+		db := cache.db
 		rows, err := db.Query("SELECT task_id, blocked_by FROM dependencies WHERE task_id = ? ORDER BY blocked_by", "tick-a1b2c3")
 		if err != nil {
 			t.Fatalf("querying dependencies: %v", err)
@@ -381,9 +381,9 @@ func TestCacheRebuild(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -405,7 +405,7 @@ func TestCacheRebuild(t *testing.T) {
 		}
 
 		var typeVal sql.NullString
-		err = cache.DB().QueryRow("SELECT type FROM tasks WHERE id = ?", "tick-a1b2c3").Scan(&typeVal)
+		err = cache.db.QueryRow("SELECT type FROM tasks WHERE id = ?", "tick-a1b2c3").Scan(&typeVal)
 		if err != nil {
 			t.Fatalf("querying type: %v", err)
 		}
@@ -418,9 +418,9 @@ func TestCacheRebuild(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -441,7 +441,7 @@ func TestCacheRebuild(t *testing.T) {
 		}
 
 		var typeVal sql.NullString
-		err = cache.DB().QueryRow("SELECT type FROM tasks WHERE id = ?", "tick-a1b2c3").Scan(&typeVal)
+		err = cache.db.QueryRow("SELECT type FROM tasks WHERE id = ?", "tick-a1b2c3").Scan(&typeVal)
 		if err != nil {
 			t.Fatalf("querying type: %v", err)
 		}
@@ -454,9 +454,9 @@ func TestCacheRebuild(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -468,7 +468,7 @@ func TestCacheRebuild(t *testing.T) {
 		}
 
 		var storedHash string
-		err = cache.DB().QueryRow("SELECT value FROM metadata WHERE key = 'jsonl_hash'").Scan(&storedHash)
+		err = cache.db.QueryRow("SELECT value FROM metadata WHERE key = 'jsonl_hash'").Scan(&storedHash)
 		if err != nil {
 			t.Fatalf("querying metadata: %v", err)
 		}
@@ -482,9 +482,9 @@ func TestCacheRebuild(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -505,7 +505,7 @@ func TestCacheRebuild(t *testing.T) {
 			t.Fatalf("Rebuild returned error: %v", err)
 		}
 
-		db := cache.DB()
+		db := cache.db
 		rows, err := db.Query("SELECT task_id, tag FROM task_tags WHERE task_id = ? ORDER BY tag", "tick-a1b2c3")
 		if err != nil {
 			t.Fatalf("querying task_tags: %v", err)
@@ -543,9 +543,9 @@ func TestCacheRebuild(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -566,7 +566,7 @@ func TestCacheRebuild(t *testing.T) {
 		}
 
 		var count int
-		err = cache.DB().QueryRow("SELECT COUNT(*) FROM task_tags WHERE task_id = ?", "tick-a1b2c3").Scan(&count)
+		err = cache.db.QueryRow("SELECT COUNT(*) FROM task_tags WHERE task_id = ?", "tick-a1b2c3").Scan(&count)
 		if err != nil {
 			t.Fatalf("querying task_tags count: %v", err)
 		}
@@ -579,9 +579,9 @@ func TestCacheRebuild(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -620,7 +620,7 @@ func TestCacheRebuild(t *testing.T) {
 		}
 
 		var count int
-		err = cache.DB().QueryRow("SELECT COUNT(*) FROM task_tags").Scan(&count)
+		err = cache.db.QueryRow("SELECT COUNT(*) FROM task_tags").Scan(&count)
 		if err != nil {
 			t.Fatalf("querying task_tags count: %v", err)
 		}
@@ -629,7 +629,7 @@ func TestCacheRebuild(t *testing.T) {
 		}
 
 		var tag string
-		err = cache.DB().QueryRow("SELECT tag FROM task_tags WHERE task_id = ?", "tick-a1b2c3").Scan(&tag)
+		err = cache.db.QueryRow("SELECT tag FROM task_tags WHERE task_id = ?", "tick-a1b2c3").Scan(&tag)
 		if err != nil {
 			t.Fatalf("querying tag: %v", err)
 		}
@@ -642,9 +642,9 @@ func TestCacheRebuild(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -665,7 +665,7 @@ func TestCacheRebuild(t *testing.T) {
 			t.Fatalf("Rebuild returned error: %v", err)
 		}
 
-		db := cache.DB()
+		db := cache.db
 		rows, err := db.Query("SELECT task_id, ref FROM task_refs WHERE task_id = ? ORDER BY ref", "tick-a1b2c3")
 		if err != nil {
 			t.Fatalf("querying task_refs: %v", err)
@@ -703,9 +703,9 @@ func TestCacheRebuild(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -726,7 +726,7 @@ func TestCacheRebuild(t *testing.T) {
 		}
 
 		var count int
-		err = cache.DB().QueryRow("SELECT COUNT(*) FROM task_refs WHERE task_id = ?", "tick-a1b2c3").Scan(&count)
+		err = cache.db.QueryRow("SELECT COUNT(*) FROM task_refs WHERE task_id = ?", "tick-a1b2c3").Scan(&count)
 		if err != nil {
 			t.Fatalf("querying task_refs count: %v", err)
 		}
@@ -739,9 +739,9 @@ func TestCacheRebuild(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -780,7 +780,7 @@ func TestCacheRebuild(t *testing.T) {
 		}
 
 		var count int
-		err = cache.DB().QueryRow("SELECT COUNT(*) FROM task_refs").Scan(&count)
+		err = cache.db.QueryRow("SELECT COUNT(*) FROM task_refs").Scan(&count)
 		if err != nil {
 			t.Fatalf("querying task_refs count: %v", err)
 		}
@@ -789,7 +789,7 @@ func TestCacheRebuild(t *testing.T) {
 		}
 
 		var ref string
-		err = cache.DB().QueryRow("SELECT ref FROM task_refs WHERE task_id = ?", "tick-a1b2c3").Scan(&ref)
+		err = cache.db.QueryRow("SELECT ref FROM task_refs WHERE task_id = ?", "tick-a1b2c3").Scan(&ref)
 		if err != nil {
 			t.Fatalf("querying ref: %v", err)
 		}
@@ -802,9 +802,9 @@ func TestCacheRebuild(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -830,7 +830,7 @@ func TestCacheRebuild(t *testing.T) {
 			t.Fatalf("Rebuild returned error: %v", err)
 		}
 
-		db := cache.DB()
+		db := cache.db
 		rows, err := db.Query("SELECT task_id, text, created FROM task_notes WHERE task_id = ? ORDER BY rowid", "tick-a1b2c3")
 		if err != nil {
 			t.Fatalf("querying task_notes: %v", err)
@@ -878,9 +878,9 @@ func TestCacheRebuild(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -901,7 +901,7 @@ func TestCacheRebuild(t *testing.T) {
 		}
 
 		var count int
-		err = cache.DB().QueryRow("SELECT COUNT(*) FROM task_notes WHERE task_id = ?", "tick-a1b2c3").Scan(&count)
+		err = cache.db.QueryRow("SELECT COUNT(*) FROM task_notes WHERE task_id = ?", "tick-a1b2c3").Scan(&count)
 		if err != nil {
 			t.Fatalf("querying task_notes count: %v", err)
 		}
@@ -914,9 +914,9 @@ func TestCacheRebuild(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -961,7 +961,7 @@ func TestCacheRebuild(t *testing.T) {
 		}
 
 		var count int
-		err = cache.DB().QueryRow("SELECT COUNT(*) FROM task_notes").Scan(&count)
+		err = cache.db.QueryRow("SELECT COUNT(*) FROM task_notes").Scan(&count)
 		if err != nil {
 			t.Fatalf("querying task_notes count: %v", err)
 		}
@@ -970,7 +970,7 @@ func TestCacheRebuild(t *testing.T) {
 		}
 
 		var text string
-		err = cache.DB().QueryRow("SELECT text FROM task_notes WHERE task_id = ?", "tick-a1b2c3").Scan(&text)
+		err = cache.db.QueryRow("SELECT text FROM task_notes WHERE task_id = ?", "tick-a1b2c3").Scan(&text)
 		if err != nil {
 			t.Fatalf("querying note text: %v", err)
 		}
@@ -983,9 +983,9 @@ func TestCacheRebuild(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -1014,7 +1014,7 @@ func TestCacheRebuild(t *testing.T) {
 			t.Fatalf("Rebuild returned error: %v", err)
 		}
 
-		db := cache.DB()
+		db := cache.db
 		rows, err := db.Query("SELECT text FROM task_notes WHERE task_id = ? ORDER BY rowid", "tick-a1b2c3")
 		if err != nil {
 			t.Fatalf("querying task_notes: %v", err)
@@ -1045,9 +1045,9 @@ func TestCacheRebuild(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -1085,7 +1085,7 @@ func TestCacheRebuild(t *testing.T) {
 			t.Fatalf("Rebuild returned error: %v", err)
 		}
 
-		db := cache.DB()
+		db := cache.db
 
 		// Total tag rows: 2 (A) + 1 (B) + 0 (C) = 3
 		var totalCount int
@@ -1148,9 +1148,9 @@ func TestSchemaVersion(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -1159,7 +1159,7 @@ func TestSchemaVersion(t *testing.T) {
 		}
 
 		var value string
-		err = cache.DB().QueryRow("SELECT value FROM metadata WHERE key = 'schema_version'").Scan(&value)
+		err = cache.db.QueryRow("SELECT value FROM metadata WHERE key = 'schema_version'").Scan(&value)
 		if err != nil {
 			t.Fatalf("querying schema_version: %v", err)
 		}
@@ -1172,9 +1172,9 @@ func TestSchemaVersion(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -1195,9 +1195,9 @@ func TestSchemaVersion(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -1215,9 +1215,9 @@ func TestSchemaVersion(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -1273,7 +1273,7 @@ func TestSchemaVersion(t *testing.T) {
 
 		// Verify jsonl_hash was also NOT updated (still from valid rebuild).
 		var storedHash string
-		err = cache.DB().QueryRow("SELECT value FROM metadata WHERE key = 'jsonl_hash'").Scan(&storedHash)
+		err = cache.db.QueryRow("SELECT value FROM metadata WHERE key = 'jsonl_hash'").Scan(&storedHash)
 		if err != nil {
 			t.Fatalf("querying jsonl_hash: %v", err)
 		}
@@ -1298,9 +1298,9 @@ func TestCacheFreshness(t *testing.T) {
 
 		rawJSONL := []byte(`{"id":"tick-a1b2c3","title":"Test task"}`)
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -1326,9 +1326,9 @@ func TestCacheFreshness(t *testing.T) {
 		originalJSONL := []byte(`{"id":"tick-a1b2c3","title":"Original"}`)
 		modifiedJSONL := []byte(`{"id":"tick-a1b2c3","title":"Modified"}`)
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -1353,9 +1353,9 @@ func TestCacheEdgeCases(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -1366,7 +1366,7 @@ func TestCacheEdgeCases(t *testing.T) {
 			t.Fatalf("Rebuild returned error: %v", err)
 		}
 
-		db := cache.DB()
+		db := cache.db
 
 		// Zero rows in tasks.
 		var taskCount int
@@ -1401,9 +1401,9 @@ func TestCacheEdgeCases(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -1440,7 +1440,7 @@ func TestCacheEdgeCases(t *testing.T) {
 			t.Fatalf("second Rebuild returned error: %v", err)
 		}
 
-		db := cache.DB()
+		db := cache.db
 
 		// Only task C should exist.
 		var taskCount int
@@ -1473,9 +1473,9 @@ func TestCacheEdgeCases(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -1522,7 +1522,7 @@ func TestCacheEdgeCases(t *testing.T) {
 
 		// The original valid data should still be intact because the failed rebuild was rolled back.
 		var count int
-		if err := cache.DB().QueryRow("SELECT COUNT(*) FROM tasks").Scan(&count); err != nil {
+		if err := cache.db.QueryRow("SELECT COUNT(*) FROM tasks").Scan(&count); err != nil {
 			t.Fatalf("querying tasks count: %v", err)
 		}
 		if count != 1 {
@@ -1530,7 +1530,7 @@ func TestCacheEdgeCases(t *testing.T) {
 		}
 
 		var id string
-		if err := cache.DB().QueryRow("SELECT id FROM tasks").Scan(&id); err != nil {
+		if err := cache.db.QueryRow("SELECT id FROM tasks").Scan(&id); err != nil {
 			t.Fatalf("querying task id: %v", err)
 		}
 		if id != "tick-valid1" {
@@ -1544,13 +1544,13 @@ func TestTaskTransitionsSchema(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
-		db := cache.DB()
+		db := cache.db
 
 		// Verify task_transitions table exists with correct columns.
 		cols := queryColumns(t, db, "task_transitions")
@@ -1581,9 +1581,9 @@ func TestTaskTransitionsSchema(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -1613,7 +1613,7 @@ func TestTaskTransitionsSchema(t *testing.T) {
 			t.Fatalf("Rebuild returned error: %v", err)
 		}
 
-		db := cache.DB()
+		db := cache.db
 		var taskID, fromStatus, toStatus, at string
 		var auto int
 		err = db.QueryRow("SELECT task_id, from_status, to_status, at, auto FROM task_transitions").
@@ -1642,9 +1642,9 @@ func TestTaskTransitionsSchema(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -1675,7 +1675,7 @@ func TestTaskTransitionsSchema(t *testing.T) {
 		}
 
 		var auto int
-		err = cache.DB().QueryRow("SELECT auto FROM task_transitions WHERE task_id = 'tick-bbbbbb'").Scan(&auto)
+		err = cache.db.QueryRow("SELECT auto FROM task_transitions WHERE task_id = 'tick-bbbbbb'").Scan(&auto)
 		if err != nil {
 			t.Fatalf("querying auto: %v", err)
 		}
@@ -1688,9 +1688,9 @@ func TestTaskTransitionsSchema(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -1712,7 +1712,7 @@ func TestTaskTransitionsSchema(t *testing.T) {
 		}
 
 		var count int
-		err = cache.DB().QueryRow("SELECT COUNT(*) FROM task_transitions").Scan(&count)
+		err = cache.db.QueryRow("SELECT COUNT(*) FROM task_transitions").Scan(&count)
 		if err != nil {
 			t.Fatalf("querying count: %v", err)
 		}
@@ -1725,9 +1725,9 @@ func TestTaskTransitionsSchema(t *testing.T) {
 		dir := t.TempDir()
 		dbPath := filepath.Join(dir, "cache.db")
 
-		cache, err := OpenCache(dbPath)
+		cache, err := newCache(dbPath)
 		if err != nil {
-			t.Fatalf("OpenCache returned error: %v", err)
+			t.Fatalf("newCache returned error: %v", err)
 		}
 		defer cache.Close()
 
@@ -1767,7 +1767,7 @@ func TestTaskTransitionsSchema(t *testing.T) {
 		}
 
 		var count int
-		err = cache.DB().QueryRow("SELECT COUNT(*) FROM task_transitions").Scan(&count)
+		err = cache.db.QueryRow("SELECT COUNT(*) FROM task_transitions").Scan(&count)
 		if err != nil {
 			t.Fatalf("querying count: %v", err)
 		}

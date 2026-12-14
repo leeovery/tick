@@ -131,7 +131,7 @@ func taskDetailJSONObject(detail TaskDetail) jsonObject {
 	if closed := jsonClosedTimestamp(t); closed != "" {
 		add(fieldClosed, closed)
 	}
-	add(fieldBlockedBy, toJSONRelated(sections.BlockedBy))
+	add(fieldBlockedBy, toJSONRelated(sections.Blockers))
 	add(fieldChildren, toJSONRelated(sections.Children))
 	if detail.Changes != nil {
 		add("changed", toJSONStatusChanges(detail.Changes.Rows()))

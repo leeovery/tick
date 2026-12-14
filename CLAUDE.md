@@ -38,7 +38,7 @@ scripts/install.sh        → platform-aware installer (Homebrew on macOS, binar
 release                   → runs mint release (see Releasing with mint)
 ```
 
-**Data flow:** `App.Run(args)` → parse flags → resolve format → build one `Input` → dispatch to `Run<Command>(in)` → one operation inside `Store.Mutate`, or one named query (`Store.List`, `Store.Detail`, `Store.Stats`) → JSONL + SQLite. Only `internal/storage` holds SQL: `internal/cli` imports no `database/sql`
+**Data flow:** `App.Run(args)` → parse flags → resolve format → build one `Input` → dispatch to `Run<Command>(in)` → one operation inside `Store.Mutate`, or one named query (`Store.List`, `Store.Detail`, `Store.Stats`) → JSONL + SQLite. Only `internal/storage` holds SQL: `internal/cli` and `internal/doctor` import no `database/sql`, and doctor reads the cache's hash and schema version through `storage.ReadCacheStamp`
 
 **Storage model:** `.tick/` directory in project root contains `tasks.jsonl` (source of truth), `cache.db` (SQLite, rebuilt from JSONL via SHA256 hash comparison + schema version check), and `lock` (flock). Schema version stored in metadata table; mismatch triggers delete+rebuild.
 

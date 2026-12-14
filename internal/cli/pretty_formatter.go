@@ -200,8 +200,8 @@ func prettyDetailBlocks(detail TaskDetail) []string {
 	sections := detail.selectedSections()
 	var blocks []string
 
-	if len(detail.BlockedBy) > 0 && sel.includes(fieldBlockedBy) {
-		blocks = append(blocks, prettyDetailBlock("Blocked by", prettyRelatedEntries(sections.BlockedBy)))
+	if len(detail.Blockers) > 0 && sel.includes(fieldBlockedBy) {
+		blocks = append(blocks, prettyDetailBlock("Blocked by", prettyRelatedEntries(sections.Blockers)))
 	}
 
 	if len(detail.Children) > 0 && sel.includes(fieldChildren) {
