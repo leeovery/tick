@@ -2,13 +2,17 @@ package doctor
 
 import (
 	"testing"
+
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func TestOrphanedDependencyCheck(t *testing.T) {
 	t.Run("it returns passing result when all blocked_by refs are valid", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n" +
-			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-aaa111"]}` + "\n"
+		content := jsonlOf(t,
+			tasktest.New("tick-aaa111"),
+			tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-aaa111")),
+		)
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedDependencyCheck{}
@@ -39,8 +43,10 @@ func TestOrphanedDependencyCheck(t *testing.T) {
 
 	t.Run("it returns passing result when no tasks have blocked_by", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n" +
-			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
+		content := jsonlOf(t,
+			tasktest.New("tick-aaa111"),
+			tasktest.New("tick-bbb222"),
+		)
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedDependencyCheck{}
@@ -56,7 +62,7 @@ func TestOrphanedDependencyCheck(t *testing.T) {
 
 	t.Run("it returns failing result when task refs non-existent dep", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-missing"]}` + "\n"
+		content := jsonlOf(t, tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-missing")))
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedDependencyCheck{}
@@ -72,7 +78,7 @@ func TestOrphanedDependencyCheck(t *testing.T) {
 
 	t.Run("it returns one result per orphaned dep when single task has multiple orphaned deps", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-missing1","tick-missing2"]}` + "\n"
+		content := jsonlOf(t, tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-missing1", "tick-missing2")))
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedDependencyCheck{}
@@ -90,9 +96,11 @@ func TestOrphanedDependencyCheck(t *testing.T) {
 
 	t.Run("it returns one result per orphaned dep across multiple tasks", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-missing1"]}` + "\n" +
-			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-missing2"]}` + "\n" +
-			`{"id":"tick-ccc333","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
+		content := jsonlOf(t,
+			tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-missing1")),
+			tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-missing2")),
+			tasktest.New("tick-ccc333"),
+		)
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedDependencyCheck{}
@@ -110,7 +118,7 @@ func TestOrphanedDependencyCheck(t *testing.T) {
 
 	t.Run("it includes task ID and missing dep ID in details", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-child1","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-dep1"]}` + "\n"
+		content := jsonlOf(t, tasktest.New("tick-child1", tasktest.BlockedBy("tick-dep1")))
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedDependencyCheck{}
@@ -126,7 +134,7 @@ func TestOrphanedDependencyCheck(t *testing.T) {
 
 	t.Run("it follows spec wording for details pattern", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-child1","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-dep1"]}` + "\n"
+		content := jsonlOf(t, tasktest.New("tick-child1", tasktest.BlockedBy("tick-dep1")))
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedDependencyCheck{}
@@ -175,7 +183,7 @@ func TestOrphanedDependencyCheck(t *testing.T) {
 
 	t.Run("it treats absent blocked_by as valid", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
+		content := jsonlOf(t, tasktest.New("tick-aaa111"))
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedDependencyCheck{}
@@ -191,8 +199,10 @@ func TestOrphanedDependencyCheck(t *testing.T) {
 
 	t.Run("it only flags invalid refs in mix of valid and invalid", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n" +
-			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-aaa111","tick-missing"]}` + "\n"
+		content := jsonlOf(t,
+			tasktest.New("tick-aaa111"),
+			tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-aaa111", "tick-missing")),
+		)
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedDependencyCheck{}
@@ -211,9 +221,9 @@ func TestOrphanedDependencyCheck(t *testing.T) {
 
 	t.Run("it skips unparseable lines", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n" +
+		content := jsonlOf(t, tasktest.New("tick-aaa111")) +
 			"not json\n" +
-			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-aaa111"]}` + "\n"
+			jsonlOf(t, tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-aaa111")))
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedDependencyCheck{}
@@ -249,7 +259,7 @@ func TestOrphanedDependencyCheck(t *testing.T) {
 
 	t.Run("it suggests Manual fix required for orphaned dependency errors", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-missing"]}` + "\n"
+		content := jsonlOf(t, tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-missing")))
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedDependencyCheck{}
@@ -272,7 +282,7 @@ func TestOrphanedDependencyCheck(t *testing.T) {
 				name: "passing",
 				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					writeJSONL(t, tickDir, []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`+"\n"))
+					writeJSONL(t, tickDir, []byte(jsonlOf(t, tasktest.New("tick-aaa111"))))
 					return tickDir
 				},
 			},
@@ -280,7 +290,7 @@ func TestOrphanedDependencyCheck(t *testing.T) {
 				name: "orphaned dep",
 				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					writeJSONL(t, tickDir, []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-missing"]}`+"\n"))
+					writeJSONL(t, tickDir, []byte(jsonlOf(t, tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-missing")))))
 					return tickDir
 				},
 			},
@@ -316,7 +326,7 @@ func TestOrphanedDependencyCheck(t *testing.T) {
 				name: "orphaned dep",
 				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					writeJSONL(t, tickDir, []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-missing"]}`+"\n"))
+					writeJSONL(t, tickDir, []byte(jsonlOf(t, tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-missing")))))
 					return tickDir
 				},
 			},
@@ -348,8 +358,10 @@ func TestOrphanedDependencyCheck(t *testing.T) {
 
 	t.Run("it compares IDs as loading reads them, lower-cased", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n" +
-			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-AAA111"]}` + "\n"
+		content := jsonlOf(t,
+			tasktest.New("tick-aaa111"),
+			tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-AAA111")),
+		)
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedDependencyCheck{}
@@ -379,7 +391,7 @@ func TestOrphanedDependencyCheck(t *testing.T) {
 
 	t.Run("it does not modify tasks.jsonl (read-only verification)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-missing"]}` + "\n")
+		content := []byte(jsonlOf(t, tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-missing"))))
 		assertReadOnly(t, tickDir, content, func() {
 			check := &OrphanedDependencyCheck{}
 			check.Run(t.Context(), tickDir, scanOf(tickDir))

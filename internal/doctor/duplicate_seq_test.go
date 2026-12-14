@@ -2,6 +2,8 @@ package doctor
 
 import (
 	"testing"
+
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func TestDuplicateSeqCheck(t *testing.T) {
@@ -48,11 +50,13 @@ func TestDuplicateSeqCheck(t *testing.T) {
 	})
 
 	t.Run("it warns once naming both tasks and their lines when two records share a sequence", func(t *testing.T) {
-		content := "{\"id\":\"tick-aaa111\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":1}\n" +
-			"{\"id\":\"tick-bbb222\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":2}\n" +
-			"{\"id\":\"tick-ccc333\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":3}\n" +
-			"{\"id\":\"tick-ddd444\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":2}\n" +
-			"{\"id\":\"tick-eee555\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":4}\n"
+		content := jsonlOf(t,
+			tasktest.New("tick-aaa111", tasktest.Sequenced(1)),
+			tasktest.New("tick-bbb222", tasktest.Sequenced(2)),
+			tasktest.New("tick-ccc333", tasktest.Sequenced(3)),
+			tasktest.New("tick-ddd444", tasktest.Sequenced(2)),
+			tasktest.New("tick-eee555", tasktest.Sequenced(4)),
+		)
 
 		results := runSeqCheck(t, content)
 
@@ -66,10 +70,12 @@ func TestDuplicateSeqCheck(t *testing.T) {
 	})
 
 	t.Run("it reports three records sharing a sequence in a single result", func(t *testing.T) {
-		content := "{\"id\":\"tick-aaa111\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":5}\n" +
-			"{\"id\":\"tick-bbb222\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":5}\n" +
-			"{\"id\":\"tick-ccc333\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":6}\n" +
-			"{\"id\":\"tick-ddd444\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":5}\n"
+		content := jsonlOf(t,
+			tasktest.New("tick-aaa111", tasktest.Sequenced(5)),
+			tasktest.New("tick-bbb222", tasktest.Sequenced(5)),
+			tasktest.New("tick-ccc333", tasktest.Sequenced(6)),
+			tasktest.New("tick-ddd444", tasktest.Sequenced(5)),
+		)
 
 		results := runSeqCheck(t, content)
 
@@ -83,11 +89,13 @@ func TestDuplicateSeqCheck(t *testing.T) {
 	})
 
 	t.Run("it reports each shared sequence as its own warning with only its members' lines", func(t *testing.T) {
-		content := "{\"id\":\"tick-aaa111\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":3}\n" +
-			"{\"id\":\"tick-bbb222\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":7}\n" +
-			"{\"id\":\"tick-ccc333\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":3}\n" +
-			"{\"id\":\"tick-ddd444\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":1}\n" +
-			"{\"id\":\"tick-eee555\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":7}\n"
+		content := jsonlOf(t,
+			tasktest.New("tick-aaa111", tasktest.Sequenced(3)),
+			tasktest.New("tick-bbb222", tasktest.Sequenced(7)),
+			tasktest.New("tick-ccc333", tasktest.Sequenced(3)),
+			tasktest.New("tick-ddd444", tasktest.Sequenced(1)),
+			tasktest.New("tick-eee555", tasktest.Sequenced(7)),
+		)
 
 		results := runSeqCheck(t, content)
 
@@ -106,28 +114,34 @@ func TestDuplicateSeqCheck(t *testing.T) {
 	})
 
 	t.Run("it returns a single passing result when every sequence is distinct", func(t *testing.T) {
-		content := "{\"id\":\"tick-aaa111\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":1}\n" +
-			"{\"id\":\"tick-bbb222\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":2}\n" +
-			"{\"id\":\"tick-ccc333\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":3}\n"
+		content := jsonlOf(t,
+			tasktest.New("tick-aaa111", tasktest.Sequenced(1)),
+			tasktest.New("tick-bbb222", tasktest.Sequenced(2)),
+			tasktest.New("tick-ccc333", tasktest.Sequenced(3)),
+		)
 
 		assertSinglePass(t, runSeqCheck(t, content))
 	})
 
 	t.Run("it returns a single passing result when no record carries a sequence", func(t *testing.T) {
-		content := "{\"id\":\"tick-aaa111\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n" +
-			"{\"id\":\"tick-bbb222\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n" +
-			"{\"id\":\"tick-ccc333\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"
+		content := jsonlOf(t,
+			tasktest.New("tick-aaa111"),
+			tasktest.New("tick-bbb222"),
+			tasktest.New("tick-ccc333"),
+		)
 
 		assertSinglePass(t, runSeqCheck(t, content))
 	})
 
 	t.Run("it does not compare records carrying a zero or absent sequence", func(t *testing.T) {
-		content := "{\"id\":\"tick-aaa111\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":0}\n" +
-			"{\"id\":\"tick-bbb222\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":1}\n" +
-			"{\"id\":\"tick-ccc333\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n" +
-			"{\"id\":\"tick-ddd444\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":0}\n" +
-			"{\"id\":\"tick-eee555\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":2}\n" +
-			"{\"id\":\"tick-fff666\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"
+		content := jsonlOf(t,
+			tasktest.New("tick-aaa111", tasktest.Sequenced(0)),
+			tasktest.New("tick-bbb222", tasktest.Sequenced(1)),
+			tasktest.New("tick-ccc333"),
+			tasktest.New("tick-ddd444", tasktest.Sequenced(0)),
+			tasktest.New("tick-eee555", tasktest.Sequenced(2)),
+			tasktest.New("tick-fff666"),
+		)
 
 		assertSinglePass(t, runSeqCheck(t, content))
 	})
@@ -137,9 +151,13 @@ func TestDuplicateSeqCheck(t *testing.T) {
 	})
 
 	t.Run("it skips lines with invalid JSON", func(t *testing.T) {
-		content := "{\"id\":\"tick-aaa111\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":1}\n" +
+		content := jsonlOf(t,
+			tasktest.New("tick-aaa111", tasktest.Sequenced(1)),
+		) +
 			"not json {\"seq\":1}\n" +
-			"{\"id\":\"tick-bbb222\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":2}\n"
+			jsonlOf(t,
+				tasktest.New("tick-bbb222", tasktest.Sequenced(2)),
+			)
 
 		assertSinglePass(t, runSeqCheck(t, content))
 	})
@@ -166,7 +184,10 @@ func TestDuplicateSeqCheck(t *testing.T) {
 
 	t.Run("it does not modify tasks.jsonl (read-only verification)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := []byte("{\"id\":\"tick-aaa111\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":4}\n{\"id\":\"tick-bbb222\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":4}\n")
+		content := []byte(jsonlOf(t,
+			tasktest.New("tick-aaa111", tasktest.Sequenced(4)),
+			tasktest.New("tick-bbb222", tasktest.Sequenced(4)),
+		))
 		assertReadOnly(t, tickDir, content, func() {
 			check := &DuplicateSeqCheck{}
 			results := check.Run(t.Context(), tickDir, scanOf(tickDir))

@@ -2,13 +2,17 @@ package doctor
 
 import (
 	"testing"
+
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 func TestSelfReferentialDepCheck(t *testing.T) {
 	t.Run("it returns passing result when no tasks have self-referential deps", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-bbb222"]}` + "\n" +
-			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
+		content := jsonlOf(t,
+			tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-bbb222")),
+			tasktest.New("tick-bbb222"),
+		)
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &SelfReferentialDepCheck{}
@@ -39,8 +43,10 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 
 	t.Run("it returns passing result when tasks have deps but none self-referential", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n" +
-			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-aaa111"]}` + "\n"
+		content := jsonlOf(t,
+			tasktest.New("tick-aaa111"),
+			tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-aaa111")),
+		)
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &SelfReferentialDepCheck{}
@@ -56,7 +62,7 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 
 	t.Run("it returns failing result when task lists itself in blocked_by", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-aaa111"]}` + "\n"
+		content := jsonlOf(t, tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-aaa111")))
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &SelfReferentialDepCheck{}
@@ -72,8 +78,10 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 
 	t.Run("it detects self-ref among other valid deps", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n" +
-			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-aaa111","tick-bbb222"]}` + "\n"
+		content := jsonlOf(t,
+			tasktest.New("tick-aaa111"),
+			tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-aaa111", "tick-bbb222")),
+		)
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &SelfReferentialDepCheck{}
@@ -89,9 +97,11 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 
 	t.Run("it returns one result per self-referential task when multiple tasks self-ref", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-aaa111"]}` + "\n" +
-			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-bbb222"]}` + "\n" +
-			`{"id":"tick-ccc333","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
+		content := jsonlOf(t,
+			tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-aaa111")),
+			tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-bbb222")),
+			tasktest.New("tick-ccc333"),
+		)
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &SelfReferentialDepCheck{}
@@ -109,7 +119,7 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 
 	t.Run("it includes task ID in details", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-abc123","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-abc123"]}` + "\n"
+		content := jsonlOf(t, tasktest.New("tick-abc123", tasktest.BlockedBy("tick-abc123")))
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &SelfReferentialDepCheck{}
@@ -142,9 +152,9 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 
 	t.Run("it skips unparseable lines", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n" +
+		content := jsonlOf(t, tasktest.New("tick-aaa111")) +
 			"not json\n" +
-			`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-aaa111"]}` + "\n"
+			jsonlOf(t, tasktest.New("tick-bbb222", tasktest.BlockedBy("tick-aaa111")))
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &SelfReferentialDepCheck{}
@@ -180,7 +190,7 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 
 	t.Run("it suggests Manual fix required for self-referential errors", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-aaa111"]}` + "\n"
+		content := jsonlOf(t, tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-aaa111")))
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &SelfReferentialDepCheck{}
@@ -203,7 +213,7 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 				name: "passing",
 				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					writeJSONL(t, tickDir, []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`+"\n"))
+					writeJSONL(t, tickDir, []byte(jsonlOf(t, tasktest.New("tick-aaa111"))))
 					return tickDir
 				},
 			},
@@ -211,7 +221,7 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 				name: "self-ref",
 				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					writeJSONL(t, tickDir, []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-aaa111"]}`+"\n"))
+					writeJSONL(t, tickDir, []byte(jsonlOf(t, tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-aaa111")))))
 					return tickDir
 				},
 			},
@@ -247,7 +257,7 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 				name: "self-ref",
 				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
-					writeJSONL(t, tickDir, []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-aaa111"]}`+"\n"))
+					writeJSONL(t, tickDir, []byte(jsonlOf(t, tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-aaa111")))))
 					return tickDir
 				},
 			},
@@ -311,7 +321,7 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 
 	t.Run("it does not modify tasks.jsonl (read-only verification)", func(t *testing.T) {
 		tickDir := setupTickDir(t)
-		content := []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-aaa111"]}` + "\n")
+		content := []byte(jsonlOf(t, tasktest.New("tick-aaa111", tasktest.BlockedBy("tick-aaa111"))))
 		assertReadOnly(t, tickDir, content, func() {
 			check := &SelfReferentialDepCheck{}
 			check.Run(t.Context(), tickDir, scanOf(tickDir))
