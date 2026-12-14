@@ -1357,7 +1357,7 @@ func TestUpdateDescriptionCap(t *testing.T) {
 	}
 	const refusal = "Error: description is 50001 characters, over the 50000-character limit; nothing was saved\n"
 
-	acceptedCases := []struct {
+	tests := []struct {
 		name        string
 		description string
 		want        string
@@ -1378,7 +1378,7 @@ func TestUpdateDescriptionCap(t *testing.T) {
 			want:        strings.Repeat("b", 50000),
 		},
 	}
-	for _, tc := range acceptedCases {
+	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			dir, tickDir := setupTickProjectWithTasks(t, []task.Task{seedTask("short")})
 			_, stderr, exitCode := runTick(t, dir, "update", "tick-aaa111", "--description", tc.description)

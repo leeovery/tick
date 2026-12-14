@@ -891,14 +891,14 @@ func TestValidateNewSeqRoom(t *testing.T) {
 		})
 	}
 
-	refusals := []struct {
+	tests := []struct {
 		name string
 		seqs []int
 	}{
 		{"it refuses as NextSeq does when every task is numbered", []int{4, math.MaxInt - 1}},
 		{"it refuses when backfill takes the last sequence a new task could have", []int{0, math.MaxInt - 2}},
 	}
-	for _, tc := range refusals {
+	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			err := ValidateNewSeqRoom(tasksWithSeqs(tc.seqs...))
 

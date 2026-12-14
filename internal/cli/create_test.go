@@ -1398,7 +1398,7 @@ func TestCreateDescriptionCap(t *testing.T) {
 		return desc
 	}
 
-	acceptedCases := []struct {
+	tests := []struct {
 		name        string
 		description string
 		want        string
@@ -1419,7 +1419,7 @@ func TestCreateDescriptionCap(t *testing.T) {
 			want:        strings.Repeat("b", 50000),
 		},
 	}
-	for _, tc := range acceptedCases {
+	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			dir, tickDir := setupTickProject(t)
 			_, stderr, exitCode := runTick(t, dir, "create", "T", "--description", tc.description)

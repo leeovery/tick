@@ -1690,12 +1690,12 @@ func TestRemoveNamesEachTaskOnce(t *testing.T) {
 		tasktest.New("tick-531e6e", tasktest.Titled("Doomed")),
 		tasktest.New("tick-aaa111", tasktest.Titled("Kept")),
 	}
-	args := [][]string{
+	tests := [][]string{
 		{"tick-531e", "tick-531e6e"},
 		{"TICK-531E6E", "tick-531e6e"},
 		{"531e6e", "tick-531", "tick-531e6e"},
 	}
-	for _, given := range args {
+	for _, given := range tests {
 		t.Run("it prompts for and removes "+strings.Join(given, " ")+" once", func(t *testing.T) {
 			dir, _ := setupTickProjectWithTasks(t, tasks)
 

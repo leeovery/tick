@@ -158,8 +158,8 @@ func TestCascades(t *testing.T) {
 		parent := newTask("tick-parent1")
 		tasks := []Task{child, parent}
 
-		actions := []Action{ActionReopen}
-		for _, action := range actions {
+		tests := []Action{ActionReopen}
+		for _, action := range tests {
 			t.Run(string(action), func(t *testing.T) {
 				changes := Cascades(tasks, &child, action)
 				if len(changes) != 0 {

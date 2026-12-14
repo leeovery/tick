@@ -1823,13 +1823,13 @@ func TestJSONConformanceChecks(t *testing.T) {
 
 func TestJSONTaskListConformance(t *testing.T) {
 	t.Run("it parses task list documents as arrays", func(t *testing.T) {
-		names := []string{
+		tests := []string{
 			"list on a populated project",
 			"ready with results",
 			"blocked with results",
 		}
 
-		for _, name := range names {
+		for _, name := range tests {
 			t.Run(name, func(t *testing.T) {
 				value := runJSONConformanceDoc(t, conformanceEntry(t, name))
 

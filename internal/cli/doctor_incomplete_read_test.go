@@ -173,7 +173,7 @@ func TestDoctorSharesOneScan(t *testing.T) {
 		}
 	})
 
-	openCases := []struct {
+	tests := []struct {
 		name    string
 		faultOn func(int) bool
 	}{
@@ -181,7 +181,7 @@ func TestDoctorSharesOneScan(t *testing.T) {
 		{"every read faults", every},
 		{"only the first read faults", firstOnly},
 	}
-	for _, tc := range openCases {
+	for _, tc := range tests {
 		t.Run("it opens tasks.jsonl through the line reader once when "+tc.name, func(t *testing.T) {
 			dir := setupListedProject(t, twoLines)
 			open, opens := countingOpener(twoLines, boom, tc.faultOn)

@@ -327,7 +327,7 @@ func TestCascadeTypes(t *testing.T) {
 		var _ Formatter = (*JSONFormatter)(nil)
 
 		// Call FormatCascadeTransition on each to verify method exists
-		formatters := []Formatter{
+		tests := []Formatter{
 			&ToonFormatter{},
 			&PrettyFormatter{},
 			&JSONFormatter{},
@@ -341,7 +341,7 @@ func TestCascadeTypes(t *testing.T) {
 				{ID: "tick-def456", Title: "Child", OldStatus: "open", NewStatus: "in_progress"},
 			},
 		}
-		for _, f := range formatters {
+		for _, f := range tests {
 			t.Run(fmt.Sprintf("%T", f), func(t *testing.T) {
 				_ = formatted(t).of(f.FormatCascadeTransition(result))
 			})

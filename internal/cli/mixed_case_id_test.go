@@ -222,7 +222,7 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 
 func TestUpperCaseIDNamingNoTask(t *testing.T) {
 	const want = "Error: task \"tick-fff999\" not found\n"
-	commands := [][]string{
+	tests := [][]string{
 		{"show", "TICK-FFF999"},
 		{"start", "TICK-FFF999"},
 		{"done", "TICK-FFF999"},
@@ -245,7 +245,7 @@ func TestUpperCaseIDNamingNoTask(t *testing.T) {
 		{"blocked", "--parent", "TICK-FFF999"},
 		{"remove", "TICK-FFF999", "--force"},
 	}
-	for _, args := range commands {
+	for _, args := range tests {
 		t.Run("tick "+strings.Join(args, " ")+" quotes the ID lower-cased", func(t *testing.T) {
 			dir, _ := setupRawProject(t, mixedCaseLine("tick-aaa111", "A", ""))
 

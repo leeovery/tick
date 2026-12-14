@@ -96,8 +96,8 @@ func TestVerboseLogger(t *testing.T) {
 			tasktest.New("tick-aaa111", tasktest.Titled("Task"), tasktest.Prioritised(1)),
 		}
 
-		formats := []string{"--toon", "--pretty", "--json"}
-		for _, flag := range formats {
+		tests := []string{"--toon", "--pretty", "--json"}
+		for _, flag := range tests {
 			t.Run(flag, func(t *testing.T) {
 				dir, _ := setupTickProjectWithTasks(t, tasks)
 				stdout, stderr, exitCode := runTick(t, dir, "--verbose", flag, "list")
