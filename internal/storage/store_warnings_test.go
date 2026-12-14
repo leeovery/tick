@@ -28,6 +28,19 @@ func corruptCache(t *testing.T, tickDir string) {
 
 func noopQuery(*sql.DB) error { return nil }
 
+// captureGlobalLog sends the log package's output to a buffer until the test
+// ends, so a test can see that nothing reaches it.
+//
+//nolint:forbidigo // watches the global logger to prove storage never writes to it
+func captureGlobalLog(t *testing.T) *bytes.Buffer {
+	t.Helper()
+	var global bytes.Buffer
+	prev := log.Writer()
+	log.SetOutput(&global)
+	t.Cleanup(func() { log.SetOutput(prev) })
+	return &global
+}
+
 func TestStoreWarnings(t *testing.T) {
 	t.Run("it sends the warning for a recreated corrupt cache to WithWarnings", func(t *testing.T) {
 		tickDir := setupTickDirWithTasks(t, warningsTestTasks())
@@ -77,9 +90,7 @@ func TestStoreWarnings(t *testing.T) {
 	})
 
 	t.Run("it writes warnings nowhere when no sink is given", func(t *testing.T) {
-		var global bytes.Buffer
-		log.SetOutput(&global)
-		t.Cleanup(func() { log.SetOutput(os.Stderr) })
+		global := captureGlobalLog(t)
 		tickDir := setupTickDirWithTasks(t, warningsTestTasks())
 		corruptCache(t, tickDir)
 		store, err := NewStore(tickDir)
