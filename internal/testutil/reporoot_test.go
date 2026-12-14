@@ -13,7 +13,7 @@ func TestFindRepoRoot(t *testing.T) {
 		root := testutil.FindRepoRoot(t)
 		goModPath := filepath.Join(root, "go.mod")
 		if _, err := os.Stat(goModPath); err != nil {
-			t.Fatalf("expected go.mod at %s, got error: %v", goModPath, err)
+			t.Fatalf("os.Stat(%s) error = %v, want go.mod there", goModPath, err)
 		}
 	})
 
@@ -21,7 +21,7 @@ func TestFindRepoRoot(t *testing.T) {
 		root1 := testutil.FindRepoRoot(t)
 		root2 := testutil.FindRepoRoot(t)
 		if root1 != root2 {
-			t.Errorf("expected consistent results, got %q and %q", root1, root2)
+			t.Errorf("FindRepoRoot() = %q, then %q, want the same root twice", root1, root2)
 		}
 	})
 }
