@@ -232,7 +232,7 @@ func TestRunRemove(t *testing.T) {
 		}
 
 		if tasks := readPersistedTasks(t, tickDir); len(tasks) != 1 {
-			t.Errorf("len(tasks) = %d, want the task to survive tasks", len(tasks))
+			t.Errorf("len(tasks) = %d, want 1: the task survives", len(tasks))
 		}
 	})
 
@@ -274,7 +274,7 @@ func TestRunRemove(t *testing.T) {
 
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 0 {
-			t.Errorf("len(tasks) = %d, want the confirmed task removed tasks", len(tasks))
+			t.Errorf("len(tasks) = %d, want 0: the confirmed task removed", len(tasks))
 		}
 	})
 
@@ -1521,7 +1521,7 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(strings.NewReader("y\n"))).run(t, "remove", "tick-abc123")
 
 		if exitCode != 0 {
-			t.Fatalf("tick remove exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick remove tick-abc123 exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 		if want := "Remove task tick-abc123 \"Parent\"?\nWill also remove descendants:\n  tick-def456 \"Child\"\nWill update dependencies on:\n  tick-ccc333 \"Dependent\"\nProceed? [y/N] "; stderr != want {
 			t.Errorf("tick remove tick-abc123 stderr = %q, want %q", stderr, want)
@@ -1556,7 +1556,7 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 			_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(stdin)).run(t, "remove", "tick-abc123")
 
 			if exitCode != 1 {
-				t.Errorf("tick remove exit code = %d, want 1", exitCode)
+				t.Errorf("tick remove tick-abc123 exit code = %d, want 1", exitCode)
 			}
 			if want := "Error: " + wantErr + "\n" + wantFix + "\n"; !strings.HasSuffix(stderr, want) {
 				t.Errorf("tick remove stderr = %q, want it to end with %q", stderr, want)
@@ -1583,7 +1583,7 @@ func TestRunRemoveRemovesTheConfirmedTargets(t *testing.T) {
 		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(stdin)).run(t, "remove", "hhh")
 
 		if exitCode != 0 {
-			t.Fatalf("tick remove exit code = %d, want 0; stderr = %q", exitCode, stderr)
+			t.Fatalf("tick remove hhh exit code = %d, want 0; stderr = %q", exitCode, stderr)
 		}
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 1 || tasks[0].ID != newcomer.ID {
@@ -1600,7 +1600,7 @@ func TestRunRemoveRemovesTheConfirmedTargets(t *testing.T) {
 		_, stderr, exitCode := newTestApp(t, inDir(dir), withStdin(stdin)).run(t, "remove", "hhh")
 
 		if exitCode != 1 {
-			t.Errorf("tick remove exit code = %d, want 1", exitCode)
+			t.Errorf("tick remove hhh exit code = %d, want 1", exitCode)
 		}
 		if want := "Remove task tick-hhh111 \"Confirmed\"? [y/N] Error: the tasks to remove or update changed after confirmation\nRun tick remove again.\n"; stderr != want {
 			t.Errorf("tick remove hhh stderr = %q, want %q", stderr, want)
@@ -1705,7 +1705,7 @@ func TestRemoveNamesEachTaskOnce(t *testing.T) {
 				t.Fatalf("exit code = %d, want 0; stderr %q", exitCode, stderr)
 			}
 			if want := "Remove task tick-531e6e \"Doomed\"? [y/N] "; stderr != want {
-				t.Errorf(`tick append([]string{"remove"}, given...) stderr = %q, want %q`, stderr, want)
+				t.Errorf("tick remove %s stderr = %q, want %q", strings.Join(given, " "), stderr, want)
 			}
 		})
 		t.Run("it reports "+strings.Join(given, " ")+" once in JSON", func(t *testing.T) {

@@ -107,7 +107,7 @@ func TestVerboseLogger(t *testing.T) {
 
 				// Stdout should contain only formatted output, no "verbose:" lines.
 				if strings.Contains(stdout, "verbose:") {
-					t.Errorf("tick --verbose flag list stdout = %q, want it to not contain verbose lines", stdout)
+					t.Errorf("tick --verbose %s list stdout = %q, want it to not contain verbose lines", flag, stdout)
 				}
 
 				// Stderr should have verbose lines.

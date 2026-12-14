@@ -564,7 +564,7 @@ func TestCreate(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		id := refusedNewID(t, stderr)
+		id := refusedNewID(t, stderr, []task.Task{parentTask})
 		if want := "Error: cannot add dependency - " + id + " cannot be blocked by its parent tick-ppp111 (would create unworkable task due to leaf-only ready rule)\n"; stderr != want {
 			t.Errorf(`tick create "Child task" --parent tick-ppp111 --blocked-by tick-ppp111 stderr = %q, want %q`, stderr, want)
 		}
@@ -601,7 +601,7 @@ func TestCreate(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		id := refusedNewID(t, stderr)
+		id := refusedNewID(t, stderr, []task.Task{taskA})
 		if want := "Error: cannot add dependency - creates cycle: " + id + " → tick-aaa111 → " + id + "\n"; stderr != want {
 			t.Errorf(`tick create "Task C" --blocked-by tick-aaa111 --blocks tick-aaa111 stderr = %q, want %q`, stderr, want)
 		}
@@ -637,7 +637,7 @@ func TestCreate(t *testing.T) {
 		if exitCode != 1 {
 			t.Errorf("exit code = %d, want 1", exitCode)
 		}
-		id := refusedNewID(t, stderr)
+		id := refusedNewID(t, stderr, []task.Task{taskA, taskB})
 		if want := "Error: cannot add dependency - creates cycle: " + id + " → tick-aaa111 → tick-bbb222 → " + id + "\n"; stderr != want {
 			t.Errorf(`tick create "Task C" --blocked-by tick-aaa111 --blocks tick-bbb222 stderr = %q, want %q`, stderr, want)
 		}
@@ -1455,7 +1455,7 @@ func TestCreateDescriptionCap(t *testing.T) {
 		}
 		want := "Error: description is 50001 characters, over the 50000-character limit; nothing was saved\n"
 		if stderr != want {
-			t.Errorf(`tick --pretty create T --description strings.Repeat("a", 50001) stderr = %q, want %q`, stderr, want)
+			t.Errorf("tick --pretty create T --description <50001 characters> stderr = %q, want %q", stderr, want)
 		}
 		if stdout != "" {
 			t.Errorf("stdout = %q, want empty", stdout)
@@ -1477,7 +1477,7 @@ func TestCreateDescriptionCap(t *testing.T) {
 		}
 		want := "Error: description is 50001 characters, over the 50000-character limit; nothing was saved\n"
 		if stderr != want {
-			t.Errorf("tick create T --description description stderr = %q, want %q", stderr, want)
+			t.Errorf("tick create T --description <50001 characters, padded> stderr = %q, want %q", stderr, want)
 		}
 		if tasks := readPersistedTasks(t, tickDir); len(tasks) != 0 {
 			t.Errorf("len(tasks) = %d, want no persisted tasks", len(tasks))
@@ -1492,7 +1492,7 @@ func TestCreateDescriptionCap(t *testing.T) {
 		}
 		want := "Error: title exceeds maximum length of 500 characters\n"
 		if stderr != want {
-			t.Errorf(`tick create strings.Repeat("a", 501) stderr = %q, want %q`, stderr, want)
+			t.Errorf("tick create <501 characters> stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -1506,7 +1506,7 @@ func TestCreateDescriptionCap(t *testing.T) {
 		}
 		want := "Error: note text exceeds maximum length of 2000 characters\n"
 		if stderr != want {
-			t.Errorf(`tick note add tick-aaa111 strings.Repeat("a", 2001) stderr = %q, want %q`, stderr, want)
+			t.Errorf("tick note add tick-aaa111 <2001 characters> stderr = %q, want %q", stderr, want)
 		}
 	})
 }
@@ -1521,12 +1521,17 @@ func readFileBytes(t *testing.T, path string) []byte {
 }
 
 // refusedNewID returns the ID a refused create gave its new task: the ID is
-// random, so a test reads it from the message and pins the rest whole.
-func refusedNewID(t *testing.T, stderr string) string {
+// random, so a test reads it from the message and pins the rest whole. The
+// first task ID the message names must be none of the stored tasks', so a
+// message naming a stored task in the new task's place fails here.
+func refusedNewID(t *testing.T, stderr string, stored []task.Task) string {
 	t.Helper()
 	id := regexp.MustCompile(`tick-[0-9a-f]{6}`).FindString(stderr)
 	if id == "" {
 		t.Fatalf("stderr = %q, want it to name the new task", stderr)
+	}
+	if _, found := task.Find(stored, task.ID(id)); found {
+		t.Fatalf("stderr = %q names stored task %s where the new task belongs", stderr, id)
 	}
 	return id
 }

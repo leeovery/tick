@@ -138,7 +138,7 @@ func TestAttachedFlagValue(t *testing.T) {
 		}
 		want := "Error: unknown flag \"--clear-tags=x\" for \"update\"\nRun tick help update for usage.\n"
 		if stderr != want {
-			t.Errorf("tick update string(existingTask.ID) --clear-tags=x stderr = %q, want %q", stderr, want)
+			t.Errorf("tick update %s --clear-tags=x stderr = %q, want %q", existingTask.ID, stderr, want)
 		}
 	})
 

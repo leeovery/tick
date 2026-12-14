@@ -33,10 +33,10 @@ func TestFormatIntegration(t *testing.T) {
 
 			// Pretty format: key-value with "ID:" prefix
 			if !strings.Contains(stdout, "ID:") {
-				t.Errorf("pretty format = %q, want it to contain 'ID:'", stdout)
+				t.Errorf("tick --pretty create stdout = %q, want it to contain 'ID:'", stdout)
 			}
 			if !strings.Contains(stdout, "Title:") {
-				t.Errorf("pretty format = %q, want it to contain 'Title:'", stdout)
+				t.Errorf("tick --pretty create stdout = %q, want it to contain 'Title:'", stdout)
 			}
 		})
 
@@ -46,11 +46,11 @@ func TestFormatIntegration(t *testing.T) {
 			// JSON format: should be valid JSON with "id" key
 			var obj map[string]any
 			if err := json.Unmarshal([]byte(stdout), &obj); err != nil {
-				t.Errorf("json format should be valid JSON, got error: %v, output: %q", err, stdout)
+				t.Errorf("tick --json create stdout = %q, want JSON: %v", stdout, err)
 				return
 			}
 			if _, ok := obj["id"]; !ok {
-				t.Errorf("json format = %v, want it to contain 'id' key", obj)
+				t.Errorf("tick --json create = %v, want an id key", obj)
 			}
 		})
 	})
@@ -83,7 +83,7 @@ func TestFormatIntegration(t *testing.T) {
 			stdout := run(t, "--pretty")
 
 			if !strings.Contains(stdout, "tick-aaa111: open \u2192 in_progress") {
-				t.Errorf("pretty transition = %q, want it to be 'id: old \u2192 new'", stdout)
+				t.Errorf("tick --pretty start stdout = %q, want it to be 'id: old \u2192 new'", stdout)
 			}
 		})
 
@@ -117,7 +117,7 @@ func TestFormatIntegration(t *testing.T) {
 			stdout := run(t, "--toon")
 
 			if !strings.Contains(stdout, "Dependency added: tick-aaa111 blocked by tick-bbb222") {
-				t.Errorf("toon dep output unexpected: %q", stdout)
+				t.Errorf("tick --toon dep add stdout = %q, want it to hold %q", stdout, "Dependency added: tick-aaa111 blocked by tick-bbb222")
 			}
 		})
 
@@ -125,7 +125,7 @@ func TestFormatIntegration(t *testing.T) {
 			stdout := run(t, "--pretty")
 
 			if !strings.Contains(stdout, "Dependency added: tick-aaa111 blocked by tick-bbb222") {
-				t.Errorf("pretty dep output unexpected: %q", stdout)
+				t.Errorf("tick --pretty dep add stdout = %q, want it to hold %q", stdout, "Dependency added: tick-aaa111 blocked by tick-bbb222")
 			}
 		})
 
@@ -134,11 +134,11 @@ func TestFormatIntegration(t *testing.T) {
 
 			var obj map[string]any
 			if err := json.Unmarshal([]byte(stdout), &obj); err != nil {
-				t.Errorf("json dep should be valid JSON, got error: %v, output: %q", err, stdout)
+				t.Errorf("tick --json dep add stdout = %q, want JSON: %v", stdout, err)
 				return
 			}
 			if obj["action"] != "added" {
-				t.Errorf("json dep action = %v, want added", obj["action"])
+				t.Errorf("tick --json dep add action = %v, want added", obj["action"])
 			}
 		})
 	})
@@ -170,7 +170,7 @@ func TestFormatIntegration(t *testing.T) {
 			stdout := run(t, "--pretty")
 
 			if !strings.Contains(stdout, "ID") || !strings.Contains(stdout, "STATUS") {
-				t.Errorf("pretty list = %q, want it to contain table headers", stdout)
+				t.Errorf("tick --pretty list stdout = %q, want it to contain table headers", stdout)
 			}
 		})
 
@@ -179,11 +179,11 @@ func TestFormatIntegration(t *testing.T) {
 
 			var arr []map[string]any
 			if err := json.Unmarshal([]byte(stdout), &arr); err != nil {
-				t.Errorf("json list should be valid JSON array, got error: %v, output: %q", err, stdout)
+				t.Errorf("tick --json list stdout = %q, want a JSON array: %v", stdout, err)
 				return
 			}
 			if len(arr) != 2 {
-				t.Errorf("json list should have 2 items, got %d", len(arr))
+				t.Errorf("tick --json list holds %d items, want 2", len(arr))
 			}
 		})
 	})
@@ -211,7 +211,7 @@ func TestFormatIntegration(t *testing.T) {
 			stdout := run(t, "--pretty")
 
 			if !strings.Contains(stdout, "ID:") {
-				t.Errorf("pretty show = %q, want it to contain 'ID:'", stdout)
+				t.Errorf("tick --pretty show stdout = %q, want it to contain 'ID:'", stdout)
 			}
 		})
 
@@ -220,11 +220,11 @@ func TestFormatIntegration(t *testing.T) {
 
 			var obj map[string]any
 			if err := json.Unmarshal([]byte(stdout), &obj); err != nil {
-				t.Errorf("json show should be valid JSON, got error: %v, output: %q", err, stdout)
+				t.Errorf("tick --json show stdout = %q, want JSON: %v", stdout, err)
 				return
 			}
 			if obj["id"] != "tick-aaa111" {
-				t.Errorf("json show id = %v, want tick-aaa111", obj["id"])
+				t.Errorf("tick --json show id = %v, want tick-aaa111", obj["id"])
 			}
 		})
 	})
@@ -240,7 +240,7 @@ func TestFormatIntegration(t *testing.T) {
 			stdout := run(t, "--toon")
 
 			if !strings.Contains(stdout, "Initialized tick") {
-				t.Errorf("toon init = %q, want it to contain message", stdout)
+				t.Errorf("tick --toon init stdout = %q, want it to hold the init message", stdout)
 			}
 		})
 
@@ -248,7 +248,7 @@ func TestFormatIntegration(t *testing.T) {
 			stdout := run(t, "--pretty")
 
 			if !strings.Contains(stdout, "Initialized tick") {
-				t.Errorf("pretty init = %q, want it to contain message", stdout)
+				t.Errorf("tick --pretty init stdout = %q, want it to hold the init message", stdout)
 			}
 		})
 
@@ -257,12 +257,12 @@ func TestFormatIntegration(t *testing.T) {
 
 			var obj map[string]any
 			if err := json.Unmarshal([]byte(stdout), &obj); err != nil {
-				t.Errorf("json init should be valid JSON, got error: %v, output: %q", err, stdout)
+				t.Errorf("tick --json init stdout = %q, want JSON: %v", stdout, err)
 				return
 			}
 			msg, ok := obj["message"].(string)
 			if !ok || !strings.Contains(msg, "Initialized tick") {
-				t.Errorf("json init message = %v, want to contain 'Initialized tick'", obj["message"])
+				t.Errorf("tick --json init message = %v, want it to hold \"Initialized tick\"", obj["message"])
 			}
 		})
 	})
@@ -367,7 +367,7 @@ func TestFormatIntegration(t *testing.T) {
 
 			expected := "No tasks found.\n"
 			if stdout != expected {
-				t.Errorf("pretty empty list = %q, want %q", stdout, expected)
+				t.Errorf("tick --pretty list stdout = %q, want %q", stdout, expected)
 			}
 		})
 
@@ -442,7 +442,7 @@ func TestFormatIntegration(t *testing.T) {
 			}
 			var obj map[string]any
 			if err := json.Unmarshal([]byte(strings.TrimSpace(stdout)), &obj); err != nil {
-				t.Errorf("--json should force JSON format, got error: %v, output: %q", err, stdout)
+				t.Errorf("tick --json show tick-aaa111 stdout = %q, want JSON: %v", stdout, err)
 			}
 		})
 	})

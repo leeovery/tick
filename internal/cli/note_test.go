@@ -88,7 +88,7 @@ func TestNoteAdd(t *testing.T) {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}
 		if want := "Error: note text exceeds maximum length of 2000 characters\n"; stderr != want {
-			t.Errorf("tick note add tick-aaa111 longText stderr = %q, want %q", stderr, want)
+			t.Errorf("tick note add tick-aaa111 <2001 characters> stderr = %q, want %q", stderr, want)
 		}
 	})
 
@@ -648,7 +648,7 @@ func TestNoteAddFreeText(t *testing.T) {
 		}
 		want := "Error: unknown flag \"--bogus\" for \"note add\"\nRun tick help note for usage.\n"
 		if stderr != want {
-			t.Errorf("tick note add --bogus string(existingTask.ID) text stderr = %q, want %q", stderr, want)
+			t.Errorf("tick note add --bogus %s text stderr = %q, want %q", existingTask.ID, stderr, want)
 		}
 	})
 
@@ -686,7 +686,7 @@ func TestNoteAddFreeText(t *testing.T) {
 		}
 		want := "Error: unknown flag \"--bogus\" for \"note remove\"\nRun tick help note for usage.\n"
 		if stderr != want {
-			t.Errorf("tick note remove string(existingTask.ID) --bogus 1 stderr = %q, want %q", stderr, want)
+			t.Errorf("tick note remove %s --bogus 1 stderr = %q, want %q", existingTask.ID, stderr, want)
 		}
 	})
 }

@@ -434,7 +434,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
 		if want := "Error: unexpected argument \"--field\" for \"show\"\nRun tick help show for usage.\n"; stderr != want {
-			t.Errorf("tick --pretty show string(existingTask.ID) -- --field title stderr = %q, want %q", stderr, want)
+			t.Errorf("tick --pretty show %s -- --field title stderr = %q, want %q", existingTask.ID, stderr, want)
 		}
 		if got != "" {
 			t.Errorf("output = %q, want none", got)
@@ -462,7 +462,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
 		if want := "Error: unexpected argument \"--json\" for \"update\"\nRun tick help update for usage.\n"; stderr != want {
-			t.Errorf("tick update string(existingTask.ID) --title x -- --json stderr = %q, want %q", stderr, want)
+			t.Errorf("tick update %s --title x -- --json stderr = %q, want %q", existingTask.ID, stderr, want)
 		}
 
 		tasks := readPersistedTasks(t, tickDir)
@@ -568,7 +568,7 @@ func TestPostMarkerArgumentsAreNeverFlags(t *testing.T) {
 			t.Fatalf("exit code = %d, want 2; stderr = %q", exitCode, stderr)
 		}
 		if want := "Error: --field requires a value\n"; stderr != want {
-			t.Errorf("tick show string(existingTask.ID) --field -- title stderr = %q, want %q", stderr, want)
+			t.Errorf("tick show %s --field -- title stderr = %q, want %q", existingTask.ID, stderr, want)
 		}
 	})
 }

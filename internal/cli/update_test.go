@@ -429,7 +429,7 @@ func TestUpdate(t *testing.T) {
 				}
 				want := "Error: invalid priority \"" + tt.priority + "\": must be an integer from 0 to 4\n"
 				if stderr != want {
-					t.Errorf("tick update tick-aaa111 --priority tt.priority stderr = %q, want %q", stderr, want)
+					t.Errorf("tick update tick-aaa111 --priority %s stderr = %q, want %q", tt.priority, stderr, want)
 				}
 			})
 		}
@@ -456,7 +456,7 @@ func TestUpdate(t *testing.T) {
 					t.Errorf("exit code = %d, want 1", exitCode)
 				}
 				if want := "Error: task \"tick-nonexist\" not found\n"; stderr != want {
-					t.Errorf(`tick append([]string{"update"}, tt.args...) stderr = %q, want %q`, stderr, want)
+					t.Errorf("tick update %s stderr = %q, want %q", strings.Join(tt.args, " "), stderr, want)
 				}
 			})
 		}
