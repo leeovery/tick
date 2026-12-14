@@ -1092,7 +1092,7 @@ func TestStoreCacheFreshnessRecovery(t *testing.T) {
 		}
 
 		// Corrupt the metadata table by dropping and replacing it with an
-		// incompatible schema. This makes IsFresh fail with a scan error
+		// incompatible schema. This makes isFresh fail with a scan error
 		// because the column types no longer match the expected query.
 		// We use the store's own cache DB connection so the corruption
 		// is visible on the next ensureFresh call.
@@ -1117,7 +1117,7 @@ func TestStoreCacheFreshnessRecovery(t *testing.T) {
 		}
 		defer store.Close()
 
-		// Query should recover: IsFresh fails on corrupted metadata,
+		// Query should recover: isFresh fails on corrupted metadata,
 		// store deletes cache and recreates it, then rebuilds.
 		err = store.query(func(db *sql.DB) error {
 			var count int
@@ -1633,7 +1633,7 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 		}
 		store.Close()
 
-		// Corrupt the metadata table so SchemaVersion() returns an error.
+		// Corrupt the metadata table so schemaVersion() returns an error.
 		cachePath := filepath.Join(tickDir, "cache.db")
 		db, err := sql.Open("sqlite", cachePath)
 		if err != nil {

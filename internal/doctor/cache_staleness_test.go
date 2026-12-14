@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -706,4 +707,36 @@ func TestCacheStalenessCheckWhileALineFailsToLoad(t *testing.T) {
 			t.Errorf("results = %+v, want the rebuild suggestion", results)
 		}
 	})
+}
+
+func TestCacheStalenessCheckAsksInTheOrderTheStoreRefuses(t *testing.T) {
+	line := func(id, seq string) string {
+		return `{"id":"` + id + `","title":"T","status":"open","priority":2,` + seq + `"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
+	}
+	noRoom := line("tick-aaa111", `"seq":`+strconv.Itoa(math.MaxInt-1)+`,`) + line("tick-bbb222", "")
+	tests := []struct {
+		name    string
+		content string
+		want    string
+	}{
+		{"a line that fails to load before a shared ID", noRoom + line("tick-bbb222", "") + "null\n",
+			"Fix the tasks.jsonl lines the JSONL syntax check names, then run tick doctor again"},
+		{"a shared ID before a seq with no room", noRoom + line("tick-bbb222", ""),
+			"Fix the IDs the ID uniqueness check names, then run tick doctor again"},
+		{"a seq with no room", noRoom,
+			"Fix the seq the Sequence room check names, then run tick doctor again"},
+	}
+	for _, tt := range tests {
+		t.Run("it points at "+tt.name, func(t *testing.T) {
+			tickDir := setupTickDir(t)
+			writeJSONL(t, tickDir, []byte(tt.content))
+			createCacheWithHash(t, tickDir, "stale-hash")
+
+			results := (&CacheStalenessCheck{}).Run(tickDir, scanOf(tickDir))
+
+			if len(results) != 1 || results[0].Suggestion != tt.want {
+				t.Errorf("results = %+v, want the suggestion %q", results, tt.want)
+			}
+		})
+	}
 }

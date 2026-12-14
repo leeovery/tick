@@ -2,6 +2,8 @@ package cli
 
 import (
 	"errors"
+
+	"github.com/leeovery/tick/internal/task"
 )
 
 // RunShow executes the show command: asks the store for a task's detail and
@@ -25,7 +27,7 @@ func RunShow(in Input) error {
 	}
 	defer store.Close()
 
-	id, err := store.ResolveID(rawID)
+	id, err := task.ParsePartialID(rawID)
 	if err != nil {
 		return err
 	}

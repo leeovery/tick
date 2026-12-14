@@ -46,7 +46,8 @@ func (in Input) positional() []string {
 }
 
 // ListInput is the list command's input: the shared base, the parsed filter,
-// and --parent's value as typed, which RunList resolves into the filter.
+// and --parent's value as typed, which RunList parses into the filter once it
+// has found the project.
 type ListInput struct {
 	Input
 	Filter storage.ListFilter

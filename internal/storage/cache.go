@@ -82,8 +82,8 @@ CREATE INDEX IF NOT EXISTS idx_task_notes_task_id ON task_notes(task_id);
 CREATE INDEX IF NOT EXISTS idx_task_transitions_task_id ON task_transitions(task_id);
 `, task.StatusOpen, task.PriorityDefault)
 
-// Cache wraps a SQLite database used as a query cache for Tick tasks.
-type Cache struct {
+// cache wraps a SQLite database used as a query cache for Tick tasks.
+type cache struct {
 	db   *sql.DB
 	path string
 }
@@ -98,7 +98,7 @@ func sqliteURI(path, query string) string {
 }
 
 // newCache opens or creates a SQLite cache at the given path and ensures the schema exists.
-func newCache(path string) (*Cache, error) {
+func newCache(path string) (*cache, error) {
 	db, err := sql.Open("sqlite", sqliteURI(path, ""))
 	if err != nil {
 		return nil, err
@@ -109,17 +109,17 @@ func newCache(path string) (*Cache, error) {
 		return nil, fmt.Errorf("create schema: %w", err)
 	}
 
-	return &Cache{db: db, path: path}, nil
+	return &cache{db: db, path: path}, nil
 }
 
-// Close closes the underlying database connection.
-func (c *Cache) Close() error {
+// close closes the underlying database connection.
+func (c *cache) close() error {
 	return c.db.Close()
 }
 
-// Rebuild clears all existing data and repopulates the cache from the given tasks and raw JSONL content.
+// rebuild clears all existing data and repopulates the cache from the given tasks and raw JSONL content.
 // The entire operation runs in a single transaction for atomicity.
-func (c *Cache) Rebuild(tasks []task.Task, rawJSONL []byte) error {
+func (c *cache) rebuild(tasks []task.Task, rawJSONL []byte) error {
 	tx, err := c.db.Begin()
 	if err != nil {
 		return fmt.Errorf("begin transaction: %w", err)
@@ -278,9 +278,9 @@ func (c *Cache) Rebuild(tasks []task.Task, rawJSONL []byte) error {
 	return nil
 }
 
-// IsFresh checks whether the cache is up-to-date with the given raw JSONL content.
+// isFresh checks whether the cache is up-to-date with the given raw JSONL content.
 // Returns true if the stored hash matches the computed hash of rawJSONL.
-func (c *Cache) IsFresh(rawJSONL []byte) (bool, error) {
+func (c *cache) isFresh(rawJSONL []byte) (bool, error) {
 	storedHash, err := readStoredHash(c.db)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
@@ -301,9 +301,9 @@ func readStoredHash(db *sql.DB) (string, error) {
 	return hash, nil
 }
 
-// SchemaVersion reads the schema version from the metadata table.
+// schemaVersion reads the schema version from the metadata table.
 // Returns 0, nil when the row is missing (pre-versioning cache).
-func (c *Cache) SchemaVersion() (int, error) {
+func (c *cache) schemaVersion() (int, error) {
 	return readSchemaVersion(c.db)
 }
 

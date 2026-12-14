@@ -16,8 +16,16 @@ var ErrIDTooShort = errors.New("partial ID must be at least 3 hex characters")
 
 // PartialID is an ID as typed, whole or the start of one, read through ParseID:
 // a word that names a task once ResolveID has looked it up. ParsePartialID is
-// the one way to make one, so a PartialID always carries enough to look up.
+// the one way to make one from text, and ID.Partial from an ID, so a PartialID
+// always carries enough to look up.
 type PartialID string
+
+// Partial is id as a PartialID, which resolves back to id over tasks holding
+// it, as long as no other task's ID starts with it: so it does for any ID
+// ResolveID gave over the same tasks, and any ID GenerateID made.
+func (id ID) Partial() PartialID {
+	return PartialID(id)
+}
 
 // ParsePartialID reads an ID as typed, with or without its tick- prefix and in
 // any case, refusing one with fewer than 3 hex characters with ErrIDTooShort.

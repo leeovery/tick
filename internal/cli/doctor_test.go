@@ -891,6 +891,19 @@ func TestDoctorSeqRoom(t *testing.T) {
 			t.Errorf("stdout should contain %q, got %q", want, stdout)
 		}
 	})
+
+	t.Run("it points at the shared ID before the seq, as the store refuses the ID first", func(t *testing.T) {
+		shared := content + `{"id":"tick-bbb222","title":"Again","status":"open","priority":2,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
+		dir, _ := setupDoctorProjectWithContentStale(t, shared)
+
+		stdout, _, _ := runDoctor(t, dir)
+
+		assertCacheReport(t, stdout, "✗ Cache: "+staleCacheDetails, "Fix the IDs the ID uniqueness check names, then run tick doctor again")
+		wantStderr := "Error: could not parse tasks.jsonl: duplicate ID tick-bbb222 on lines 2 and 3\n"
+		if _, stderr, code := runRebuild(t, dir); code != 1 || stderr != wantStderr {
+			t.Errorf("rebuild = (exit %d, stderr %q), want (exit 1, stderr %q)", code, stderr, wantStderr)
+		}
+	})
 }
 
 func TestDoctorDuplicateSequence(t *testing.T) {

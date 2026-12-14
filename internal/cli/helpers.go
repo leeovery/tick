@@ -20,7 +20,7 @@ func outputMutationResult(in Input, store *storage.Store, id task.ID, changes *S
 		return printLine(in.Stdout, string(id))
 	}
 
-	d, err := store.Detail(id)
+	d, err := store.Detail(id.Partial())
 	if err != nil {
 		return err
 	}

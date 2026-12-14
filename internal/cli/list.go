@@ -93,17 +93,15 @@ func parseListFlags(flagArgs, _ []string) (f storage.ListFilter, parent string, 
 // RunList executes the list command: asks the store for the tasks the filter
 // selects and outputs them via the Formatter.
 func RunList(in ListInput) error {
-	filter := in.Filter
 	store, err := openStore(in.Dir, in.Format)
 	if err != nil {
 		return err
 	}
 	defer store.Close()
 
-	if in.Parent != "" {
-		if filter.Parent, err = store.ResolveID(in.Parent); err != nil {
-			return err
-		}
+	filter := in.Filter
+	if filter.Parent, err = task.ParseParentID(in.Parent); err != nil {
+		return err
 	}
 
 	tasks, err := store.List(filter)

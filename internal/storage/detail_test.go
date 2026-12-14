@@ -65,7 +65,7 @@ func wholeTask(sec func(int) time.Time) task.Task {
 }
 
 // detailOf returns store.Detail(id), failing the test on an error.
-func detailOf(t *testing.T, store *Store, id task.ID) task.Detail {
+func detailOf(t *testing.T, store *Store, id task.PartialID) task.Detail {
 	t.Helper()
 	d, err := store.Detail(id)
 	if err != nil {
