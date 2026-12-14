@@ -105,7 +105,7 @@ func newCache(path string) (*cache, error) {
 	}
 
 	if _, err := db.Exec(schemaSQL); err != nil {
-		db.Close()
+		_ = db.Close() // nothing was written; the schema's error is the one to report
 		return nil, fmt.Errorf("create schema: %w", err)
 	}
 
@@ -114,7 +114,10 @@ func newCache(path string) (*cache, error) {
 
 // close closes the underlying database connection.
 func (c *cache) close() error {
-	return c.db.Close()
+	if err := c.db.Close(); err != nil {
+		return fmt.Errorf("could not close cache.db: %w", err)
+	}
+	return nil
 }
 
 // rebuild clears all existing data and repopulates the cache from the given tasks and raw JSONL content.
@@ -149,37 +152,37 @@ func (c *cache) rebuild(tasks []task.Task, rawJSONL []byte) error {
 	if err != nil {
 		return fmt.Errorf("prepare task insert: %w", err)
 	}
-	defer insertTask.Close()
+	defer func() { _ = insertTask.Close() }()
 
 	insertDep, err := tx.Prepare(`INSERT INTO dependencies (task_id, blocked_by, ordinal) VALUES (?, ?, ?)`)
 	if err != nil {
 		return fmt.Errorf("prepare dependency insert: %w", err)
 	}
-	defer insertDep.Close()
+	defer func() { _ = insertDep.Close() }()
 
 	insertTag, err := tx.Prepare(`INSERT INTO task_tags (task_id, tag) VALUES (?, ?)`)
 	if err != nil {
 		return fmt.Errorf("prepare tag insert: %w", err)
 	}
-	defer insertTag.Close()
+	defer func() { _ = insertTag.Close() }()
 
 	insertRef, err := tx.Prepare(`INSERT INTO task_refs (task_id, ref) VALUES (?, ?)`)
 	if err != nil {
 		return fmt.Errorf("prepare ref insert: %w", err)
 	}
-	defer insertRef.Close()
+	defer func() { _ = insertRef.Close() }()
 
 	insertNote, err := tx.Prepare(`INSERT INTO task_notes (task_id, text, created) VALUES (?, ?, ?)`)
 	if err != nil {
 		return fmt.Errorf("prepare note insert: %w", err)
 	}
-	defer insertNote.Close()
+	defer func() { _ = insertNote.Close() }()
 
 	insertTransition, err := tx.Prepare(`INSERT INTO task_transitions (task_id, from_status, to_status, at, auto) VALUES (?, ?, ?, ?, ?)`)
 	if err != nil {
 		return fmt.Errorf("prepare transition insert: %w", err)
 	}
-	defer insertTransition.Close()
+	defer func() { _ = insertTransition.Close() }()
 
 	for _, t := range tasks {
 		id := string(t.ID)
@@ -342,7 +345,7 @@ func ReadCacheStamp(path string) (CacheStamp, error) {
 	if err != nil {
 		return CacheStamp{}, fmt.Errorf("open cache: %w", err)
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	hash, err := readStoredHash(db)
 	if err != nil {

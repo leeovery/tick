@@ -182,28 +182,8 @@ linters:
         - name: exported             # every exported name documented, and none stutters
         - name: context-as-argument  # ctx comes first
 
-    # 5.2 removes exclude-functions and the test-file exclusion, discarding
-    # with `_ =` instead.
-    errcheck:
-      exclude-functions:
-        # Best-effort closes (mostly deferred) and writes to stdout/stderr.
-        - (io.Closer).Close
-        - (*os.File).Close
-        - (*database/sql.DB).Close
-        - (*database/sql.Rows).Close
-        - (*database/sql.Stmt).Close
-        - (*github.com/leeovery/tick/internal/storage.cache).close
-        - (*github.com/leeovery/tick/internal/storage.Store).Close
-        - fmt.Fprint
-        - fmt.Fprintf
-        - fmt.Fprintln
-
   exclusions:
     rules:
-      # Tests routinely ignore cleanup errors (defer store.Close(), etc.).
-      - path: _test\.go
-        linters:
-          - errcheck
       # In a test, an unchecked assertion of the wrong type panics the test:
       # a failure with its stack, as a checked one and t.Fatal would give.
       - path: _test\.go$

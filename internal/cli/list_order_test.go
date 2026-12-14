@@ -159,7 +159,7 @@ func createV2Cache(t *testing.T, tickDir string) {
 	if err != nil {
 		t.Fatalf("failed to open cache.db: %v", err)
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	if _, err := db.Exec(v2SchemaSQL); err != nil {
 		t.Fatalf("failed to create v2 schema: %v", err)
@@ -197,7 +197,7 @@ func TestSchemaV2CacheUpgrade(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to open cache.db: %v", err)
 		}
-		defer db.Close()
+		defer func() { _ = db.Close() }()
 
 		var version string
 		if err := db.QueryRow(`SELECT value FROM metadata WHERE key = 'schema_version'`).Scan(&version); err != nil {
@@ -211,7 +211,7 @@ func TestSchemaV2CacheUpgrade(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to query seq column: %v", err)
 		}
-		defer rows.Close()
+		defer func() { _ = rows.Close() }()
 		got := map[string]int{}
 		for rows.Next() {
 			var id string

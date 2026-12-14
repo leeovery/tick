@@ -121,44 +121,13 @@ func removeTasks(store *storage.Store, in RemoveInput) error {
 	return printLine(in.Stdout, in.Formatter.FormatRemoval(removalResult(removal)))
 }
 
-// confirmRemovalWithCascade shows the confirmation prompt for plan: its targets, their
-// descendants and the tasks whose dependencies it updates.
-// Returns nil if the user confirms, or errAborted if they decline.
+// confirmRemovalWithCascade shows the confirmation prompt for plan on stderr
+// and reads the answer from stdin. Returns nil if the user confirms, errAborted
+// if they decline, or the error of a prompt that could not be shown, since an
+// answer to a prompt nobody saw confirms nothing.
 func confirmRemovalWithCascade(plan task.Removal, stdin io.Reader, stderr io.Writer) error {
-	hasCascade := len(plan.Descendants) > 0
-	hasDeps := len(plan.DepsUpdated) > 0
-
-	if !hasCascade && !hasDeps && len(plan.Targets) == 1 {
-		fmt.Fprintf(stderr, "Remove task %s %q? [y/N] ", plan.Targets[0].ID, plan.Targets[0].Title)
-	} else if len(plan.Targets) == 1 && !hasCascade && hasDeps {
-		fmt.Fprintf(stderr, "Remove task %s %q?\n", plan.Targets[0].ID, plan.Targets[0].Title)
-		fmt.Fprintf(stderr, "Will update dependencies on:\n")
-		for _, d := range plan.DepsUpdated {
-			fmt.Fprintf(stderr, "  %s %q\n", d.ID, d.Title)
-		}
-		fmt.Fprint(stderr, "Proceed? [y/N] ")
-	} else {
-		if len(plan.Targets) == 1 {
-			fmt.Fprintf(stderr, "Remove task %s %q?\n", plan.Targets[0].ID, plan.Targets[0].Title)
-		} else {
-			fmt.Fprintf(stderr, "Remove %d tasks?\n", len(plan.Targets))
-			for _, t := range plan.Targets {
-				fmt.Fprintf(stderr, "  %s %q\n", t.ID, t.Title)
-			}
-		}
-		if hasCascade {
-			fmt.Fprintf(stderr, "Will also remove descendants:\n")
-			for _, c := range plan.Descendants {
-				fmt.Fprintf(stderr, "  %s %q\n", c.ID, c.Title)
-			}
-		}
-		if hasDeps {
-			fmt.Fprintf(stderr, "Will update dependencies on:\n")
-			for _, d := range plan.DepsUpdated {
-				fmt.Fprintf(stderr, "  %s %q\n", d.ID, d.Title)
-			}
-		}
-		fmt.Fprint(stderr, "Proceed? [y/N] ")
+	if _, err := stderr.Write(removalPrompt(plan)); err != nil {
+		return fmt.Errorf("could not show the confirmation prompt: %w", err)
 	}
 
 	line, _ := bufio.NewReader(stdin).ReadString('\n')
@@ -168,6 +137,42 @@ func confirmRemovalWithCascade(plan task.Removal, stdin io.Reader, stderr io.Wri
 		return nil
 	}
 
-	fmt.Fprintln(stderr, "Aborted.")
+	_, _ = io.WriteString(stderr, "Aborted.\n") // the exit code reports the decline
 	return errAborted
+}
+
+// removalPrompt is the confirmation prompt for plan: its targets, their
+// descendants and the tasks whose dependencies it updates.
+func removalPrompt(plan task.Removal) []byte {
+	hasCascade := len(plan.Descendants) > 0
+	hasDeps := len(plan.DepsUpdated) > 0
+
+	if !hasCascade && !hasDeps && len(plan.Targets) == 1 {
+		return fmt.Appendf(nil, "Remove task %s %q? [y/N] ", plan.Targets[0].ID, plan.Targets[0].Title)
+	}
+
+	var p []byte
+	if len(plan.Targets) == 1 {
+		p = fmt.Appendf(p, "Remove task %s %q?\n", plan.Targets[0].ID, plan.Targets[0].Title)
+	} else {
+		p = fmt.Appendf(p, "Remove %d tasks?\n", len(plan.Targets))
+		p = appendPromptTasks(p, plan.Targets)
+	}
+	if hasCascade {
+		p = append(p, "Will also remove descendants:\n"...)
+		p = appendPromptTasks(p, plan.Descendants)
+	}
+	if hasDeps {
+		p = append(p, "Will update dependencies on:\n"...)
+		p = appendPromptTasks(p, plan.DepsUpdated)
+	}
+	return append(p, "Proceed? [y/N] "...)
+}
+
+// appendPromptTasks appends a prompt line naming each of tasks to p.
+func appendPromptTasks(p []byte, tasks []task.Task) []byte {
+	for _, t := range tasks {
+		p = fmt.Appendf(p, "  %s %q\n", t.ID, t.Title)
+	}
+	return p
 }

@@ -63,7 +63,7 @@ func createDoctorCache(t *testing.T, tickDir string, hash string) {
 	if err != nil {
 		t.Fatalf("failed to open cache.db: %v", err)
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT)`); err != nil {
 		t.Fatalf("failed to create metadata table: %v", err)
 	}

@@ -94,7 +94,7 @@ func TestParseJSONLDropsRepeatedListValues(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		if err := cache.rebuild(tasks, content); err != nil {
 			t.Fatalf("rebuild returned error: %v", err)

@@ -1,37 +1,36 @@
 package doctor
 
 import (
-	"fmt"
-	"io"
+	"strconv"
+	"strings"
 )
 
-// FormatReport writes a human-readable representation of the DiagnosticReport
-// to the provided writer. Each result is formatted as a pass (✓) or fail (✗)
-// line, followed by a summary count of issues.
-func FormatReport(w io.Writer, report DiagnosticReport) {
+// FormatReport is the human-readable text of the DiagnosticReport. Each result
+// is a pass (✓) or fail (✗) line, followed by a summary count of issues.
+func FormatReport(report DiagnosticReport) string {
+	var b strings.Builder
 	for _, r := range report.Results {
 		if r.Passed {
-			fmt.Fprintf(w, "✓ %s: OK\n", r.Name)
-		} else {
-			fmt.Fprintf(w, "✗ %s: %s\n", r.Name, r.Details)
-			if r.Suggestion != "" {
-				fmt.Fprintf(w, "  → %s\n", r.Suggestion)
-			}
+			b.WriteString("✓ " + r.Name + ": OK\n")
+			continue
+		}
+		b.WriteString("✗ " + r.Name + ": " + r.Details + "\n")
+		if r.Suggestion != "" {
+			b.WriteString("  → " + r.Suggestion + "\n")
 		}
 	}
 
 	if len(report.Results) > 0 {
-		fmt.Fprint(w, "\n")
+		b.WriteString("\n")
 	}
 
-	issueCount := report.ErrorCount() + report.WarningCount()
-
-	switch issueCount {
+	switch issueCount := report.ErrorCount() + report.WarningCount(); issueCount {
 	case 0:
-		fmt.Fprint(w, "No issues found.\n")
+		b.WriteString("No issues found.\n")
 	case 1:
-		fmt.Fprint(w, "1 issue found.\n")
+		b.WriteString("1 issue found.\n")
 	default:
-		fmt.Fprintf(w, "%d issues found.\n", issueCount)
+		b.WriteString(strconv.Itoa(issueCount) + " issues found.\n")
 	}
+	return b.String()
 }

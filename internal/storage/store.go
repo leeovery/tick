@@ -90,12 +90,18 @@ func (s *Store) warn(msg string) {
 	}
 }
 
-// Close releases any resources held by the Store, including the SQLite cache connection.
-func (s *Store) Close() error {
-	if s.cache != nil {
-		return s.cache.close()
+// Close releases the SQLite cache connection. A cache that fails to close is
+// a warning, as a cache that fails to rebuild after a write is: tasks.jsonl,
+// already written, is the truth, and a stale cache is rebuilt from it on next
+// use, so the command's result stands.
+func (s *Store) Close() {
+	if s.cache == nil {
+		return
 	}
-	return nil
+	if err := s.cache.close(); err != nil {
+		s.warn(err.Error())
+	}
+	s.cache = nil
 }
 
 // acquireExclusive acquires an exclusive file lock and returns an unlock function.
@@ -153,7 +159,7 @@ func (s *Store) removeCache() error {
 // recreateCache closes the current cache, deletes the file, and opens a fresh one.
 // Used when the cache is detected as corrupt, schema-incompatible, or otherwise unusable.
 func (s *Store) recreateCache() error {
-	s.cache.close()
+	_ = s.cache.close() // the file is deleted next
 	s.cache = nil
 	if err := s.removeCache(); err != nil {
 		return err
@@ -254,7 +260,7 @@ func (s *Store) Mutate(fn func(tasks []task.Task) ([]task.Task, error)) error {
 	if err := s.cache.rebuild(mutated, newRawJSONL); err != nil {
 		s.warn(fmt.Sprintf("could not update cache.db after the write: %v", err))
 		// Close the corrupted cache so it will be recreated on next use.
-		s.cache.close()
+		_ = s.cache.close()
 		s.cache = nil
 		return nil
 	}
@@ -280,7 +286,7 @@ func (s *Store) Rebuild() (int, error) {
 	}
 
 	if s.cache != nil {
-		s.cache.close()
+		_ = s.cache.close() // the file is deleted next
 		s.cache = nil
 	}
 

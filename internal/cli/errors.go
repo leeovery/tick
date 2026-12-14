@@ -91,9 +91,10 @@ func (a *App) exitCode(err error) int {
 		return 1
 	}
 	err = classify(err)
-	fmt.Fprintf(a.Stderr, "Error: %s\n", err)
+	// The exit code still reports err when stderr can't take its message.
+	_, _ = fmt.Fprintf(a.Stderr, "Error: %s\n", err)
 	if f, ok := errors.AsType[*fixedError](err); ok {
-		fmt.Fprintln(a.Stderr, f.Fix())
+		_, _ = fmt.Fprintln(a.Stderr, f.Fix())
 	}
 	if _, ok := errors.AsType[*usageError](err); ok {
 		return 2

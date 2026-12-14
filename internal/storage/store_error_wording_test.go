@@ -109,7 +109,7 @@ func builtCacheStore(t *testing.T, sqlStatements ...string) string {
 	if err := store.query(noopQuery); err != nil {
 		t.Fatalf("Query to build the cache: %v", err)
 	}
-	_ = store.Close()
+	store.Close()
 
 	db, err := sql.Open("sqlite", filepath.Join(tickDir, "cache.db"))
 	if err != nil {

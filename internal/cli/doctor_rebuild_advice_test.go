@@ -22,7 +22,7 @@ func appendToTasks(t *testing.T, dir, text string) {
 	if err != nil {
 		t.Fatalf("open tasks.jsonl: %v", err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	if _, err := f.WriteString(text); err != nil {
 		t.Fatalf("append to tasks.jsonl: %v", err)
 	}

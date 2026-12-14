@@ -85,13 +85,13 @@ func cachedBlockersByOrdinal(t *testing.T, tickDir string) map[string][]string {
 	if err != nil {
 		t.Fatalf("failed to open cache.db: %v", err)
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	rows, err := db.Query(`SELECT task_id, blocked_by FROM dependencies ORDER BY task_id, ordinal`)
 	if err != nil {
 		t.Fatalf("failed to query dependency ordinals: %v", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	got := map[string][]string{}
 	for rows.Next() {
 		var taskID, blocker string
@@ -177,7 +177,7 @@ func assertCacheSchemaVersion(t *testing.T, tickDir, want string) {
 	if err != nil {
 		t.Fatalf("failed to open cache.db: %v", err)
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	var version string
 	if err := db.QueryRow(`SELECT value FROM metadata WHERE key = 'schema_version'`).Scan(&version); err != nil {

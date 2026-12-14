@@ -43,7 +43,7 @@ func createCacheWithHash(t *testing.T, tickDir string, hash string) {
 	if err != nil {
 		t.Fatalf("failed to open cache.db: %v", err)
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT)`); err != nil {
 		t.Fatalf("failed to create metadata table: %v", err)
@@ -71,7 +71,7 @@ func createCacheWithoutHash(t *testing.T, tickDir string) {
 	if err != nil {
 		t.Fatalf("failed to open cache.db: %v", err)
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT)`); err != nil {
 		t.Fatalf("failed to create metadata table: %v", err)
@@ -547,7 +547,9 @@ func TestCacheStalenessCheck(t *testing.T) {
 		if _, err := db.Exec(`CREATE TABLE tasks (id TEXT)`); err != nil {
 			t.Fatalf("failed to create tasks table: %v", err)
 		}
-		db.Close()
+		if err := db.Close(); err != nil {
+			t.Fatalf("db.Close: %v", err)
+		}
 
 		check := &CacheStalenessCheck{}
 		results := check.Run(tickDir, scanOf(tickDir))

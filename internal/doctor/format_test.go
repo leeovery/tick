@@ -1,19 +1,16 @@
 package doctor
 
 import (
-	"bytes"
 	"testing"
 )
 
 func TestFormatReport(t *testing.T) {
 	t.Run("it formats zero results as empty output with 'No issues found.' summary", func(t *testing.T) {
 		report := DiagnosticReport{}
-		var buf bytes.Buffer
-
-		FormatReport(&buf, report)
+		got := FormatReport(report)
 
 		want := "No issues found.\n"
-		if got := buf.String(); got != want {
+		if got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}
 	})
@@ -24,12 +21,10 @@ func TestFormatReport(t *testing.T) {
 				{Name: "Cache", Passed: true, Severity: SeverityError},
 			},
 		}
-		var buf bytes.Buffer
-
-		FormatReport(&buf, report)
+		got := FormatReport(report)
 
 		want := "✓ Cache: OK\n\nNo issues found.\n"
-		if got := buf.String(); got != want {
+		if got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}
 	})
@@ -42,12 +37,10 @@ func TestFormatReport(t *testing.T) {
 				{Name: "ID uniqueness", Passed: true, Severity: SeverityError},
 			},
 		}
-		var buf bytes.Buffer
-
-		FormatReport(&buf, report)
+		got := FormatReport(report)
 
 		want := "✓ Cache: OK\n✓ JSONL syntax: OK\n✓ ID uniqueness: OK\n\nNo issues found.\n"
-		if got := buf.String(); got != want {
+		if got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}
 	})
@@ -58,12 +51,10 @@ func TestFormatReport(t *testing.T) {
 				{Name: "Orphaned reference", Passed: false, Severity: SeverityError, Details: "tick-a1b2c3 references non-existent parent tick-missing", Suggestion: "Manual fix required"},
 			},
 		}
-		var buf bytes.Buffer
-
-		FormatReport(&buf, report)
+		got := FormatReport(report)
 
 		want := "✗ Orphaned reference: tick-a1b2c3 references non-existent parent tick-missing\n  → Manual fix required\n\n1 issue found.\n"
-		if got := buf.String(); got != want {
+		if got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}
 	})
@@ -74,12 +65,10 @@ func TestFormatReport(t *testing.T) {
 				{Name: "JSONL syntax", Passed: false, Severity: SeverityError, Details: "line 42: invalid JSON"},
 			},
 		}
-		var buf bytes.Buffer
-
-		FormatReport(&buf, report)
+		got := FormatReport(report)
 
 		want := "✗ JSONL syntax: line 42: invalid JSON\n\n1 issue found.\n"
-		if got := buf.String(); got != want {
+		if got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}
 	})
@@ -91,12 +80,10 @@ func TestFormatReport(t *testing.T) {
 				{Name: "JSONL syntax", Passed: false, Severity: SeverityError, Details: "line 5: bad JSON", Suggestion: "Manual fix required"},
 			},
 		}
-		var buf bytes.Buffer
-
-		FormatReport(&buf, report)
+		got := FormatReport(report)
 
 		want := "✗ Cache: stale\n  → Run tick rebuild\n✗ JSONL syntax: line 5: bad JSON\n  → Manual fix required\n\n2 issues found.\n"
-		if got := buf.String(); got != want {
+		if got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}
 	})
@@ -109,12 +96,10 @@ func TestFormatReport(t *testing.T) {
 				{Name: "Orphaned reference", Passed: false, Severity: SeverityError, Details: "tick-ccc333 orphaned", Suggestion: "Fix it"},
 			},
 		}
-		var buf bytes.Buffer
-
-		FormatReport(&buf, report)
+		got := FormatReport(report)
 
 		want := "✗ Orphaned reference: tick-aaa111 orphaned\n  → Fix it\n✗ Orphaned reference: tick-bbb222 orphaned\n  → Fix it\n✗ Orphaned reference: tick-ccc333 orphaned\n  → Fix it\n\n3 issues found.\n"
-		if got := buf.String(); got != want {
+		if got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}
 	})
@@ -126,12 +111,10 @@ func TestFormatReport(t *testing.T) {
 				{Name: "JSONL syntax", Passed: false, Severity: SeverityError, Details: "bad JSON"},
 			},
 		}
-		var buf bytes.Buffer
-
-		FormatReport(&buf, report)
+		got := FormatReport(report)
 
 		want := "✓ Cache: OK\n✗ JSONL syntax: bad JSON\n\n1 issue found.\n"
-		if got := buf.String(); got != want {
+		if got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}
 	})
@@ -144,12 +127,10 @@ func TestFormatReport(t *testing.T) {
 				{Name: "C", Passed: false, Severity: SeverityWarning, Details: "fail c"},
 			},
 		}
-		var buf bytes.Buffer
-
-		FormatReport(&buf, report)
+		got := FormatReport(report)
 
 		want := "✗ A: fail a\n✗ B: fail b\n✗ C: fail c\n\n3 issues found.\n"
-		if got := buf.String(); got != want {
+		if got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}
 	})
@@ -161,12 +142,10 @@ func TestFormatReport(t *testing.T) {
 				{Name: "JSONL", Passed: true, Severity: SeverityError},
 			},
 		}
-		var buf bytes.Buffer
-
-		FormatReport(&buf, report)
+		got := FormatReport(report)
 
 		want := "✓ Cache: OK\n✓ JSONL: OK\n\nNo issues found.\n"
-		if got := buf.String(); got != want {
+		if got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}
 	})
@@ -178,12 +157,10 @@ func TestFormatReport(t *testing.T) {
 				{Name: "Parent done", Passed: false, Severity: SeverityWarning, Details: "suspicious"},
 			},
 		}
-		var buf bytes.Buffer
-
-		FormatReport(&buf, report)
+		got := FormatReport(report)
 
 		want := "✗ Cache: stale\n✗ Parent done: suspicious\n\n2 issues found.\n"
-		if got := buf.String(); got != want {
+		if got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}
 	})
@@ -197,12 +174,10 @@ func TestFormatReport(t *testing.T) {
 				{Name: "Delta", Passed: false, Severity: SeverityWarning, Details: "warn"},
 			},
 		}
-		var buf bytes.Buffer
-
-		FormatReport(&buf, report)
+		got := FormatReport(report)
 
 		want := "✓ Alpha: OK\n✗ Beta: broken\n✓ Gamma: OK\n✗ Delta: warn\n\n2 issues found.\n"
-		if got := buf.String(); got != want {
+		if got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}
 	})

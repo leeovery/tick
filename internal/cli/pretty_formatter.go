@@ -3,7 +3,6 @@ package cli
 import (
 	"cmp"
 	"fmt"
-	"io"
 	"strconv"
 	"strings"
 	"time"
@@ -42,20 +41,20 @@ type treeStyle struct {
 // and a node's children.
 type treeShape[T any] struct {
 	style    treeStyle
-	line     func(w io.Writer, node T, prefix string, depth int)
+	line     func(w *strings.Builder, node T, prefix string, depth int)
 	children func(node T) []T
 }
 
 // write renders nodes, and their children beneath each, with box-drawing
 // connectors. Each node is preceded by a newline.
-func (s treeShape[T]) write(w io.Writer, nodes []T, prefix string, depth int) {
+func (s treeShape[T]) write(w *strings.Builder, nodes []T, prefix string, depth int) {
 	for i, node := range nodes {
 		isLast := i == len(nodes)-1
 		connector := s.style.mid
 		if isLast {
 			connector = s.style.last
 		}
-		fmt.Fprint(w, "\n")
+		w.WriteString("\n")
 		s.line(w, node, prefix+connector, depth)
 
 		kids := s.children(node)
@@ -363,8 +362,8 @@ var cascadeTree = treeShape[*cascadeNode]{
 		childMid:  "\u2502  ",
 		childLast: "   ",
 	},
-	line: func(w io.Writer, n *cascadeNode, prefix string, _ int) {
-		fmt.Fprintf(w, "%s %s", prefix, n.text)
+	line: func(w *strings.Builder, n *cascadeNode, prefix string, _ int) {
+		w.WriteString(prefix + " " + n.text)
 	},
 	children: func(n *cascadeNode) []*cascadeNode {
 		return n.children
@@ -434,9 +433,9 @@ func (f *PrettyFormatter) formatFocusedDepTree(result DepTreeResult) string {
 
 // writeDepTreeTaskLine writes a single task line: {prefix}{id}  {title} ({status}).
 // The title is truncated to fit within depTreeLineWidth.
-func writeDepTreeTaskLine(w io.Writer, task DepTreeTask, prefix string, depth int) {
+func writeDepTreeTaskLine(w *strings.Builder, task DepTreeTask, prefix string, depth int) {
 	title := truncateDepTreeTitle(task.Title, depth)
-	fmt.Fprintf(w, "%s%s  %s (%s)", prefix, task.ID, title, task.Status)
+	w.WriteString(prefix + task.ID + "  " + title + " (" + task.Status + ")")
 }
 
 // depTree draws dependency trees with box-drawing characters.
@@ -447,7 +446,7 @@ var depTree = treeShape[DepTreeNode]{
 		childMid:  "│   ",
 		childLast: "    ",
 	},
-	line: func(w io.Writer, node DepTreeNode, prefix string, depth int) {
+	line: func(w *strings.Builder, node DepTreeNode, prefix string, depth int) {
 		writeDepTreeTaskLine(w, node.Task, prefix, depth)
 	},
 	children: func(node DepTreeNode) []DepTreeNode {

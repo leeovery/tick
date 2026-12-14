@@ -2,7 +2,10 @@ package storage
 
 import (
 	"bytes"
+	"context"
 	"database/sql"
+	"database/sql/driver"
+	"errors"
 	"log"
 	"os"
 	"path/filepath"
@@ -27,6 +30,18 @@ func corruptCache(t *testing.T, tickDir string) {
 }
 
 func noopQuery(*sql.DB) error { return nil }
+
+var errCloseFailed = errors.New("disk I/O error")
+
+// closeFailingConnector is a database that opens no connection and fails to
+// close: sql.DB.Close returns the error of a connector's own Close.
+type closeFailingConnector struct{}
+
+func (closeFailingConnector) Connect(context.Context) (driver.Conn, error) {
+	return nil, errors.New("no connection")
+}
+func (closeFailingConnector) Driver() driver.Driver { return nil }
+func (closeFailingConnector) Close() error          { return errCloseFailed }
 
 // captureGlobalLog sends the log package's output to a buffer until the test
 // ends, so a test can see that nothing reaches it.
@@ -86,6 +101,41 @@ func TestStoreWarnings(t *testing.T) {
 		want := "could not update cache.db after the write: clear task_transitions: attempt to write a readonly database (1032)"
 		if len(warnings) != 1 || warnings[0] != want {
 			t.Errorf("warnings = %q, want [%q]", warnings, want)
+		}
+	})
+
+	t.Run("it warns of a cache that fails to close after a write, and the write stands", func(t *testing.T) {
+		tickDir := setupTickDirWithTasks(t, warningsTestTasks())
+		var warnings []string
+		store, err := NewStore(tickDir, WithWarnings(func(msg string) { warnings = append(warnings, msg) }))
+		if err != nil {
+			t.Fatalf("NewStore: %v", err)
+		}
+		added := task.Task{ID: "tick-bbbbbb", Title: "Added", Status: task.StatusOpen, Priority: 2,
+			Created: time.Date(2026, 12, 14, 10, 0, 0, 0, time.UTC), Updated: time.Date(2026, 12, 14, 10, 0, 0, 0, time.UTC)}
+		err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
+			return append(tasks, added), nil
+		})
+		if err != nil {
+			t.Fatalf("Mutate = %v, want nil", err)
+		}
+		if err := store.cache.close(); err != nil {
+			t.Fatalf("close the real cache: %v", err)
+		}
+		store.cache = &cache{db: sql.OpenDB(closeFailingConnector{}), path: store.cachePath}
+
+		store.Close()
+
+		want := "could not close cache.db: disk I/O error"
+		if len(warnings) != 1 || warnings[0] != want {
+			t.Errorf("warnings = %q, want [%q]", warnings, want)
+		}
+		_, tasks, err := store.readJSONL()
+		if err != nil {
+			t.Fatalf("read tasks.jsonl: %v", err)
+		}
+		if len(tasks) != 2 || tasks[1].ID != added.ID {
+			t.Errorf("tasks.jsonl holds %v, want the added task kept", tasks)
 		}
 	})
 

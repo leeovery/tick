@@ -789,8 +789,8 @@ func TestTTYDetection(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to create pipe: %v", err)
 		}
-		defer r.Close()
-		defer w.Close()
+		defer func() { _ = r.Close() }()
+		defer func() { _ = w.Close() }()
 
 		if DetectTTY(w) {
 			t.Error("pipe should not be detected as TTY")
