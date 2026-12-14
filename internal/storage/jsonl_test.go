@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 	"github.com/leeovery/tick/internal/testutil"
 )
 
@@ -95,24 +96,9 @@ func TestWriteJSONL(t *testing.T) {
 		dir := t.TempDir()
 		path := filepath.Join(dir, "tasks.jsonl")
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{
-				ID:       "tick-a1b2c3",
-				Title:    "First task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
-			{
-				ID:       "tick-d4e5f6",
-				Title:    "Second task",
-				Status:   task.StatusDone,
-				Priority: 1,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-a1b2c3", tasktest.Titled("First task")),
+			tasktest.New("tick-d4e5f6", tasktest.Titled("Second task"), tasktest.Done(), tasktest.Prioritised(1)),
 		}
 
 		if err := WriteJSONL(path, tasks); err != nil {
@@ -231,9 +217,8 @@ func TestReadJSONL(t *testing.T) {
 
 func TestRoundTrip(t *testing.T) {
 	t.Run("it round-trips the creation sequence byte-identically", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		original := []task.Task{
-			{ID: "tick-a1b2c3", Title: "Sequenced", Status: task.StatusOpen, Priority: 2, Seq: 7, Created: created, Updated: created},
+			tasktest.New("tick-a1b2c3", tasktest.Titled("Sequenced"), tasktest.Sequenced(7)),
 		}
 
 		first, err := MarshalJSONL(original)
@@ -420,18 +405,9 @@ func TestAtomicWrite(t *testing.T) {
 		dir := t.TempDir()
 		path := filepath.Join(dir, "tasks.jsonl")
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-
 		// Write initial content
 		initial := []task.Task{
-			{
-				ID:       "tick-a1b2c3",
-				Title:    "Original task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-a1b2c3", tasktest.Titled("Original task")),
 		}
 		if err := WriteJSONL(path, initial); err != nil {
 			t.Fatalf("initial WriteJSONL returned error: %v", err)
@@ -448,14 +424,7 @@ func TestAtomicWrite(t *testing.T) {
 
 		// Write new content (atomic overwrite)
 		updated := []task.Task{
-			{
-				ID:       "tick-d4e5f6",
-				Title:    "Updated task",
-				Status:   task.StatusDone,
-				Priority: 1,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-d4e5f6", tasktest.Titled("Updated task"), tasktest.Done(), tasktest.Prioritised(1)),
 		}
 		if err := WriteJSONL(path, updated); err != nil {
 			t.Fatalf("updated WriteJSONL returned error: %v", err)
@@ -490,16 +459,8 @@ func TestAtomicWrite(t *testing.T) {
 		// Instead, test that writing to a non-existent directory fails gracefully
 		path := filepath.Join(t.TempDir(), "nonexistent-dir", "tasks.jsonl")
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{
-				ID:       "tick-a1b2c3",
-				Title:    "Task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-a1b2c3", tasktest.Titled("Task")),
 		}
 
 		err := WriteJSONL(path, tasks)
@@ -728,24 +689,9 @@ func assertParseError(t *testing.T, content, prefix, badLine string) {
 
 func TestMarshalJSONL(t *testing.T) {
 	t.Run("it serializes tasks to JSONL bytes", func(t *testing.T) {
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{
-				ID:       "tick-a1b2c3",
-				Title:    "First task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
-			{
-				ID:       "tick-d4e5f6",
-				Title:    "Second task",
-				Status:   task.StatusDone,
-				Priority: 1,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-a1b2c3", tasktest.Titled("First task")),
+			tasktest.New("tick-d4e5f6", tasktest.Titled("Second task"), tasktest.Done(), tasktest.Prioritised(1)),
 		}
 
 		data, err := MarshalJSONL(tasks)
@@ -782,18 +728,18 @@ func TestMarshalJSONL(t *testing.T) {
 		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
 
 		original := []task.Task{
-			{
-				ID:          "tick-a1b2c3",
-				Title:       "Full task",
-				Status:      task.StatusDone,
-				Priority:    1,
-				Description: "Description here",
-				BlockedBy:   []task.ID{"tick-x1y2z3"},
-				Parent:      "tick-p1a2b3",
-				Created:     created,
-				Updated:     updated,
-				Closed:      &closed,
-			},
+			tasktest.New(
+				"tick-a1b2c3",
+				tasktest.Titled("Full task"),
+				tasktest.Done(),
+				tasktest.Prioritised(1),
+				tasktest.Described("Description here"),
+				tasktest.ChildOf("tick-p1a2b3"),
+				tasktest.BlockedBy("tick-x1y2z3"),
+				tasktest.CreatedAt(created),
+				tasktest.UpdatedAt(updated),
+				tasktest.ClosedAt(closed),
+			),
 		}
 
 		data, err := MarshalJSONL(original)

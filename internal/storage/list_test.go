@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 )
 
 // listWorld is a project holding every shape a list filter tells apart:
@@ -40,31 +41,186 @@ func listWorld() []task.Task {
 	at := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 	sec := func(n int) time.Time { return at.Add(time.Duration(n) * time.Second) }
 	return []task.Task{
-		{ID: "tick-a00001", Title: "Epic", Status: task.StatusOpen, Priority: 1, Type: task.TypeFeature, Tags: []string{"backend"}, Created: sec(0), Updated: sec(0)},
-		{ID: "tick-a00002", Title: "Login", Status: task.StatusOpen, Priority: 2, Type: task.TypeBug, Tags: []string{"api", "backend"}, Parent: "tick-a00001", Created: sec(1), Updated: sec(1)},
-		{ID: "tick-a00003", Title: "Search", Status: task.StatusInProgress, Priority: 2, Type: task.TypeFeature, Tags: []string{"frontend"}, Parent: "tick-a00001", Created: sec(2), Updated: sec(2)},
-		{ID: "tick-a00004", Title: "Form", Status: task.StatusDone, Priority: 3, Type: task.TypeTask, Tags: []string{"api"}, Parent: "tick-a00002", Created: sec(3), Updated: sec(3), Closed: new(sec(3))},
-		{ID: "tick-a00005", Title: "Deploy", Status: task.StatusOpen, Priority: 0, Type: task.TypeChore, BlockedBy: []task.ID{"tick-a00006"}, Created: sec(4), Updated: sec(4)},
-		{ID: "tick-a00006", Title: "Infra", Status: task.StatusOpen, Priority: 2, Created: sec(5), Updated: sec(5)},
-		{ID: "tick-a00007", Title: "Gated epic", Status: task.StatusOpen, Priority: 2, BlockedBy: []task.ID{"tick-a00006"}, Created: sec(6), Updated: sec(6)},
-		{ID: "tick-a00008", Title: "Under gated", Status: task.StatusOpen, Priority: 2, Parent: "tick-a00007", Created: sec(7), Updated: sec(7)},
-		{ID: "tick-a00009", Title: "Old", Status: task.StatusCancelled, Priority: 4, Created: sec(8), Updated: sec(8), Closed: new(sec(8))},
-		{ID: "tick-a00010", Title: "Unblocked", Status: task.StatusOpen, Priority: 3, BlockedBy: []task.ID{"tick-a00004"}, Created: sec(9), Updated: sec(9)},
-		{ID: "tick-a00011", Title: "Deep", Status: task.StatusOpen, Priority: 3, Parent: "tick-a00012", Created: sec(10), Updated: sec(10)},
-		{ID: "tick-a00012", Title: "Middle", Status: task.StatusOpen, Priority: 3, Parent: "tick-a00007", Created: sec(11), Updated: sec(11)},
-		{ID: "tick-a00013", Title: "Started", Status: task.StatusInProgress, Priority: 1, BlockedBy: []task.ID{"tick-a00006"}, Created: sec(12), Updated: sec(12)},
-		{ID: "tick-a00014", Title: "Done held", Status: task.StatusDone, Priority: 4, BlockedBy: []task.ID{"tick-a00006"}, Created: sec(13), Updated: sec(13), Closed: new(sec(13))},
-		{ID: "tick-a00015", Title: "Dropped held", Status: task.StatusCancelled, Priority: 4, BlockedBy: []task.ID{"tick-a00006"}, Created: sec(14), Updated: sec(14), Closed: new(sec(14))},
-		{ID: "tick-a00016", Title: "Done gated", Status: task.StatusDone, Priority: 4, Parent: "tick-a00007", Created: sec(15), Updated: sec(15), Closed: new(sec(15))},
-		{ID: "tick-a00017", Title: "Closed epic", Status: task.StatusDone, Priority: 4, Created: sec(16), Updated: sec(16), Closed: new(sec(16))},
-		{ID: "tick-a00018", Title: "Live child", Status: task.StatusOpen, Priority: 4, Parent: "tick-a00017", Created: sec(17), Updated: sec(17)},
-		{ID: "tick-a00019", Title: "Past dropped", Status: task.StatusOpen, Priority: 4, BlockedBy: []task.ID{"tick-a00009"}, Created: sec(18), Updated: sec(18)},
-		{ID: "tick-a00020", Title: "Dropped gate", Status: task.StatusOpen, Priority: 4, BlockedBy: []task.ID{"tick-a00009"}, Created: sec(19), Updated: sec(19)},
-		{ID: "tick-a00021", Title: "Under dropped", Status: task.StatusOpen, Priority: 4, Parent: "tick-a00020", Created: sec(20), Updated: sec(20)},
-		{ID: "tick-a00022", Title: "Done gate", Status: task.StatusOpen, Priority: 4, BlockedBy: []task.ID{"tick-a00004"}, Created: sec(21), Updated: sec(21)},
-		{ID: "tick-a00023", Title: "Under done", Status: task.StatusOpen, Priority: 4, Parent: "tick-a00022", Created: sec(22), Updated: sec(22)},
-		{ID: "tick-a00024", Title: "Busy epic", Status: task.StatusInProgress, Priority: 4, Created: sec(23), Updated: sec(23)},
-		{ID: "tick-a00025", Title: "Busy child", Status: task.StatusInProgress, Priority: 4, Parent: "tick-a00024", Created: sec(24), Updated: sec(24)},
+		tasktest.New(
+			"tick-a00001",
+			tasktest.Titled("Epic"),
+			tasktest.Prioritised(1),
+			tasktest.OfType(task.TypeFeature),
+			tasktest.Tagged("backend"),
+			tasktest.CreatedAt(sec(0)),
+		),
+		tasktest.New(
+			"tick-a00002",
+			tasktest.Titled("Login"),
+			tasktest.OfType(task.TypeBug),
+			tasktest.ChildOf("tick-a00001"),
+			tasktest.Tagged("api", "backend"),
+			tasktest.CreatedAt(sec(1)),
+		),
+		tasktest.New(
+			"tick-a00003",
+			tasktest.Titled("Search"),
+			tasktest.InProgress(),
+			tasktest.OfType(task.TypeFeature),
+			tasktest.ChildOf("tick-a00001"),
+			tasktest.Tagged("frontend"),
+			tasktest.CreatedAt(sec(2)),
+		),
+		tasktest.New(
+			"tick-a00004",
+			tasktest.Titled("Form"),
+			tasktest.Done(),
+			tasktest.Prioritised(3),
+			tasktest.OfType(task.TypeTask),
+			tasktest.ChildOf("tick-a00002"),
+			tasktest.Tagged("api"),
+			tasktest.CreatedAt(sec(3)),
+		),
+		tasktest.New(
+			"tick-a00005",
+			tasktest.Titled("Deploy"),
+			tasktest.Prioritised(0),
+			tasktest.OfType(task.TypeChore),
+			tasktest.BlockedBy("tick-a00006"),
+			tasktest.CreatedAt(sec(4)),
+		),
+		tasktest.New("tick-a00006", tasktest.Titled("Infra"), tasktest.CreatedAt(sec(5))),
+		tasktest.New(
+			"tick-a00007",
+			tasktest.Titled("Gated epic"),
+			tasktest.BlockedBy("tick-a00006"),
+			tasktest.CreatedAt(sec(6)),
+		),
+		tasktest.New(
+			"tick-a00008",
+			tasktest.Titled("Under gated"),
+			tasktest.ChildOf("tick-a00007"),
+			tasktest.CreatedAt(sec(7)),
+		),
+		tasktest.New(
+			"tick-a00009",
+			tasktest.Titled("Old"),
+			tasktest.Cancelled(),
+			tasktest.Prioritised(4),
+			tasktest.CreatedAt(sec(8)),
+		),
+		tasktest.New(
+			"tick-a00010",
+			tasktest.Titled("Unblocked"),
+			tasktest.Prioritised(3),
+			tasktest.BlockedBy("tick-a00004"),
+			tasktest.CreatedAt(sec(9)),
+		),
+		tasktest.New(
+			"tick-a00011",
+			tasktest.Titled("Deep"),
+			tasktest.Prioritised(3),
+			tasktest.ChildOf("tick-a00012"),
+			tasktest.CreatedAt(sec(10)),
+		),
+		tasktest.New(
+			"tick-a00012",
+			tasktest.Titled("Middle"),
+			tasktest.Prioritised(3),
+			tasktest.ChildOf("tick-a00007"),
+			tasktest.CreatedAt(sec(11)),
+		),
+		tasktest.New(
+			"tick-a00013",
+			tasktest.Titled("Started"),
+			tasktest.InProgress(),
+			tasktest.Prioritised(1),
+			tasktest.BlockedBy("tick-a00006"),
+			tasktest.CreatedAt(sec(12)),
+		),
+		tasktest.New(
+			"tick-a00014",
+			tasktest.Titled("Done held"),
+			tasktest.Done(),
+			tasktest.Prioritised(4),
+			tasktest.BlockedBy("tick-a00006"),
+			tasktest.CreatedAt(sec(13)),
+		),
+		tasktest.New(
+			"tick-a00015",
+			tasktest.Titled("Dropped held"),
+			tasktest.Cancelled(),
+			tasktest.Prioritised(4),
+			tasktest.BlockedBy("tick-a00006"),
+			tasktest.CreatedAt(sec(14)),
+		),
+		tasktest.New(
+			"tick-a00016",
+			tasktest.Titled("Done gated"),
+			tasktest.Done(),
+			tasktest.Prioritised(4),
+			tasktest.ChildOf("tick-a00007"),
+			tasktest.CreatedAt(sec(15)),
+		),
+		tasktest.New(
+			"tick-a00017",
+			tasktest.Titled("Closed epic"),
+			tasktest.Done(),
+			tasktest.Prioritised(4),
+			tasktest.CreatedAt(sec(16)),
+		),
+		tasktest.New(
+			"tick-a00018",
+			tasktest.Titled("Live child"),
+			tasktest.Prioritised(4),
+			tasktest.ChildOf("tick-a00017"),
+			tasktest.CreatedAt(sec(17)),
+		),
+		tasktest.New(
+			"tick-a00019",
+			tasktest.Titled("Past dropped"),
+			tasktest.Prioritised(4),
+			tasktest.BlockedBy("tick-a00009"),
+			tasktest.CreatedAt(sec(18)),
+		),
+		tasktest.New(
+			"tick-a00020",
+			tasktest.Titled("Dropped gate"),
+			tasktest.Prioritised(4),
+			tasktest.BlockedBy("tick-a00009"),
+			tasktest.CreatedAt(sec(19)),
+		),
+		tasktest.New(
+			"tick-a00021",
+			tasktest.Titled("Under dropped"),
+			tasktest.Prioritised(4),
+			tasktest.ChildOf("tick-a00020"),
+			tasktest.CreatedAt(sec(20)),
+		),
+		tasktest.New(
+			"tick-a00022",
+			tasktest.Titled("Done gate"),
+			tasktest.Prioritised(4),
+			tasktest.BlockedBy("tick-a00004"),
+			tasktest.CreatedAt(sec(21)),
+		),
+		tasktest.New(
+			"tick-a00023",
+			tasktest.Titled("Under done"),
+			tasktest.Prioritised(4),
+			tasktest.ChildOf("tick-a00022"),
+			tasktest.CreatedAt(sec(22)),
+		),
+		tasktest.New(
+			"tick-a00024",
+			tasktest.Titled("Busy epic"),
+			tasktest.InProgress(),
+			tasktest.Prioritised(4),
+			tasktest.CreatedAt(sec(23)),
+		),
+		tasktest.New(
+			"tick-a00025",
+			tasktest.Titled("Busy child"),
+			tasktest.InProgress(),
+			tasktest.Prioritised(4),
+			tasktest.ChildOf("tick-a00024"),
+			tasktest.CreatedAt(sec(24)),
+		),
 	}
 }
 
@@ -205,10 +361,22 @@ func TestStoreListOrder(t *testing.T) {
 	t.Run("it breaks a creation-time tie by sequence, then by ID", func(t *testing.T) {
 		at := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		store := openListStore(t, []task.Task{
-			{ID: "tick-ccc001", Title: "Second made", Status: task.StatusOpen, Priority: 2, Seq: 2, Created: at, Updated: at},
-			{ID: "tick-ccc009", Title: "First made", Status: task.StatusOpen, Priority: 2, Seq: 1, Created: at, Updated: at},
-			{ID: "tick-bbb009", Title: "Same seq, later ID", Status: task.StatusOpen, Priority: 3, Seq: 5, Created: at, Updated: at},
-			{ID: "tick-bbb001", Title: "Same seq, earlier ID", Status: task.StatusOpen, Priority: 3, Seq: 5, Created: at, Updated: at},
+			tasktest.New("tick-ccc001", tasktest.Titled("Second made"), tasktest.Sequenced(2), tasktest.CreatedAt(at)),
+			tasktest.New("tick-ccc009", tasktest.Titled("First made"), tasktest.Sequenced(1), tasktest.CreatedAt(at)),
+			tasktest.New(
+				"tick-bbb009",
+				tasktest.Titled("Same seq, later ID"),
+				tasktest.Prioritised(3),
+				tasktest.Sequenced(5),
+				tasktest.CreatedAt(at),
+			),
+			tasktest.New(
+				"tick-bbb001",
+				tasktest.Titled("Same seq, earlier ID"),
+				tasktest.Prioritised(3),
+				tasktest.Sequenced(5),
+				tasktest.CreatedAt(at),
+			),
 		})
 
 		got := listIDs(t, store, ListFilter{})
@@ -223,8 +391,18 @@ func TestStoreListUnderALoopedParent(t *testing.T) {
 	t.Run("it leaves the parent out of its own descendants when a hand edit loops the parent chain", func(t *testing.T) {
 		at := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		store := openListStore(t, []task.Task{
-			{ID: "tick-ddd001", Title: "Loop start", Status: task.StatusOpen, Priority: 2, Parent: "tick-ddd002", Created: at, Updated: at},
-			{ID: "tick-ddd002", Title: "Loop end", Status: task.StatusOpen, Priority: 2, Parent: "tick-ddd001", Created: at, Updated: at},
+			tasktest.New(
+				"tick-ddd001",
+				tasktest.Titled("Loop start"),
+				tasktest.ChildOf("tick-ddd002"),
+				tasktest.CreatedAt(at),
+			),
+			tasktest.New(
+				"tick-ddd002",
+				tasktest.Titled("Loop end"),
+				tasktest.ChildOf("tick-ddd001"),
+				tasktest.CreatedAt(at),
+			),
 		})
 
 		got := listIDs(t, store, ListFilter{Parent: "tick-ddd001"})

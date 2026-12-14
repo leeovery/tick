@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/leeovery/tick/internal/task"
+	"github.com/leeovery/tick/internal/task/tasktest"
 	_ "modernc.org/sqlite"
 )
 
@@ -218,10 +219,9 @@ func TestCacheRebuild(t *testing.T) {
 		}
 		defer func() { _ = cache.close() }()
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{ID: "tick-bbb222", Title: "Second", Status: task.StatusOpen, Priority: 2, Seq: 2, Created: created, Updated: created},
-			{ID: "tick-aaa111", Title: "First", Status: task.StatusOpen, Priority: 2, Seq: 9, Created: created, Updated: created},
+			tasktest.New("tick-bbb222", tasktest.Titled("Second"), tasktest.Sequenced(2)),
+			tasktest.New("tick-aaa111", tasktest.Titled("First"), tasktest.Sequenced(9)),
 		}
 		if err := cache.rebuild(t.Context(), tasks, []byte("seq")); err != nil {
 			t.Fatalf("rebuild returned error: %v", err)
@@ -253,19 +253,19 @@ func TestCacheRebuild(t *testing.T) {
 		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
 
 		tasks := []task.Task{
-			{
-				ID:          "tick-a1b2c3",
-				Title:       "Full task",
-				Status:      task.StatusInProgress,
-				Priority:    1,
-				Type:        "feature",
-				Description: "Detailed description",
-				BlockedBy:   []task.ID{"tick-x1y2z3"},
-				Parent:      "tick-p1a2b3",
-				Created:     created,
-				Updated:     updated,
-				Closed:      &closed,
-			},
+			tasktest.New(
+				"tick-a1b2c3",
+				tasktest.Titled("Full task"),
+				tasktest.InProgress(),
+				tasktest.Prioritised(1),
+				tasktest.OfType("feature"),
+				tasktest.Described("Detailed description"),
+				tasktest.ChildOf("tick-p1a2b3"),
+				tasktest.BlockedBy("tick-x1y2z3"),
+				tasktest.CreatedAt(created),
+				tasktest.UpdatedAt(updated),
+				tasktest.ClosedAt(closed),
+			),
 		}
 
 		rawJSONL := []byte(`{"id":"tick-a1b2c3","title":"Full task"}`)
@@ -329,17 +329,12 @@ func TestCacheRebuild(t *testing.T) {
 		}
 		defer func() { _ = cache.close() }()
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{
-				ID:        "tick-a1b2c3",
-				Title:     "Task with deps",
-				Status:    task.StatusOpen,
-				Priority:  2,
-				BlockedBy: []task.ID{"tick-d4e5f6", "tick-g7h8i9"},
-				Created:   created,
-				Updated:   created,
-			},
+			tasktest.New(
+				"tick-a1b2c3",
+				tasktest.Titled("Task with deps"),
+				tasktest.BlockedBy("tick-d4e5f6", "tick-g7h8i9"),
+			),
 		}
 
 		if err := cache.rebuild(t.Context(), tasks, []byte("raw")); err != nil {
@@ -387,17 +382,8 @@ func TestCacheRebuild(t *testing.T) {
 		}
 		defer func() { _ = cache.close() }()
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{
-				ID:       "tick-a1b2c3",
-				Title:    "Typed task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Type:     "bug",
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-a1b2c3", tasktest.Titled("Typed task"), tasktest.OfType("bug")),
 		}
 
 		if err := cache.rebuild(t.Context(), tasks, []byte("raw")); err != nil {
@@ -424,16 +410,8 @@ func TestCacheRebuild(t *testing.T) {
 		}
 		defer func() { _ = cache.close() }()
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{
-				ID:       "tick-a1b2c3",
-				Title:    "No type task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-a1b2c3", tasktest.Titled("No type task")),
 		}
 
 		if err := cache.rebuild(t.Context(), tasks, []byte("raw")); err != nil {
@@ -488,17 +466,8 @@ func TestCacheRebuild(t *testing.T) {
 		}
 		defer func() { _ = cache.close() }()
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{
-				ID:       "tick-a1b2c3",
-				Title:    "Tagged task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Tags:     []string{"frontend", "urgent", "v2"},
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-a1b2c3", tasktest.Titled("Tagged task"), tasktest.Tagged("frontend", "urgent", "v2")),
 		}
 
 		if err := cache.rebuild(t.Context(), tasks, []byte("raw")); err != nil {
@@ -549,16 +518,8 @@ func TestCacheRebuild(t *testing.T) {
 		}
 		defer func() { _ = cache.close() }()
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{
-				ID:       "tick-a1b2c3",
-				Title:    "Untagged task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-a1b2c3", tasktest.Titled("Untagged task")),
 		}
 
 		if err := cache.rebuild(t.Context(), tasks, []byte("raw")); err != nil {
@@ -585,19 +546,9 @@ func TestCacheRebuild(t *testing.T) {
 		}
 		defer func() { _ = cache.close() }()
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-
 		// First rebuild with tags
 		tasksV1 := []task.Task{
-			{
-				ID:       "tick-a1b2c3",
-				Title:    "Tagged task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Tags:     []string{"frontend", "urgent"},
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-a1b2c3", tasktest.Titled("Tagged task"), tasktest.Tagged("frontend", "urgent")),
 		}
 		if err := cache.rebuild(t.Context(), tasksV1, []byte("v1")); err != nil {
 			t.Fatalf("first rebuild returned error: %v", err)
@@ -605,15 +556,7 @@ func TestCacheRebuild(t *testing.T) {
 
 		// Second rebuild with different tags (old ones should be gone)
 		tasksV2 := []task.Task{
-			{
-				ID:       "tick-a1b2c3",
-				Title:    "Tagged task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Tags:     []string{"backend"},
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-a1b2c3", tasktest.Titled("Tagged task"), tasktest.Tagged("backend")),
 		}
 		if err := cache.rebuild(t.Context(), tasksV2, []byte("v2")); err != nil {
 			t.Fatalf("second rebuild returned error: %v", err)
@@ -648,17 +591,12 @@ func TestCacheRebuild(t *testing.T) {
 		}
 		defer func() { _ = cache.close() }()
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{
-				ID:       "tick-a1b2c3",
-				Title:    "Task with refs",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Refs:     []string{"https://github.com/org/repo/issues/1", "docs/spec.md"},
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New(
+				"tick-a1b2c3",
+				tasktest.Titled("Task with refs"),
+				tasktest.Referencing("https://github.com/org/repo/issues/1", "docs/spec.md"),
+			),
 		}
 
 		if err := cache.rebuild(t.Context(), tasks, []byte("raw")); err != nil {
@@ -709,16 +647,8 @@ func TestCacheRebuild(t *testing.T) {
 		}
 		defer func() { _ = cache.close() }()
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{
-				ID:       "tick-a1b2c3",
-				Title:    "No refs task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-a1b2c3", tasktest.Titled("No refs task")),
 		}
 
 		if err := cache.rebuild(t.Context(), tasks, []byte("raw")); err != nil {
@@ -745,19 +675,13 @@ func TestCacheRebuild(t *testing.T) {
 		}
 		defer func() { _ = cache.close() }()
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-
 		// First rebuild with refs
 		tasksV1 := []task.Task{
-			{
-				ID:       "tick-a1b2c3",
-				Title:    "Ref task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Refs:     []string{"https://old-url.com", "old-doc.md"},
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New(
+				"tick-a1b2c3",
+				tasktest.Titled("Ref task"),
+				tasktest.Referencing("https://old-url.com", "old-doc.md"),
+			),
 		}
 		if err := cache.rebuild(t.Context(), tasksV1, []byte("v1")); err != nil {
 			t.Fatalf("first rebuild returned error: %v", err)
@@ -765,15 +689,7 @@ func TestCacheRebuild(t *testing.T) {
 
 		// Second rebuild with different refs (old ones should be gone)
 		tasksV2 := []task.Task{
-			{
-				ID:       "tick-a1b2c3",
-				Title:    "Ref task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Refs:     []string{"https://new-url.com"},
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-a1b2c3", tasktest.Titled("Ref task"), tasktest.Referencing("https://new-url.com")),
 		}
 		if err := cache.rebuild(t.Context(), tasksV2, []byte("v2")); err != nil {
 			t.Fatalf("second rebuild returned error: %v", err)
@@ -808,22 +724,16 @@ func TestCacheRebuild(t *testing.T) {
 		}
 		defer func() { _ = cache.close() }()
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		note1Time := time.Date(2026, 1, 20, 9, 0, 0, 0, time.UTC)
 		note2Time := time.Date(2026, 1, 21, 14, 30, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{
-				ID:       "tick-a1b2c3",
-				Title:    "Task with notes",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Notes: []task.Note{
-					{Text: "First note", Created: note1Time},
-					{Text: "Second note", Created: note2Time},
-				},
-				Created: created,
-				Updated: created,
-			},
+			tasktest.New(
+				"tick-a1b2c3",
+				tasktest.Titled("Task with notes"),
+				tasktest.Noted(
+					task.Note{Text: "First note", Created: note1Time},
+					task.Note{Text: "Second note", Created: note2Time},
+				)),
 		}
 
 		if err := cache.rebuild(t.Context(), tasks, []byte("raw")); err != nil {
@@ -884,16 +794,8 @@ func TestCacheRebuild(t *testing.T) {
 		}
 		defer func() { _ = cache.close() }()
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{
-				ID:       "tick-a1b2c3",
-				Title:    "No notes task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-a1b2c3", tasktest.Titled("No notes task")),
 		}
 
 		if err := cache.rebuild(t.Context(), tasks, []byte("raw")); err != nil {
@@ -920,23 +822,17 @@ func TestCacheRebuild(t *testing.T) {
 		}
 		defer func() { _ = cache.close() }()
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		noteTime := time.Date(2026, 1, 20, 9, 0, 0, 0, time.UTC)
 
 		// First rebuild with notes
 		tasksV1 := []task.Task{
-			{
-				ID:       "tick-a1b2c3",
-				Title:    "Noted task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Notes: []task.Note{
-					{Text: "Old note 1", Created: noteTime},
-					{Text: "Old note 2", Created: noteTime},
-				},
-				Created: created,
-				Updated: created,
-			},
+			tasktest.New(
+				"tick-a1b2c3",
+				tasktest.Titled("Noted task"),
+				tasktest.Noted(
+					task.Note{Text: "Old note 1", Created: noteTime},
+					task.Note{Text: "Old note 2", Created: noteTime},
+				)),
 		}
 		if err := cache.rebuild(t.Context(), tasksV1, []byte("v1")); err != nil {
 			t.Fatalf("first rebuild returned error: %v", err)
@@ -944,17 +840,12 @@ func TestCacheRebuild(t *testing.T) {
 
 		// Second rebuild with different note (old ones should be gone)
 		tasksV2 := []task.Task{
-			{
-				ID:       "tick-a1b2c3",
-				Title:    "Noted task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Notes: []task.Note{
-					{Text: "New note", Created: noteTime},
-				},
-				Created: created,
-				Updated: created,
-			},
+			tasktest.New(
+				"tick-a1b2c3",
+				tasktest.Titled("Noted task"),
+				tasktest.Noted(
+					task.Note{Text: "New note", Created: noteTime},
+				)),
 		}
 		if err := cache.rebuild(t.Context(), tasksV2, []byte("v2")); err != nil {
 			t.Fatalf("second rebuild returned error: %v", err)
@@ -989,25 +880,19 @@ func TestCacheRebuild(t *testing.T) {
 		}
 		defer func() { _ = cache.close() }()
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		// Notes with timestamps out of insertion order to verify slice order is preserved
 		note1Time := time.Date(2026, 1, 22, 12, 0, 0, 0, time.UTC)
 		note2Time := time.Date(2026, 1, 20, 8, 0, 0, 0, time.UTC)
 		note3Time := time.Date(2026, 1, 21, 16, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{
-				ID:       "tick-a1b2c3",
-				Title:    "Ordered notes task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Notes: []task.Note{
-					{Text: "Note A", Created: note1Time},
-					{Text: "Note B", Created: note2Time},
-					{Text: "Note C", Created: note3Time},
-				},
-				Created: created,
-				Updated: created,
-			},
+			tasktest.New(
+				"tick-a1b2c3",
+				tasktest.Titled("Ordered notes task"),
+				tasktest.Noted(
+					task.Note{Text: "Note A", Created: note1Time},
+					task.Note{Text: "Note B", Created: note2Time},
+					task.Note{Text: "Note C", Created: note3Time},
+				)),
 		}
 
 		if err := cache.rebuild(t.Context(), tasks, []byte("raw")); err != nil {
@@ -1051,34 +936,10 @@ func TestCacheRebuild(t *testing.T) {
 		}
 		defer func() { _ = cache.close() }()
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
-			{
-				ID:       "tick-aaaaaa",
-				Title:    "Task A",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Tags:     []string{"frontend", "urgent"},
-				Created:  created,
-				Updated:  created,
-			},
-			{
-				ID:       "tick-bbbbbb",
-				Title:    "Task B",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Tags:     []string{"backend"},
-				Created:  created,
-				Updated:  created,
-			},
-			{
-				ID:       "tick-cccccc",
-				Title:    "Task C (no tags)",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Task A"), tasktest.Tagged("frontend", "urgent")),
+			tasktest.New("tick-bbbbbb", tasktest.Titled("Task B"), tasktest.Tagged("backend")),
+			tasktest.New("tick-cccccc", tasktest.Titled("Task C (no tags)")),
 		}
 
 		if err := cache.rebuild(t.Context(), tasks, []byte("raw")); err != nil {
@@ -1221,18 +1082,9 @@ func TestSchemaVersion(t *testing.T) {
 		}
 		defer func() { _ = cache.close() }()
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-
 		// First, do a valid rebuild so metadata has known values.
 		validTasks := []task.Task{
-			{
-				ID:       "tick-valid1",
-				Title:    "Valid task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-valid1", tasktest.Titled("Valid task")),
 		}
 		if err := cache.rebuild(t.Context(), validTasks, []byte("valid")); err != nil {
 			t.Fatalf("valid Rebuild returned error: %v", err)
@@ -1240,22 +1092,8 @@ func TestSchemaVersion(t *testing.T) {
 
 		// Attempt rebuild with duplicate task IDs to force transaction rollback.
 		duplicateTasks := []task.Task{
-			{
-				ID:       "tick-dup111",
-				Title:    "Dup 1",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
-			{
-				ID:       "tick-dup111",
-				Title:    "Dup 2 same ID",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-dup111", tasktest.Titled("Dup 1")),
+			tasktest.New("tick-dup111", tasktest.Titled("Dup 2 same ID")),
 		}
 		err = cache.rebuild(t.Context(), duplicateTasks, []byte("dup"))
 		if err == nil {
@@ -1407,19 +1245,9 @@ func TestCacheEdgeCases(t *testing.T) {
 		}
 		defer func() { _ = cache.close() }()
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-
 		// First rebuild with task A.
 		tasksV1 := []task.Task{
-			{
-				ID:        "tick-aaaaaa",
-				Title:     "Task A",
-				Status:    task.StatusOpen,
-				Priority:  2,
-				BlockedBy: []task.ID{"tick-bbbbbb"},
-				Created:   created,
-				Updated:   created,
-			},
+			tasktest.New("tick-aaaaaa", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-bbbbbb")),
 		}
 		if err := cache.rebuild(t.Context(), tasksV1, []byte("v1")); err != nil {
 			t.Fatalf("first rebuild returned error: %v", err)
@@ -1427,14 +1255,7 @@ func TestCacheEdgeCases(t *testing.T) {
 
 		// Second rebuild with task B (task A should be gone).
 		tasksV2 := []task.Task{
-			{
-				ID:       "tick-cccccc",
-				Title:    "Task C",
-				Status:   task.StatusDone,
-				Priority: 1,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-cccccc", tasktest.Titled("Task C"), tasktest.Done(), tasktest.Prioritised(1)),
 		}
 		if err := cache.rebuild(t.Context(), tasksV2, []byte("v2")); err != nil {
 			t.Fatalf("second rebuild returned error: %v", err)
@@ -1479,18 +1300,9 @@ func TestCacheEdgeCases(t *testing.T) {
 		}
 		defer func() { _ = cache.close() }()
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-
 		// First, insert valid data.
 		validTasks := []task.Task{
-			{
-				ID:       "tick-valid1",
-				Title:    "Valid task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-valid1", tasktest.Titled("Valid task")),
 		}
 		if err := cache.rebuild(t.Context(), validTasks, []byte("valid")); err != nil {
 			t.Fatalf("valid Rebuild returned error: %v", err)
@@ -1498,22 +1310,8 @@ func TestCacheEdgeCases(t *testing.T) {
 
 		// Try to rebuild with duplicate task IDs — should fail due to PRIMARY KEY constraint.
 		duplicateTasks := []task.Task{
-			{
-				ID:       "tick-dup111",
-				Title:    "Dup 1",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
-			{
-				ID:       "tick-dup111",
-				Title:    "Dup 2 same ID",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-dup111", tasktest.Titled("Dup 1")),
+			tasktest.New("tick-dup111", tasktest.Titled("Dup 2 same ID")),
 		}
 		err = cache.rebuild(t.Context(), duplicateTasks, []byte("dup"))
 		if err == nil {
@@ -1587,26 +1385,21 @@ func TestTaskTransitionsSchema(t *testing.T) {
 		}
 		defer func() { _ = cache.close() }()
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		transAt := time.Date(2026, 1, 19, 12, 0, 0, 0, time.UTC)
 
 		tasks := []task.Task{
-			{
-				ID:       "tick-aaaaaa",
-				Title:    "Task with transitions",
-				Status:   task.StatusInProgress,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-				Transitions: []task.TransitionRecord{
-					{
+			tasktest.New(
+				"tick-aaaaaa",
+				tasktest.Titled("Task with transitions"),
+				tasktest.InProgress(),
+				tasktest.Transitioned(
+					task.TransitionRecord{
 						From: task.StatusOpen,
 						To:   task.StatusInProgress,
 						At:   transAt,
 						Auto: false,
 					},
-				},
-			},
+				)),
 		}
 
 		if err := cache.rebuild(t.Context(), tasks, []byte("test")); err != nil {
@@ -1648,26 +1441,21 @@ func TestTaskTransitionsSchema(t *testing.T) {
 		}
 		defer func() { _ = cache.close() }()
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		transAt := time.Date(2026, 1, 19, 14, 0, 0, 0, time.UTC)
 
 		tasks := []task.Task{
-			{
-				ID:       "tick-bbbbbb",
-				Title:    "Auto transition task",
-				Status:   task.StatusDone,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-				Transitions: []task.TransitionRecord{
-					{
+			tasktest.New(
+				"tick-bbbbbb",
+				tasktest.Titled("Auto transition task"),
+				tasktest.Done(),
+				tasktest.Transitioned(
+					task.TransitionRecord{
 						From: task.StatusInProgress,
 						To:   task.StatusDone,
 						At:   transAt,
 						Auto: true,
 					},
-				},
-			},
+				)),
 		}
 
 		if err := cache.rebuild(t.Context(), tasks, []byte("auto-test")); err != nil {
@@ -1694,17 +1482,8 @@ func TestTaskTransitionsSchema(t *testing.T) {
 		}
 		defer func() { _ = cache.close() }()
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-
 		tasks := []task.Task{
-			{
-				ID:       "tick-cccccc",
-				Title:    "No transitions",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-cccccc", tasktest.Titled("No transitions")),
 		}
 
 		if err := cache.rebuild(t.Context(), tasks, []byte("no-trans")); err != nil {
@@ -1731,21 +1510,16 @@ func TestTaskTransitionsSchema(t *testing.T) {
 		}
 		defer func() { _ = cache.close() }()
 
-		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		transAt := time.Date(2026, 1, 19, 12, 0, 0, 0, time.UTC)
 
 		tasksV1 := []task.Task{
-			{
-				ID:       "tick-dddddd",
-				Title:    "V1 task",
-				Status:   task.StatusInProgress,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-				Transitions: []task.TransitionRecord{
-					{From: task.StatusOpen, To: task.StatusInProgress, At: transAt, Auto: false},
-				},
-			},
+			tasktest.New(
+				"tick-dddddd",
+				tasktest.Titled("V1 task"),
+				tasktest.InProgress(),
+				tasktest.Transitioned(
+					task.TransitionRecord{From: task.StatusOpen, To: task.StatusInProgress, At: transAt, Auto: false},
+				)),
 		}
 		if err := cache.rebuild(t.Context(), tasksV1, []byte("v1")); err != nil {
 			t.Fatalf("first rebuild returned error: %v", err)
@@ -1753,14 +1527,7 @@ func TestTaskTransitionsSchema(t *testing.T) {
 
 		// Second rebuild with different task — old transitions should be gone.
 		tasksV2 := []task.Task{
-			{
-				ID:       "tick-eeeeee",
-				Title:    "V2 task",
-				Status:   task.StatusOpen,
-				Priority: 2,
-				Created:  created,
-				Updated:  created,
-			},
+			tasktest.New("tick-eeeeee", tasktest.Titled("V2 task")),
 		}
 		if err := cache.rebuild(t.Context(), tasksV2, []byte("v2")); err != nil {
 			t.Fatalf("second rebuild returned error: %v", err)
