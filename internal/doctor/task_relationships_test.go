@@ -13,7 +13,8 @@ import (
 // relationship data of each task line that loads, as the relationship checks
 // read it.
 func parseTaskRelationships(tickDir string) ([]TaskRelationshipData, error) {
-	lines, err := ScanJSONLines(tickDir, nil)
+	scan := ScanJSONLines(tickDir, nil)
+	lines, err := scan.Lines, scan.Err
 	if err != nil {
 		return nil, err
 	}

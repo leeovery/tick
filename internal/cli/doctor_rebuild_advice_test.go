@@ -140,7 +140,7 @@ func TestDoctorRebuildAdvice(t *testing.T) {
 		}
 	})
 
-	t.Run("it names no tick rebuild when the read of tasks.jsonl stops partway and the cache is stale", func(t *testing.T) {
+	t.Run("it reports the read error, naming no tick rebuild, when the read of tasks.jsonl stops partway and the cache is stale", func(t *testing.T) {
 		dir := setupListedProject(t, twoTaskContent())
 		appendToTasks(t, dir, plainTaskLine("tick-ccc333")+"\n")
 		cutShort := func(string) (io.ReadCloser, error) {
@@ -152,7 +152,7 @@ func TestDoctorRebuildAdvice(t *testing.T) {
 		if !errors.Is(err, errDoctorFoundErrors) {
 			t.Fatalf("RunDoctor error = %v, want %v; stdout = %q", err, errDoctorFoundErrors, stdout)
 		}
-		assertCacheReport(t, stdout, "✗ Cache: "+staleCacheDetails, fixLinesAdvice)
+		assertCacheReport(t, stdout, "✗ Cache: tasks.jsonl could not be read in full: read line 3: device went away", "Verify tasks.jsonl is readable")
 		assertNoRebuildAdvice(t, stdout)
 	})
 

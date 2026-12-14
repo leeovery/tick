@@ -8,6 +8,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strconv"
 
 	"github.com/leeovery/tick/internal/jsonl"
 	"github.com/leeovery/tick/internal/task"
@@ -76,13 +77,16 @@ func writeAtomic(path string, data []byte) error {
 }
 
 // ParseJSONL parses tasks from raw JSONL-formatted bytes, returning one Task per line.
-// Tasks stored without a sequence are assigned one. Empty input returns an empty task list.
+// Tasks stored without a sequence are assigned one. An ID held by more than one
+// line is refused, since the cache holds one task per ID. Empty input returns
+// an empty task list.
 func ParseJSONL(data []byte) ([]task.Task, error) {
 	if len(data) == 0 {
 		return nil, nil
 	}
 
 	var tasks []task.Task
+	var lineNums []int
 	for line, err := range jsonl.Lines(bytes.NewReader(data)) {
 		if err != nil {
 			return nil, err
@@ -94,8 +98,12 @@ func ParseJSONL(data []byte) ([]task.Task, error) {
 		}
 
 		tasks = append(tasks, t)
+		lineNums = append(lineNums, line.Num)
 	}
 
+	if err := duplicateID(tasks, lineNums); err != nil {
+		return nil, err
+	}
 	if err := task.BackfillSeqs(tasks); err != nil {
 		return nil, err
 	}
@@ -138,6 +146,24 @@ func dropRepeats[T comparable](values []T) []T {
 		return values
 	}
 	return kept
+}
+
+// duplicateID refuses the first ID, in line order, that more than one task
+// holds, naming every line that holds it; lineNums holds each task's line
+// number. Tasks with no ID are left to doctor's ID format check.
+func duplicateID(tasks []task.Task, lineNums []int) error {
+	held := make(map[task.ID][]string, len(tasks))
+	for i, t := range tasks {
+		if t.ID != "" {
+			held[t.ID] = append(held[t.ID], strconv.Itoa(lineNums[i]))
+		}
+	}
+	for _, t := range tasks {
+		if nums := held[t.ID]; len(nums) > 1 {
+			return fmt.Errorf("duplicate ID %s on lines %s", t.ID, task.JoinValues(nums, ", ", " and "))
+		}
+	}
+	return nil
 }
 
 // lineError names a line that failed to load by number and, when the line

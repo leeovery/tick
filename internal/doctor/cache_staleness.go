@@ -1,9 +1,7 @@
 package doctor
 
 import (
-	"crypto/sha256"
 	"database/sql"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -25,19 +23,15 @@ const (
 // It implements the Check interface and is read-only — it never modifies any files.
 type CacheStalenessCheck struct{}
 
-// Run executes the cache staleness check. It computes the SHA256 hash of
-// tasks.jsonl and compares it to the hash stored in cache.db's metadata table,
-// then compares the stored schema version to the store's.
+// Run executes the cache staleness check. It compares the hash of the bytes
+// the scan read to the hash stored in cache.db's metadata table, so it judges
+// the same read as every other check, then compares the stored schema version
+// to the store's.
 func (c *CacheStalenessCheck) Run(tickDir string, scan Scan) []CheckResult {
-	jsonlPath := filepath.Join(tickDir, "tasks.jsonl")
-	cachePath := filepath.Join(tickDir, "cache.db")
-
-	rawJSONL, err := os.ReadFile(jsonlPath)
-	if err != nil {
-		return unreadableTasksResult("Cache", err)
+	if scan.Err != nil {
+		return unreadableTasksResult("Cache", scan.Err)
 	}
-	h := sha256.Sum256(rawJSONL)
-	jsonlHash := hex.EncodeToString(h[:])
+	cachePath := filepath.Join(tickDir, "cache.db")
 
 	if _, err := os.Stat(cachePath); errors.Is(err, fs.ErrNotExist) {
 		return []CheckResult{{
@@ -56,7 +50,7 @@ func (c *CacheStalenessCheck) Run(tickDir string, scan Scan) []CheckResult {
 	defer db.Close()
 
 	// Corrupted, missing table, missing key — treat as stale.
-	if storedHash, err := queryStoredHash(db); err != nil || storedHash != jsonlHash {
+	if storedHash, err := queryStoredHash(db); err != nil || storedHash != scan.Hash {
 		return staleResult(scan, staleHashDetail)
 	}
 	if v, err := storage.ReadSchemaVersion(db); err != nil || v != storage.CurrentSchemaVersion() {
@@ -81,14 +75,14 @@ func staleResult(scan Scan, details string) []CheckResult {
 	}}
 }
 
-// refreshSuggestion advises a rebuild unless the store cannot load, in which
-// case a rebuild fails the same way and what stops the load must be fixed
-// first.
+// refreshSuggestion advises a rebuild unless the store cannot load the lines
+// scan read, in which case a rebuild fails the same way and what stops the load
+// must be fixed first.
 func refreshSuggestion(scan Scan) string {
-	if errors.Is(scan.Err, errIncompleteRead) || (scan.Err == nil && len(loadFailures(scan.Lines)) > 0) {
+	if len(loadFailures(scan.Lines)) > 0 {
 		return "Fix the tasks.jsonl lines the JSONL syntax check names, then run tick doctor again"
 	}
-	if scan.Err == nil && scan.seqRoom() != nil {
+	if scan.seqRoom() != nil {
 		return "Fix the seq the Sequence room check names, then run tick doctor again"
 	}
 	return "Run tick rebuild to refresh cache"

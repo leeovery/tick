@@ -965,6 +965,47 @@ func TestFieldVariations(t *testing.T) {
 	})
 }
 
+func TestParseJSONLRefusesDuplicateIDs(t *testing.T) {
+	tests := []struct {
+		name  string
+		lines []string
+		want  string
+	}{
+		{
+			name:  "it refuses one ID held by two lines, naming the ID and both lines",
+			lines: []string{simpleTaskLine("tick-aaa111"), simpleTaskLine("tick-bbb222"), simpleTaskLine("tick-aaa111")},
+			want:  "duplicate ID tick-aaa111 on lines 1 and 3",
+		},
+		{
+			name:  "it refuses one ID written in two cases, naming the ID as it loads",
+			lines: []string{simpleTaskLine("tick-aaa111"), simpleTaskLine("TICK-AAA111")},
+			want:  "duplicate ID tick-aaa111 on lines 1 and 2",
+		},
+		{
+			name:  "it names every line holding the ID, counting skipped empty lines",
+			lines: []string{simpleTaskLine("Tick-AAA111"), "", simpleTaskLine("tick-aaa111"), simpleTaskLine("tick-aaa111")},
+			want:  "duplicate ID tick-aaa111 on lines 1, 3 and 4",
+		},
+		{
+			name:  "it names the first ID in line order that more than one line holds",
+			lines: []string{simpleTaskLine("tick-bbb222"), simpleTaskLine("tick-aaa111"), simpleTaskLine("tick-aaa111"), simpleTaskLine("tick-bbb222")},
+			want:  "duplicate ID tick-bbb222 on lines 1 and 4",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tasks, err := ParseJSONL([]byte(strings.Join(tt.lines, "\n") + "\n"))
+
+			if err == nil || err.Error() != tt.want {
+				t.Errorf("ParseJSONL = (%d tasks, %v), want error %q", len(tasks), err, tt.want)
+			}
+			if tasks != nil {
+				t.Errorf("tasks = %+v, want nil", tasks)
+			}
+		})
+	}
+}
+
 func TestParseJSONLBackfillsSequence(t *testing.T) {
 	record := func(id, seqField string) string {
 		return `{"id":"` + id + `","title":"T","status":"open","priority":2,` + seqField +
