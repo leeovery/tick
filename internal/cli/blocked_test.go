@@ -44,11 +44,7 @@ func TestBlocked(t *testing.T) {
 
 	t.Run("it returns open task blocked by in_progress dep", func(t *testing.T) {
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-blk111",
-				tasktest.Titled("Blocker in progress"),
-				tasktest.InProgress(),
-			),
+			tasktest.New("tick-blk111", tasktest.Titled("Blocker in progress"), tasktest.InProgress()),
 			tasktest.New(
 				"tick-dep111",
 				tasktest.Titled("Depends on in_progress"),
@@ -114,20 +110,9 @@ func TestBlocked(t *testing.T) {
 	})
 
 	t.Run("it excludes task when all blockers done or cancelled", func(t *testing.T) {
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-blk111",
-				tasktest.Titled("Blocker done"),
-				tasktest.Done(),
-				tasktest.ClosedAt(closedTime),
-			),
-			tasktest.New(
-				"tick-blk222",
-				tasktest.Titled("Blocker cancelled"),
-				tasktest.Cancelled(),
-				tasktest.ClosedAt(closedTime),
-			),
+			tasktest.New("tick-blk111", tasktest.Titled("Blocker done"), tasktest.Done()),
+			tasktest.New("tick-blk222", tasktest.Titled("Blocker cancelled"), tasktest.Cancelled()),
 			tasktest.New(
 				"tick-dep111",
 				tasktest.Titled("Unblocked"),
@@ -174,14 +159,8 @@ func TestBlocked(t *testing.T) {
 	})
 
 	t.Run("it excludes done tasks from output", func(t *testing.T) {
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-aaa111",
-				tasktest.Titled("Done task"),
-				tasktest.Done(),
-				tasktest.ClosedAt(closedTime),
-			),
+			tasktest.New("tick-aaa111", tasktest.Titled("Done task"), tasktest.Done()),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -196,14 +175,8 @@ func TestBlocked(t *testing.T) {
 	})
 
 	t.Run("it excludes cancelled tasks from output", func(t *testing.T) {
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-aaa111",
-				tasktest.Titled("Cancelled task"),
-				tasktest.Cancelled(),
-				tasktest.ClosedAt(closedTime),
-			),
+			tasktest.New("tick-aaa111", tasktest.Titled("Cancelled task"), tasktest.Cancelled()),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -509,14 +482,8 @@ func TestBlocked(t *testing.T) {
 		// Phase 1 (done) -- blocker is resolved
 		// Phase 2 (open, blocked_by: Phase 1) -- blocker is done, so Phase 2 is unblocked
 		//   └─ subtask-A (open) -- should NOT be blocked (ancestor unblocked)
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-phase1",
-				tasktest.Titled("Phase 1"),
-				tasktest.Done(),
-				tasktest.ClosedAt(closedTime),
-			),
+			tasktest.New("tick-phase1", tasktest.Titled("Phase 1"), tasktest.Done()),
 			tasktest.New(
 				"tick-phase2",
 				tasktest.Titled("Phase 2"),
@@ -606,14 +573,8 @@ func TestBlocked(t *testing.T) {
 	})
 
 	t.Run("partial unblock: two blockers one cancelled still blocked", func(t *testing.T) {
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-blk111",
-				tasktest.Titled("Blocker cancelled"),
-				tasktest.Cancelled(),
-				tasktest.ClosedAt(closedTime),
-			),
+			tasktest.New("tick-blk111", tasktest.Titled("Blocker cancelled"), tasktest.Cancelled()),
 			tasktest.New("tick-blk222", tasktest.Titled("Blocker still open")),
 			tasktest.New(
 				"tick-dep111",

@@ -69,7 +69,6 @@ func TestListFilter(t *testing.T) {
 	})
 
 	t.Run("it filters by --status open", func(t *testing.T) {
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
 			tasktest.New("tick-open11", tasktest.Titled("Open task")),
 			tasktest.New(
@@ -77,7 +76,6 @@ func TestListFilter(t *testing.T) {
 				tasktest.Titled("Done task"),
 				tasktest.Done(),
 				tasktest.CreatedAt(now.Add(time.Second)),
-				tasktest.ClosedAt(closedTime),
 			),
 			tasktest.New(
 				"tick-ip1111",
@@ -130,7 +128,6 @@ func TestListFilter(t *testing.T) {
 	})
 
 	t.Run("it filters by --status done", func(t *testing.T) {
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
 			tasktest.New("tick-open11", tasktest.Titled("Open task")),
 			tasktest.New(
@@ -138,7 +135,6 @@ func TestListFilter(t *testing.T) {
 				tasktest.Titled("Done task"),
 				tasktest.Done(),
 				tasktest.CreatedAt(now.Add(time.Second)),
-				tasktest.ClosedAt(closedTime),
 			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
@@ -157,7 +153,6 @@ func TestListFilter(t *testing.T) {
 	})
 
 	t.Run("it filters by --status cancelled", func(t *testing.T) {
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
 			tasktest.New("tick-open11", tasktest.Titled("Open task")),
 			tasktest.New(
@@ -165,7 +160,6 @@ func TestListFilter(t *testing.T) {
 				tasktest.Titled("Cancelled task"),
 				tasktest.Cancelled(),
 				tasktest.CreatedAt(now.Add(time.Second)),
-				tasktest.ClosedAt(closedTime),
 			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
@@ -276,7 +270,6 @@ func TestListFilter(t *testing.T) {
 	})
 
 	t.Run("it combines --status with --priority", func(t *testing.T) {
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
 			tasktest.New("tick-op1111", tasktest.Titled("Open p1"), tasktest.Prioritised(1)),
 			tasktest.New("tick-op2222", tasktest.Titled("Open p2"), tasktest.CreatedAt(now.Add(time.Second))),
@@ -286,7 +279,6 @@ func TestListFilter(t *testing.T) {
 				tasktest.Done(),
 				tasktest.Prioritised(1),
 				tasktest.CreatedAt(now.Add(2*time.Second)),
-				tasktest.ClosedAt(closedTime),
 			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
@@ -351,14 +343,8 @@ func TestListFilter(t *testing.T) {
 	})
 
 	t.Run("it returns 'No tasks found.' when no matches", func(t *testing.T) {
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-done11",
-				tasktest.Titled("Done task"),
-				tasktest.Done(),
-				tasktest.ClosedAt(closedTime),
-			),
+			tasktest.New("tick-done11", tasktest.Titled("Done task"), tasktest.Done()),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -399,7 +385,6 @@ func TestListFilter(t *testing.T) {
 	})
 
 	t.Run("it returns all tasks with no filters", func(t *testing.T) {
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
 			tasktest.New("tick-open11", tasktest.Titled("Open task"), tasktest.Prioritised(1)),
 			tasktest.New(
@@ -407,7 +392,6 @@ func TestListFilter(t *testing.T) {
 				tasktest.Titled("Done task"),
 				tasktest.Done(),
 				tasktest.CreatedAt(now.Add(time.Second)),
-				tasktest.ClosedAt(closedTime),
 			),
 			tasktest.New(
 				"tick-ip1111",
@@ -437,11 +421,7 @@ func TestListFilter(t *testing.T) {
 
 	t.Run("it maintains deterministic ordering", func(t *testing.T) {
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-low111",
-				tasktest.Titled("Low priority old"),
-				tasktest.Prioritised(3),
-			),
+			tasktest.New("tick-low111", tasktest.Titled("Low priority old"), tasktest.Prioritised(3)),
 			tasktest.New(
 				"tick-hi2222",
 				tasktest.Titled("High priority new"),
@@ -454,11 +434,7 @@ func TestListFilter(t *testing.T) {
 				tasktest.Prioritised(3),
 				tasktest.CreatedAt(now.Add(2*time.Second)),
 			),
-			tasktest.New(
-				"tick-hi1111",
-				tasktest.Titled("High priority old"),
-				tasktest.Prioritised(1),
-			),
+			tasktest.New("tick-hi1111", tasktest.Titled("High priority old"), tasktest.Prioritised(1)),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -492,7 +468,6 @@ func TestListFilter(t *testing.T) {
 		// --status done + --ready is an empty intersection: the ready gate is
 		// status IN ('open','in_progress'), and AND-ing it with status = done is
 		// always false, so no live task can satisfy both — silent empty result.
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
 			tasktest.New("tick-open11", tasktest.Titled("Open ready")),
 			tasktest.New(
@@ -500,7 +475,6 @@ func TestListFilter(t *testing.T) {
 				tasktest.Titled("Done task"),
 				tasktest.Done(),
 				tasktest.CreatedAt(now.Add(time.Second)),
-				tasktest.ClosedAt(closedTime),
 			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
@@ -620,11 +594,7 @@ func TestListFilter(t *testing.T) {
 
 	t.Run("it filters ready tasks by --type", func(t *testing.T) {
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-feat11",
-				tasktest.Titled("Feature ready"),
-				tasktest.OfType("feature"),
-			),
+			tasktest.New("tick-feat11", tasktest.Titled("Feature ready"), tasktest.OfType("feature")),
 			tasktest.New(
 				"tick-bug111",
 				tasktest.Titled("Bug ready"),
@@ -717,12 +687,7 @@ func TestListFilter(t *testing.T) {
 
 	t.Run("it combines --type with --priority filter", func(t *testing.T) {
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-bug111",
-				tasktest.Titled("Bug p1"),
-				tasktest.Prioritised(1),
-				tasktest.OfType("bug"),
-			),
+			tasktest.New("tick-bug111", tasktest.Titled("Bug p1"), tasktest.Prioritised(1), tasktest.OfType("bug")),
 			tasktest.New(
 				"tick-bug222",
 				tasktest.Titled("Bug p2"),
@@ -757,12 +722,7 @@ func TestListFilter(t *testing.T) {
 
 	t.Run("it returns all tasks when --type not specified", func(t *testing.T) {
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-bug111",
-				tasktest.Titled("Bug task"),
-				tasktest.Prioritised(1),
-				tasktest.OfType("bug"),
-			),
+			tasktest.New("tick-bug111", tasktest.Titled("Bug task"), tasktest.Prioritised(1), tasktest.OfType("bug")),
 			tasktest.New(
 				"tick-feat11",
 				tasktest.Titled("Feature task"),
@@ -978,12 +938,7 @@ func TestListFilter(t *testing.T) {
 
 	t.Run("it combines --count with --type filter", func(t *testing.T) {
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-bug111",
-				tasktest.Titled("Bug 1"),
-				tasktest.Prioritised(1),
-				tasktest.OfType("bug"),
-			),
+			tasktest.New("tick-bug111", tasktest.Titled("Bug 1"), tasktest.Prioritised(1), tasktest.OfType("bug")),
 			tasktest.New(
 				"tick-bug222",
 				tasktest.Titled("Bug 2"),

@@ -1773,11 +1773,7 @@ func TestRemoveListsTargetsInTheOrderGiven(t *testing.T) {
 		tasktest.New("tick-aaa111", tasktest.Titled("A")),
 		tasktest.New("tick-bbb222", tasktest.Titled("B")),
 		tasktest.New("tick-ccc333", tasktest.Titled("C")),
-		tasktest.New(
-			"tick-ddd444",
-			tasktest.Titled("Child of A"),
-			tasktest.ChildOf("tick-aaa111"),
-		),
+		tasktest.New("tick-ddd444", tasktest.Titled("Child of A"), tasktest.ChildOf("tick-aaa111")),
 	}
 
 	t.Run("it prompts with the targets as given, then the descendants", func(t *testing.T) {

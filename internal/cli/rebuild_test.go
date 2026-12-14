@@ -29,7 +29,6 @@ func TestRebuild(t *testing.T) {
 				tasktest.Done(),
 				tasktest.Prioritised(1),
 				tasktest.CreatedAt(now.Add(time.Second)),
-				tasktest.ClosedAt(now),
 			),
 		}
 		dir, tickDir := setupTickProjectWithTasks(t, tasks)
@@ -218,7 +217,6 @@ func TestRebuild(t *testing.T) {
 				tasktest.Titled("Task three"),
 				tasktest.Done(),
 				tasktest.CreatedAt(now.Add(2*time.Second)),
-				tasktest.ClosedAt(now),
 			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)

@@ -15,16 +15,8 @@ import (
 func parentCycleProject(t *testing.T) string {
 	t.Helper()
 	tasks := []task.Task{
-		tasktest.New(
-			"tick-cy1001",
-			tasktest.Titled("First"),
-			tasktest.ChildOf("tick-cy2001"),
-		),
-		tasktest.New(
-			"tick-cy2001",
-			tasktest.Titled("Second"),
-			tasktest.ChildOf("tick-cy1001"),
-		),
+		tasktest.New("tick-cy1001", tasktest.Titled("First"), tasktest.ChildOf("tick-cy2001")),
+		tasktest.New("tick-cy2001", tasktest.Titled("Second"), tasktest.ChildOf("tick-cy1001")),
 		tasktest.New("tick-kid001", tasktest.Titled("Kid"), tasktest.ChildOf("tick-cy1001")),
 	}
 	dir, _ := setupTickProjectWithTasks(t, tasks)
@@ -70,16 +62,8 @@ func TestDoctorReportsAStoredParentCycle(t *testing.T) {
 func TestUpdateRefusesToWriteAParentCycle(t *testing.T) {
 	tasks := []task.Task{
 		tasktest.New("tick-aaa111", tasktest.Titled("Top")),
-		tasktest.New(
-			"tick-bbb222",
-			tasktest.Titled("Middle"),
-			tasktest.ChildOf("tick-aaa111"),
-		),
-		tasktest.New(
-			"tick-ccc333",
-			tasktest.Titled("Bottom"),
-			tasktest.ChildOf("tick-bbb222"),
-		),
+		tasktest.New("tick-bbb222", tasktest.Titled("Middle"), tasktest.ChildOf("tick-aaa111")),
+		tasktest.New("tick-ccc333", tasktest.Titled("Bottom"), tasktest.ChildOf("tick-bbb222")),
 	}
 	dir, tickDir := setupTickProjectWithTasks(t, tasks)
 

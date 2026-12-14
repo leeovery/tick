@@ -12,7 +12,6 @@ import (
 
 func TestStats(t *testing.T) {
 	now := tasktest.Built
-	closedTime := now.Add(time.Hour)
 
 	t.Run("it counts tasks by status correctly", func(t *testing.T) {
 		tasks := []task.Task{
@@ -30,7 +29,6 @@ func TestStats(t *testing.T) {
 				tasktest.Titled("Done task 1"),
 				tasktest.Done(),
 				tasktest.CreatedAt(now.Add(3*time.Second)),
-				tasktest.ClosedAt(closedTime),
 			),
 			tasktest.New(
 				"tick-ccc222",
@@ -38,7 +36,6 @@ func TestStats(t *testing.T) {
 				tasktest.Done(),
 				tasktest.Prioritised(3),
 				tasktest.CreatedAt(now.Add(4*time.Second)),
-				tasktest.ClosedAt(closedTime),
 			),
 			tasktest.New(
 				"tick-ccc333",
@@ -46,7 +43,6 @@ func TestStats(t *testing.T) {
 				tasktest.Done(),
 				tasktest.Prioritised(0),
 				tasktest.CreatedAt(now.Add(5*time.Second)),
-				tasktest.ClosedAt(closedTime),
 			),
 			tasktest.New(
 				"tick-ddd111",
@@ -54,7 +50,6 @@ func TestStats(t *testing.T) {
 				tasktest.Cancelled(),
 				tasktest.Prioritised(4),
 				tasktest.CreatedAt(now.Add(6*time.Second)),
-				tasktest.ClosedAt(closedTime),
 			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
@@ -128,7 +123,6 @@ func TestStats(t *testing.T) {
 				tasktest.Titled("Done task"),
 				tasktest.Done(),
 				tasktest.CreatedAt(now.Add(5*time.Second)),
-				tasktest.ClosedAt(closedTime),
 			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
@@ -314,7 +308,6 @@ func TestStats(t *testing.T) {
 				tasktest.Titled("Done task"),
 				tasktest.Done(),
 				tasktest.CreatedAt(now.Add(time.Second)),
-				tasktest.ClosedAt(closedTime),
 			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
@@ -386,7 +379,6 @@ func TestStats(t *testing.T) {
 				tasktest.Titled("Done task"),
 				tasktest.Done(),
 				tasktest.CreatedAt(now.Add(time.Second)),
-				tasktest.ClosedAt(closedTime),
 			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
@@ -430,7 +422,6 @@ func TestStats(t *testing.T) {
 				tasktest.Titled("Done task"),
 				tasktest.Done(),
 				tasktest.CreatedAt(now.Add(time.Second)),
-				tasktest.ClosedAt(closedTime),
 			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)

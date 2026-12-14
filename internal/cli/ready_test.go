@@ -70,11 +70,7 @@ func TestReady(t *testing.T) {
 
 	t.Run("it excludes task with in_progress blocker", func(t *testing.T) {
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-blk111",
-				tasktest.Titled("Blocker in progress"),
-				tasktest.InProgress(),
-			),
+			tasktest.New("tick-blk111", tasktest.Titled("Blocker in progress"), tasktest.InProgress()),
 			tasktest.New(
 				"tick-dep111",
 				tasktest.Titled("Depends on in_progress"),
@@ -96,14 +92,8 @@ func TestReady(t *testing.T) {
 	})
 
 	t.Run("it includes task when all blockers done", func(t *testing.T) {
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-blk111",
-				tasktest.Titled("Blocker done"),
-				tasktest.Done(),
-				tasktest.ClosedAt(closedTime),
-			),
+			tasktest.New("tick-blk111", tasktest.Titled("Blocker done"), tasktest.Done()),
 			tasktest.New(
 				"tick-dep111",
 				tasktest.Titled("Unblocked"),
@@ -124,14 +114,8 @@ func TestReady(t *testing.T) {
 	})
 
 	t.Run("it includes task when all blockers cancelled", func(t *testing.T) {
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-blk111",
-				tasktest.Titled("Blocker cancelled"),
-				tasktest.Cancelled(),
-				tasktest.ClosedAt(closedTime),
-			),
+			tasktest.New("tick-blk111", tasktest.Titled("Blocker cancelled"), tasktest.Cancelled()),
 			tasktest.New(
 				"tick-dep111",
 				tasktest.Titled("Unblocked by cancel"),
@@ -212,7 +196,6 @@ func TestReady(t *testing.T) {
 	})
 
 	t.Run("it includes parent when all children closed", func(t *testing.T) {
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
 			tasktest.New("tick-parent", tasktest.Titled("Parent task")),
 			tasktest.New(
@@ -221,7 +204,6 @@ func TestReady(t *testing.T) {
 				tasktest.Done(),
 				tasktest.ChildOf("tick-parent"),
 				tasktest.CreatedAt(now.Add(time.Second)),
-				tasktest.ClosedAt(closedTime),
 			),
 			tasktest.New(
 				"tick-child2",
@@ -229,7 +211,6 @@ func TestReady(t *testing.T) {
 				tasktest.Cancelled(),
 				tasktest.ChildOf("tick-parent"),
 				tasktest.CreatedAt(now.Add(2*time.Second)),
-				tasktest.ClosedAt(closedTime),
 			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
@@ -263,14 +244,8 @@ func TestReady(t *testing.T) {
 	})
 
 	t.Run("it excludes done tasks", func(t *testing.T) {
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-aaa111",
-				tasktest.Titled("Done task"),
-				tasktest.Done(),
-				tasktest.ClosedAt(closedTime),
-			),
+			tasktest.New("tick-aaa111", tasktest.Titled("Done task"), tasktest.Done()),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -285,14 +260,8 @@ func TestReady(t *testing.T) {
 	})
 
 	t.Run("it excludes cancelled tasks", func(t *testing.T) {
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-aaa111",
-				tasktest.Titled("Cancelled task"),
-				tasktest.Cancelled(),
-				tasktest.ClosedAt(closedTime),
-			),
+			tasktest.New("tick-aaa111", tasktest.Titled("Cancelled task"), tasktest.Cancelled()),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -349,14 +318,8 @@ func TestReady(t *testing.T) {
 
 	t.Run("it returns empty list when no tasks ready", func(t *testing.T) {
 		// All tasks are done, none are open
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-aaa111",
-				tasktest.Titled("Done task"),
-				tasktest.Done(),
-				tasktest.ClosedAt(closedTime),
-			),
+			tasktest.New("tick-aaa111", tasktest.Titled("Done task"), tasktest.Done()),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -373,11 +336,7 @@ func TestReady(t *testing.T) {
 
 	t.Run("it orders by priority ASC then created ASC", func(t *testing.T) {
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-low111",
-				tasktest.Titled("Low priority old"),
-				tasktest.Prioritised(3),
-			),
+			tasktest.New("tick-low111", tasktest.Titled("Low priority old"), tasktest.Prioritised(3)),
 			tasktest.New(
 				"tick-hi2222",
 				tasktest.Titled("High priority new"),
@@ -390,11 +349,7 @@ func TestReady(t *testing.T) {
 				tasktest.Prioritised(3),
 				tasktest.CreatedAt(now.Add(2*time.Second)),
 			),
-			tasktest.New(
-				"tick-hi1111",
-				tasktest.Titled("High priority old"),
-				tasktest.Prioritised(1),
-			),
+			tasktest.New("tick-hi1111", tasktest.Titled("High priority old"), tasktest.Prioritised(1)),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -554,11 +509,7 @@ func TestReady(t *testing.T) {
 		// With zero in_progress rows the band term is uniformly false; --count 1
 		// returns the top unblocked open task by priority ASC, created ASC (Spec AC #7).
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-open01",
-				tasktest.Titled("Open best priority"),
-				tasktest.Prioritised(0),
-			),
+			tasktest.New("tick-open01", tasktest.Titled("Open best priority"), tasktest.Prioritised(0)),
 			tasktest.New("tick-open02", tasktest.Titled("Open worse priority"), tasktest.CreatedAt(now.Add(time.Second))),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
@@ -575,11 +526,7 @@ func TestReady(t *testing.T) {
 
 	t.Run("it outputs aligned columns via tick ready", func(t *testing.T) {
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-aaa111",
-				tasktest.Titled("Setup Sanctum"),
-				tasktest.Prioritised(1),
-			),
+			tasktest.New("tick-aaa111", tasktest.Titled("Setup Sanctum"), tasktest.Prioritised(1)),
 			tasktest.New("tick-bbb222", tasktest.Titled("Login endpoint"), tasktest.CreatedAt(now.Add(time.Second))),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
@@ -762,14 +709,8 @@ func TestReady(t *testing.T) {
 		// Phase 1 (done) -- blocker is resolved
 		// Phase 2 (open, blocked_by: Phase 1) -- blocker is done, so Phase 2 is unblocked
 		//   └─ subtask-A (open) -- should be ready (ancestor unblocked)
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-phase1",
-				tasktest.Titled("Phase 1"),
-				tasktest.Done(),
-				tasktest.ClosedAt(closedTime),
-			),
+			tasktest.New("tick-phase1", tasktest.Titled("Phase 1"), tasktest.Done()),
 			tasktest.New(
 				"tick-phase2",
 				tasktest.Titled("Phase 2"),
@@ -819,11 +760,7 @@ func TestReady(t *testing.T) {
 		// (Spec AC #3, #4).
 		tasks := []task.Task{
 			// Unblocked in_progress leaf → ready, absent from blocked.
-			tasktest.New(
-				"tick-free01",
-				tasktest.Titled("Free in progress"),
-				tasktest.InProgress(),
-			),
+			tasktest.New("tick-free01", tasktest.Titled("Free in progress"), tasktest.InProgress()),
 			// Blocker (open) and a blocked in_progress dependent → blocked, absent from ready.
 			tasktest.New("tick-blk111", tasktest.Titled("Blocker"), tasktest.CreatedAt(now.Add(time.Second))),
 			tasktest.New(

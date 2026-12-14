@@ -22,7 +22,6 @@ var statusSetters = []string{
 	"internal/task/create.go:CreateInput.task",
 	"internal/task/state_machine.go:changeStatus",
 	"internal/task/task.go:Task.UnmarshalJSON",
-	"internal/task/tasktest/tasktest.go:New",
 	"internal/task/tasktest/tasktest.go:withStatus",
 }
 

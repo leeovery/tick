@@ -167,7 +167,7 @@ func assertToonRowsEmpty(t *testing.T, doc map[string]any, keys ...string) {
 
 func TestToonTaskDetailConformance(t *testing.T) {
 	created := time.Date(2026, 2, 10, 10, 0, 0, 0, time.UTC)
-	updated := time.Date(2026, 2, 11, 8, 30, 0, 0, time.UTC)
+	updated := time.Date(2026, 2, 11, 9, 30, 0, 0, time.UTC)
 	closed := time.Date(2026, 2, 11, 9, 0, 0, 0, time.UTC)
 
 	notes := []task.Note{
@@ -195,7 +195,7 @@ func TestToonTaskDetailConformance(t *testing.T) {
 		tasktest.Titled("Blocking task"),
 		tasktest.Done(),
 		tasktest.CreatedAt(created),
-		tasktest.ClosedAt(closed),
+		tasktest.UpdatedAt(closed),
 	)
 	child := tasktest.New(
 		"tick-eee555",
@@ -283,16 +283,8 @@ const changedHeader = "{id,title,from,to,auto}:"
 
 func TestToonStatusChangeConformance(t *testing.T) {
 	solo := tasktest.New("tick-aaa111", tasktest.Titled("Solo task"))
-	parent := tasktest.New(
-		"tick-ppp111",
-		tasktest.Titled("Parse, the header"),
-		tasktest.InProgress(),
-	)
-	child := tasktest.New(
-		"tick-ccc111",
-		tasktest.Titled("Child task"),
-		tasktest.ChildOf("tick-ppp111"),
-	)
+	parent := tasktest.New("tick-ppp111", tasktest.Titled("Parse, the header"), tasktest.InProgress())
+	child := tasktest.New("tick-ccc111", tasktest.Titled("Child task"), tasktest.ChildOf("tick-ppp111"))
 
 	t.Run("it renders a single transition as a one-row changed table", func(t *testing.T) {
 		dir, _ := setupTickProjectWithTasks(t, []task.Task{solo})
@@ -409,16 +401,8 @@ func assertToonEdgeRows(t *testing.T, doc map[string]any, key string, want []too
 
 func TestToonDepTreeFocusedConformance(t *testing.T) {
 	upstream := tasktest.New("tick-aaa111", tasktest.Titled("Upstream"))
-	middle := tasktest.New(
-		"tick-bbb222",
-		tasktest.Titled("Middle, with a comma"),
-		tasktest.BlockedBy("tick-aaa111"),
-	)
-	downstream := tasktest.New(
-		"tick-ccc333",
-		tasktest.Titled("Downstream"),
-		tasktest.BlockedBy("tick-bbb222"),
-	)
+	middle := tasktest.New("tick-bbb222", tasktest.Titled("Middle, with a comma"), tasktest.BlockedBy("tick-aaa111"))
+	downstream := tasktest.New("tick-ccc333", tasktest.Titled("Downstream"), tasktest.BlockedBy("tick-bbb222"))
 	lone := tasktest.New("tick-ddd444", tasktest.Titled("Lone"))
 
 	seed := []task.Task{upstream, middle, downstream, lone}

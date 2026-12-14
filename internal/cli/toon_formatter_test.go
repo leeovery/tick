@@ -21,27 +21,32 @@ const awkwardDescription = "Fix it.\n\n  indented by two\nSteps:\n- read the hea
 func detailWithDescription(description string) TaskDetail {
 	return TaskDetail{
 		Detail: task.Detail{
-			Task: tasktest.New(
-				"tick-a1b2",
-				tasktest.Titled("With description"),
-				tasktest.Described(description),
-			),
+			Task:     tasktest.New("tick-a1b2", tasktest.Titled("With description"), tasktest.Described(description)),
 			Blockers: []task.Summary{},
 			Children: []task.Summary{},
 		},
 	}
 }
 
+// detailWithNotes is an in-progress task carrying notes, created at its
+// earliest note and last updated at its latest.
 func detailWithNotes(notes []task.Note) TaskDetail {
+	opts := []tasktest.Option{
+		tasktest.Titled("Task with notes"),
+		tasktest.InProgress(),
+		tasktest.Prioritised(1),
+		tasktest.Noted(notes...),
+	}
+	if len(notes) > 0 {
+		byStamp := func(a, b task.Note) int { return a.Created.Compare(b.Created) }
+		opts = append(opts,
+			tasktest.CreatedAt(slices.MinFunc(notes, byStamp).Created),
+			tasktest.UpdatedAt(slices.MaxFunc(notes, byStamp).Created),
+		)
+	}
 	return TaskDetail{
 		Detail: task.Detail{
-			Task: tasktest.New(
-				"tick-a1b2",
-				tasktest.Titled("Task with notes"),
-				tasktest.InProgress(),
-				tasktest.Prioritised(1),
-				tasktest.Noted(notes...),
-			),
+			Task:     tasktest.New("tick-a1b2", opts...),
 			Blockers: []task.Summary{},
 			Children: []task.Summary{},
 		},
@@ -439,6 +444,7 @@ func TestToonFormatter(t *testing.T) {
 					tasktest.Done(),
 					tasktest.Prioritised(1),
 					tasktest.CreatedAt(now),
+					tasktest.UpdatedAt(closed),
 					tasktest.ClosedAt(closed),
 				),
 				Blockers: []task.Summary{},
@@ -453,7 +459,7 @@ func TestToonFormatter(t *testing.T) {
 			"status":   "done",
 			"priority": float64(1),
 			"created":  "2026-01-19T10:00:00Z",
-			"updated":  "2026-01-19T10:00:00Z",
+			"updated":  "2026-01-19T16:00:00Z",
 			"closed":   "2026-01-19T16:00:00Z",
 		})
 	})
@@ -615,7 +621,7 @@ func TestToonFormatter(t *testing.T) {
 					tasktest.Prioritised(1),
 					tasktest.OfType("feature"),
 					tasktest.ChildOf("tick-e5f6"),
-					tasktest.ClosedAt(closed),
+					tasktest.CreatedAt(closed),
 				),
 				Blockers:    []task.Summary{},
 				Children:    []task.Summary{},
@@ -706,6 +712,7 @@ func TestToonFormatter(t *testing.T) {
 					tasktest.OfType("feature"),
 					tasktest.ChildOf("tick-e5f6"),
 					tasktest.CreatedAt(now),
+					tasktest.UpdatedAt(closed),
 					tasktest.ClosedAt(closed),
 				),
 				Blockers: []task.Summary{},
@@ -720,7 +727,7 @@ func TestToonFormatter(t *testing.T) {
 			"status":   "done",
 			"priority": float64(0),
 			"created":  "2026-01-19T10:00:00Z",
-			"updated":  "2026-01-19T10:00:00Z",
+			"updated":  "2026-01-19T16:00:00Z",
 		})
 		assertToonKeysAbsent(t, doc, "task")
 
@@ -1176,6 +1183,7 @@ func richDetail() TaskDetail {
 				tasktest.Referencing("https://example.com"),
 				tasktest.Noted(task.Note{Text: "Retried twice before it stuck", Created: created}),
 				tasktest.CreatedAt(created),
+				tasktest.UpdatedAt(closed),
 				tasktest.ClosedAt(closed),
 			),
 			Blockers: []task.Summary{{ID: "tick-c3d4", Title: "Blocker", Status: "open"}},
@@ -1346,7 +1354,7 @@ func TestToonFilteredTaskDetail(t *testing.T) {
 			"type":        "bug",
 			"parent":      "tick-p4r3",
 			"created":     "2026-03-01T09:00:00Z",
-			"updated":     "2026-03-01T09:00:00Z",
+			"updated":     "2026-03-02T09:00:00Z",
 			"closed":      "2026-03-02T09:00:00Z",
 			"description": detail.Task.Description,
 		})

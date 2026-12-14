@@ -62,8 +62,8 @@ func TestJSONFormatter(t *testing.T) {
 	t.Run("it formats show with all fields", func(t *testing.T) {
 		f := &JSONFormatter{}
 		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		updated := time.Date(2026, 1, 19, 14, 30, 0, 0, time.UTC)
 		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
+		updated := time.Date(2026, 1, 19, 16, 30, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
 				Task: tasktest.New(
@@ -115,8 +115,8 @@ func TestJSONFormatter(t *testing.T) {
 		if parsed["created"] != "2026-01-19T10:00:00Z" {
 			t.Errorf("created = %v, want %q", parsed["created"], "2026-01-19T10:00:00Z")
 		}
-		if parsed["updated"] != "2026-01-19T14:30:00Z" {
-			t.Errorf("updated = %v, want %q", parsed["updated"], "2026-01-19T14:30:00Z")
+		if parsed["updated"] != "2026-01-19T16:30:00Z" {
+			t.Errorf("updated = %v, want %q", parsed["updated"], "2026-01-19T16:30:00Z")
 		}
 		if parsed["closed"] != "2026-01-19T16:00:00Z" {
 			t.Errorf("closed = %v, want %q", parsed["closed"], "2026-01-19T16:00:00Z")
@@ -275,7 +275,6 @@ func TestJSONFormatter(t *testing.T) {
 
 	t.Run("it uses snake_case for all keys", func(t *testing.T) {
 		f := &JSONFormatter{}
-		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
 		detail := TaskDetail{
 			Detail: task.Detail{
 				Task: tasktest.New(
@@ -285,7 +284,6 @@ func TestJSONFormatter(t *testing.T) {
 					tasktest.Prioritised(1),
 					tasktest.Described("desc"),
 					tasktest.ChildOf("tick-e5f6"),
-					tasktest.ClosedAt(closed),
 				),
 				Blockers: []task.Summary{
 					{ID: "tick-c3d4", Title: "Blocker", Status: "open"},
@@ -466,7 +464,6 @@ func TestJSONFormatter(t *testing.T) {
 
 	t.Run("it produces valid parseable JSON", func(t *testing.T) {
 		f := &JSONFormatter{}
-		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
 
 		outputs := []struct {
 			name   string
@@ -485,7 +482,6 @@ func TestJSONFormatter(t *testing.T) {
 						tasktest.Prioritised(1),
 						tasktest.Described("desc"),
 						tasktest.ChildOf("tick-e5f6"),
-						tasktest.ClosedAt(closed),
 					),
 					Blockers: []task.Summary{{ID: "tick-c3d4", Title: "B", Status: "open"}},
 					Children: []task.Summary{{ID: "tick-g7h8", Title: "C", Status: "done"}},
@@ -687,11 +683,7 @@ func TestJSONFormatter(t *testing.T) {
 		f := &JSONFormatter{}
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: tasktest.New(
-					"tick-a1b2",
-					tasktest.Titled("Tagged task"),
-					tasktest.Tagged("backend", "ui"),
-				),
+				Task:     tasktest.New("tick-a1b2", tasktest.Titled("Tagged task"), tasktest.Tagged("backend", "ui")),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -882,6 +874,8 @@ func TestJSONFormatter(t *testing.T) {
 						task.Note{Text: "Started investigating the auth flow", Created: time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)},
 						task.Note{Text: "Root cause found", Created: time.Date(2026, 2, 27, 14, 30, 0, 0, time.UTC)},
 					),
+					tasktest.CreatedAt(time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)),
+					tasktest.UpdatedAt(time.Date(2026, 2, 27, 14, 30, 0, 0, time.UTC)),
 				),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
@@ -1578,7 +1572,7 @@ func TestJSONFilteredTaskDetail(t *testing.T) {
 			"type":     "bug",
 			"parent":   "tick-p4r3",
 			"created":  "2026-03-01T09:00:00Z",
-			"updated":  "2026-03-01T09:00:00Z",
+			"updated":  "2026-03-02T09:00:00Z",
 			"closed":   "2026-03-02T09:00:00Z",
 		} {
 			if doc[key] != want {

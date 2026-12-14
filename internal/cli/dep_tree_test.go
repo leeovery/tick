@@ -181,11 +181,7 @@ func assertJSONDepTreeTask(t *testing.T, node map[string]any, id string, title s
 // cycleTasks returns two tasks that block each other, so no participant is a root.
 func cycleTasks(now time.Time) []task.Task {
 	return []task.Task{
-		tasktest.New(
-			"tick-aaa111",
-			tasktest.Titled("Task A"),
-			tasktest.BlockedBy("tick-bbb222"),
-		),
+		tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-bbb222")),
 		tasktest.New(
 			"tick-bbb222",
 			tasktest.Titled("Task B"),
@@ -199,11 +195,7 @@ func cycleTasks(now time.Time) []task.Task {
 // participant of either cycle reaches the other.
 func twoCycleTasks(now time.Time) []task.Task {
 	return []task.Task{
-		tasktest.New(
-			"tick-aaa111",
-			tasktest.Titled("Task A"),
-			tasktest.BlockedBy("tick-bbb222"),
-		),
+		tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-bbb222")),
 		tasktest.New(
 			"tick-bbb222",
 			tasktest.Titled("Task B"),
@@ -228,11 +220,7 @@ func twoCycleTasks(now time.Time) []task.Task {
 // danglingBlockerTasks returns a single task blocked by an ID no task record matches.
 func danglingBlockerTasks(now time.Time) []task.Task {
 	return []task.Task{
-		tasktest.New(
-			"tick-aaa111",
-			tasktest.Titled("Task A"),
-			tasktest.BlockedBy("tick-ghost1"),
-		),
+		tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-ghost1")),
 	}
 }
 
@@ -240,11 +228,7 @@ func danglingBlockerTasks(now time.Time) []task.Task {
 // so every task record is blocked and the chain hangs beneath the unmatched ID.
 func danglingChainTasks(now time.Time) []task.Task {
 	return []task.Task{
-		tasktest.New(
-			"tick-aaa111",
-			tasktest.Titled("Task A"),
-			tasktest.BlockedBy("tick-bbb222"),
-		),
+		tasktest.New("tick-aaa111", tasktest.Titled("Task A"), tasktest.BlockedBy("tick-bbb222")),
 		tasktest.New(
 			"tick-bbb222",
 			tasktest.Titled("Task B"),

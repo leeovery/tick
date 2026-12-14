@@ -249,8 +249,8 @@ func TestCacheRebuild(t *testing.T) {
 		defer func() { _ = cache.close() }()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		updated := time.Date(2026, 1, 19, 14, 0, 0, 0, time.UTC)
-		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
+		updated := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
+		closed := time.Date(2026, 1, 19, 14, 0, 0, 0, time.UTC)
 
 		tasks := []task.Task{
 			tasktest.New(
@@ -311,11 +311,11 @@ func TestCacheRebuild(t *testing.T) {
 		if createdStr != "2026-01-19T10:00:00Z" {
 			t.Errorf("created = %q, want %q", createdStr, "2026-01-19T10:00:00Z")
 		}
-		if updatedStr != "2026-01-19T14:00:00Z" {
-			t.Errorf("updated = %q, want %q", updatedStr, "2026-01-19T14:00:00Z")
+		if updatedStr != "2026-01-19T16:00:00Z" {
+			t.Errorf("updated = %q, want %q", updatedStr, "2026-01-19T16:00:00Z")
 		}
-		if !closedStr.Valid || closedStr.String != "2026-01-19T16:00:00Z" {
-			t.Errorf("closed = %v, want %q", closedStr, "2026-01-19T16:00:00Z")
+		if !closedStr.Valid || closedStr.String != "2026-01-19T14:00:00Z" {
+			t.Errorf("closed = %v, want %q", closedStr, "2026-01-19T14:00:00Z")
 		}
 	})
 
@@ -733,7 +733,10 @@ func TestCacheRebuild(t *testing.T) {
 				tasktest.Noted(
 					task.Note{Text: "First note", Created: note1Time},
 					task.Note{Text: "Second note", Created: note2Time},
-				)),
+				),
+				tasktest.CreatedAt(note1Time),
+				tasktest.UpdatedAt(note2Time),
+			),
 		}
 
 		if err := cache.rebuild(t.Context(), tasks, []byte("raw")); err != nil {
@@ -832,7 +835,9 @@ func TestCacheRebuild(t *testing.T) {
 				tasktest.Noted(
 					task.Note{Text: "Old note 1", Created: noteTime},
 					task.Note{Text: "Old note 2", Created: noteTime},
-				)),
+				),
+				tasktest.CreatedAt(noteTime),
+			),
 		}
 		if err := cache.rebuild(t.Context(), tasksV1, []byte("v1")); err != nil {
 			t.Fatalf("first rebuild returned error: %v", err)
@@ -845,7 +850,9 @@ func TestCacheRebuild(t *testing.T) {
 				tasktest.Titled("Noted task"),
 				tasktest.Noted(
 					task.Note{Text: "New note", Created: noteTime},
-				)),
+				),
+				tasktest.CreatedAt(noteTime),
+			),
 		}
 		if err := cache.rebuild(t.Context(), tasksV2, []byte("v2")); err != nil {
 			t.Fatalf("second rebuild returned error: %v", err)
@@ -892,7 +899,10 @@ func TestCacheRebuild(t *testing.T) {
 					task.Note{Text: "Note A", Created: note1Time},
 					task.Note{Text: "Note B", Created: note2Time},
 					task.Note{Text: "Note C", Created: note3Time},
-				)),
+				),
+				tasktest.CreatedAt(note2Time),
+				tasktest.UpdatedAt(note1Time),
+			),
 		}
 
 		if err := cache.rebuild(t.Context(), tasks, []byte("raw")); err != nil {
@@ -1399,7 +1409,9 @@ func TestTaskTransitionsSchema(t *testing.T) {
 						At:   transAt,
 						Auto: false,
 					},
-				)),
+				),
+				tasktest.CreatedAt(transAt),
+			),
 		}
 
 		if err := cache.rebuild(t.Context(), tasks, []byte("test")); err != nil {
@@ -1455,7 +1467,9 @@ func TestTaskTransitionsSchema(t *testing.T) {
 						At:   transAt,
 						Auto: true,
 					},
-				)),
+				),
+				tasktest.CreatedAt(transAt),
+			),
 		}
 
 		if err := cache.rebuild(t.Context(), tasks, []byte("auto-test")); err != nil {
@@ -1519,7 +1533,9 @@ func TestTaskTransitionsSchema(t *testing.T) {
 				tasktest.InProgress(),
 				tasktest.Transitioned(
 					task.TransitionRecord{From: task.StatusOpen, To: task.StatusInProgress, At: transAt, Auto: false},
-				)),
+				),
+				tasktest.CreatedAt(transAt),
+			),
 		}
 		if err := cache.rebuild(t.Context(), tasksV1, []byte("v1")); err != nil {
 			t.Fatalf("first rebuild returned error: %v", err)

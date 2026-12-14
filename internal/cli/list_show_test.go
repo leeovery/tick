@@ -207,12 +207,7 @@ func TestShow(t *testing.T) {
 
 	t.Run("it shows blocked_by section with ID, title, and status of each blocker", func(t *testing.T) {
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-aaa111",
-				tasktest.Titled("Setup Sanctum"),
-				tasktest.Done(),
-				tasktest.Prioritised(1),
-			),
+			tasktest.New("tick-aaa111", tasktest.Titled("Setup Sanctum"), tasktest.Done(), tasktest.Prioritised(1)),
 			tasktest.New(
 				"tick-bbb222",
 				tasktest.Titled("Login endpoint"),
@@ -238,11 +233,7 @@ func TestShow(t *testing.T) {
 	t.Run("it shows children section with ID, title, and status of each child", func(t *testing.T) {
 		tasks := []task.Task{
 			tasktest.New("tick-parent", tasktest.Titled("Auth System"), tasktest.Prioritised(1)),
-			tasktest.New(
-				"tick-child1",
-				tasktest.Titled("Sub-task one"),
-				tasktest.ChildOf("tick-parent"),
-			),
+			tasktest.New("tick-child1", tasktest.Titled("Sub-task one"), tasktest.ChildOf("tick-parent")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -370,6 +361,7 @@ func TestShow(t *testing.T) {
 	})
 
 	t.Run("it shows closed timestamp when task is done or cancelled", func(t *testing.T) {
+		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		closedTime := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
 			tasktest.New(
@@ -377,7 +369,9 @@ func TestShow(t *testing.T) {
 				tasktest.Titled("Done task"),
 				tasktest.Done(),
 				tasktest.Prioritised(1),
+				tasktest.CreatedAt(created),
 				tasktest.UpdatedAt(closedTime),
+				tasktest.ClosedAt(closedTime),
 			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
@@ -487,11 +481,7 @@ func TestShow(t *testing.T) {
 
 	t.Run("it displays tags in show output", func(t *testing.T) {
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-aaa111",
-				tasktest.Titled("Tagged task"),
-				tasktest.Tagged("backend", "ui"),
-			),
+			tasktest.New("tick-aaa111", tasktest.Titled("Tagged task"), tasktest.Tagged("backend", "ui")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -523,11 +513,7 @@ func TestShow(t *testing.T) {
 
 	t.Run("it displays tags in alphabetical order", func(t *testing.T) {
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-aaa111",
-				tasktest.Titled("Sorted tags"),
-				tasktest.Tagged("zebra", "alpha", "middle"),
-			),
+			tasktest.New("tick-aaa111", tasktest.Titled("Sorted tags"), tasktest.Tagged("zebra", "alpha", "middle")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -615,6 +601,7 @@ func TestShow(t *testing.T) {
 					task.Note{Text: "Root cause found", Created: time.Date(2026, 2, 27, 14, 30, 0, 0, time.UTC)},
 				),
 				tasktest.CreatedAt(now),
+				tasktest.UpdatedAt(time.Date(2026, 2, 27, 14, 30, 0, 0, time.UTC)),
 			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
@@ -698,11 +685,7 @@ func TestShow(t *testing.T) {
 
 	t.Run("it displays type in post-mutation output after update", func(t *testing.T) {
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-aaa111",
-				tasktest.Titled("Feature task"),
-				tasktest.OfType("feature"),
-			),
+			tasktest.New("tick-aaa111", tasktest.Titled("Feature task"), tasktest.OfType("feature")),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
 
@@ -1091,6 +1074,7 @@ func TestShowFieldPositions(t *testing.T) {
 				tasktest.Referencing(refs...),
 				tasktest.Noted(notes...),
 				tasktest.CreatedAt(created),
+				tasktest.UpdatedAt(notes[2].Created),
 			),
 			tasktest.New(
 				"tick-c1c1c1",
@@ -1315,6 +1299,7 @@ func TestShowFieldPositionOutOfRange(t *testing.T) {
 				tasktest.Referencing("https://example.com"),
 				tasktest.Noted(notes...),
 				tasktest.CreatedAt(created),
+				tasktest.UpdatedAt(notes[1].Created),
 			),
 			tasktest.New(
 				"tick-c1c1c1",

@@ -43,11 +43,7 @@ func TestTagFilter(t *testing.T) {
 
 	t.Run("it filters list by AND (comma-separated tags)", func(t *testing.T) {
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-both11",
-				tasktest.Titled("Both tags"),
-				tasktest.Tagged("ui", "backend"),
-			),
+			tasktest.New("tick-both11", tasktest.Titled("Both tags"), tasktest.Tagged("ui", "backend")),
 			tasktest.New(
 				"tick-uionly",
 				tasktest.Titled("UI only"),
@@ -115,11 +111,7 @@ func TestTagFilter(t *testing.T) {
 
 	t.Run("it filters list by AND/OR composition (--tag ui,backend --tag api)", func(t *testing.T) {
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-both11",
-				tasktest.Titled("Both ui+backend"),
-				tasktest.Tagged("ui", "backend"),
-			),
+			tasktest.New("tick-both11", tasktest.Titled("Both ui+backend"), tasktest.Tagged("ui", "backend")),
 			tasktest.New(
 				"tick-uionly",
 				tasktest.Titled("UI only"),
@@ -310,12 +302,7 @@ func TestTagFilter(t *testing.T) {
 
 	t.Run("it combines --tag with --priority filter", func(t *testing.T) {
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-ui1111",
-				tasktest.Titled("UI p1"),
-				tasktest.Prioritised(1),
-				tasktest.Tagged("ui"),
-			),
+			tasktest.New("tick-ui1111", tasktest.Titled("UI p1"), tasktest.Prioritised(1), tasktest.Tagged("ui")),
 			tasktest.New(
 				"tick-ui2222",
 				tasktest.Titled("UI p2"),
@@ -392,12 +379,7 @@ func TestTagFilter(t *testing.T) {
 
 	t.Run("it combines --tag with --count flag", func(t *testing.T) {
 		tasks := []task.Task{
-			tasktest.New(
-				"tick-ui1111",
-				tasktest.Titled("UI 1"),
-				tasktest.Prioritised(1),
-				tasktest.Tagged("ui"),
-			),
+			tasktest.New("tick-ui1111", tasktest.Titled("UI 1"), tasktest.Prioritised(1), tasktest.Tagged("ui")),
 			tasktest.New(
 				"tick-ui2222",
 				tasktest.Titled("UI 2"),

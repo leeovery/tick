@@ -5,13 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
-	"time"
 )
-
-// transitionAt is the time the tests pass to the functions that stamp it.
-func transitionAt() time.Time {
-	return time.Date(2026, 2, 3, 9, 30, 15, 0, time.UTC)
-}
 
 func TestChangeStatus_ValidTransitions(t *testing.T) {
 	tests := []struct {
@@ -68,7 +62,7 @@ func TestChangeStatus_ValidTransitions(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			task := new(newTask("tick-a1b2c3", inStatus(tt.fromStatus)))
 
-			result, err := changeStatus(task, tt.command, transitionAt())
+			result, err := changeStatus(task, tt.command, writeAt)
 			if err != nil {
 				t.Fatalf("changeStatus returned unexpected error: %v", err)
 			}
@@ -82,8 +76,8 @@ func TestChangeStatus_ValidTransitions(t *testing.T) {
 			if result.NewStatus != tt.toStatus {
 				t.Errorf("expected NewStatus %q, got %q", tt.toStatus, result.NewStatus)
 			}
-			if !task.Updated.Equal(transitionAt()) {
-				t.Errorf("Updated = %v, want %v", task.Updated, transitionAt())
+			if !task.Updated.Equal(writeAt) {
+				t.Errorf("Updated = %v, want %v", task.Updated, writeAt)
 			}
 		})
 	}
@@ -156,7 +150,7 @@ func TestChangeStatus_InvalidTransitions(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			task := new(newTask("tick-a1b2c3", inStatus(tt.fromStatus)))
 
-			_, err := changeStatus(task, tt.command, transitionAt())
+			_, err := changeStatus(task, tt.command, writeAt)
 			if err == nil {
 				t.Fatalf("expected error for %s on %s task, got nil", tt.command, tt.fromStatus)
 			}
@@ -175,7 +169,7 @@ func TestChangeStatus_NoModificationOnError(t *testing.T) {
 		originalUpdated := original.Updated
 		originalClosed := *original.Closed
 
-		_, err := changeStatus(original, "start", transitionAt())
+		_, err := changeStatus(original, "start", writeAt)
 		if err == nil {
 			t.Fatal("expected error, got nil")
 		}
@@ -198,7 +192,7 @@ func TestChangeStatus_ClosedTimestamp(t *testing.T) {
 	t.Run("it sets closed timestamp when transitioning to done", func(t *testing.T) {
 		task := new(newTask("tick-a1b2c3"))
 
-		_, err := changeStatus(task, "done", transitionAt())
+		_, err := changeStatus(task, "done", writeAt)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -206,15 +200,15 @@ func TestChangeStatus_ClosedTimestamp(t *testing.T) {
 		if task.Closed == nil {
 			t.Fatal("expected closed timestamp to be set, got nil")
 		}
-		if !task.Closed.Equal(transitionAt()) {
-			t.Errorf("Closed = %v, want %v", *task.Closed, transitionAt())
+		if !task.Closed.Equal(writeAt) {
+			t.Errorf("Closed = %v, want %v", *task.Closed, writeAt)
 		}
 	})
 
 	t.Run("it sets closed timestamp when transitioning to cancelled", func(t *testing.T) {
 		task := new(newTask("tick-a1b2c3"))
 
-		_, err := changeStatus(task, "cancel", transitionAt())
+		_, err := changeStatus(task, "cancel", writeAt)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -222,15 +216,15 @@ func TestChangeStatus_ClosedTimestamp(t *testing.T) {
 		if task.Closed == nil {
 			t.Fatal("expected closed timestamp to be set, got nil")
 		}
-		if !task.Closed.Equal(transitionAt()) {
-			t.Errorf("Closed = %v, want %v", *task.Closed, transitionAt())
+		if !task.Closed.Equal(writeAt) {
+			t.Errorf("Closed = %v, want %v", *task.Closed, writeAt)
 		}
 	})
 
 	t.Run("it clears closed timestamp when reopening", func(t *testing.T) {
 		task := new(newTask("tick-a1b2c3", done()))
 
-		_, err := changeStatus(task, "reopen", transitionAt())
+		_, err := changeStatus(task, "reopen", writeAt)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -257,13 +251,13 @@ func TestChangeStatus_UpdatedTimestamp(t *testing.T) {
 			t.Run(string(cmd.command), func(t *testing.T) {
 				task := new(newTask("tick-a1b2c3", inStatus(cmd.status)))
 
-				_, err := changeStatus(task, cmd.command, transitionAt())
+				_, err := changeStatus(task, cmd.command, writeAt)
 				if err != nil {
 					t.Fatalf("unexpected error: %v", err)
 				}
 
-				if !task.Updated.Equal(transitionAt()) {
-					t.Errorf("Updated = %v, want %v", task.Updated, transitionAt())
+				if !task.Updated.Equal(writeAt) {
+					t.Errorf("Updated = %v, want %v", task.Updated, writeAt)
 				}
 			})
 		}
@@ -520,7 +514,7 @@ func TestChangeStatus_DoesNotCheckParentStatus(t *testing.T) {
 	t.Run("it allows reopen under cancelled parent when called directly", func(t *testing.T) {
 		child := newTask("tick-child", cancelled(), childOf("tick-parent"))
 
-		_, err := changeStatus(&child, "reopen", transitionAt())
+		_, err := changeStatus(&child, "reopen", writeAt)
 		if err != nil {
 			t.Fatalf("changeStatus should not check parent status, got error: %v", err)
 		}

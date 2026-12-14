@@ -647,6 +647,8 @@ func descendingStampTask(now time.Time) task.Task {
 			task.Note{Text: "FIRST in file, later stamp", Created: now},
 			task.Note{Text: "SECOND in file, earlier stamp", Created: now.Add(-time.Hour)},
 		),
+		tasktest.CreatedAt(now.Add(-time.Hour)),
+		tasktest.UpdatedAt(now),
 	)
 }
 

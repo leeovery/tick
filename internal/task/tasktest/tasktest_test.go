@@ -1,6 +1,7 @@
 package tasktest_test
 
 import (
+	"fmt"
 	"reflect"
 	"testing"
 	"time"
@@ -74,27 +75,101 @@ func TestNewLeavesALiveTaskUnclosed(t *testing.T) {
 }
 
 func TestNewKeepsAGivenClosingTime(t *testing.T) {
-	closed := tasktest.Built.Add(2 * time.Hour)
+	closed := tasktest.Built.Add(time.Hour)
+	updated := tasktest.Built.Add(2 * time.Hour)
 
-	got := tasktest.New("tick-a1b2c3", tasktest.ClosedAt(closed), tasktest.Done())
+	got := tasktest.New("tick-a1b2c3", tasktest.ClosedAt(closed), tasktest.Done(), tasktest.UpdatedAt(updated))
 
 	if got.Closed == nil || !got.Closed.Equal(closed) {
-		t.Errorf("New(Done, ClosedAt(%v)) closed = %v, want %v", closed, got.Closed, closed)
+		t.Errorf("New(ClosedAt(%v), Done, UpdatedAt(%v)) closed = %v, want %v", closed, updated, got.Closed, closed)
 	}
 }
 
-func TestCreatedAtStampsCreatedAndUpdated(t *testing.T) {
-	at := tasktest.Built.Add(-time.Hour)
-	later := at.Add(time.Minute)
-
-	got := tasktest.New("tick-a1b2c3", tasktest.CreatedAt(at), tasktest.UpdatedAt(later))
-
-	if !got.Created.Equal(at) || !got.Updated.Equal(later) {
-		t.Errorf("New(CreatedAt(%v), UpdatedAt(%v)) = created %v, updated %v", at, later, got.Created, got.Updated)
+func TestNewReadsTheStampOptionsTheSameInEitherOrder(t *testing.T) {
+	created := tasktest.Built.Add(-time.Hour)
+	updated := tasktest.Built.Add(time.Hour)
+	tests := []struct {
+		name        string
+		opts        []tasktest.Option
+		wantUpdated time.Time
+	}{
+		{"keeps UpdatedAt given before CreatedAt", []tasktest.Option{tasktest.UpdatedAt(updated), tasktest.CreatedAt(created)}, updated},
+		{"keeps UpdatedAt given after CreatedAt", []tasktest.Option{tasktest.CreatedAt(created), tasktest.UpdatedAt(updated)}, updated},
+		{"updates at CreatedAt with no UpdatedAt", []tasktest.Option{tasktest.CreatedAt(created)}, created},
 	}
-	if only := tasktest.New("tick-a1b2c3", tasktest.CreatedAt(at)); !only.Updated.Equal(at) {
-		t.Errorf("New(CreatedAt(%v)) updated = %v, want %v", at, only.Updated, at)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := tasktest.New("tick-a1b2c3", tt.opts...)
+
+			if !got.Created.Equal(created) || !got.Updated.Equal(tt.wantUpdated) {
+				t.Errorf("New = created %v, updated %v, want created %v, updated %v", got.Created, got.Updated, created, tt.wantUpdated)
+			}
+		})
 	}
+}
+
+func TestNewRefusesAnImpossibleTimeline(t *testing.T) {
+	before := tasktest.Built.Add(-time.Hour)
+	after := tasktest.Built.Add(time.Hour)
+	tests := []struct {
+		name string
+		opts []tasktest.Option
+		want string
+	}{
+		{
+			"refuses an update before creation",
+			[]tasktest.Option{tasktest.UpdatedAt(before)},
+			"tasktest.New(tick-a1b2c3): updated 2030-06-14T08:30:45Z before created 2030-06-14T09:30:45Z",
+		},
+		{
+			"refuses a close before creation",
+			[]tasktest.Option{tasktest.Done(), tasktest.ClosedAt(before)},
+			"tasktest.New(tick-a1b2c3): closed at 2030-06-14T08:30:45Z outside created 2030-06-14T09:30:45Z to updated 2030-06-14T09:30:45Z",
+		},
+		{
+			"refuses a close after the last update",
+			[]tasktest.Option{tasktest.Done(), tasktest.ClosedAt(after)},
+			"tasktest.New(tick-a1b2c3): closed at 2030-06-14T10:30:45Z outside created 2030-06-14T09:30:45Z to updated 2030-06-14T09:30:45Z",
+		},
+		{
+			"refuses a transition before creation",
+			[]tasktest.Option{tasktest.Transitioned(task.TransitionRecord{From: task.StatusOpen, To: task.StatusInProgress, At: before})},
+			"tasktest.New(tick-a1b2c3): transition 1 at 2030-06-14T08:30:45Z outside created 2030-06-14T09:30:45Z to updated 2030-06-14T09:30:45Z",
+		},
+		{
+			"refuses a transition after the last update",
+			[]tasktest.Option{tasktest.Transitioned(task.TransitionRecord{From: task.StatusOpen, To: task.StatusInProgress, At: after})},
+			"tasktest.New(tick-a1b2c3): transition 1 at 2030-06-14T10:30:45Z outside created 2030-06-14T09:30:45Z to updated 2030-06-14T09:30:45Z",
+		},
+		{
+			"refuses a note before creation",
+			[]tasktest.Option{tasktest.Noted(task.Note{Text: "early", Created: before})},
+			"tasktest.New(tick-a1b2c3): note 1 at 2030-06-14T08:30:45Z outside created 2030-06-14T09:30:45Z to updated 2030-06-14T09:30:45Z",
+		},
+		{
+			"refuses a note after the last update",
+			[]tasktest.Option{tasktest.Noted(task.Note{Text: "late", Created: after})},
+			"tasktest.New(tick-a1b2c3): note 1 at 2030-06-14T10:30:45Z outside created 2030-06-14T09:30:45Z to updated 2030-06-14T09:30:45Z",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := panicOf(func() { tasktest.New("tick-a1b2c3", tt.opts...) }); got != tt.want {
+				t.Errorf("New panicked with %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+// panicOf runs build and returns what it panicked with, or "" when it didn't.
+func panicOf(build func()) (got string) {
+	defer func() {
+		if r := recover(); r != nil {
+			got = fmt.Sprint(r)
+		}
+	}()
+	build()
+	return ""
 }
 
 func TestNewAppliesEachOptionToItsField(t *testing.T) {

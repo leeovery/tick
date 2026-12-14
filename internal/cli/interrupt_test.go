@@ -7,6 +7,7 @@ import (
 	"io"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/leeovery/tick/internal/doctor"
 	"github.com/leeovery/tick/internal/task"

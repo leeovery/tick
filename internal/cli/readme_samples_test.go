@@ -403,7 +403,7 @@ func readmeSampleGroups(t *testing.T) []readmeSampleGroup {
 				task.Note{Text: "Blocked on the migration landing", Created: at("2026-01-19T15:00:00Z")},
 			),
 			tasktest.CreatedAt(at("2026-01-19T10:00:00Z")),
-			tasktest.UpdatedAt(at("2026-01-19T14:30:00Z")),
+			tasktest.UpdatedAt(at("2026-01-19T15:00:00Z")),
 		),
 		tasktest.New(
 			"tick-c3d4",

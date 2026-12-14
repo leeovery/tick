@@ -228,7 +228,6 @@ func TestParentScope(t *testing.T) {
 	})
 
 	t.Run("it combines --parent with --status filter", func(t *testing.T) {
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
 			tasktest.New("tick-parent", tasktest.Titled("Parent")),
 			tasktest.New(
@@ -243,7 +242,6 @@ func TestParentScope(t *testing.T) {
 				tasktest.Done(),
 				tasktest.ChildOf("tick-parent"),
 				tasktest.CreatedAt(now.Add(2*time.Second)),
-				tasktest.ClosedAt(closedTime),
 			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)
@@ -536,7 +534,6 @@ func TestParentScope(t *testing.T) {
 	})
 
 	t.Run("it returns No tasks found when descendants exist but none match filters", func(t *testing.T) {
-		closedTime := now.Add(time.Hour)
 		tasks := []task.Task{
 			tasktest.New("tick-parent", tasktest.Titled("Parent")),
 			tasktest.New(
@@ -551,7 +548,6 @@ func TestParentScope(t *testing.T) {
 				tasktest.Done(),
 				tasktest.ChildOf("tick-parent"),
 				tasktest.CreatedAt(now.Add(2*time.Second)),
-				tasktest.ClosedAt(closedTime),
 			),
 		}
 		dir, _ := setupTickProjectWithTasks(t, tasks)

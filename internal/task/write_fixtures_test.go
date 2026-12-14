@@ -1,6 +1,7 @@
 package task
 
 import (
+	"fmt"
 	"reflect"
 	"slices"
 	"testing"
@@ -21,27 +22,60 @@ var (
 type taskOption func(*Task)
 
 // newTask builds an open task with id, titled "Task <id>", at the default
-// priority, created and last updated at built, shaped further by opts in order.
-// A task opts leave done or cancelled with no closing time is closed as last
-// updated. It is tasktest.New for this package's own tests, which can't import
-// tasktest: tasktest imports task. Its options are tasktest's under the same
-// names, unexported, those these tests use.
+// priority, created at built, shaped further by opts. A task no option gives an
+// update time was last updated when it was created, and one left done or
+// cancelled with no closing time closed when last updated, so the options read
+// the same in any order. It panics, naming the task, on a timeline no task
+// could have. It is tasktest.New for this package's own tests, which can't
+// import tasktest (tasktest imports task); its options are tasktest's under
+// the same names, unexported, and twin_test.go holds the two to one result.
 func newTask(id ID, opts ...taskOption) Task {
 	t := Task{
 		ID:       id,
 		Title:    "Task " + string(id),
-		Status:   StatusOpen,
 		Priority: PriorityDefault,
 		Created:  built,
-		Updated:  built,
 	}
+	inStatus(StatusOpen)(&t)
 	for _, opt := range opts {
 		opt(&t)
+	}
+	if t.Updated.IsZero() {
+		t.Updated = t.Created
 	}
 	if t.Status.IsTerminal() && t.Closed == nil {
 		t.Closed = new(t.Updated)
 	}
+	if problem := impossibleTimeline(t); problem != "" {
+		panic(fmt.Sprintf("newTask(%s): %s", id, problem))
+	}
 	return t
+}
+
+// impossibleTimeline is tasktest's: it names the first of t's times no task
+// could hold, or returns "" when it has none.
+func impossibleTimeline(t Task) string {
+	if t.Updated.Before(t.Created) {
+		return fmt.Sprintf("updated %s before created %s", FormatTimestamp(t.Updated), FormatTimestamp(t.Created))
+	}
+	outside := func(what string, at time.Time) string {
+		return fmt.Sprintf("%s at %s outside created %s to updated %s", what, FormatTimestamp(at), FormatTimestamp(t.Created), FormatTimestamp(t.Updated))
+	}
+	inSpan := func(at time.Time) bool { return !at.Before(t.Created) && !at.After(t.Updated) }
+	if t.Closed != nil && !inSpan(*t.Closed) {
+		return outside("closed", *t.Closed)
+	}
+	for i, r := range t.Transitions {
+		if !inSpan(r.At) {
+			return outside(fmt.Sprintf("transition %d", i+1), r.At)
+		}
+	}
+	for i, n := range t.Notes {
+		if !inSpan(n.Created) {
+			return outside(fmt.Sprintf("note %d", i+1), n.Created)
+		}
+	}
+	return ""
 }
 
 func inProgress() taskOption { return inStatus(StatusInProgress) }
@@ -64,6 +98,20 @@ func childOf(parent ID) taskOption {
 
 func blockedBy(ids ...ID) taskOption {
 	return func(t *Task) { t.BlockedBy = ids }
+}
+
+// createdAt makes the task created at at, and last updated then unless
+// updatedAt says otherwise.
+func createdAt(at time.Time) taskOption {
+	return func(t *Task) { t.Created = at }
+}
+
+func updatedAt(at time.Time) taskOption {
+	return func(t *Task) { t.Updated = at }
+}
+
+func closedAt(at time.Time) taskOption {
+	return func(t *Task) { t.Closed = new(at) }
 }
 
 func sequenced(seq int) taskOption {

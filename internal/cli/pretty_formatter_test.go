@@ -173,7 +173,7 @@ func TestPrettyFormatter(t *testing.T) {
 					tasktest.Titled("Done task"),
 					tasktest.Done(),
 					tasktest.Prioritised(1),
-					tasktest.ClosedAt(closed),
+					tasktest.CreatedAt(closed),
 				),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
@@ -547,11 +547,7 @@ func TestPrettyFormatter(t *testing.T) {
 		}
 		detail := TaskDetail{
 			Detail: task.Detail{
-				Task: tasktest.New(
-					"tick-a1b2",
-					tasktest.Titled("Max refs task"),
-					tasktest.Referencing(refs...),
-				),
+				Task:     tasktest.New("tick-a1b2", tasktest.Titled("Max refs task"), tasktest.Referencing(refs...)),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
 			},
@@ -591,6 +587,7 @@ func TestPrettyFormatter(t *testing.T) {
 					tasktest.Noted(
 						task.Note{Text: "Started investigating the auth flow", Created: time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)},
 					),
+					tasktest.CreatedAt(time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)),
 				),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
@@ -633,6 +630,8 @@ func TestPrettyFormatter(t *testing.T) {
 						task.Note{Text: "Started investigating the auth flow", Created: time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)},
 						task.Note{Text: "Root cause found -- token refresh race condition", Created: time.Date(2026, 2, 27, 14, 30, 0, 0, time.UTC)},
 					),
+					tasktest.CreatedAt(time.Date(2026, 2, 27, 10, 0, 0, 0, time.UTC)),
+					tasktest.UpdatedAt(time.Date(2026, 2, 27, 14, 30, 0, 0, time.UTC)),
 				),
 				Blockers: []task.Summary{},
 				Children: []task.Summary{},
@@ -1141,7 +1140,7 @@ func TestPrettyFilteredTaskDetail(t *testing.T) {
 			"Tags:     api\n" +
 			"Parent:   tick-p4r3\n" +
 			"Created:  2026-03-01T09:00:00Z\n" +
-			"Updated:  2026-03-01T09:00:00Z\n" +
+			"Updated:  2026-03-02T09:00:00Z\n" +
 			"Closed:   2026-03-02T09:00:00Z\n" +
 			"\n" +
 			"Blocked by:\n  tick-c3d4  Blocker (open)\n" +

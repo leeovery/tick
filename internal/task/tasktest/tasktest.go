@@ -3,6 +3,7 @@
 package tasktest
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/leeovery/tick/internal/task"
@@ -18,25 +19,61 @@ var Built = testutil.Stamp.Add(-24 * time.Hour)
 type Option func(*task.Task)
 
 // New builds an open task with id, titled "Task <id>", at the default
-// priority, created and last updated at Built, shaped further by opts in order.
-// A task opts leave done or cancelled with no closing time closed as last
-// updated.
+// priority, created at Built, shaped further by opts. A task no option gives
+// an update time was last updated when it was created, and one left done or
+// cancelled with no closing time closed when last updated, so the options
+// read the same in any order. New panics, naming the task, on a timeline no
+// task could have: updated before it was created, or closed, transitioned or
+// noted outside the span from its creation to its last update.
 func New(id task.ID, opts ...Option) task.Task {
 	t := task.Task{
 		ID:       id,
 		Title:    "Task " + string(id),
-		Status:   task.StatusOpen,
 		Priority: task.PriorityDefault,
 		Created:  Built,
-		Updated:  Built,
 	}
+	withStatus(task.StatusOpen)(&t)
 	for _, opt := range opts {
 		opt(&t)
+	}
+	if t.Updated.IsZero() {
+		t.Updated = t.Created
 	}
 	if t.Status.IsTerminal() && t.Closed == nil {
 		t.Closed = new(t.Updated)
 	}
+	if problem := impossibleTimeline(t); problem != "" {
+		panic(fmt.Sprintf("tasktest.New(%s): %s", id, problem))
+	}
 	return t
+}
+
+// impossibleTimeline names the first of t's times no task could hold, or
+// returns "" when it has none: one updated before it was created, or closed,
+// transitioned or noted outside the span from its creation to its last update.
+func impossibleTimeline(t task.Task) string {
+	stamp := task.FormatTimestamp
+	if t.Updated.Before(t.Created) {
+		return fmt.Sprintf("updated %s before created %s", stamp(t.Updated), stamp(t.Created))
+	}
+	outside := func(what string, at time.Time) string {
+		return fmt.Sprintf("%s at %s outside created %s to updated %s", what, stamp(at), stamp(t.Created), stamp(t.Updated))
+	}
+	inSpan := func(at time.Time) bool { return !at.Before(t.Created) && !at.After(t.Updated) }
+	if t.Closed != nil && !inSpan(*t.Closed) {
+		return outside("closed", *t.Closed)
+	}
+	for i, r := range t.Transitions {
+		if !inSpan(r.At) {
+			return outside(fmt.Sprintf("transition %d", i+1), r.At)
+		}
+	}
+	for i, n := range t.Notes {
+		if !inSpan(n.Created) {
+			return outside(fmt.Sprintf("note %d", i+1), n.Created)
+		}
+	}
+	return ""
 }
 
 // InProgress makes the task in progress.
@@ -54,7 +91,8 @@ func Cancelled() Option {
 	return withStatus(task.StatusCancelled)
 }
 
-// InStatus gives the task status as it is, one outside the four included.
+// InStatus gives the task status, whichever it is: a table's own, or one
+// outside the four.
 func InStatus(status task.Status) Option {
 	return withStatus(status)
 }
@@ -118,9 +156,10 @@ func Sequenced(seq int) Option {
 	return func(t *task.Task) { t.Seq = seq }
 }
 
-// CreatedAt makes the task created, and last updated, at at.
+// CreatedAt makes the task created at at, and last updated then unless
+// UpdatedAt says otherwise.
 func CreatedAt(at time.Time) Option {
-	return func(t *task.Task) { t.Created, t.Updated = at, at }
+	return func(t *task.Task) { t.Created = at }
 }
 
 // UpdatedAt makes the task last updated at at.

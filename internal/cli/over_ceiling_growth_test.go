@@ -3,7 +3,6 @@ package cli
 import (
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
@@ -55,14 +54,8 @@ func assertChangedRows(t *testing.T, doc map[string]any, want ...map[string]any)
 }
 
 func TestStatusAndDependencyGrowthCrossingOldCeiling(t *testing.T) {
-	now := tasktest.Built
-	closed := now.Add(time.Hour)
 	plain := func(id, title string, status task.Status) task.Task {
-		tk := tasktest.New(task.ID(id), tasktest.Titled(title), tasktest.InStatus(status))
-		if status == task.StatusDone || status == task.StatusCancelled {
-			tk.Closed = &closed
-		}
-		return tk
+		return tasktest.New(task.ID(id), tasktest.Titled(title), tasktest.InStatus(status))
 	}
 
 	t.Run("it starts a child whose cascade takes an unnamed parent past the old ceiling", func(t *testing.T) {

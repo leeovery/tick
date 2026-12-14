@@ -724,8 +724,8 @@ func TestMarshalJSONL(t *testing.T) {
 
 	t.Run("it round-trips through ParseJSONL", func(t *testing.T) {
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
-		updated := time.Date(2026, 1, 19, 14, 0, 0, 0, time.UTC)
-		closed := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
+		updated := time.Date(2026, 1, 19, 16, 0, 0, 0, time.UTC)
+		closed := time.Date(2026, 1, 19, 14, 0, 0, 0, time.UTC)
 
 		original := []task.Task{
 			tasktest.New(
