@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 
 	"github.com/leeovery/tick/internal/task"
@@ -9,7 +10,7 @@ import (
 // RunShow executes the show command: asks the store for a task's detail and
 // outputs the bare value of a single selected field, or the detail document —
 // narrowed to the selected fields when one was given — via the Formatter.
-func RunShow(in Input) error {
+func RunShow(ctx context.Context, in Input) error {
 	rawID, selection, err := parseShowArgs(in.FlagArgs, in.Literals)
 	if err != nil {
 		return usage(err)
@@ -32,7 +33,7 @@ func RunShow(in Input) error {
 		return err
 	}
 
-	d, err := store.Detail(id)
+	d, err := store.Detail(ctx, id)
 	if err != nil {
 		return err
 	}

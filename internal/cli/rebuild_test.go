@@ -28,7 +28,7 @@ func runRebuild(t *testing.T, dir string, args ...string) (stdout string, stderr
 		IsTTY:  false, // default to TOON format
 	}
 	fullArgs := append([]string{"tick", "rebuild"}, args...)
-	code := app.Run(fullArgs)
+	code := app.Run(t.Context(), fullArgs)
 	return stdoutBuf.String(), stderrBuf.String(), code
 }
 
@@ -61,7 +61,7 @@ func TestRebuild(t *testing.T) {
 		defer func() { _ = db.Close() }()
 
 		var count int
-		if err := db.QueryRow("SELECT COUNT(*) FROM tasks").Scan(&count); err != nil {
+		if err := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM tasks").Scan(&count); err != nil {
 			t.Fatalf("failed to query task count: %v", err)
 		}
 		if count != 2 {
@@ -144,7 +144,7 @@ func TestRebuild(t *testing.T) {
 		defer func() { _ = db.Close() }()
 
 		var count int
-		if err := db.QueryRow("SELECT COUNT(*) FROM tasks").Scan(&count); err != nil {
+		if err := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM tasks").Scan(&count); err != nil {
 			t.Fatalf("failed to query task count: %v", err)
 		}
 		if count != 2 {
@@ -172,7 +172,7 @@ func TestRebuild(t *testing.T) {
 		defer func() { _ = db.Close() }()
 
 		var hash string
-		err = db.QueryRow("SELECT value FROM metadata WHERE key = 'jsonl_hash'").Scan(&hash)
+		err = db.QueryRowContext(t.Context(), "SELECT value FROM metadata WHERE key = 'jsonl_hash'").Scan(&hash)
 		if err != nil {
 			t.Fatalf("failed to query hash: %v", err)
 		}
@@ -365,7 +365,7 @@ func TestRebuild(t *testing.T) {
 		defer func() { _ = db.Close() }()
 
 		var id string
-		if err := db.QueryRow("SELECT id FROM tasks").Scan(&id); err != nil {
+		if err := db.QueryRowContext(t.Context(), "SELECT id FROM tasks").Scan(&id); err != nil {
 			t.Fatalf("rebuilt cache should answer queries: %v", err)
 		}
 		if id != "tick-aaa111" {
@@ -395,7 +395,7 @@ func TestRebuild(t *testing.T) {
 		defer func() { _ = db.Close() }()
 
 		var count int
-		if err := db.QueryRow("SELECT COUNT(*) FROM tasks").Scan(&count); err != nil {
+		if err := db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM tasks").Scan(&count); err != nil {
 			t.Fatalf("failed to query task count: %v", err)
 		}
 		if count != 0 {

@@ -618,7 +618,7 @@ func TestInitInLinkedWorktree(t *testing.T) {
 		worktree := addLinkedWorktree(t, main, filepath.Join(filepath.Dir(main), "wt"))
 
 		var stdout bytes.Buffer
-		err := RunInit(Input{Dir: worktree, Formatter: &PrettyFormatter{}, Stdout: &stdout})
+		err := RunInit(t.Context(), Input{Dir: worktree, Formatter: &PrettyFormatter{}, Stdout: &stdout})
 		if err == nil {
 			t.Fatal("expected RunInit to refuse in a linked worktree, got nil")
 		}
@@ -644,7 +644,7 @@ func TestInitInLinkedWorktree(t *testing.T) {
 		writeGitFile(t, worktree, "gitdir: "+gitDir+"\n")
 
 		var stdout bytes.Buffer
-		if err := RunInit(Input{Dir: worktree, Formatter: &PrettyFormatter{}, Stdout: &stdout}); err != nil {
+		if err := RunInit(t.Context(), Input{Dir: worktree, Formatter: &PrettyFormatter{}, Stdout: &stdout}); err != nil {
 			t.Fatalf("RunInit returned error: %v", err)
 		}
 		if _, err := os.Stat(filepath.Join(worktree, ".tick", "tasks.jsonl")); err != nil {
@@ -661,7 +661,7 @@ func TestInitInLinkedWorktree(t *testing.T) {
 		writeGitFile(t, worktree, "gitdir: "+gitDir+"\n")
 
 		var stdout bytes.Buffer
-		if err := RunInit(Input{Dir: worktree, Formatter: &PrettyFormatter{}, Stdout: &stdout}); err != nil {
+		if err := RunInit(t.Context(), Input{Dir: worktree, Formatter: &PrettyFormatter{}, Stdout: &stdout}); err != nil {
 			t.Fatalf("RunInit returned error: %v", err)
 		}
 		if _, err := os.Stat(filepath.Join(worktree, ".tick", "tasks.jsonl")); err != nil {
@@ -673,7 +673,7 @@ func TestInitInLinkedWorktree(t *testing.T) {
 		main := newMainCheckout(t)
 
 		var stdout bytes.Buffer
-		if err := RunInit(Input{Dir: main, Formatter: &PrettyFormatter{}, Stdout: &stdout}); err != nil {
+		if err := RunInit(t.Context(), Input{Dir: main, Formatter: &PrettyFormatter{}, Stdout: &stdout}); err != nil {
 			t.Fatalf("RunInit returned error: %v", err)
 		}
 		if _, err := os.Stat(filepath.Join(main, ".tick", "tasks.jsonl")); err != nil {
@@ -735,7 +735,7 @@ func skipWithoutGit(t *testing.T) {
 // variables of the process running the tests.
 func runGit(t *testing.T, dir string, args ...string) {
 	t.Helper()
-	cmd := exec.Command("git", args...)
+	cmd := exec.CommandContext(t.Context(), "git", args...)
 	cmd.Dir = dir
 	env := slices.DeleteFunc(cmd.Environ(), func(kv string) bool { return strings.HasPrefix(kv, "GIT_") })
 	cmd.Env = append(env,

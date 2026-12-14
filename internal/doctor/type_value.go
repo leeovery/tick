@@ -1,6 +1,7 @@
 package doctor
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/leeovery/tick/internal/task"
@@ -16,7 +17,7 @@ type TypeValueCheck struct{}
 // returns one SeverityError result per task with a type outside the four, in
 // line order, or a single passing result when every type is one of them or
 // none. A line that does not load is the JSONL syntax check's to report.
-func (c *TypeValueCheck) Run(_ string, scan Scan) []CheckResult {
+func (c *TypeValueCheck) Run(_ context.Context, _ string, scan Scan) []CheckResult {
 	return fieldValueResults(scan, fieldValueRule{
 		checkName:  "Type values",
 		suggestion: "Correct the type to " + task.JoinValues(task.Types(), ", ", " or ") + ", or remove it",

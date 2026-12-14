@@ -64,10 +64,10 @@ func createDoctorCache(t *testing.T, tickDir string, hash string) {
 		t.Fatalf("failed to open cache.db: %v", err)
 	}
 	defer func() { _ = db.Close() }()
-	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT)`); err != nil {
+	if _, err := db.ExecContext(t.Context(), `CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT)`); err != nil {
 		t.Fatalf("failed to create metadata table: %v", err)
 	}
-	if _, err := db.Exec(
+	if _, err := db.ExecContext(t.Context(),
 		`INSERT INTO metadata (key, value) VALUES ('jsonl_hash', ?), ('schema_version', ?)`,
 		hash, strconv.Itoa(storage.CurrentSchemaVersion()),
 	); err != nil {
@@ -87,7 +87,7 @@ func runDoctor(t *testing.T, dir string, args ...string) (stdout string, stderr 
 		IsTTY:  false,
 	}
 	fullArgs := append([]string{"tick", "doctor"}, args...)
-	code := app.Run(fullArgs)
+	code := app.Run(t.Context(), fullArgs)
 	return stdoutBuf.String(), stderrBuf.String(), code
 }
 

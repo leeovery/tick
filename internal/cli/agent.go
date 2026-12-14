@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/leeovery/tick/internal/task"
@@ -123,7 +124,7 @@ Upkeep:
 // RunAgent prints the agent guide. Where the input's directory lies in no
 // project set up for Tick, it says so first, pointing to tick setup, and still
 // prints the guide.
-func RunAgent(in Input) error {
+func RunAgent(ctx context.Context, in Input) error {
 	if _, err := DiscoverTickDir(in.Dir); err != nil {
 		if err := printText(in.Stdout, agentNotSetUp); err != nil {
 			return err

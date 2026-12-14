@@ -1,6 +1,7 @@
 package doctor
 
 import (
+	"context"
 	"errors"
 	"io/fs"
 	"os"
@@ -26,7 +27,7 @@ type CacheStalenessCheck struct{}
 // to the store's. A missing cache.db is reported even when the read stopped
 // partway, as it needs no hash; a cache.db present then cannot be judged, and
 // the read error stands in for the verdict.
-func (c *CacheStalenessCheck) Run(tickDir string, scan Scan) []CheckResult {
+func (c *CacheStalenessCheck) Run(ctx context.Context, tickDir string, scan Scan) []CheckResult {
 	if scan.Err != nil && !errors.Is(scan.Err, errIncompleteRead) {
 		return unreadableTasksResult("Cache", scan.Err)
 	}
@@ -47,7 +48,7 @@ func (c *CacheStalenessCheck) Run(tickDir string, scan Scan) []CheckResult {
 
 	// A cache that cannot be read, or records no hash, stamps none: stale,
 	// whatever the read's hash.
-	stamp, err := storage.ReadCacheStamp(cachePath)
+	stamp, err := storage.ReadCacheStamp(ctx, cachePath)
 	if stamp.Hash == "" || stamp.Hash != scan.Hash {
 		return staleResult(scan, staleHashDetail)
 	}

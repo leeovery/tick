@@ -60,7 +60,7 @@ func TestStoreResolvesIDsAsTyped(t *testing.T) {
 		t.Run("it returns task.ResolveID's refusal of "+tt.name+" from Detail", func(t *testing.T) {
 			store := openListStore(t, world)
 
-			_, err := store.Detail(tt.id)
+			_, err := store.Detail(t.Context(), tt.id)
 
 			if err == nil || err.Error() != tt.want {
 				t.Errorf("Detail(%q) error = %v, want %q", tt.id, err, tt.want)
@@ -70,7 +70,7 @@ func TestStoreResolvesIDsAsTyped(t *testing.T) {
 		t.Run("it returns task.ResolveID's refusal of "+tt.name+" from List's parent", func(t *testing.T) {
 			store := openListStore(t, world)
 
-			got, err := store.List(ListFilter{Parent: tt.id})
+			got, err := store.List(t.Context(), ListFilter{Parent: tt.id})
 
 			if err == nil || err.Error() != tt.want {
 				t.Errorf("List(Parent: %q) = %v, %v, want error %q", tt.id, got, err, tt.want)

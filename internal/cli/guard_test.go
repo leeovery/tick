@@ -14,7 +14,7 @@ import (
 	"github.com/leeovery/tick/internal/testutil"
 )
 
-func TestEveryHandlerTakesInputAndReturnsAnError(t *testing.T) {
+func TestEveryHandlerTakesAContextAndInputAndReturnsAnError(t *testing.T) {
 	for _, problem := range handlerBreaches(t, testutil.FindRepoRoot(t)) {
 		t.Error(problem)
 	}
@@ -50,17 +50,25 @@ type Options struct{ Ready bool }
 `)
 		guard.Write(t, root, "internal/cli/handlers.go", `package cli
 
-func RunShow(in Input) error { return nil }
+import "context"
 
-func RunList(in ListInput) error { return nil }
+func RunShow(ctx context.Context, in Input) error { return nil }
 
-func RunStats(o Options) error { return nil }
+func RunList(ctx context.Context, in ListInput) error { return nil }
 
-func RunReady(in Input, ready bool) error { return nil }
+func RunStats(ctx context.Context, o Options) error { return nil }
 
-func RunInit(in Input) (string, error) { return "", nil }
+func RunReady(ctx context.Context, in Input, ready bool) error { return nil }
 
-func RunRebuild(in *Input) error { return nil }
+func RunInit(ctx context.Context, in Input) (string, error) { return "", nil }
+
+func RunRebuild(ctx context.Context, in *Input) error { return nil }
+
+func RunUpdate(in Input) error { return nil }
+
+func RunCreate(in Input, ctx context.Context) error { return nil }
+
+func RunNote(ctx Context, in Input) error { return nil }
 
 func Runner(n int) {}
 
@@ -68,7 +76,7 @@ func runDoctor(dir string) error { return nil }
 
 type App struct{}
 
-func (a *App) Run(args []string) int { return 0 }
+func (a *App) Run(ctx context.Context, args []string) int { return 0 }
 `)
 		guard.Write(t, root, "internal/cli/handlers_test.go", `package cli
 
@@ -78,10 +86,13 @@ func RunFake(n int) {}
 		got := handlerBreaches(t, root)
 
 		want := []string{
-			"internal/cli/handlers.go:7: RunStats breaks the handler signature: take Input, or a struct embedding it, and return error alone",
-			"internal/cli/handlers.go:9: RunReady breaks the handler signature: take Input, or a struct embedding it, and return error alone",
-			"internal/cli/handlers.go:11: RunInit breaks the handler signature: take Input, or a struct embedding it, and return error alone",
-			"internal/cli/handlers.go:13: RunRebuild breaks the handler signature: take Input, or a struct embedding it, and return error alone",
+			"internal/cli/handlers.go:9: RunStats breaks the handler signature: take a context.Context, then Input or a struct embedding it, and return error alone",
+			"internal/cli/handlers.go:11: RunReady breaks the handler signature: take a context.Context, then Input or a struct embedding it, and return error alone",
+			"internal/cli/handlers.go:13: RunInit breaks the handler signature: take a context.Context, then Input or a struct embedding it, and return error alone",
+			"internal/cli/handlers.go:15: RunRebuild breaks the handler signature: take a context.Context, then Input or a struct embedding it, and return error alone",
+			"internal/cli/handlers.go:17: RunUpdate breaks the handler signature: take a context.Context, then Input or a struct embedding it, and return error alone",
+			"internal/cli/handlers.go:19: RunCreate breaks the handler signature: take a context.Context, then Input or a struct embedding it, and return error alone",
+			"internal/cli/handlers.go:21: RunNote breaks the handler signature: take a context.Context, then Input or a struct embedding it, and return error alone",
 		}
 		if !slices.Equal(got, want) {
 			t.Errorf("handlerBreaches(fixture) = %q, want %q", got, want)
@@ -93,8 +104,8 @@ func RunFake(n int) {}
 var handlerName = regexp.MustCompile(`^Run[A-Z]`)
 
 // handlerBreaches are the handlers of internal/cli under root, functions named
-// Run<Command>, that take anything but one Input, or one struct embedding
-// Input, or return anything but an error.
+// Run<Command>, that take anything but a context.Context then one Input, or
+// one struct embedding Input, or return anything but an error.
 func handlerBreaches(t *testing.T, root string) []string {
 	t.Helper()
 	var files []guard.File
@@ -113,8 +124,8 @@ func handlerBreaches(t *testing.T, root string) []string {
 				continue
 			}
 			handlers++
-			if !takesInput(fn.Type.Params, inputs) || !isIdent(fn.Type.Results, "error") {
-				problems = append(problems, f.At(fn.Pos())+": "+fn.Name.Name+" breaks the handler signature: take Input, or a struct embedding it, and return error alone")
+			if !takesInput(fn.Type.Params, f.ImportName("context"), inputs) || !isIdent(fn.Type.Results, "error") {
+				problems = append(problems, f.At(fn.Pos())+": "+fn.Name.Name+" breaks the handler signature: take a context.Context, then Input or a struct embedding it, and return error alone")
 			}
 		}
 	}
@@ -147,9 +158,15 @@ func embedsInput(field *ast.Field) bool {
 	return len(field.Names) == 0 && ok && id.Name == "Input"
 }
 
-// takesInput reports whether params is one parameter of one of the input types.
-func takesInput(params *ast.FieldList, inputs []string) bool {
-	return slices.ContainsFunc(inputs, func(input string) bool { return isIdent(params, input) })
+// takesInput reports whether params is a context.Context, context being
+// imported as contextPkg, then one parameter of one of the input types.
+func takesInput(params *ast.FieldList, contextPkg string, inputs []string) bool {
+	if params == nil || len(params.List) != 2 || len(params.List[0].Names) > 1 {
+		return false
+	}
+	in := &ast.FieldList{List: params.List[1:]}
+	return guard.IsSelector(params.List[0].Type, contextPkg, "Context") &&
+		slices.ContainsFunc(inputs, func(input string) bool { return isIdent(in, input) })
 }
 
 // isIdent reports whether fields is one field, of at most one name, whose type

@@ -23,7 +23,7 @@ func runBlocked(t *testing.T, dir string, args ...string) (stdout string, stderr
 		IsTTY:  true,
 	}
 	fullArgs := append([]string{"tick", "blocked"}, args...)
-	code := app.Run(fullArgs)
+	code := app.Run(t.Context(), fullArgs)
 	return stdoutBuf.String(), stderrBuf.String(), code
 }
 
@@ -503,7 +503,7 @@ func TestCancelUnblocksDependents(t *testing.T) {
 			Clock:  testClock,
 			IsTTY:  true,
 		}
-		exitCode = app.Run([]string{"tick", "cancel", "tick-blk111"})
+		exitCode = app.Run(t.Context(), []string{"tick", "cancel", "tick-blk111"})
 		if exitCode != 0 {
 			t.Fatalf("cancel exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 		}
@@ -543,7 +543,7 @@ func TestCancelUnblocksDependents(t *testing.T) {
 			Getwd:  func() (string, error) { return dir, nil },
 			Clock:  testClock,
 		}
-		exitCode := app.Run([]string{"tick", "cancel", "tick-blk111"})
+		exitCode := app.Run(t.Context(), []string{"tick", "cancel", "tick-blk111"})
 		if exitCode != 0 {
 			t.Fatalf("cancel exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 		}
@@ -589,7 +589,7 @@ func TestCancelUnblocksDependents(t *testing.T) {
 			Getwd:  func() (string, error) { return dir, nil },
 			Clock:  testClock,
 		}
-		exitCode := app.Run([]string{"tick", "cancel", "tick-blk111"})
+		exitCode := app.Run(t.Context(), []string{"tick", "cancel", "tick-blk111"})
 		if exitCode != 0 {
 			t.Fatalf("cancel exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 		}

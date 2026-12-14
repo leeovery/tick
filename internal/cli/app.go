@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"slices"
@@ -37,11 +38,16 @@ type App struct {
 }
 
 // Run parses args, dispatches subcommands, and returns the exit code exitCode
-// maps the outcome to.
-func (a *App) Run(args []string) int {
+// maps the outcome to. ctx is the run's, ended by an interrupt.
+func (a *App) Run(ctx context.Context, args []string) int {
+	return a.exitCode(ctx, a.run(ctx, args))
+}
+
+// run parses args and runs the command they name.
+func (a *App) run(ctx context.Context, args []string) error {
 	flags, subcmd, subArgs, parseErr := parseArgs(args[1:])
 	if parseErr != nil {
-		return a.exitCode(parseErr)
+		return parseErr
 	}
 
 	flagArgs, literals := splitLiteralArgs(subArgs, flags.literals)
@@ -61,19 +67,19 @@ func (a *App) Run(args []string) int {
 	// --version global flag short-circuits before help and subcommand dispatch,
 	// mirroring the existing version subcommand output byte-for-byte.
 	if flags.version {
-		return a.exitCode(printVersion(a.Stdout))
+		return printVersion(a.Stdout)
 	}
 
 	if subcmd == "" {
-		return a.exitCode(printText(a.Stdout, topLevelHelp()))
+		return printText(a.Stdout, topLevelHelp())
 	}
 
 	// Version bypasses format/formatter machinery — always plain text.
 	if subcmd == "version" {
 		if err := validateCommandLine(subcmd, flagArgs, literals); err != nil {
-			return a.exitCode(err)
+			return err
 		}
-		return a.exitCode(printVersion(a.Stdout))
+		return printVersion(a.Stdout)
 	}
 
 	// Help bypasses format/formatter machinery — always plain text.
@@ -85,28 +91,28 @@ func (a *App) Run(args []string) int {
 	}
 
 	if !knownCommand(commandFlags, subcmd) {
-		return a.exitCode(unknownCommandError(subcmd))
+		return unknownCommandError(subcmd)
 	}
 
 	// Plain-text commands bypass format/formatter machinery: they print the
 	// same text whatever format flag is given.
 	if cmd, ok := plainTextCommand(subcmd); ok {
 		if err := validateCommandLine(subcmd, flagArgs, literals); err != nil {
-			return a.exitCode(err)
+			return err
 		}
 		in.Format.Logger = logger
 		if cmd.readsProject {
 			var err error
 			if in.Dir, err = a.workingDir(); err != nil {
-				return a.exitCode(err)
+				return err
 			}
 		}
-		return a.exitCode(cmd.run(in))
+		return cmd.run(ctx, in)
 	}
 
 	fc, err := NewFormatConfig(flags, a.autoFormat())
 	if err != nil {
-		return a.exitCode(err)
+		return err
 	}
 
 	fc.Logger = logger
@@ -118,14 +124,14 @@ func (a *App) Run(args []string) int {
 
 	qualifiedCmd, cmdFlagArgs := qualifyCommand(subcmd, flagArgs)
 	if err := validateCommandLine(qualifiedCmd, cmdFlagArgs, literals); err != nil {
-		return a.exitCode(err)
+		return err
 	}
 
 	in.Format, in.Formatter = fc, fmtr
 	if in.Dir, err = a.workingDir(); err != nil {
-		return a.exitCode(err)
+		return err
 	}
-	return a.exitCode(dispatch(subcmd, in))
+	return dispatch(ctx, subcmd, in)
 }
 
 // autoFormat is the format output takes when no flag names one: pretty for a
@@ -148,38 +154,38 @@ func (a *App) workingDir() (string, error) {
 }
 
 // dispatch runs the formatted command subcmd with its input.
-func dispatch(subcmd string, in Input) error {
+func dispatch(ctx context.Context, subcmd string, in Input) error {
 	switch subcmd {
 	case "init":
-		return RunInit(in)
+		return RunInit(ctx, in)
 	case "create":
-		return RunCreate(in)
+		return RunCreate(ctx, in)
 	case "list":
-		return runListCommand(in)
+		return runListCommand(ctx, in)
 	case "show":
-		return RunShow(in)
+		return RunShow(ctx, in)
 	case "update":
-		return RunUpdate(in)
+		return RunUpdate(ctx, in)
 	case "ready":
-		return runListCommand(in, "--ready")
+		return runListCommand(ctx, in, "--ready")
 	case "blocked":
-		return runListCommand(in, "--blocked")
+		return runListCommand(ctx, in, "--blocked")
 	case "dep":
-		return runDepCommand(in)
+		return runDepCommand(ctx, in)
 	case "note":
-		return runNoteCommand(in)
+		return runNoteCommand(ctx, in)
 	case "remove":
-		return runRemoveCommand(in)
+		return runRemoveCommand(ctx, in)
 	case "stats":
-		return RunStats(in)
+		return RunStats(ctx, in)
 	case "rebuild":
-		return RunRebuild(in)
+		return RunRebuild(ctx, in)
 	default:
 		action, err := task.ParseAction(subcmd)
 		if err != nil {
 			return unknownCommandError(subcmd)
 		}
-		return RunTransition(TransitionInput{Input: in, Action: action})
+		return RunTransition(ctx, TransitionInput{Input: in, Action: action})
 	}
 }
 
@@ -187,7 +193,7 @@ func dispatch(subcmd string, in Input) error {
 // document: its runner, and whether it reads the project, so needs the
 // working directory.
 type plainText struct {
-	run          func(Input) error
+	run          func(context.Context, Input) error
 	readsProject bool
 }
 
@@ -208,35 +214,35 @@ func plainTextCommand(subcmd string) (cmd plainText, ok bool) {
 
 // runListCommand implements list, and ready and blocked as list with their
 // filter flag preset.
-func runListCommand(in Input, preset ...string) error {
+func runListCommand(ctx context.Context, in Input, preset ...string) error {
 	filter, parent, err := parseListFlags(append(preset, in.FlagArgs...), in.Literals)
 	if err != nil {
 		return usage(err)
 	}
-	return RunList(ListInput{Input: in, Filter: filter, Parent: parent})
+	return RunList(ctx, ListInput{Input: in, Filter: filter, Parent: parent})
 }
 
 // handleHelp implements the help command and --help/-h flag. Only an argument
 // before the end-of-flags marker can be a flag; a literal names a command.
-func (a *App) handleHelp(flagArgs, literals []string) int {
+func (a *App) handleHelp(flagArgs, literals []string) error {
 	args := slices.Concat(flagArgs, literals)
 	if len(args) == 0 {
-		return a.exitCode(printText(a.Stdout, topLevelHelp()))
+		return printText(a.Stdout, topLevelHelp())
 	}
 	if extra := helpExtraArgument(args); extra != "" {
-		return a.exitCode(unexpectedArgumentError(extra, "help"))
+		return unexpectedArgumentError(extra, "help")
 	}
 	if len(flagArgs) > 0 && flagArgs[0] == "--all" {
-		return a.exitCode(printText(a.Stdout, allHelp()))
+		return printText(a.Stdout, allHelp())
 	}
 	if len(flagArgs) > 0 && strings.HasPrefix(flagArgs[0], "-") {
-		return a.exitCode(unknownFlagError(flagArgs[0], "help"))
+		return unknownFlagError(flagArgs[0], "help")
 	}
 	cmd := findCommand(args[0])
 	if cmd == nil {
-		return a.exitCode(unknownCommandError(args[0]))
+		return unknownCommandError(args[0])
 	}
-	return a.exitCode(printText(a.Stdout, commandHelp(cmd)))
+	return printText(a.Stdout, commandHelp(cmd))
 }
 
 // helpExtraArgument returns the first of args help doesn't take, or "" when

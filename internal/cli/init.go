@@ -2,6 +2,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -28,7 +29,7 @@ const tickGitignore = "cache.db\ncache.db-*\nlock\n.tasks-*.jsonl.tmp\n"
 // CLAUDE.md section is missing and never touches tasks.jsonl.
 // If quiet, no output is produced on success. Otherwise, a message reporting each
 // file is formatted via the Formatter.
-func RunInit(in Input) error {
+func RunInit(ctx context.Context, in Input) error {
 	absDir, err := filepath.Abs(in.Dir)
 	if err != nil {
 		return fmt.Errorf("could not resolve absolute path: %w", err)

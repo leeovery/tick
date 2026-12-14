@@ -1,6 +1,7 @@
 package doctor
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/leeovery/tick/internal/task"
@@ -15,7 +16,7 @@ type PriorityValueCheck struct{}
 // returns one SeverityError result per task with a priority outside the range,
 // in line order, or a single passing result when every priority lies within
 // it. A line that does not load is the JSONL syntax check's to report.
-func (c *PriorityValueCheck) Run(_ string, scan Scan) []CheckResult {
+func (c *PriorityValueCheck) Run(_ context.Context, _ string, scan Scan) []CheckResult {
 	return fieldValueResults(scan, fieldValueRule{
 		checkName:  "Priority values",
 		suggestion: fmt.Sprintf("Correct the priority to an integer from %d to %d", task.PriorityMin, task.PriorityMax),

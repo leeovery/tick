@@ -13,7 +13,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -28,7 +28,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte{})
 
 		check := &OrphanedParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -45,7 +45,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -61,7 +61,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -85,7 +85,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 2 {
 			t.Fatalf("expected 2 results, got %d", len(results))
@@ -103,7 +103,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -122,7 +122,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -139,7 +139,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -155,7 +155,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -173,7 +173,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -187,7 +187,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 		tickDir := setupTickDir(t)
 
 		check := &OrphanedParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -209,7 +209,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -252,7 +252,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				tickDir := tc.seed(t)
 				check := &OrphanedParentCheck{}
-				results := check.Run(tickDir, scanOf(tickDir))
+				results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 				for i, r := range results {
 					if r.Name != "Orphaned parents" {
@@ -288,7 +288,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				tickDir := tc.seed(t)
 				check := &OrphanedParentCheck{}
-				results := check.Run(tickDir, scanOf(tickDir))
+				results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 				for i, r := range results {
 					if r.Passed {
@@ -309,7 +309,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 		writeJSONL(t, tickDir, []byte(content))
 
 		check := &OrphanedParentCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -324,7 +324,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 		content := []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-missing"}` + "\n")
 		assertReadOnly(t, tickDir, content, func() {
 			check := &OrphanedParentCheck{}
-			check.Run(tickDir, scanOf(tickDir))
+			check.Run(t.Context(), tickDir, scanOf(tickDir))
 		})
 	})
 }

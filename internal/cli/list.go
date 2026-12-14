@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -92,7 +93,7 @@ func parseListFlags(flagArgs, _ []string) (f storage.ListFilter, parent string, 
 
 // RunList executes the list command: asks the store for the tasks the filter
 // selects and outputs them via the Formatter.
-func RunList(in ListInput) error {
+func RunList(ctx context.Context, in ListInput) error {
 	store, err := openStore(in.Dir, in.Format)
 	if err != nil {
 		return err
@@ -104,7 +105,7 @@ func RunList(in ListInput) error {
 		return err
 	}
 
-	tasks, err := store.List(filter)
+	tasks, err := store.List(ctx, filter)
 	if err != nil {
 		return err
 	}

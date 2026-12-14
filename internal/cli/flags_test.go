@@ -64,7 +64,7 @@ func TestFlagValidationWiring(t *testing.T) {
 			Getwd:  func() (string, error) { return dir, nil },
 			Clock:  testClock,
 		}
-		exitCode := app.Run([]string{"tick", "--bogus", "list"})
+		exitCode := app.Run(t.Context(), []string{"tick", "--bogus", "list"})
 		if exitCode != 2 {
 			t.Errorf("exit code = %d, want 2", exitCode)
 		}

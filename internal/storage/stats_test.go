@@ -10,7 +10,7 @@ func TestStoreStats(t *testing.T) {
 	t.Run("it counts the tasks in all, by status, by priority, ready and blocked", func(t *testing.T) {
 		store := openListStore(t, listWorld())
 
-		got, err := store.Stats()
+		got, err := store.Stats(t.Context())
 		if err != nil {
 			t.Fatalf("Stats returned error: %v", err)
 		}
@@ -32,7 +32,7 @@ func TestStoreStats(t *testing.T) {
 	t.Run("it counts as ready and blocked what the ready and blocked lists list", func(t *testing.T) {
 		store := openListStore(t, listWorld())
 
-		got, err := store.Stats()
+		got, err := store.Stats(t.Context())
 		if err != nil {
 			t.Fatalf("Stats returned error: %v", err)
 		}
@@ -47,7 +47,7 @@ func TestStoreStats(t *testing.T) {
 	t.Run("it counts nothing in an empty store", func(t *testing.T) {
 		store := openListStore(t, nil)
 
-		got, err := store.Stats()
+		got, err := store.Stats(t.Context())
 		if err != nil {
 			t.Fatalf("Stats returned error: %v", err)
 		}

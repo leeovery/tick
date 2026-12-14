@@ -3,7 +3,10 @@
 // all registered checks without short-circuiting.
 package doctor
 
-import "io"
+import (
+	"context"
+	"io"
+)
 
 // Severity indicates whether a check failure is an error or a warning.
 // Errors affect exit code; warnings do not.
@@ -37,9 +40,11 @@ type CheckResult struct {
 // Run executes the check against the given tick directory and the scan of its
 // tasks.jsonl, and returns one or more results. A passing check returns exactly
 // one result with Passed true. A failing check returns one or more results
-// with Passed false.
+// with Passed false. A check that reads more than the scan, as the cache check
+// reads cache.db, stops reading when ctx ends, so a report made after ctx ended
+// holds verdicts cut short and is not to be shown.
 type Check interface {
-	Run(tickDir string, scan Scan) []CheckResult
+	Run(ctx context.Context, tickDir string, scan Scan) []CheckResult
 }
 
 // DiagnosticReport collects all check results from a diagnostic run.
@@ -103,12 +108,12 @@ func (d *DiagnosticRunner) Register(check Check) {
 // check against that scan and collects all CheckResult entries into a
 // DiagnosticReport. It never short-circuits — all checks run regardless of
 // prior failures. With zero registered checks, it returns an empty report.
-func (d *DiagnosticRunner) RunAll(tickDir string) DiagnosticReport {
+func (d *DiagnosticRunner) RunAll(ctx context.Context, tickDir string) DiagnosticReport {
 	scan := ScanJSONLines(tickDir, d.OpenTasks)
 
 	var results []CheckResult
 	for _, check := range d.checks {
-		results = append(results, check.Run(tickDir, scan)...)
+		results = append(results, check.Run(ctx, tickDir, scan)...)
 	}
 	return DiagnosticReport{Results: results}
 }

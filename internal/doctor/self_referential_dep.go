@@ -1,6 +1,7 @@
 package doctor
 
 import (
+	"context"
 	"fmt"
 	"slices"
 )
@@ -14,7 +15,7 @@ type SelfReferentialDepCheck struct{}
 // relationships from the scan of tasks.jsonl and checks that no task references
 // itself in its blocked_by list. Returns a single passing result if no
 // self-references are found, or one failing result per self-referential task.
-func (c *SelfReferentialDepCheck) Run(_ string, scan Scan) []CheckResult {
+func (c *SelfReferentialDepCheck) Run(_ context.Context, _ string, scan Scan) []CheckResult {
 	tasks, err := scan.relationships()
 	if err != nil {
 		return unreadableTasksResult("Self-referential dependencies", err)

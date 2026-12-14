@@ -36,7 +36,7 @@ func runRemoveWithReader(t *testing.T, dir string, stdin io.Reader, args ...stri
 		IsTTY:  true,
 	}
 	fullArgs := append([]string{"tick", "remove"}, args...)
-	code := app.Run(fullArgs)
+	code := app.Run(t.Context(), fullArgs)
 	return stdoutBuf.String(), stderrBuf.String(), code
 }
 
@@ -296,7 +296,7 @@ func TestRunRemove(t *testing.T) {
 			Clock:  testClock,
 			IsTTY:  true,
 		}
-		code := app.Run([]string{"tick", "remove", "tick-abc123", "--force"})
+		code := app.Run(t.Context(), []string{"tick", "remove", "tick-abc123", "--force"})
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderrBuf.String())
 		}
@@ -323,7 +323,7 @@ func TestRunRemove(t *testing.T) {
 			Clock:  testClock,
 			IsTTY:  true,
 		}
-		if code := app.Run([]string{"tick", "remove", "tick-abc123"}); code != 1 {
+		if code := app.Run(t.Context(), []string{"tick", "remove", "tick-abc123"}); code != 1 {
 			t.Errorf("exit code = %d, want 1", code)
 		}
 		if want := "Error: could not show the confirmation prompt: no space left on device\n"; stderr.String() != want {
@@ -378,7 +378,7 @@ func TestRunRemove(t *testing.T) {
 			Clock:  testClock,
 			IsTTY:  true,
 		}
-		code := app.Run([]string{"tick", "remove", "tick-abc123", "--force"})
+		code := app.Run(t.Context(), []string{"tick", "remove", "tick-abc123", "--force"})
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderrBuf.String())
 		}
@@ -401,7 +401,7 @@ func TestRunRemove(t *testing.T) {
 			IsTTY:  true,
 		}
 		// Run a non-remove command (list) with nil Stdin — should not panic or error.
-		code := app.Run([]string{"tick", "list"})
+		code := app.Run(t.Context(), []string{"tick", "list"})
 		if code != 0 {
 			t.Errorf("exit code = %d, want 0; stderr = %q", code, stderrBuf.String())
 		}
@@ -1852,7 +1852,7 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 		}
 		defer store.Close()
 		var buf bytes.Buffer
-		err = removeTasks(store, RemoveInput{
+		err = removeTasks(t.Context(), store, RemoveInput{
 			Input:     Input{Format: FormatConfig{Format: FormatPretty}, Formatter: NewFormatter(FormatPretty), Stdout: &buf, Clock: testClock},
 			IDs:       ids,
 			Confirmed: confirmed,

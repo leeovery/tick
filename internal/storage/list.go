@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"slices"
@@ -71,17 +72,17 @@ type ListFilter struct {
 // time, creation sequence and ID; a ready list puts in-progress tasks first.
 // It refuses a view it doesn't know and a Count below 1, and gives
 // task.ResolveID's refusal of a Parent that names no task or several.
-func (s *Store) List(f ListFilter) ([]task.Summary, error) {
+func (s *Store) List(ctx context.Context, f ListFilter) ([]task.Summary, error) {
 	if f.Count != nil && *f.Count < 1 {
 		return nil, fmt.Errorf("invalid list count %d: must be 1 or more", *f.Count)
 	}
 	var summaries []task.Summary
-	err := s.queryWithTasks(func(db *sql.DB, tasks []task.Task) error {
+	err := s.queryWithTasks(ctx, func(db *sql.DB, tasks []task.Task) error {
 		parent, err := resolveParent(tasks, f.Parent)
 		if err != nil {
 			return err
 		}
-		summaries, err = querySummaries(db, f, parent)
+		summaries, err = querySummaries(ctx, db, f, parent)
 		return err
 	})
 	return summaries, err
@@ -97,12 +98,12 @@ func resolveParent(tasks []task.Task, p task.PartialID) (task.ID, error) {
 
 // querySummaries runs f's query, under the parent f.Parent resolved to, and
 // reads each row into a Summary.
-func querySummaries(db *sql.DB, f ListFilter, parent task.ID) ([]task.Summary, error) {
+func querySummaries(ctx context.Context, db *sql.DB, f ListFilter, parent task.ID) ([]task.Summary, error) {
 	query, args, err := listQuery(f, parent)
 	if err != nil {
 		return nil, err
 	}
-	summaries, err := queryRows(db, scanSummary, query, args...)
+	summaries, err := queryRows(ctx, db, scanSummary, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("could not query tasks: %w", err)
 	}

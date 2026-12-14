@@ -22,7 +22,7 @@ func runStats(t *testing.T, dir string, args ...string) (stdout string, stderr s
 		IsTTY:  false, // default to TOON format
 	}
 	fullArgs := append([]string{"tick", "stats"}, args...)
-	code := app.Run(fullArgs)
+	code := app.Run(t.Context(), fullArgs)
 	return stdoutBuf.String(), stderrBuf.String(), code
 }
 

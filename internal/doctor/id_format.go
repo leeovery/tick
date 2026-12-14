@@ -1,6 +1,7 @@
 package doctor
 
 import (
+	"context"
 	"fmt"
 	"regexp"
 )
@@ -21,7 +22,7 @@ type IDFormatCheck struct{}
 // that do not load are skipped (the JSONL syntax check reports those). Returns
 // a single passing result if all IDs are valid, or one failing result per
 // invalid ID.
-func (c *IDFormatCheck) Run(_ string, scan Scan) []CheckResult {
+func (c *IDFormatCheck) Run(_ context.Context, _ string, scan Scan) []CheckResult {
 	const checkName = "ID format"
 
 	if scan.Err != nil {

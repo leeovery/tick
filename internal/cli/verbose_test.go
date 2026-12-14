@@ -77,7 +77,7 @@ func TestVerboseLogger(t *testing.T) {
 			Clock:  testClock,
 		}
 		// --quiet + --verbose: quiet silences stdout, verbose writes debug to stderr.
-		exitCode := app.Run([]string{"tick", "--quiet", "--verbose", "list"})
+		exitCode := app.Run(t.Context(), []string{"tick", "--quiet", "--verbose", "list"})
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 		}
@@ -116,7 +116,7 @@ func TestVerboseLogger(t *testing.T) {
 					Getwd:  func() (string, error) { return dir, nil },
 					Clock:  testClock,
 				}
-				exitCode := app.Run([]string{"tick", "--verbose", flag, "list"})
+				exitCode := app.Run(t.Context(), []string{"tick", "--verbose", flag, "list"})
 				if exitCode != 0 {
 					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 				}
@@ -156,7 +156,7 @@ func TestVerboseLogger(t *testing.T) {
 			Clock:  testClock,
 			IsTTY:  false, // Simulates pipe
 		}
-		exitCode := app.Run([]string{"tick", "--verbose", "list"})
+		exitCode := app.Run(t.Context(), []string{"tick", "--verbose", "list"})
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 		}
@@ -195,7 +195,7 @@ func TestVerboseLogger(t *testing.T) {
 			Clock:  testClock,
 		}
 		// No --verbose flag.
-		exitCode := app.Run([]string{"tick", "list"})
+		exitCode := app.Run(t.Context(), []string{"tick", "list"})
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 		}

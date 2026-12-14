@@ -25,7 +25,7 @@ func runNote(t *testing.T, dir string, args ...string) (stdout string, stderr st
 		IsTTY:  true,
 	}
 	fullArgs := append([]string{"tick", "note"}, args...)
-	code := app.Run(fullArgs)
+	code := app.Run(t.Context(), fullArgs)
 	return stdoutBuf.String(), stderrBuf.String(), code
 }
 
@@ -531,7 +531,7 @@ func TestNoteTreeRejection(t *testing.T) {
 			Clock:  testClock,
 			IsTTY:  true,
 		}
-		exitCode := app.Run([]string{"tick", "note", "tree"})
+		exitCode := app.Run(t.Context(), []string{"tick", "note", "tree"})
 		if exitCode == 0 {
 			t.Fatal("expected non-zero exit code for tick note tree")
 		}
@@ -552,7 +552,7 @@ func TestNoteTreeRejection(t *testing.T) {
 			Clock:  testClock,
 			IsTTY:  true,
 		}
-		exitCode := app.Run([]string{"tick", "note", "tree", "--foo"})
+		exitCode := app.Run(t.Context(), []string{"tick", "note", "tree", "--foo"})
 		if exitCode == 0 {
 			t.Fatal("expected non-zero exit code for tick note tree --foo")
 		}

@@ -17,7 +17,7 @@ func TestRepeatedListValueCheck(t *testing.T) {
 		t.Helper()
 		tickDir := setupTickDir(t)
 		writeJSONL(t, tickDir, []byte(strings.Join(lines, "\n")+"\n"))
-		return (&RepeatedListValueCheck{}).Run(tickDir, scanOf(tickDir))
+		return (&RepeatedListValueCheck{}).Run(t.Context(), tickDir, scanOf(tickDir))
 	}
 
 	warning := func(details string) CheckResult {
@@ -158,7 +158,7 @@ func TestRepeatedListValueCheck(t *testing.T) {
 		tickDir := setupTickDir(t)
 		content := []byte(withFields("tick-aaa111", `"tags":["x","x"]`) + "\n")
 		assertReadOnly(t, tickDir, content, func() {
-			(&RepeatedListValueCheck{}).Run(tickDir, scanOf(tickDir))
+			(&RepeatedListValueCheck{}).Run(t.Context(), tickDir, scanOf(tickDir))
 		})
 	})
 }

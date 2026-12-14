@@ -22,7 +22,7 @@ func runTransition(t *testing.T, dir string, command string, args ...string) (st
 		IsTTY:  true,
 	}
 	fullArgs := append([]string{"tick", command}, args...)
-	code := app.Run(fullArgs)
+	code := app.Run(t.Context(), fullArgs)
 	return stdoutBuf.String(), stderrBuf.String(), code
 }
 

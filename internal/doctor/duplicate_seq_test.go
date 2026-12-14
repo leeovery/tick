@@ -10,7 +10,7 @@ func TestDuplicateSeqCheck(t *testing.T) {
 		tickDir := setupTickDir(t)
 		writeJSONL(t, tickDir, []byte(content))
 		check := &DuplicateSeqCheck{}
-		return check.Run(tickDir, scanOf(tickDir))
+		return check.Run(t.Context(), tickDir, scanOf(tickDir))
 	}
 
 	assertSinglePass := func(t *testing.T, results []CheckResult) {
@@ -147,7 +147,7 @@ func TestDuplicateSeqCheck(t *testing.T) {
 	t.Run("it returns a failing error result when tasks.jsonl does not exist", func(t *testing.T) {
 		tickDir := setupTickDir(t)
 		check := &DuplicateSeqCheck{}
-		results := check.Run(tickDir, scanOf(tickDir))
+		results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 {
 			t.Fatalf("expected 1 result, got %d", len(results))
@@ -169,7 +169,7 @@ func TestDuplicateSeqCheck(t *testing.T) {
 		content := []byte("{\"id\":\"tick-aaa111\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":4}\n{\"id\":\"tick-bbb222\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\",\"seq\":4}\n")
 		assertReadOnly(t, tickDir, content, func() {
 			check := &DuplicateSeqCheck{}
-			results := check.Run(tickDir, scanOf(tickDir))
+			results := check.Run(t.Context(), tickDir, scanOf(tickDir))
 			if len(results) != 1 || results[0].Passed {
 				t.Fatalf("expected one failing result, got %+v", results)
 			}

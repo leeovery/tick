@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -13,14 +14,14 @@ import (
 // task.ResolveID over the tasks of the same read the detail comes from, and
 // its refusal is Detail's. The task's tags and refs come sorted, as the detail
 // document lists them.
-func (s *Store) Detail(p task.PartialID) (task.Detail, error) {
+func (s *Store) Detail(ctx context.Context, p task.PartialID) (task.Detail, error) {
 	var d task.Detail
-	err := s.queryWithTasks(func(db *sql.DB, tasks []task.Task) error {
+	err := s.queryWithTasks(ctx, func(db *sql.DB, tasks []task.Task) error {
 		id, err := task.ResolveID(tasks, p)
 		if err != nil {
 			return err
 		}
-		d, err = queryDetail(db, id)
+		d, err = queryDetail(ctx, db, id)
 		return err
 	})
 	return d, err
@@ -28,15 +29,15 @@ func (s *Store) Detail(p task.PartialID) (task.Detail, error) {
 
 // queryDetail reads the task's row with its parent's title, then each of its
 // lists and its related tasks.
-func queryDetail(db *sql.DB, id task.ID) (task.Detail, error) {
-	d, err := queryTaskRow(db, id)
+func queryDetail(ctx context.Context, db *sql.DB, id task.ID) (task.Detail, error) {
+	d, err := queryTaskRow(ctx, db, id)
 	if err != nil {
 		return task.Detail{}, err
 	}
 	t := &d.Task
 	sections := []struct {
 		what string
-		read func(*sql.DB, task.ID) error
+		read func(context.Context, *sql.DB, task.ID) error
 	}{
 		{"dependencies", readRows(&t.BlockedBy, scanID, dependenciesQuery)},
 		{"tags", readRows(&t.Tags, scanString, tagsQuery)},
@@ -47,7 +48,7 @@ func queryDetail(db *sql.DB, id task.ID) (task.Detail, error) {
 		{"children", readRows(&d.Children, scanSummary, childrenQuery)},
 	}
 	for _, section := range sections {
-		if err := section.read(db, id); err != nil {
+		if err := section.read(ctx, db, id); err != nil {
 			return task.Detail{}, fmt.Errorf("could not query %s of task %s: %w", section.what, id, err)
 		}
 	}
@@ -56,9 +57,9 @@ func queryDetail(db *sql.DB, id task.ID) (task.Detail, error) {
 
 // readRows returns a read that sets dst to the rows query finds for a task,
 // each read through scan.
-func readRows[T any](dst *[]T, scan func(*sql.Rows) (T, error), query string) func(*sql.DB, task.ID) error {
-	return func(db *sql.DB, id task.ID) error {
-		rows, err := queryRows(db, scan, query, id)
+func readRows[T any](dst *[]T, scan func(*sql.Rows) (T, error), query string) func(context.Context, *sql.DB, task.ID) error {
+	return func(ctx context.Context, db *sql.DB, id task.ID) error {
+		rows, err := queryRows(ctx, db, scan, query, id)
 		*dst = rows
 		return err
 	}
@@ -76,14 +77,15 @@ const (
 )
 
 // queryTaskRow reads the task's own row and its parent's title.
-func queryTaskRow(db *sql.DB, id task.ID) (task.Detail, error) {
+func queryTaskRow(ctx context.Context, db *sql.DB, id task.ID) (task.Detail, error) {
 	var (
 		d                                  task.Detail
 		t                                  = &d.Task
 		taskType, description, parent      sql.NullString
 		created, updated, closed, parentOf sql.NullString
 	)
-	err := db.QueryRow(
+	err := db.QueryRowContext(
+		ctx,
 		`SELECT t.id, t.title, t.status, t.priority, t.type, t.description, t.parent, t.seq, t.created, t.updated, t.closed, p.title
 		FROM tasks t LEFT JOIN tasks p ON p.id = t.parent WHERE t.id = ?`,
 		string(id),

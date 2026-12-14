@@ -1,6 +1,7 @@
 package doctor
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"slices"
@@ -17,7 +18,7 @@ type ParentCycleCheck struct{}
 // Run executes the parent cycle check over the scan of tasks.jsonl. Returns a
 // single passing result if no parent chain loops, or one failing result per
 // cycle, the cycles in order of their smallest ID.
-func (c *ParentCycleCheck) Run(_ string, scan Scan) []CheckResult {
+func (c *ParentCycleCheck) Run(_ context.Context, _ string, scan Scan) []CheckResult {
 	tasks, err := scan.relationships()
 	if err != nil {
 		return unreadableTasksResult("Parent cycles", err)

@@ -250,7 +250,7 @@ func TestOutputMutationResultChanges(t *testing.T) {
 		changes := &StatusChanges{Blocks: []CascadeResult{{
 			TaskID: "tick-aaa111", TaskTitle: "Solo task", OldStatus: "open", NewStatus: "in_progress",
 		}}}
-		if err := outputMutationResult(Input{Formatter: &ToonFormatter{}, Stdout: &buf}, store, "tick-aaa111", changes); err != nil {
+		if err := outputMutationResult(t.Context(), Input{Formatter: &ToonFormatter{}, Stdout: &buf}, store, "tick-aaa111", changes); err != nil {
 			t.Fatalf("outputMutationResult: %v", err)
 		}
 

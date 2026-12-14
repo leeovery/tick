@@ -105,19 +105,19 @@ func (s *Store) Close() {
 }
 
 // acquireExclusive acquires an exclusive file lock and returns an unlock function.
-func (s *Store) acquireExclusive() (func(), error) {
-	return s.acquire("exclusive", s.fileLock.TryLockContext)
+func (s *Store) acquireExclusive(ctx context.Context) (func(), error) {
+	return s.acquire(ctx, "exclusive", s.fileLock.TryLockContext)
 }
 
 // acquireShared acquires a shared file lock and returns an unlock function.
-func (s *Store) acquireShared() (func(), error) {
-	return s.acquire("shared", s.fileLock.TryRLockContext)
+func (s *Store) acquireShared(ctx context.Context) (func(), error) {
+	return s.acquire(ctx, "shared", s.fileLock.TryRLockContext)
 }
 
 // acquire takes the lock through try within the lock timeout and returns an
 // unlock function.
-func (s *Store) acquire(kind string, try func(context.Context, time.Duration) (bool, error)) (func(), error) {
-	ctx, cancel := context.WithTimeout(context.Background(), s.lockTimeout)
+func (s *Store) acquire(ctx context.Context, kind string, try func(context.Context, time.Duration) (bool, error)) (func(), error) {
+	ctx, cancel := context.WithTimeout(ctx, s.lockTimeout)
 	defer cancel()
 
 	s.verbose("acquiring " + kind + " lock")
@@ -156,20 +156,34 @@ func (s *Store) removeCache() error {
 	return nil
 }
 
-// recreateCache closes the current cache, deletes the file, and opens a fresh one.
-// Used when the cache is detected as corrupt, schema-incompatible, or otherwise unusable.
-func (s *Store) recreateCache() error {
-	_ = s.cache.close() // the file is deleted next
-	s.cache = nil
+// recreateCache closes the current cache, if one is open, deletes the file, and opens a
+// fresh one. Used when the cache is detected as corrupt, schema-incompatible, or otherwise
+// unusable.
+func (s *Store) recreateCache(ctx context.Context) error {
+	if s.cache != nil {
+		_ = s.cache.close() // the file is deleted next
+		s.cache = nil
+	}
 	if err := s.removeCache(); err != nil {
 		return err
 	}
-	return s.openCache()
+	return s.openCache(ctx)
+}
+
+// recoverCache recreates a cache that failed as failure says, warning that it
+// did, unless ctx has ended: an interrupt fails the cache's calls as a corrupt
+// cache does, and is never taken for one, so the cache is left as it is.
+func (s *Store) recoverCache(ctx context.Context, failure string, err error) error {
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return ctxErr
+	}
+	s.warn(fmt.Sprintf("%s, recreating it: %v", failure, err))
+	return s.recreateCache(ctx)
 }
 
 // openCache opens cache.db as the store's cache.
-func (s *Store) openCache() error {
-	cache, err := newCache(s.cachePath)
+func (s *Store) openCache(ctx context.Context) error {
+	cache, err := newCache(ctx, s.cachePath)
 	if err != nil {
 		return fmt.Errorf("could not open cache.db: %w", err)
 	}
@@ -179,17 +193,13 @@ func (s *Store) openCache() error {
 
 // openCacheRecovering opens cache.db as the store's cache, deleting and
 // recreating a file that won't open, as a corrupt one won't.
-func (s *Store) openCacheRecovering() error {
-	cache, err := newCache(s.cachePath)
-	if err == nil {
-		s.cache = cache
-		return nil
+func (s *Store) openCacheRecovering(ctx context.Context) error {
+	cache, err := newCache(ctx, s.cachePath)
+	if err != nil {
+		return s.recoverCache(ctx, "could not open cache.db", err)
 	}
-	s.warn(fmt.Sprintf("could not open cache.db, recreating it: %v", err))
-	if err := s.removeCache(); err != nil {
-		return err
-	}
-	return s.openCache()
+	s.cache = cache
+	return nil
 }
 
 // readJSONL reads tasks.jsonl and parses its tasks, returning the bytes read
@@ -208,8 +218,8 @@ func (s *Store) readJSONL() ([]byte, []task.Task, error) {
 
 // ReadTasks reads and parses the JSONL file under a shared lock without writing.
 // This is a lightweight read-only operation that does not touch the cache or JSONL file.
-func (s *Store) ReadTasks() ([]task.Task, error) {
-	unlock, err := s.acquireShared()
+func (s *Store) ReadTasks(ctx context.Context) ([]task.Task, error) {
+	unlock, err := s.acquireShared(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -224,14 +234,14 @@ func (s *Store) ReadTasks() ([]task.Task, error) {
 // returns without a sequence are numbered, in order, above the highest sequence
 // any returned task carries. When the last of them would reach the largest
 // int, Mutate refuses with task.BackfillSeqs's error and writes nothing.
-func (s *Store) Mutate(fn func(tasks []task.Task) ([]task.Task, error)) error {
-	unlock, err := s.acquireExclusive()
+func (s *Store) Mutate(ctx context.Context, fn func(tasks []task.Task) ([]task.Task, error)) error {
+	unlock, err := s.acquireExclusive(ctx)
 	if err != nil {
 		return err
 	}
 	defer unlock()
 
-	_, tasks, err := s.readAndEnsureFresh()
+	_, tasks, err := s.readAndEnsureFresh(ctx)
 	if err != nil {
 		return err
 	}
@@ -250,29 +260,37 @@ func (s *Store) Mutate(fn func(tasks []task.Task) ([]task.Task, error)) error {
 		return fmt.Errorf("could not write tasks.jsonl: %w", err)
 	}
 
+	// An interrupt is heeded up to here and no further: once the write starts
+	// it runs to its end, so tasks.jsonl is never left half changed.
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	s.verbose("writing JSONL atomically")
 	if err := WriteJSONLRaw(s.jsonlPath, newRawJSONL); err != nil {
 		return fmt.Errorf("could not write tasks.jsonl: %w", err)
 	}
 
 	// Rebuild cache from the same bytes that were written — no re-read needed.
+	// The write stands whatever becomes of the cache: one left stale is
+	// rebuilt from tasks.jsonl on next use.
 	s.verbose("rebuilding cache from JSONL")
-	if err := s.cache.rebuild(mutated, newRawJSONL); err != nil {
-		s.warn(fmt.Sprintf("could not update cache.db after the write: %v", err))
-		// Close the corrupted cache so it will be recreated on next use.
-		_ = s.cache.close()
+	if err := s.cache.rebuild(ctx, mutated, newRawJSONL); err != nil {
+		if ctx.Err() != nil {
+			s.verbose("cache update interrupted; cache.db is rebuilt on next use")
+		} else {
+			s.warn(fmt.Sprintf("could not update cache.db after the write: %v", err))
+		}
+		_ = s.cache.close() // dropped, so the next use opens it afresh
 		s.cache = nil
-		return nil
 	}
-
 	return nil
 }
 
 // Rebuild forces a complete cache rebuild from JSONL under an exclusive lock and returns
-// the number of tasks rebuilt. A tasks.jsonl that cannot be read or parsed leaves cache.db
-// as it was.
-func (s *Store) Rebuild() (int, error) {
-	unlock, err := s.acquireExclusive()
+// the number of tasks rebuilt. A tasks.jsonl that cannot be read or parsed, or an interrupt
+// that comes while it is read, leaves cache.db as it was.
+func (s *Store) Rebuild(ctx context.Context) (int, error) {
+	unlock, err := s.acquireExclusive(ctx)
 	if err != nil {
 		return 0, err
 	}
@@ -284,23 +302,17 @@ func (s *Store) Rebuild() (int, error) {
 	if err != nil {
 		return 0, err
 	}
-
-	if s.cache != nil {
-		_ = s.cache.close() // the file is deleted next
-		s.cache = nil
-	}
-
-	s.verbose("deleting cache.db")
-	if err := s.removeCache(); err != nil {
+	if err := ctx.Err(); err != nil {
 		return 0, err
 	}
 
-	if err := s.openCache(); err != nil {
+	s.verbose("deleting cache.db")
+	if err := s.recreateCache(ctx); err != nil {
 		return 0, err
 	}
 
 	s.verbose(fmt.Sprintf("rebuilding cache with %d tasks", len(tasks)))
-	if err := s.cache.rebuild(tasks, rawJSONL); err != nil {
+	if err := s.cache.rebuild(ctx, tasks, rawJSONL); err != nil {
 		return 0, fmt.Errorf("could not rebuild cache.db: %w", err)
 	}
 	s.verbose("hash updated")
@@ -310,20 +322,20 @@ func (s *Store) Rebuild() (int, error) {
 
 // query executes a read query with shared file locking.
 // The full flow: lock -> read JSONL -> freshness check -> query SQLite -> unlock.
-func (s *Store) query(fn func(db *sql.DB) error) error {
-	return s.queryWithTasks(func(db *sql.DB, _ []task.Task) error { return fn(db) })
+func (s *Store) query(ctx context.Context, fn func(db *sql.DB) error) error {
+	return s.queryWithTasks(ctx, func(db *sql.DB, _ []task.Task) error { return fn(db) })
 }
 
 // queryWithTasks executes a read query as query does, handing fn the tasks
 // the same read parsed, so an ID resolves against the snapshot fn queries.
-func (s *Store) queryWithTasks(fn func(db *sql.DB, tasks []task.Task) error) error {
-	unlock, err := s.acquireShared()
+func (s *Store) queryWithTasks(ctx context.Context, fn func(db *sql.DB, tasks []task.Task) error) error {
+	unlock, err := s.acquireShared(ctx)
 	if err != nil {
 		return err
 	}
 	defer unlock()
 
-	_, tasks, err := s.readAndEnsureFresh()
+	_, tasks, err := s.readAndEnsureFresh(ctx)
 	if err != nil {
 		return err
 	}
@@ -333,13 +345,13 @@ func (s *Store) queryWithTasks(fn func(db *sql.DB, tasks []task.Task) error) err
 
 // readAndEnsureFresh reads JSONL once, parses tasks, and ensures the SQLite cache is up-to-date.
 // The file is read exactly once — the same bytes are used for both parsing and hash computation.
-func (s *Store) readAndEnsureFresh() ([]byte, []task.Task, error) {
+func (s *Store) readAndEnsureFresh(ctx context.Context) ([]byte, []task.Task, error) {
 	rawJSONL, tasks, err := s.readJSONL()
 	if err != nil {
 		return nil, nil, err
 	}
 
-	if err := s.ensureFresh(rawJSONL, tasks); err != nil {
+	if err := s.ensureFresh(ctx, rawJSONL, tasks); err != nil {
 		return nil, nil, err
 	}
 
@@ -348,10 +360,10 @@ func (s *Store) readAndEnsureFresh() ([]byte, []task.Task, error) {
 
 // ensureFresh checks if the persistent cache is up-to-date with the given JSONL content.
 // It opens the cache on first use (lazy init) and handles corruption by closing, deleting, and reopening.
-func (s *Store) ensureFresh(rawJSONL []byte, tasks []task.Task) error {
+func (s *Store) ensureFresh(ctx context.Context, rawJSONL []byte, tasks []task.Task) error {
 	// Lazy init: open cache on first use.
 	if s.cache == nil {
-		if err := s.openCacheRecovering(); err != nil {
+		if err := s.openCacheRecovering(ctx); err != nil {
 			return err
 		}
 	}
@@ -360,23 +372,21 @@ func (s *Store) ensureFresh(rawJSONL []byte, tasks []task.Task) error {
 	// before querying. A mismatch (or missing row returning 0) triggers
 	// delete+reopen; the fresh empty cache has no hash, so isFresh() below
 	// will return false and rebuild() will repopulate it.
-	ver, err := s.cache.schemaVersion()
+	ver, err := s.cache.schemaVersion(ctx)
 	if err != nil {
-		s.warn(fmt.Sprintf("could not read the cache's schema version, recreating it: %v", err))
-		if err := s.recreateCache(); err != nil {
+		if err := s.recoverCache(ctx, "could not read the cache's schema version", err); err != nil {
 			return err
 		}
 	} else if ver != CurrentSchemaVersion() {
 		s.verbose(fmt.Sprintf("schema version mismatch: got %d, want %d", ver, CurrentSchemaVersion()))
-		if err := s.recreateCache(); err != nil {
+		if err := s.recreateCache(ctx); err != nil {
 			return err
 		}
 	}
 
-	fresh, err := s.cache.isFresh(rawJSONL)
+	fresh, err := s.cache.isFresh(ctx, rawJSONL)
 	if err != nil {
-		s.warn(fmt.Sprintf("could not check the cache is fresh, recreating it: %v", err))
-		if err := s.recreateCache(); err != nil {
+		if err := s.recoverCache(ctx, "could not check the cache is fresh", err); err != nil {
 			return err
 		}
 		fresh = false
@@ -388,7 +398,7 @@ func (s *Store) ensureFresh(rawJSONL []byte, tasks []task.Task) error {
 	} else {
 		s.verbose("hash match: no")
 		s.verbose("rebuilding cache from JSONL")
-		if err := s.cache.rebuild(tasks, rawJSONL); err != nil {
+		if err := s.cache.rebuild(ctx, tasks, rawJSONL); err != nil {
 			return fmt.Errorf("could not rebuild cache.db: %w", err)
 		}
 	}

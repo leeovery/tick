@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"strings"
 
@@ -77,7 +78,7 @@ func parseCreateArgs(flagArgs, literals []string) (createOpts, error) {
 
 // RunCreate executes the create command: validates inputs, generates an ID,
 // persists via the storage engine, and outputs the created task via the Formatter.
-func RunCreate(in Input) error {
+func RunCreate(ctx context.Context, in Input) error {
 	opts, err := parseCreateArgs(in.FlagArgs, in.Literals)
 	if err != nil {
 		return usage(err)
@@ -137,7 +138,7 @@ func RunCreate(in Input) error {
 	}
 
 	var outcome task.Outcome
-	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
+	err = store.Mutate(ctx, func(tasks []task.Task) ([]task.Task, error) {
 		input.Now = in.Now()
 		tasks, out, err := task.Create(tasks, input)
 		outcome = out
@@ -147,7 +148,7 @@ func RunCreate(in Input) error {
 		return err
 	}
 
-	return outputMutationResult(in, store, outcome.Task.ID, statusChangesOf(outcome))
+	return outputMutationResult(ctx, in, store, outcome.Task.ID, statusChangesOf(outcome))
 }
 
 // parseIDs reads the IDs o's flags give, as typed, into input: the parent, then

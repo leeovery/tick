@@ -1,6 +1,7 @@
 package doctor
 
 import (
+	"context"
 	"fmt"
 )
 
@@ -13,7 +14,7 @@ type OrphanedParentCheck struct{}
 // scan of tasks.jsonl and checks that every non-empty parent reference points
 // to a known task ID. Returns a single passing result if no orphans are found,
 // or one failing result per orphaned reference.
-func (c *OrphanedParentCheck) Run(_ string, scan Scan) []CheckResult {
+func (c *OrphanedParentCheck) Run(_ context.Context, _ string, scan Scan) []CheckResult {
 	tasks, err := scan.relationships()
 	if err != nil {
 		return unreadableTasksResult("Orphaned parents", err)

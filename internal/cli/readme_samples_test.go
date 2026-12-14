@@ -424,7 +424,7 @@ func runREADMECommand(t *testing.T, dir string, format string, args []string) st
 		Clock:  testClock,
 	}
 	full := append([]string{"tick", format}, args...)
-	if code := app.Run(full); code != 0 {
+	if code := app.Run(t.Context(), full); code != 0 {
 		t.Fatalf("%v exit code = %d, want 0; stderr = %q", full, code, stderrBuf.String())
 	}
 	return stdoutBuf.String()

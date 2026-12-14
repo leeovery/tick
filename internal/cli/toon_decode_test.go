@@ -121,7 +121,7 @@ func runToonCommand(t *testing.T, dir string, args ...string) string {
 		Clock:  testClock,
 	}
 	full := append([]string{"tick", "--toon"}, args...)
-	if code := app.Run(full); code != 0 {
+	if code := app.Run(t.Context(), full); code != 0 {
 		t.Fatalf("%v exit code = %d, want 0; stderr = %q", full, code, stderrBuf.String())
 	}
 	return stdoutBuf.String()

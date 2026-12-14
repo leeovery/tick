@@ -24,7 +24,7 @@ func runList(t *testing.T, dir string, args ...string) (stdout string, stderr st
 		IsTTY:  true,
 	}
 	fullArgs := append([]string{"tick", "list"}, args...)
-	code := app.Run(fullArgs)
+	code := app.Run(t.Context(), fullArgs)
 	return stdoutBuf.String(), stderrBuf.String(), code
 }
 
@@ -41,7 +41,7 @@ func runShow(t *testing.T, dir string, args ...string) (stdout string, stderr st
 		IsTTY:  true,
 	}
 	fullArgs := append([]string{"tick", "show"}, args...)
-	code := app.Run(fullArgs)
+	code := app.Run(t.Context(), fullArgs)
 	return stdoutBuf.String(), stderrBuf.String(), code
 }
 

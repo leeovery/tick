@@ -17,7 +17,7 @@ func TestSeqRoomCheck(t *testing.T) {
 		t.Helper()
 		tickDir := setupTickDir(t)
 		writeJSONL(t, tickDir, []byte(strings.Join(lines, "\n")+"\n"))
-		return (&SeqRoomCheck{}).Run(tickDir, scanOf(tickDir))
+		return (&SeqRoomCheck{}).Run(t.Context(), tickDir, scanOf(tickDir))
 	}
 	pass := CheckResult{Name: "Sequence room", Passed: true}
 
@@ -85,7 +85,7 @@ func TestSeqRoomCheck(t *testing.T) {
 	t.Run("it reports a missing tasks.jsonl as the other checks do", func(t *testing.T) {
 		tickDir := setupTickDir(t)
 
-		results := (&SeqRoomCheck{}).Run(tickDir, scanOf(tickDir))
+		results := (&SeqRoomCheck{}).Run(t.Context(), tickDir, scanOf(tickDir))
 
 		if len(results) != 1 || results[0].Passed || results[0].Details != "tasks.jsonl not found" {
 			t.Errorf("results = %+v, want one failure reporting tasks.jsonl not found", results)

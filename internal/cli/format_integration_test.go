@@ -71,7 +71,7 @@ func TestFormatIntegration(t *testing.T) {
 					Getwd:  func() (string, error) { return dir, nil },
 					Clock:  testClock,
 				}
-				exitCode := app.Run([]string{"tick", tt.flag, "create", "Test task"})
+				exitCode := app.Run(t.Context(), []string{"tick", tt.flag, "create", "Test task"})
 				if exitCode != 0 {
 					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 				}
@@ -148,7 +148,7 @@ func TestFormatIntegration(t *testing.T) {
 					Getwd:  func() (string, error) { return dir, nil },
 					Clock:  testClock,
 				}
-				exitCode := app.Run([]string{"tick", tt.flag, "start", "tick-aaa111"})
+				exitCode := app.Run(t.Context(), []string{"tick", tt.flag, "start", "tick-aaa111"})
 				if exitCode != 0 {
 					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 				}
@@ -218,7 +218,7 @@ func TestFormatIntegration(t *testing.T) {
 					Getwd:  func() (string, error) { return dir, nil },
 					Clock:  testClock,
 				}
-				exitCode := app.Run([]string{"tick", tt.flag, "dep", "add", "tick-aaa111", "tick-bbb222"})
+				exitCode := app.Run(t.Context(), []string{"tick", tt.flag, "dep", "add", "tick-aaa111", "tick-bbb222"})
 				if exitCode != 0 {
 					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 				}
@@ -288,7 +288,7 @@ func TestFormatIntegration(t *testing.T) {
 					Getwd:  func() (string, error) { return dir, nil },
 					Clock:  testClock,
 				}
-				exitCode := app.Run([]string{"tick", tt.flag, "list"})
+				exitCode := app.Run(t.Context(), []string{"tick", tt.flag, "list"})
 				if exitCode != 0 {
 					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 				}
@@ -354,7 +354,7 @@ func TestFormatIntegration(t *testing.T) {
 					Getwd:  func() (string, error) { return dir, nil },
 					Clock:  testClock,
 				}
-				exitCode := app.Run([]string{"tick", tt.flag, "show", "tick-aaa111"})
+				exitCode := app.Run(t.Context(), []string{"tick", tt.flag, "show", "tick-aaa111"})
 				if exitCode != 0 {
 					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 				}
@@ -417,7 +417,7 @@ func TestFormatIntegration(t *testing.T) {
 					Getwd:  func() (string, error) { return dir, nil },
 					Clock:  testClock,
 				}
-				exitCode := app.Run([]string{"tick", tt.flag, "init"})
+				exitCode := app.Run(t.Context(), []string{"tick", tt.flag, "init"})
 				if exitCode != 0 {
 					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 				}
@@ -436,7 +436,7 @@ func TestFormatIntegration(t *testing.T) {
 				Getwd:  func() (string, error) { return dir, nil },
 				Clock:  testClock,
 			}
-			exitCode := app.Run([]string{"tick", "--quiet", "create", "Quiet task"})
+			exitCode := app.Run(t.Context(), []string{"tick", "--quiet", "create", "Quiet task"})
 			if exitCode != 0 {
 				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 			}
@@ -460,7 +460,7 @@ func TestFormatIntegration(t *testing.T) {
 				Getwd:  func() (string, error) { return dir, nil },
 				Clock:  testClock,
 			}
-			exitCode := app.Run([]string{"tick", "--quiet", "start", "tick-aaa111"})
+			exitCode := app.Run(t.Context(), []string{"tick", "--quiet", "start", "tick-aaa111"})
 			if exitCode != 0 {
 				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 			}
@@ -486,7 +486,7 @@ func TestFormatIntegration(t *testing.T) {
 				Getwd:  func() (string, error) { return dir, nil },
 				Clock:  testClock,
 			}
-			exitCode := app.Run([]string{"tick", "--quiet", "dep", "add", "tick-aaa111", "tick-bbb222"})
+			exitCode := app.Run(t.Context(), []string{"tick", "--quiet", "dep", "add", "tick-aaa111", "tick-bbb222"})
 			if exitCode != 0 {
 				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 			}
@@ -508,7 +508,7 @@ func TestFormatIntegration(t *testing.T) {
 				Getwd:  func() (string, error) { return dir, nil },
 				Clock:  testClock,
 			}
-			exitCode := app.Run([]string{"tick", "--quiet", "list"})
+			exitCode := app.Run(t.Context(), []string{"tick", "--quiet", "list"})
 			if exitCode != 0 {
 				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 			}
@@ -530,7 +530,7 @@ func TestFormatIntegration(t *testing.T) {
 				Getwd:  func() (string, error) { return dir, nil },
 				Clock:  testClock,
 			}
-			exitCode := app.Run([]string{"tick", "--quiet", "show", "tick-aaa111"})
+			exitCode := app.Run(t.Context(), []string{"tick", "--quiet", "show", "tick-aaa111"})
 			if exitCode != 0 {
 				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 			}
@@ -549,7 +549,7 @@ func TestFormatIntegration(t *testing.T) {
 				Getwd:  func() (string, error) { return dir, nil },
 				Clock:  testClock,
 			}
-			exitCode := app.Run([]string{"tick", "--quiet", "init"})
+			exitCode := app.Run(t.Context(), []string{"tick", "--quiet", "init"})
 			if exitCode != 0 {
 				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 			}
@@ -604,7 +604,7 @@ func TestFormatIntegration(t *testing.T) {
 					Getwd:  func() (string, error) { return dir, nil },
 					Clock:  testClock,
 				}
-				exitCode := app.Run([]string{"tick", tt.flag, "list"})
+				exitCode := app.Run(t.Context(), []string{"tick", tt.flag, "list"})
 				if exitCode != 0 {
 					t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 				}
@@ -628,7 +628,7 @@ func TestFormatIntegration(t *testing.T) {
 				Clock:  testClock,
 				IsTTY:  false,
 			}
-			exitCode := app.Run([]string{"tick", "show", "tick-aaa111"})
+			exitCode := app.Run(t.Context(), []string{"tick", "show", "tick-aaa111"})
 			if exitCode != 0 {
 				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 			}
@@ -647,7 +647,7 @@ func TestFormatIntegration(t *testing.T) {
 				Clock:  testClock,
 				IsTTY:  true,
 			}
-			exitCode := app.Run([]string{"tick", "show", "tick-aaa111"})
+			exitCode := app.Run(t.Context(), []string{"tick", "show", "tick-aaa111"})
 			if exitCode != 0 {
 				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 			}
@@ -673,7 +673,7 @@ func TestFormatIntegration(t *testing.T) {
 				Clock:  testClock,
 				IsTTY:  true, // Would default to pretty
 			}
-			exitCode := app.Run([]string{"tick", "--toon", "show", "tick-aaa111"})
+			exitCode := app.Run(t.Context(), []string{"tick", "--toon", "show", "tick-aaa111"})
 			if exitCode != 0 {
 				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 			}
@@ -692,7 +692,7 @@ func TestFormatIntegration(t *testing.T) {
 				Clock:  testClock,
 				IsTTY:  false, // Would default to toon
 			}
-			exitCode := app.Run([]string{"tick", "--pretty", "show", "tick-aaa111"})
+			exitCode := app.Run(t.Context(), []string{"tick", "--pretty", "show", "tick-aaa111"})
 			if exitCode != 0 {
 				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 			}
@@ -711,7 +711,7 @@ func TestFormatIntegration(t *testing.T) {
 				Clock:  testClock,
 				IsTTY:  false, // Would default to toon
 			}
-			exitCode := app.Run([]string{"tick", "--json", "show", "tick-aaa111"})
+			exitCode := app.Run(t.Context(), []string{"tick", "--json", "show", "tick-aaa111"})
 			if exitCode != 0 {
 				t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 			}
@@ -736,7 +736,7 @@ func TestFormatIntegration(t *testing.T) {
 			Clock:  testClock,
 		}
 		// --quiet + --json on a transition => quiet wins, no output
-		exitCode := app.Run([]string{"tick", "--quiet", "--json", "start", "tick-aaa111"})
+		exitCode := app.Run(t.Context(), []string{"tick", "--quiet", "--json", "start", "tick-aaa111"})
 		if exitCode != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", exitCode, stderrBuf.String())
 		}
@@ -755,7 +755,7 @@ func TestFormatIntegration(t *testing.T) {
 			Clock:  testClock,
 		}
 		// --json with a command that errors (show with no args)
-		exitCode := app.Run([]string{"tick", "--json", "show"})
+		exitCode := app.Run(t.Context(), []string{"tick", "--json", "show"})
 		if exitCode != 2 {
 			t.Fatalf("exit code = %d, want 2", exitCode)
 		}

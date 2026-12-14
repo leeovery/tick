@@ -1,0 +1,147 @@
+package cli
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/leeovery/tick/internal/doctor"
+	"github.com/leeovery/tick/internal/task"
+)
+
+// runInterruptible runs tick with args under ctx, reading stdin, and returns
+// what it printed and its exit code.
+func runInterruptible(ctx context.Context, dir string, stdin io.Reader, args ...string) (stdout, stderr string, code int) {
+	var stdoutBuf, stderrBuf bytes.Buffer
+	app := &App{
+		Stdout: &stdoutBuf,
+		Stderr: &stderrBuf,
+		Stdin:  stdin,
+		Getwd:  func() (string, error) { return dir, nil },
+		Clock:  testClock,
+	}
+	code = app.Run(ctx, append([]string{"tick"}, args...))
+	return stdoutBuf.String(), stderrBuf.String(), code
+}
+
+// interruptedContext is a context already ended, as an interrupt ends a run's.
+func interruptedContext(t *testing.T) context.Context {
+	t.Helper()
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	return ctx
+}
+
+// interruptingReader is a stdin whose read is interrupted: it ends the run's
+// context, then blocks, as a person who never answers does, until the test
+// ends.
+type interruptingReader struct {
+	interrupt context.CancelFunc
+	released  chan struct{}
+}
+
+func newInterruptingReader(t *testing.T, interrupt context.CancelFunc) *interruptingReader {
+	t.Helper()
+	r := &interruptingReader{interrupt: interrupt, released: make(chan struct{})}
+	t.Cleanup(func() { close(r.released) })
+	return r
+}
+
+func (r *interruptingReader) Read([]byte) (int, error) {
+	r.interrupt()
+	<-r.released
+	return 0, io.EOF
+}
+
+func TestInterruptExits130AndPrintsNothing(t *testing.T) {
+	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
+	seeded := []task.Task{{ID: "tick-aaa111", Title: "Kept", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now}}
+
+	tests := []struct {
+		name string
+		args []string
+	}{
+		{"list", []string{"list"}},
+		{"show", []string{"show", "tick-aaa111"}},
+		{"create", []string{"create", "Not written"}},
+		{"start", []string{"start", "tick-aaa111"}},
+		{"remove --force", []string{"remove", "--force", "tick-aaa111"}},
+		{"rebuild", []string{"rebuild"}},
+		{"doctor", []string{"doctor"}},
+	}
+	for _, tt := range tests {
+		t.Run("it exits 130 from an interrupted "+tt.name+", printing and writing nothing", func(t *testing.T) {
+			dir, tickDir := setupTickProjectWithTasks(t, seeded)
+			before := readJSONLBytes(t, tickDir)
+
+			stdout, stderr, code := runInterruptible(interruptedContext(t), dir, strings.NewReader(""), tt.args...)
+
+			if code != exitInterrupted {
+				t.Errorf("tick %s, interrupted: exit code = %d, want %d", strings.Join(tt.args, " "), code, exitInterrupted)
+			}
+			if stdout != "" || stderr != "" {
+				t.Errorf("tick %s, interrupted: printed stdout %q, stderr %q, want nothing", strings.Join(tt.args, " "), stdout, stderr)
+			}
+			if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, before) {
+				t.Errorf("tick %s, interrupted: tasks.jsonl = %q, want it unchanged, %q", strings.Join(tt.args, " "), after, before)
+			}
+		})
+	}
+
+	t.Run("it keeps the outcome of a command the interrupt cut nothing short of", func(t *testing.T) {
+		stdout, stderr, code := runInterruptible(interruptedContext(t), t.TempDir(), strings.NewReader(""), "version")
+
+		if code != 0 || stdout != "tick version "+Version+"\n" || stderr != "" {
+			t.Errorf("tick version, interrupted: exit %d, stdout %q, stderr %q; want 0, the version, nothing", code, stdout, stderr)
+		}
+	})
+
+	t.Run("it exits 130 from an interrupt at the remove prompt, printing nothing past the prompt and removing nothing", func(t *testing.T) {
+		dir, tickDir := setupTickProjectWithTasks(t, seeded)
+		before := readJSONLBytes(t, tickDir)
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+
+		stdout, stderr, code := runInterruptible(ctx, dir, newInterruptingReader(t, cancel), "remove", "tick-aaa111")
+
+		if code != exitInterrupted {
+			t.Errorf("tick remove, interrupted at the prompt: exit code = %d, want %d", code, exitInterrupted)
+		}
+		if want := `Remove task tick-aaa111 "Kept"? [y/N] `; stderr != want || stdout != "" {
+			t.Errorf("tick remove, interrupted at the prompt: stdout %q, stderr %q; want nothing, then the prompt alone, %q", stdout, stderr, want)
+		}
+		if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, before) {
+			t.Errorf("tick remove, interrupted at the prompt: tasks.jsonl = %q, want it unchanged, %q", after, before)
+		}
+	})
+}
+
+// interruptingCheck is a doctor check the interrupt comes during.
+type interruptingCheck struct{ interrupt context.CancelFunc }
+
+func (c interruptingCheck) Run(context.Context, string, doctor.Scan) []doctor.CheckResult {
+	c.interrupt()
+	return []doctor.CheckResult{{Name: "Cut short", Passed: false, Severity: doctor.SeverityError, Details: "not judged"}}
+}
+
+func TestRunDoctorWithholdsAReportTheInterruptCameDuring(t *testing.T) {
+	_, tickDir := setupTickProject(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	runner := doctor.NewDiagnosticRunner()
+	runner.Register(interruptingCheck{interrupt: cancel})
+	var stdout bytes.Buffer
+
+	err := RunDoctor(ctx, DoctorInput{Input: Input{Stdout: &stdout}, Runner: runner, TickDir: tickDir})
+
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("RunDoctor(interrupted) error = %v, want context.Canceled", err)
+	}
+	if stdout.Len() != 0 {
+		t.Errorf("RunDoctor(interrupted) wrote %q, want nothing", stdout.String())
+	}
+}

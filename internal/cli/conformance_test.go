@@ -589,7 +589,7 @@ func runTickConformance(t *testing.T, dir, format string, args ...string) (stdou
 		Clock:  testClock,
 		IsTTY:  true,
 	}
-	code := app.Run(append([]string{"tick", format}, args...))
+	code := app.Run(t.Context(), append([]string{"tick", format}, args...))
 	return stdoutBuf.String(), stderrBuf.String(), code
 }
 

@@ -161,24 +161,24 @@ func createV2Cache(t *testing.T, tickDir string) {
 	}
 	defer func() { _ = db.Close() }()
 
-	if _, err := db.Exec(v2SchemaSQL); err != nil {
+	if _, err := db.ExecContext(t.Context(), v2SchemaSQL); err != nil {
 		t.Fatalf("failed to create v2 schema: %v", err)
 	}
 	for _, tk := range tasks {
-		if _, err := db.Exec(
+		if _, err := db.ExecContext(t.Context(),
 			`INSERT INTO tasks (id, title, status, priority, parent, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?)`,
 			tk.ID, tk.Title, string(tk.Status), tk.Priority, tk.Parent, sameSecond, sameSecond,
 		); err != nil {
 			t.Fatalf("failed to insert v2 task row: %v", err)
 		}
 		for _, blocker := range tk.BlockedBy {
-			if _, err := db.Exec(`INSERT INTO dependencies (task_id, blocked_by) VALUES (?, ?)`, tk.ID, blocker); err != nil {
+			if _, err := db.ExecContext(t.Context(), `INSERT INTO dependencies (task_id, blocked_by) VALUES (?, ?)`, tk.ID, blocker); err != nil {
 				t.Fatalf("failed to insert v2 dependency row: %v", err)
 			}
 		}
 	}
 	hash := sha256.Sum256(raw)
-	if _, err := db.Exec(
+	if _, err := db.ExecContext(t.Context(),
 		`INSERT INTO metadata (key, value) VALUES ('jsonl_hash', ?), ('schema_version', '2')`,
 		hex.EncodeToString(hash[:]),
 	); err != nil {
@@ -200,14 +200,14 @@ func TestSchemaV2CacheUpgrade(t *testing.T) {
 		defer func() { _ = db.Close() }()
 
 		var version string
-		if err := db.QueryRow(`SELECT value FROM metadata WHERE key = 'schema_version'`).Scan(&version); err != nil {
+		if err := db.QueryRowContext(t.Context(), `SELECT value FROM metadata WHERE key = 'schema_version'`).Scan(&version); err != nil {
 			t.Fatalf("failed to read schema_version: %v", err)
 		}
 		if want := strconv.Itoa(storage.CurrentSchemaVersion()); version != want {
 			t.Errorf("schema_version = %q, want %q", version, want)
 		}
 
-		rows, err := db.Query(`SELECT id, seq FROM tasks`)
+		rows, err := db.QueryContext(t.Context(), `SELECT id, seq FROM tasks`)
 		if err != nil {
 			t.Fatalf("failed to query seq column: %v", err)
 		}
@@ -279,7 +279,7 @@ func TestSequenceNotSurfaced(t *testing.T) {
 			Getwd:  func() (string, error) { return dir, nil },
 			Clock:  testClock,
 		}
-		if code := app.Run([]string{"tick", "--json", "show", phaseStep1ID}); code != 0 {
+		if code := app.Run(t.Context(), []string{"tick", "--json", "show", phaseStep1ID}); code != 0 {
 			t.Fatalf("exit code = %d, want 0; stderr = %q", code, stderrBuf.String())
 		}
 		stdout := stdoutBuf.String()

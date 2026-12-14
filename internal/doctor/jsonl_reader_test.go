@@ -2,6 +2,7 @@ package doctor
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -269,7 +270,7 @@ type scanRecorder struct {
 	scans []Scan
 }
 
-func (r *scanRecorder) Run(_ string, scan Scan) []CheckResult {
+func (r *scanRecorder) Run(_ context.Context, _ string, scan Scan) []CheckResult {
 	r.scans = append(r.scans, scan)
 	return nil
 }
@@ -286,7 +287,7 @@ func TestDiagnosticRunnerSharesOneScan(t *testing.T) {
 		runner.Register(first)
 		runner.Register(second)
 
-		runner.RunAll("tick")
+		runner.RunAll(t.Context(), "tick")
 
 		if opens != 1 {
 			t.Errorf("RunAll opened tasks.jsonl %d times, want 1", opens)
@@ -305,7 +306,7 @@ func TestDiagnosticRunnerSharesOneScan(t *testing.T) {
 		check := &scanRecorder{}
 		runner.Register(check)
 
-		runner.RunAll("tick")
+		runner.RunAll(t.Context(), "tick")
 
 		if len(check.scans) != 1 || !errors.Is(check.scans[0].Err, boom) || check.scans[0].Lines != nil {
 			t.Errorf("check got scans %+v, want one scan carrying %v", check.scans, boom)

@@ -1,6 +1,7 @@
 package doctor
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 
@@ -28,7 +29,7 @@ type RepeatedListValueCheck struct{}
 // It returns one SeverityWarning result per repeated value, in line order, then
 // list order, then the order each value first appears, or a single passing
 // result when no list repeats a value. Lines that do not load are skipped.
-func (c *RepeatedListValueCheck) Run(_ string, scan Scan) []CheckResult {
+func (c *RepeatedListValueCheck) Run(_ context.Context, _ string, scan Scan) []CheckResult {
 	const checkName = "Repeated list values"
 
 	if scan.Err != nil {
