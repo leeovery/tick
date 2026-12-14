@@ -73,8 +73,8 @@ var doctorCheckNames = []string{
 	"Orphaned parents", "Parent cycles", "Orphaned dependencies",
 	"Self-referential dependencies", "Dependency cycles",
 	"Child blocked by parent", "Parent done with open children",
-	"Sequence uniqueness", "Sequence room", "Repeated list values",
-	"Status values", "Priority values", "Type values",
+	"Open under cancelled ancestor", "Sequence uniqueness", "Sequence room",
+	"Repeated list values", "Status values", "Priority values", "Type values",
 }
 
 // doctorReport is doctor's whole report: each check's passing line, but for

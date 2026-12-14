@@ -24,6 +24,7 @@ var lineConsumingChecks = []string{
 	"Dependency cycles",
 	"Child blocked by parent",
 	"Parent done with open children",
+	"Open under cancelled ancestor",
 	"Sequence uniqueness",
 	"Sequence room",
 	"Repeated list values",

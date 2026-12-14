@@ -96,7 +96,8 @@ Upkeep:
   - Once every child of a parent is done or cancelled, the parent completes: done if any child is done, cancelled if all were cancelled. This carries on upward.
   - reopen: done ancestors reopen, up to the first that isn't done.
   - Creating a child under a done parent, or moving one there, reopens the parent. Moving a task away completes its old parent if it still has children and every one is finished.
-  - Nothing can be created or moved under a cancelled task, depend on one, or be reopened under a cancelled parent.
+  - Nothing can be created or moved under a cancelled task, or depend on one.
+  - Nothing reopens under a cancelled task, at any depth: a reopen, or a child added to a done parent, is refused while any ancestor is cancelled.
 - start, done, cancel and reopen print a changed table: id, title, from, to and auto, a row for each task that moved. auto is false for the task you named and true for those the cascade moved. create and update add the same table to the task's detail, with no rows when nothing moved.
 
 ## Ready and blocked

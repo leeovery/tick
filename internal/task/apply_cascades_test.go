@@ -1,6 +1,7 @@
 package task
 
 import (
+	"reflect"
 	"slices"
 	"testing"
 )
@@ -379,22 +380,6 @@ func TestApplyUserTransition(t *testing.T) {
 		}
 	})
 
-	t.Run("it allows reopen when grandparent is cancelled but direct parent is not", func(t *testing.T) {
-		grandparent := newTask("tick-gp1", cancelled())
-		parent := newTask("tick-parent1", done(), childOf("tick-gp1"))
-		child := newTask("tick-child1", done(), childOf("tick-parent1"))
-		tasks := []Task{grandparent, parent, child}
-
-		_, _, err := ApplyUserTransition(tasks, &tasks[2], "reopen", writeAt)
-		if err != nil {
-			t.Fatalf(`ApplyUserTransition(tasks, &tasks[2], "reopen", writeAt) error = %v`, err)
-		}
-
-		if tasks[2].Status != StatusOpen {
-			t.Errorf("tasks[2].Status = %q, want open", tasks[2].Status)
-		}
-	})
-
 	t.Run("it proceeds with reopen when parent ID references non-existent task", func(t *testing.T) {
 		child := newTask("tick-child1", cancelled(), childOf("tick-missing"))
 		tasks := []Task{child}
@@ -453,4 +438,95 @@ func TestApplyUserTransition(t *testing.T) {
 
 		assertTransition(t, tasks[0], 0, autoTransition(StatusDone, StatusOpen))
 	})
+}
+
+func TestReopenIsRefusedUnderACancelledAncestorAtAnyDepth(t *testing.T) {
+	tests := []struct {
+		name  string
+		tasks []Task
+		want  ID
+	}{
+		{
+			"it refuses a reopen whose cascade would reopen the parent under a cancelled grandparent",
+			[]Task{
+				newTask("tick-gpa001", cancelled()),
+				newTask("tick-par001", done(), childOf("tick-gpa001")),
+				newTask("tick-kid001", done(), childOf("tick-par001")),
+			},
+			"tick-gpa001",
+		},
+		{
+			"it refuses one whose cascade would climb to a cancelled task further up",
+			[]Task{
+				newTask("tick-top001", cancelled()),
+				newTask("tick-gpa001", done(), childOf("tick-top001")),
+				newTask("tick-par001", done(), childOf("tick-gpa001")),
+				newTask("tick-kid001", done(), childOf("tick-par001")),
+			},
+			"tick-top001",
+		},
+		{
+			"it names the nearest of two cancelled ancestors",
+			[]Task{
+				newTask("tick-top001", cancelled()),
+				newTask("tick-gpa001", cancelled(), childOf("tick-top001")),
+				newTask("tick-par001", done(), childOf("tick-gpa001")),
+				newTask("tick-kid001", done(), childOf("tick-par001")),
+			},
+			"tick-gpa001",
+		},
+		{
+			"it refuses one under an open parent under a cancelled grandparent",
+			[]Task{
+				newTask("tick-gpa001", cancelled()),
+				newTask("tick-par001", childOf("tick-gpa001")),
+				newTask("tick-kid001", done(), childOf("tick-par001")),
+			},
+			"tick-gpa001",
+		},
+		{
+			"it finds a cancelled ancestor inside a stored parent cycle",
+			[]Task{
+				newTask("tick-cy1001", done(), childOf("tick-cy2001")),
+				newTask("tick-cy2001", cancelled(), childOf("tick-cy1001")),
+				newTask("tick-kid001", done(), childOf("tick-cy1001")),
+			},
+			"tick-cy2001",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			given := deepCopyTasks(tt.tasks)
+			i, _ := Find(given, "tick-kid001")
+
+			_, _, err := ApplyUserTransition(given, &given[i], ActionReopen, writeAt)
+
+			assertCancelledTask(t, err, "cannot reopen task under cancelled parent", tt.want)
+			if !reflect.DeepEqual(given, tt.tasks) {
+				t.Errorf("ApplyUserTransition(reopen tick-kid001) left tasks %+v after refusing, want %+v", given, tt.tasks)
+			}
+		})
+	}
+}
+
+func TestReopenWhoseCascadeStopsBelowEveryCancelledTaskIsAllowed(t *testing.T) {
+	for _, stop := range []Status{StatusOpen, StatusInProgress} {
+		t.Run("it reopens up to an ancestor "+string(stop), func(t *testing.T) {
+			tasks := []Task{
+				newTask("tick-top001"),
+				newTask("tick-gpa001", inStatus(stop), childOf("tick-top001")),
+				newTask("tick-par001", done(), childOf("tick-gpa001")),
+				newTask("tick-kid001", done(), childOf("tick-par001")),
+			}
+
+			_, cascades, err := ApplyUserTransition(tasks, &tasks[3], ActionReopen, writeAt)
+			if err != nil {
+				t.Fatalf("ApplyUserTransition(reopen tick-kid001) error = %v", err)
+			}
+
+			if got, want := changedIDs(cascades), []ID{"tick-par001"}; !slices.Equal(got, want) {
+				t.Errorf("ApplyUserTransition(reopen tick-kid001) cascaded to %v, want %v", got, want)
+			}
+		})
+	}
 }

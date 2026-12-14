@@ -291,17 +291,42 @@ func TestUpdateResolvesTheTasksItNamesAsTyped(t *testing.T) {
 }
 
 func TestUpdateRefusesADoneParentUnderACancelledOne(t *testing.T) {
-	tasks := []Task{
-		newTask("tick-aaa111", blockedBy("tick-bbb222")),
-		newTask("tick-bbb222"),
-		newTask("tick-gpa001", cancelled()),
-		newTask("tick-par001", done(), childOf("tick-gpa001")),
+	tests := []struct {
+		name  string
+		tasks []Task
+		want  ID
+	}{
+		{
+			"it refuses a done parent under a cancelled one",
+			[]Task{
+				newTask("tick-aaa111", blockedBy("tick-bbb222")),
+				newTask("tick-bbb222"),
+				newTask("tick-gpa001", cancelled()),
+				newTask("tick-par001", done(), childOf("tick-gpa001")),
+			},
+			"tick-gpa001",
+		},
+		{
+			"it refuses one whose reopen would reopen a done grandparent under a cancelled task",
+			[]Task{
+				newTask("tick-aaa111", blockedBy("tick-bbb222")),
+				newTask("tick-bbb222"),
+				newTask("tick-top001", cancelled()),
+				newTask("tick-gpa001", done(), childOf("tick-top001")),
+				newTask("tick-par001", done(), childOf("tick-gpa001")),
+			},
+			"tick-top001",
+		},
 	}
-	in := UpdateInput{ID: "tick-aaa111", Parent: new(PartialID("tick-par001")), Blocks: []PartialID{"tick-bbb222"}, Now: writeAt}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			in := UpdateInput{ID: "tick-aaa111", Parent: new(PartialID("tick-par001")), Blocks: []PartialID{"tick-bbb222"}, Now: writeAt}
 
-	_, _, err := Update(tasks, in)
+			_, _, err := Update(tt.tasks, in)
 
-	assertCancelledTask(t, err, "cannot reopen task under cancelled parent", "tick-gpa001")
+			assertCancelledTask(t, err, "cannot reopen task under cancelled parent", tt.want)
+		})
+	}
 }
 
 func TestUpdateLeavesTheTasksItWasGivenAsTheyWereWhenItRefuses(t *testing.T) {

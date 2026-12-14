@@ -417,6 +417,15 @@ func TestRelationshipChecksReadKeysInAnyCase(t *testing.T) {
 			wantDetails: []string{"tick-aaa111 is done but has open child tick-bbb222"},
 		},
 		{
+			name:  "open under cancelled ancestor reads Parent and Status keyed in any case",
+			check: &CancelledAncestorCheck{},
+			lines: []string{
+				mixedCaseLine("tick-aaa111", `"STATUS":"cancelled"`),
+				mixedCaseLine("tick-bbb222", `"Parent":"tick-aaa111","Status":"open"`),
+			},
+			wantDetails: []string{"tick-bbb222 is open but its ancestor tick-aaa111 is cancelled"},
+		},
+		{
 			name:  "the last of two spellings of a key wins",
 			check: &OrphanedParentCheck{},
 			lines: []string{

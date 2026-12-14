@@ -294,6 +294,7 @@ tick reopen <task-id>               # done/cancelled → open
 - **Done/Cancel** cascades up — when all children are terminal, the parent auto-completes (done if any child is done, cancelled if all cancelled)
 - **Reopen** cascades up — reopening a child reopens done ancestors
 - Adding a child to a **done** parent auto-reopens it; adding to a **cancelled** parent is blocked
+- Nothing reopens under a **cancelled** task, at any depth: a reopen, or adding a child to a done parent, is blocked while any ancestor is cancelled
 - **Reparenting** — moving a child away from a parent triggers completion re-evaluation: if all remaining children are terminal, the old parent auto-completes
 
 ### `remove`
@@ -427,7 +428,7 @@ Run diagnostic checks against your task data. Read-only, never modifies data.
 tick doctor
 ```
 
-Checks for: JSONL syntax errors, invalid IDs, duplicates, duplicate creation sequences, creation sequences with no room left, a value repeated in one task's tags, refs or blocked_by, unknown status values, priorities outside 0–4, types outside the four, orphaned references, self-referential dependencies, dependency cycles, parent cycles, parent/child constraint violations, and cache staleness.
+Checks for: JSONL syntax errors, invalid IDs, duplicates, duplicate creation sequences, creation sequences with no room left, a value repeated in one task's tags, refs or blocked_by, unknown status values, priorities outside 0–4, types outside the four, orphaned references, self-referential dependencies, dependency cycles, parent cycles, a task open or in progress under a cancelled ancestor, parent/child constraint violations, and cache staleness.
 
 ### `rebuild`
 
