@@ -117,22 +117,28 @@ linters:
             - pkg: github.com/pkg/errors
               desc: "errors, and fmt.Errorf with %w"
         domain:
-          # The domain never sees a transport, a process, a terminal or the
-          # packages around it: the edges import it, never the reverse.
+          # The domain never sees a transport, a process or a terminal: the
+          # edges import it, never the reverse.
           files:
             - "**/internal/task/**"
             - "!$test"
           deny:
             - pkg: net/http
               desc: "return a domain error; the edge maps it to a status"
+            - pkg: github.com/spf13/cobra
+              desc: "commands live at the edge and call the domain"
             - pkg: os/exec
               desc: "run processes behind an interface main supplies"
-            - pkg: github.com/leeovery/tick/internal/cli
-              desc: "commands live at the edge and call the domain"
-            - pkg: github.com/leeovery/tick/internal/storage
-              desc: "storage calls the domain; the domain takes tasks as values"
-            - pkg: github.com/leeovery/tick/internal/doctor
-              desc: "doctor reads the domain; the domain never reports through it"
+            # A terminal UI is an edge. Matched by prefix, so every module under each.
+            - pkg: github.com/charmbracelet
+              desc: "the domain returns values; the terminal UI draws them"
+            - pkg: charm.land
+              desc: "the domain returns values; the terminal UI draws them"
+        tests-only:
+          files: ["$all", "!$test"]
+          deny:
+            - pkg: github.com/leeovery/tick/internal/guard
+              desc: "it reads the module's source for tests; keep it out of every binary"
         sql:
           # The cache is storage's alone. The allowance list names the test
           # files phase 6 moves behind storage's own helpers; it only shrinks.
