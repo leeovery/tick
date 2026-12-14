@@ -7,6 +7,7 @@ import (
 	"io"
 	"strings"
 
+	"github.com/leeovery/tick/internal/storage"
 	"github.com/leeovery/tick/internal/task"
 )
 
@@ -48,9 +49,7 @@ func removalResult(r task.Removal) RemovalResult {
 }
 
 // runRemoveCommand implements the remove subcommand. Unless --force is given,
-// it plans the removal through task.PlanRemoval over one read of the store
-// (shared lock, read-only), runs the interactive confirmation prompt on the
-// input's Stdin and Stderr, and hands RunRemove the confirmed scope, so the
+// it plans the removal and has it confirmed through confirmRemoval, so the
 // write changes only what the prompt showed.
 func runRemoveCommand(in Input) error {
 	rawIDs, force := parseRemoveArgs(in.FlagArgs, in.Literals)
@@ -59,56 +58,57 @@ func runRemoveCommand(in Input) error {
 		return missingArgument("task ID is required", "tick remove <id> [<id>...]")
 	}
 
-	store, err := openStore(in.Dir, in.Format)
-	if err != nil {
-		return err
-	}
-
-	ids, err := task.ParsePartialIDs(rawIDs)
-	if err != nil {
-		store.Close()
-		return err
-	}
-
-	var confirmed *task.RemovalScope
-	if !force {
-		tasks, readErr := store.ReadTasks()
-		store.Close()
-		if readErr != nil {
-			return readErr
-		}
-		plan, planErr := task.PlanRemoval(tasks, ids)
-		if planErr != nil {
-			return planErr
-		}
-		if err := confirmRemovalWithCascade(plan, in.Stdin, in.Stderr); err != nil {
-			return err
-		}
-		confirmed = new(plan.Scope())
-	} else {
-		store.Close()
-	}
-
-	return RunRemove(RemoveInput{Input: in, IDs: ids, Confirmed: confirmed})
-}
-
-// RunRemove executes the remove command with the task IDs as typed: it removes
-// them, their descendants and the dependencies on them through task.Remove
-// inside one write, and outputs the result through the formatter.
-// in.Confirmed is the scope the confirmation prompt showed; if the scope worked
-// out inside the write differs, nothing is removed. A nil confirmed scope
-// (--force, nothing shown) removes what the write finds.
-// Argument parsing and confirmation prompts are handled by runRemoveCommand.
-func RunRemove(in RemoveInput) error {
+	// Opened before the IDs are read, so "not a tick project" is reported ahead
+	// of an ID too short.
 	store, err := openStore(in.Dir, in.Format)
 	if err != nil {
 		return err
 	}
 	defer store.Close()
 
+	ids, err := task.ParsePartialIDs(rawIDs)
+	if err != nil {
+		return err
+	}
+
+	var confirmed *task.RemovalScope
+	if !force {
+		if confirmed, err = confirmRemoval(store, ids, in.Stdin, in.Stderr); err != nil {
+			return err
+		}
+	}
+
+	return removeTasks(store, RemoveInput{Input: in, IDs: ids, Confirmed: confirmed})
+}
+
+// confirmRemoval plans the removal of the tasks ids name through
+// task.PlanRemoval over one read of store (shared lock, read-only), runs the
+// confirmation prompt on stdin and stderr, and returns the scope it showed.
+func confirmRemoval(store *storage.Store, ids []task.PartialID, stdin io.Reader, stderr io.Writer) (*task.RemovalScope, error) {
+	tasks, err := store.ReadTasks()
+	if err != nil {
+		return nil, err
+	}
+	plan, err := task.PlanRemoval(tasks, ids)
+	if err != nil {
+		return nil, err
+	}
+	if err := confirmRemovalWithCascade(plan, stdin, stderr); err != nil {
+		return nil, err
+	}
+	return new(plan.Scope()), nil
+}
+
+// removeTasks removes the tasks in.IDs name, their descendants and the
+// dependencies on them through task.Remove inside one write to store, and
+// outputs the result through the formatter. in.Confirmed is the scope the
+// confirmation prompt showed; if the removal worked out inside the write
+// differs, nothing is removed. A nil confirmed scope (--force, nothing shown)
+// removes what the write finds.
+func removeTasks(store *storage.Store, in RemoveInput) error {
 	var removal task.Removal
-	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
-		left, r, err := task.Remove(tasks, task.RemoveInput{IDs: in.IDs, Confirmed: in.Confirmed})
+	err := store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
+		left, r, err := task.Remove(tasks, task.RemoveInput{IDs: in.IDs, Confirmed: in.Confirmed, Now: in.Now()})
 		removal = r
 		return left, err
 	})

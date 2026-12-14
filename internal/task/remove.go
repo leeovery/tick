@@ -4,6 +4,7 @@ import (
 	"errors"
 	"maps"
 	"slices"
+	"time"
 )
 
 // ErrRemovalChanged is Remove's refusal when what it would remove or update
@@ -19,19 +20,22 @@ type Removal struct {
 	DepsUpdated []Task
 }
 
-// RemovalScope is what a removal touches, by ID: the tasks it deletes and the
-// surviving tasks whose blocked_by it edits. Two scopes are equal when they
-// touch the same tasks, whatever the order.
+// RemovalScope is what a removal touches, by ID: its targets, the tasks it
+// deletes and the surviving tasks whose blocked_by it edits. Two scopes are
+// equal when they have the same targets in the same order and touch the same
+// tasks, in whatever order those are stored.
 type RemovalScope struct {
+	targets     []ID
 	removed     map[ID]bool
 	depsUpdated map[ID]bool
 }
 
-// RemoveInput is what Remove removes: the targets, as typed, and the scope
-// that was confirmed for them, nil when none was.
+// RemoveInput is what Remove removes: the targets, as typed, the scope that was
+// confirmed for them, nil when none was, and the time of the removal.
 type RemoveInput struct {
 	IDs       []PartialID
 	Confirmed *RemovalScope
+	Now       time.Time
 }
 
 // PlanRemoval works out what removing the tasks ids name would do, each
@@ -42,8 +46,57 @@ func PlanRemoval(tasks []Task, ids []PartialID) (Removal, error) {
 	if err != nil {
 		return Removal{}, err
 	}
-	removed := withDescendants(tasks, targets)
+	return planOf(tasks, targets), nil
+}
 
+// Remove deletes the targets and their descendants, and strips them from the
+// blocked_by of every task left, stamping each it strips with in.Now. It
+// returns the tasks left and what it removed. With no confirmed scope, the
+// targets are the tasks in.IDs name. Once a scope is confirmed, they are the
+// confirmed targets, by their full IDs, and the removal must touch exactly the
+// tasks the scope holds, or ErrRemovalChanged is returned and nothing is
+// removed.
+func Remove(tasks []Task, in RemoveInput) ([]Task, Removal, error) {
+	r, err := in.plan(tasks)
+	if err != nil {
+		return nil, Removal{}, err
+	}
+
+	scope := r.Scope()
+	left := make([]Task, 0, len(tasks)-len(scope.removed))
+	for _, t := range tasks {
+		if scope.removed[t.ID] {
+			continue
+		}
+		if scope.depsUpdated[t.ID] {
+			t.BlockedBy = slices.DeleteFunc(slices.Clone(t.BlockedBy), isIn(scope.removed))
+			t.Updated = in.Now
+		}
+		left = append(left, t)
+	}
+	return left, r, nil
+}
+
+// plan works out the removal in asks for: from the confirmed targets when a
+// scope was confirmed, refused unless it still touches the same tasks, and
+// from in.IDs as typed when none was.
+func (in RemoveInput) plan(tasks []Task) (Removal, error) {
+	if in.Confirmed == nil {
+		return PlanRemoval(tasks, in.IDs)
+	}
+	if err := ensureAllFound(tasks, in.Confirmed.targets); err != nil {
+		return Removal{}, err
+	}
+	r := planOf(tasks, in.Confirmed.targets)
+	if !in.Confirmed.Equal(r.Scope()) {
+		return Removal{}, ErrRemovalChanged
+	}
+	return r, nil
+}
+
+// planOf is the removal of targets, each a task in tasks.
+func planOf(tasks []Task, targets []ID) Removal {
+	removed := withDescendants(tasks, targets)
 	var r Removal
 	for _, id := range targets {
 		i, _ := Find(tasks, id)
@@ -57,34 +110,7 @@ func PlanRemoval(tasks []Task, ids []PartialID) (Removal, error) {
 			r.DepsUpdated = append(r.DepsUpdated, t)
 		}
 	}
-	return r, nil
-}
-
-// Remove deletes the tasks in.IDs name and their descendants, and strips them
-// from the blocked_by of every task left, returning the tasks left and what it
-// removed. When in.Confirmed is given, the removal must touch exactly the tasks
-// it holds, or ErrRemovalChanged is returned and nothing is removed.
-func Remove(tasks []Task, in RemoveInput) ([]Task, Removal, error) {
-	r, err := PlanRemoval(tasks, in.IDs)
-	if err != nil {
-		return nil, Removal{}, err
-	}
-	scope := r.Scope()
-	if err := ensureConfirmed(in.Confirmed, scope); err != nil {
-		return nil, Removal{}, err
-	}
-
-	left := make([]Task, 0, len(tasks)-len(scope.removed))
-	for _, t := range tasks {
-		if scope.removed[t.ID] {
-			continue
-		}
-		if scope.depsUpdated[t.ID] {
-			t.BlockedBy = slices.DeleteFunc(slices.Clone(t.BlockedBy), isIn(scope.removed))
-		}
-		left = append(left, t)
-	}
-	return left, r, nil
+	return r
 }
 
 // Removed is every task r deletes: the targets, then their descendants.
@@ -94,18 +120,28 @@ func (r Removal) Removed() []Task {
 
 // Scope is the tasks r touches, by ID.
 func (r Removal) Scope() RemovalScope {
-	return RemovalScope{removed: idSet(r.Removed()), depsUpdated: idSet(r.DepsUpdated)}
+	return RemovalScope{
+		targets:     idsOf(r.Targets),
+		removed:     idSet(r.Removed()),
+		depsUpdated: idSet(r.DepsUpdated),
+	}
 }
 
-// Equal reports whether s and other touch the same tasks.
+// Equal reports whether s and other have the same targets and touch the same
+// tasks.
 func (s RemovalScope) Equal(other RemovalScope) bool {
-	return maps.Equal(s.removed, other.removed) && maps.Equal(s.depsUpdated, other.depsUpdated)
+	return slices.Equal(s.targets, other.targets) &&
+		maps.Equal(s.removed, other.removed) &&
+		maps.Equal(s.depsUpdated, other.depsUpdated)
 }
 
-// ensureConfirmed checks that scope is the confirmed one, when one was.
-func ensureConfirmed(confirmed *RemovalScope, scope RemovalScope) error {
-	if confirmed != nil && !confirmed.Equal(scope) {
-		return ErrRemovalChanged
+// ensureAllFound checks that every confirmed target is still a task in tasks;
+// one gone means the removal changed after confirmation.
+func ensureAllFound(tasks []Task, targets []ID) error {
+	for _, id := range targets {
+		if _, found := Find(tasks, id); !found {
+			return ErrRemovalChanged
+		}
 	}
 	return nil
 }
@@ -128,6 +164,15 @@ func withDescendants(tasks []Task, targets []ID) map[ID]bool {
 		}
 	}
 	return set
+}
+
+// idsOf is the IDs of tasks, in order.
+func idsOf(tasks []Task) []ID {
+	ids := make([]ID, 0, len(tasks))
+	for _, t := range tasks {
+		ids = append(ids, t.ID)
+	}
+	return ids
 }
 
 // idSet is the set of tasks' IDs.

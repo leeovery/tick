@@ -3,17 +3,9 @@ package task
 import (
 	"errors"
 	"reflect"
+	"slices"
 	"testing"
 )
-
-// idsOf is the IDs of tasks, in order.
-func idsOf(tasks []Task) []ID {
-	var got []ID
-	for _, t := range tasks {
-		got = append(got, t.ID)
-	}
-	return got
-}
 
 func TestPlanRemoval(t *testing.T) {
 	tasks := []Task{
@@ -50,13 +42,13 @@ func TestPlanRemoval(t *testing.T) {
 				t.Fatalf("PlanRemoval(%v) error = %v", tt.ids, err)
 			}
 
-			if got := idsOf(plan.Targets); !reflect.DeepEqual(got, tt.targets) {
+			if got := idsOf(plan.Targets); !slices.Equal(got, tt.targets) {
 				t.Errorf("PlanRemoval(%v) targets = %v, want %v", tt.ids, got, tt.targets)
 			}
-			if got := idsOf(plan.Descendants); !reflect.DeepEqual(got, tt.descendants) {
+			if got := idsOf(plan.Descendants); !slices.Equal(got, tt.descendants) {
 				t.Errorf("PlanRemoval(%v) descendants = %v, want %v", tt.ids, got, tt.descendants)
 			}
-			if got := idsOf(plan.DepsUpdated); !reflect.DeepEqual(got, tt.depsUpdated) {
+			if got := idsOf(plan.DepsUpdated); !slices.Equal(got, tt.depsUpdated) {
 				t.Errorf("PlanRemoval(%v) deps updated = %v, want %v", tt.ids, got, tt.depsUpdated)
 			}
 			if !reflect.DeepEqual(given, tasks) {
@@ -96,7 +88,7 @@ func TestPlanRemovalEndsItsDescendantWalkAtAStoredParentCycle(t *testing.T) {
 		t.Fatalf("PlanRemoval error = %v", err)
 	}
 
-	if got, want := idsOf(plan.Descendants), []ID{"tick-cy2001", "tick-kid001"}; !reflect.DeepEqual(got, want) {
+	if got, want := idsOf(plan.Descendants), []ID{"tick-cy2001", "tick-kid001"}; !slices.Equal(got, want) {
 		t.Errorf("PlanRemoval descendants = %v, want %v", got, want)
 	}
 }
@@ -133,19 +125,20 @@ func TestRemove(t *testing.T) {
 	dep := seeded("tick-dep001", StatusOpen, blockedBy("tick-oth001", "tick-kid001", "tick-par001"))
 	tasks := []Task{par, kid, oth, dep}
 
-	got, removal, err := Remove(deepCopyTasks(tasks), RemoveInput{IDs: []PartialID{"tick-par001"}})
+	got, removal, err := Remove(deepCopyTasks(tasks), RemoveInput{IDs: []PartialID{"tick-par001"}, Now: writeAt})
 	if err != nil {
 		t.Fatalf("Remove error = %v", err)
 	}
 
 	stripped := seeded("tick-dep001", StatusOpen, blockedBy("tick-oth001"))
+	stripped.Updated = writeAt
 	if want := []Task{oth, stripped}; !reflect.DeepEqual(got, want) {
 		t.Errorf("Remove tasks = %+v, want %+v", got, want)
 	}
 	if want := (Removal{Targets: []Task{par}, Descendants: []Task{kid}, DepsUpdated: []Task{dep}}); !reflect.DeepEqual(removal, want) {
 		t.Errorf("Remove removal = %+v, want %+v", removal, want)
 	}
-	if got, want := idsOf(removal.Removed()), []ID{"tick-par001", "tick-kid001"}; !reflect.DeepEqual(got, want) {
+	if got, want := idsOf(removal.Removed()), []ID{"tick-par001", "tick-kid001"}; !slices.Equal(got, want) {
 		t.Errorf("Remove removed = %v, want %v", got, want)
 	}
 }
@@ -222,6 +215,57 @@ func TestRemoveRefusesAScopeChangedAfterConfirmation(t *testing.T) {
 	}
 }
 
+func TestRemoveWorksFromTheConfirmedTargets(t *testing.T) {
+	confirmedOver := []Task{seeded("tick-hhh111", StatusOpen)}
+	plan, err := PlanRemoval(confirmedOver, []PartialID{"hhh"})
+	if err != nil {
+		t.Fatalf("PlanRemoval error = %v", err)
+	}
+	newcomer := seeded("tick-hhh222", StatusOpen)
+	given := []Task{confirmedOver[0], newcomer}
+
+	got, removal, err := Remove(given, RemoveInput{IDs: []PartialID{"hhh"}, Confirmed: new(plan.Scope()), Now: writeAt})
+	if err != nil {
+		t.Fatalf("Remove error = %v, want the confirmed tick-hhh111 removed though hhh now names two tasks", err)
+	}
+
+	if want := []Task{newcomer}; !reflect.DeepEqual(got, want) {
+		t.Errorf("Remove tasks = %+v, want %+v", got, want)
+	}
+	if got, want := idsOf(removal.Removed()), []ID{"tick-hhh111"}; !slices.Equal(got, want) {
+		t.Errorf("Remove removed = %v, want %v", got, want)
+	}
+}
+
+func TestRemoveRefusesAConfirmedTargetGone(t *testing.T) {
+	confirmedOver := []Task{seeded("tick-hhh111", StatusOpen), seeded("tick-aaa111", StatusOpen)}
+	tests := []struct {
+		name string
+		now  []Task
+	}{
+		{"it refuses a target gone", []Task{seeded("tick-aaa111", StatusOpen)}},
+		{"it refuses a target its typed ID now names another task in place of", []Task{seeded("tick-aaa111", StatusOpen), seeded("tick-hhh222", StatusOpen)}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			plan, err := PlanRemoval(confirmedOver, []PartialID{"hhh"})
+			if err != nil {
+				t.Fatalf("PlanRemoval error = %v", err)
+			}
+			given := deepCopyTasks(tt.now)
+
+			_, _, err = Remove(given, RemoveInput{IDs: []PartialID{"hhh"}, Confirmed: new(plan.Scope()), Now: writeAt})
+
+			if !errors.Is(err, ErrRemovalChanged) {
+				t.Errorf("Remove error = %v, want %v", err, ErrRemovalChanged)
+			}
+			if !reflect.DeepEqual(given, tt.now) {
+				t.Errorf("Remove left tasks %+v after refusing, want %+v", given, tt.now)
+			}
+		})
+	}
+}
+
 func TestRemoveWithNoConfirmedScopeRemovesWhatItFinds(t *testing.T) {
 	tasks := []Task{
 		seeded("tick-par001", StatusOpen),
@@ -237,7 +281,7 @@ func TestRemoveWithNoConfirmedScopeRemovesWhatItFinds(t *testing.T) {
 	if len(got) != 0 {
 		t.Errorf("Remove tasks = %+v, want none", got)
 	}
-	if got, want := idsOf(removal.Removed()), []ID{"tick-par001", "tick-kid001", "tick-kid002"}; !reflect.DeepEqual(got, want) {
+	if got, want := idsOf(removal.Removed()), []ID{"tick-par001", "tick-kid001", "tick-kid002"}; !slices.Equal(got, want) {
 		t.Errorf("Remove removed = %v, want %v", got, want)
 	}
 }

@@ -59,8 +59,9 @@ type TransitionInput struct {
 	Action task.Action
 }
 
-// RemoveInput is the remove command's input: the shared base, the IDs as
-// typed, and the scope the confirmation prompt showed (nil when nothing was shown).
+// RemoveInput is what the remove command's write takes: the shared base, the
+// IDs as typed, and the scope the confirmation prompt showed (nil when nothing
+// was shown).
 type RemoveInput struct {
 	Input
 	IDs       []task.PartialID
