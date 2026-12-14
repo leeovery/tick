@@ -45,10 +45,10 @@ func (c *CacheStalenessCheck) Run(tickDir string, scan Scan) []CheckResult {
 		return unreadableTasksResult("Cache", scan.Err)
 	}
 
-	// A cache that cannot be read, or records no hash, stamps none, so it
-	// matches no read and is stale.
+	// A cache that cannot be read, or records no hash, stamps none: stale,
+	// whatever the read's hash.
 	stamp, err := storage.ReadCacheStamp(cachePath)
-	if stamp.Hash != scan.Hash {
+	if stamp.Hash == "" || stamp.Hash != scan.Hash {
 		return staleResult(scan, staleHashDetail)
 	}
 	if err != nil || stamp.SchemaVersion != storage.CurrentSchemaVersion() {

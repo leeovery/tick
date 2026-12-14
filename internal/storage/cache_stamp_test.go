@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/leeovery/tick/internal/testutil"
 )
 
 func TestReadCacheStamp(t *testing.T) {
@@ -81,6 +83,24 @@ func TestReadCacheStamp(t *testing.T) {
 		}
 		if string(before) != string(after) {
 			t.Error("ReadCacheStamp changed cache.db")
+		}
+	})
+
+	t.Run("it opens read-only, refusing a missing cache.db rather than creating it", func(t *testing.T) {
+		dir := t.TempDir()
+
+		if _, err := ReadCacheStamp(cachePath(dir)); err == nil {
+			t.Error("ReadCacheStamp on a missing cache.db returned no error")
+		}
+		testutil.AssertDirHolds(t, dir)
+	})
+
+	t.Run("it reads a cache under a path holding a hash, a question mark, a percent and a space", func(t *testing.T) {
+		tickDir := builtCacheStoreAt(t, awkwardDir(t))
+
+		got, err := ReadCacheStamp(cachePath(tickDir))
+		if err != nil || got.SchemaVersion != CurrentSchemaVersion() {
+			t.Errorf("ReadCacheStamp = %+v, %v; want the stamp the store wrote", got, err)
 		}
 	})
 }

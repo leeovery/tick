@@ -6,6 +6,8 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"net/url"
+	"path/filepath"
 	"strconv"
 
 	"github.com/leeovery/tick/internal/task"
@@ -86,9 +88,18 @@ type Cache struct {
 	path string
 }
 
+// sqliteURI is the SQLite URI of the database file at path, with query as
+// its parameters. The path is escaped, so a "#", "?" or "%" in it names the
+// file rather than ending the path or being decoded. With no authority, a
+// relative path stays relative.
+func sqliteURI(path, query string) string {
+	u := url.URL{Scheme: "file", OmitHost: true, Path: filepath.ToSlash(path), RawQuery: query}
+	return u.String()
+}
+
 // newCache opens or creates a SQLite cache at the given path and ensures the schema exists.
 func newCache(path string) (*Cache, error) {
-	db, err := sql.Open("sqlite", path)
+	db, err := sql.Open("sqlite", sqliteURI(path, ""))
 	if err != nil {
 		return nil, err
 	}
@@ -327,7 +338,7 @@ type CacheStamp struct {
 // hash it cannot read returns a zero stamp and the error; one whose schema
 // version it cannot read returns the stamp with its Hash set, and the error.
 func ReadCacheStamp(path string) (CacheStamp, error) {
-	db, err := sql.Open("sqlite", "file:"+path+"?mode=ro")
+	db, err := sql.Open("sqlite", sqliteURI(path, "mode=ro"))
 	if err != nil {
 		return CacheStamp{}, fmt.Errorf("open cache: %w", err)
 	}
