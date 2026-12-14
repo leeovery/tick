@@ -279,12 +279,12 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 	t.Run("it uses CheckResult Name 'Child blocked by parent' for all results", func(t *testing.T) {
 		tests := []struct {
-			name  string
-			setup func(t *testing.T) string
+			name string
+			seed func(t *testing.T) string
 		}{
 			{
 				name: "passing",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
 					writeJSONL(t, tickDir, []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`+"\n"))
 					return tickDir
@@ -292,7 +292,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 			},
 			{
 				name: "child blocked by parent",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
 					content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-bbb222","blocked_by":["tick-bbb222"]}` + "\n" +
 						`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
@@ -302,7 +302,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 			},
 			{
 				name: "missing file",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					return setupTickDir(t)
 				},
 			},
@@ -310,7 +310,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
-				tickDir := tc.setup(t)
+				tickDir := tc.seed(t)
 				check := &ChildBlockedByParentCheck{}
 				results := check.Run(tickDir, scanOf(tickDir))
 
@@ -325,12 +325,12 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 	t.Run("it uses SeverityError for all failure cases", func(t *testing.T) {
 		tests := []struct {
-			name  string
-			setup func(t *testing.T) string
+			name string
+			seed func(t *testing.T) string
 		}{
 			{
 				name: "child blocked by parent",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
 					content := `{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-bbb222","blocked_by":["tick-bbb222"]}` + "\n" +
 						`{"id":"tick-bbb222","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}` + "\n"
@@ -340,7 +340,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 			},
 			{
 				name: "missing file",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					return setupTickDir(t)
 				},
 			},
@@ -348,7 +348,7 @@ func TestChildBlockedByParentCheck(t *testing.T) {
 
 		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
-				tickDir := tc.setup(t)
+				tickDir := tc.seed(t)
 				check := &ChildBlockedByParentCheck{}
 				results := check.Run(tickDir, scanOf(tickDir))
 

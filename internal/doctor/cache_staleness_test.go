@@ -291,12 +291,12 @@ func TestCacheStalenessCheck(t *testing.T) {
 
 	t.Run("it uses CheckResult Name Cache for all results", func(t *testing.T) {
 		tests := []struct {
-			name  string
-			setup func(t *testing.T) string
+			name string
+			seed func(t *testing.T) string
 		}{
 			{
 				name: "passing",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
 					content := []byte(`{"id":"abc"}`)
 					writeJSONL(t, tickDir, content)
@@ -306,7 +306,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 			},
 			{
 				name: "stale hash",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
 					writeJSONL(t, tickDir, []byte(`{"id":"abc"}`))
 					createCacheWithHash(t, tickDir, "wrong")
@@ -315,7 +315,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 			},
 			{
 				name: "missing cache.db",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
 					writeJSONL(t, tickDir, []byte(`{"id":"abc"}`))
 					return tickDir
@@ -323,7 +323,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 			},
 			{
 				name: "missing tasks.jsonl",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					return setupTickDir(t)
 				},
 			},
@@ -331,7 +331,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 
 		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
-				tickDir := tc.setup(t)
+				tickDir := tc.seed(t)
 				check := &CacheStalenessCheck{}
 				results := check.Run(tickDir, scanOf(tickDir))
 
@@ -347,12 +347,12 @@ func TestCacheStalenessCheck(t *testing.T) {
 
 	t.Run("it uses SeverityError for all failure cases", func(t *testing.T) {
 		tests := []struct {
-			name  string
-			setup func(t *testing.T) string
+			name string
+			seed func(t *testing.T) string
 		}{
 			{
 				name: "stale hash",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
 					writeJSONL(t, tickDir, []byte(`{"id":"abc"}`))
 					createCacheWithHash(t, tickDir, "wrong")
@@ -361,7 +361,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 			},
 			{
 				name: "missing cache.db",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
 					writeJSONL(t, tickDir, []byte(`{"id":"abc"}`))
 					return tickDir
@@ -369,13 +369,13 @@ func TestCacheStalenessCheck(t *testing.T) {
 			},
 			{
 				name: "missing tasks.jsonl",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					return setupTickDir(t)
 				},
 			},
 			{
 				name: "missing jsonl_hash key",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
 					writeJSONL(t, tickDir, []byte(`{"id":"abc"}`))
 					createCacheWithoutHash(t, tickDir)
@@ -386,7 +386,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 
 		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
-				tickDir := tc.setup(t)
+				tickDir := tc.seed(t)
 				check := &CacheStalenessCheck{}
 				results := check.Run(tickDir, scanOf(tickDir))
 
@@ -443,12 +443,12 @@ func TestCacheStalenessCheck(t *testing.T) {
 
 	t.Run("it returns exactly one CheckResult (single result, not multiple)", func(t *testing.T) {
 		tests := []struct {
-			name  string
-			setup func(t *testing.T) string
+			name string
+			seed func(t *testing.T) string
 		}{
 			{
 				name: "passing",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
 					content := []byte(`{"id":"abc"}`)
 					writeJSONL(t, tickDir, content)
@@ -458,7 +458,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 			},
 			{
 				name: "stale",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
 					writeJSONL(t, tickDir, []byte(`{"id":"abc"}`))
 					createCacheWithHash(t, tickDir, "wrong")
@@ -467,7 +467,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 			},
 			{
 				name: "missing cache",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
 					writeJSONL(t, tickDir, []byte(`{"id":"abc"}`))
 					return tickDir
@@ -475,7 +475,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 			},
 			{
 				name: "missing jsonl",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					return setupTickDir(t)
 				},
 			},
@@ -483,7 +483,7 @@ func TestCacheStalenessCheck(t *testing.T) {
 
 		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
-				tickDir := tc.setup(t)
+				tickDir := tc.seed(t)
 				check := &CacheStalenessCheck{}
 				results := check.Run(tickDir, scanOf(tickDir))
 
@@ -568,17 +568,23 @@ func TestCacheStalenessCheck(t *testing.T) {
 
 func TestCacheStalenessCheckReadsAnOldSchemaCacheAsStale(t *testing.T) {
 	tests := []struct {
-		name  string
-		setup func(t *testing.T, db *sql.DB)
+		name string
+		seed func(t *testing.T, db *sql.DB)
 	}{
-		{"an older schema version", func(t *testing.T, db *sql.DB) {
-			setCacheSchemaVersion(t, db, storage.CurrentSchemaVersion()-1)
-		}},
-		{"no schema version", func(t *testing.T, db *sql.DB) {
-			if _, err := db.Exec(`DELETE FROM metadata WHERE key = 'schema_version'`); err != nil {
-				t.Fatalf("failed to delete schema version: %v", err)
-			}
-		}},
+		{
+			name: "an older schema version",
+			seed: func(t *testing.T, db *sql.DB) {
+				setCacheSchemaVersion(t, db, storage.CurrentSchemaVersion()-1)
+			},
+		},
+		{
+			name: "no schema version",
+			seed: func(t *testing.T, db *sql.DB) {
+				if _, err := db.Exec(`DELETE FROM metadata WHERE key = 'schema_version'`); err != nil {
+					t.Fatalf("failed to delete schema version: %v", err)
+				}
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -590,7 +596,7 @@ func TestCacheStalenessCheckReadsAnOldSchemaCacheAsStale(t *testing.T) {
 			if err != nil {
 				t.Fatalf("failed to open cache.db: %v", err)
 			}
-			tt.setup(t, db)
+			tt.seed(t, db)
 			_ = db.Close()
 
 			results := (&CacheStalenessCheck{}).Run(tickDir, scanOf(tickDir))
@@ -674,19 +680,23 @@ func TestCacheStalenessCheckWhileALineFailsToLoad(t *testing.T) {
 	t.Run("it keeps the verdict and details it gives today and changes only the suggestion", func(t *testing.T) {
 		tests := []struct {
 			name    string
-			setup   func(t *testing.T, tickDir string)
+			seed    func(t *testing.T, tickDir string)
 			details string
 		}{
-			{"stale hash", func(t *testing.T, tickDir string) { createCacheWithHash(t, tickDir, "stale-hash") }, staleDetail},
-			{"no jsonl_hash key", createCacheWithoutHash, staleDetail},
-			{"no cache.db", func(*testing.T, string) {}, "cache.db not found — cache has not been built"},
+			{
+				name:    "stale hash",
+				seed:    func(t *testing.T, tickDir string) { createCacheWithHash(t, tickDir, "stale-hash") },
+				details: staleDetail,
+			},
+			{name: "no jsonl_hash key", seed: createCacheWithoutHash, details: staleDetail},
+			{name: "no cache.db", seed: func(*testing.T, string) {}, details: "cache.db not found — cache has not been built"},
 		}
 
 		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
 				tickDir := setupTickDir(t)
 				writeJSONL(t, tickDir, content)
-				tc.setup(t, tickDir)
+				tc.seed(t, tickDir)
 
 				results := (&CacheStalenessCheck{}).Run(tickDir, scanOf(tickDir))
 

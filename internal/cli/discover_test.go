@@ -446,22 +446,25 @@ func TestDiscoverTickDirInGit(t *testing.T) {
 	})
 
 	t.Run("it reaches the main checkout's .tick/ from below another .git in a linked worktree, unless that repository has its own", func(t *testing.T) {
-		inner := map[string]func(t *testing.T, main, dir string){
-			"nested repository":   func(t *testing.T, _, dir string) { mkdirAll(t, filepath.Join(dir, ".git")) },
-			"malformed .git file": func(t *testing.T, _, dir string) { writeGitFile(t, dir, "not a pointer\n") },
-			"pruned worktree's .git file": func(t *testing.T, main, dir string) {
+		tests := []struct {
+			name string
+			seed func(t *testing.T, main, dir string)
+		}{
+			{name: "nested repository", seed: func(t *testing.T, _, dir string) { mkdirAll(t, filepath.Join(dir, ".git")) }},
+			{name: "malformed .git file", seed: func(t *testing.T, _, dir string) { writeGitFile(t, dir, "not a pointer\n") }},
+			{name: "pruned worktree's .git file", seed: func(t *testing.T, main, dir string) {
 				writeGitFile(t, dir, "gitdir: "+filepath.Join(main, ".git", "worktrees", "gone")+"\n")
-			},
+			}},
 		}
-		for name, addGit := range inner {
-			t.Run(name, func(t *testing.T) {
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
 				main := newMainCheckout(t)
 				mainTick := addTickDir(t, main)
 				worktree := addLinkedWorktree(t, main, filepath.Join(filepath.Dir(main), "wt"))
 				addTickDir(t, worktree)
 				repo := filepath.Join(worktree, "vendor", "lib")
 				mkdirAll(t, repo)
-				addGit(t, main, repo)
+				tt.seed(t, main, repo)
 				sub := filepath.Join(repo, "src")
 				mkdirAll(t, sub)
 

@@ -148,6 +148,7 @@ func TestIDPartial(t *testing.T) {
 func TestResolveIDs(t *testing.T) {
 	tasks := []Task{seeded("tick-a3f1b2", StatusOpen), seeded("tick-b12345", StatusOpen)}
 	parse := func(t *testing.T, inputs ...string) []PartialID {
+		t.Helper()
 		ps, err := ParsePartialIDs(inputs)
 		if err != nil {
 			t.Fatalf("ParsePartialIDs(%q) error = %v", inputs, err)

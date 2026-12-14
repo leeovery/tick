@@ -156,7 +156,7 @@ func TestPackages(t *testing.T) {
 		guard.Write(t, root, "go.mod", "module example.com/fixture\n")
 		guard.Write(t, root, "a/a.go", "package a\n\nimport _ \"example.com/fixture/missing\"\n")
 
-		got := fatal(t, func(tb testing.TB) { guard.Packages(tb, root) })
+		got := packagesFatal(t, root)
 
 		if !strings.HasPrefix(got, "go list -export in "+root) || !strings.Contains(got, "example.com/fixture/missing") {
 			t.Errorf("Packages(missing import) failed with %q, want go list's stderr naming the missing package", got)
@@ -182,13 +182,13 @@ func (f *fatalTB) Fatalf(format string, args ...any) {
 }
 
 // fatal runs fn and returns the message it fails with, "" when it doesn't.
-func fatal(t *testing.T, fn func(tb testing.TB)) string {
+func packagesFatal(t *testing.T, root string) string {
 	t.Helper()
 	tb := &fatalTB{TB: t}
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		fn(tb)
+		guard.Packages(tb, root)
 	}()
 	<-done
 	return tb.msg

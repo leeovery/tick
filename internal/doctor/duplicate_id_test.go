@@ -279,12 +279,12 @@ func TestDuplicateIDCheck(t *testing.T) {
 
 	t.Run("it uses CheckResult Name ID uniqueness for all results", func(t *testing.T) {
 		tests := []struct {
-			name  string
-			setup func(t *testing.T) string
+			name string
+			seed func(t *testing.T) string
 		}{
 			{
 				name: "passing",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
 					writeJSONL(t, tickDir, []byte("{\"id\":\"tick-a1b2c3\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 					return tickDir
@@ -292,7 +292,7 @@ func TestDuplicateIDCheck(t *testing.T) {
 			},
 			{
 				name: "duplicate",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
 					writeJSONL(t, tickDir, []byte("{\"id\":\"tick-abc123\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-abc123\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 					return tickDir
@@ -300,7 +300,7 @@ func TestDuplicateIDCheck(t *testing.T) {
 			},
 			{
 				name: "missing file",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					return setupTickDir(t)
 				},
 			},
@@ -308,7 +308,7 @@ func TestDuplicateIDCheck(t *testing.T) {
 
 		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
-				tickDir := tc.setup(t)
+				tickDir := tc.seed(t)
 				check := &DuplicateIDCheck{}
 				results := check.Run(tickDir, scanOf(tickDir))
 
@@ -323,12 +323,12 @@ func TestDuplicateIDCheck(t *testing.T) {
 
 	t.Run("it uses SeverityError for all failure cases", func(t *testing.T) {
 		tests := []struct {
-			name  string
-			setup func(t *testing.T) string
+			name string
+			seed func(t *testing.T) string
 		}{
 			{
 				name: "duplicate",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
 					writeJSONL(t, tickDir, []byte("{\"id\":\"tick-abc123\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n{\"id\":\"tick-abc123\",\"created\":\"2026-01-19T10:00:00Z\",\"updated\":\"2026-01-19T10:00:00Z\"}\n"))
 					return tickDir
@@ -336,7 +336,7 @@ func TestDuplicateIDCheck(t *testing.T) {
 			},
 			{
 				name: "missing file",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					return setupTickDir(t)
 				},
 			},
@@ -344,7 +344,7 @@ func TestDuplicateIDCheck(t *testing.T) {
 
 		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
-				tickDir := tc.setup(t)
+				tickDir := tc.seed(t)
 				check := &DuplicateIDCheck{}
 				results := check.Run(tickDir, scanOf(tickDir))
 

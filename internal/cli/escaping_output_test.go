@@ -38,22 +38,38 @@ func escapingOutputTasks(edit func(*task.Task)) []task.Task {
 	return tasks
 }
 
-// projectWith returns a builder of a project holding escapingOutputTasks(edit).
-func projectWith(edit func(*task.Task)) func(t *testing.T) string {
-	return func(t *testing.T) string {
-		dir, _ := setupTickProjectWithTasks(t, escapingOutputTasks(edit))
-		return dir
-	}
+// projectWith returns the directory of a project holding
+// escapingOutputTasks(edit).
+func projectWith(t *testing.T, edit func(*task.Task)) string {
+	t.Helper()
+	dir, _ := setupTickProjectWithTasks(t, escapingOutputTasks(edit))
+	return dir
 }
 
-var (
-	seededProjectDir    = projectWith(nil)
-	dependentProjectDir = projectWith(func(tk *task.Task) { tk.BlockedBy = []task.ID{"tick-bbb222"} })
-	doneProjectDir      = projectWith(func(tk *task.Task) { tk.Status = task.StatusDone })
-	notedProjectDir     = projectWith(func(tk *task.Task) { tk.Notes = []task.Note{{Text: "A note", Created: tk.Created}} })
-)
+func seededProjectDir(t *testing.T) string {
+	t.Helper()
+	return projectWith(t, nil)
+}
 
-func emptyDir(t *testing.T) string { return t.TempDir() }
+func dependentProjectDir(t *testing.T) string {
+	t.Helper()
+	return projectWith(t, func(tk *task.Task) { tk.BlockedBy = []task.ID{"tick-bbb222"} })
+}
+
+func doneProjectDir(t *testing.T) string {
+	t.Helper()
+	return projectWith(t, func(tk *task.Task) { tk.Status = task.StatusDone })
+}
+
+func notedProjectDir(t *testing.T) string {
+	t.Helper()
+	return projectWith(t, func(tk *task.Task) { tk.Notes = []task.Note{{Text: "A note", Created: tk.Created}} })
+}
+
+func emptyDir(t *testing.T) string {
+	t.Helper()
+	return t.TempDir()
+}
 
 func TestPrintDocumentReturnsAFailedWrite(t *testing.T) {
 	err := printDocument(failingWriter{}, "document", nil)

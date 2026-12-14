@@ -428,6 +428,7 @@ type documentCheck struct{ t *testing.T }
 // formatted reads a formatter's document and error together, failing the test
 // when the format refused a value it was handed.
 func formatted(t *testing.T) documentCheck {
+	t.Helper()
 	return documentCheck{t: t}
 }
 

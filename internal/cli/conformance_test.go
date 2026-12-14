@@ -17,19 +17,19 @@ import (
 	"github.com/leeovery/tick/internal/task"
 )
 
-// conformanceDoc is one document the tool can produce. Command is the
+// conformanceDoc is one document the tool can produce. Its command is the
 // fully-qualified command name as commandFlags spells it, carrying no
-// arguments and no flags. Setup seeds a project and returns its directory
-// plus the arguments following "tick". NotADocument states why an entry's
-// output is not a document under any driver; an entry carrying one carries no
-// Setup. ToonNotADocument states why the toon driver skips an entry the json
-// driver runs.
+// arguments and no flags. Its seed builds a project and returns its directory
+// plus the arguments following "tick". Its notADocument states why the
+// entry's output is not a document under any driver; an entry carrying one
+// carries no seed. Its toonNotADocument states why the toon driver skips an
+// entry the json driver runs.
 type conformanceDoc struct {
-	Name             string
-	Command          string
-	Setup            func(t *testing.T) (dir string, args []string)
-	NotADocument     string
-	ToonNotADocument string
+	name             string
+	command          string
+	seed             func(t *testing.T) (dir string, args []string)
+	notADocument     string
+	toonNotADocument string
 }
 
 // The drivers that run the inventory, one per machine format.
@@ -204,373 +204,373 @@ func conformanceSharedAncestor() []task.Task {
 
 var conformanceDocs = []conformanceDoc{
 	{
-		Name:    "list on a populated project",
-		Command: "list",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "list on a populated project",
+		command: "list",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceListTasks)
 			return dir, []string{"list"}
 		},
 	},
 	{
-		Name:    "list on an empty project",
-		Command: "list",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "list on an empty project",
+		command: "list",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProject(t)
 			return dir, []string{"list"}
 		},
 	},
 	{
-		Name:    "list with a filter matching nothing",
-		Command: "list",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "list with a filter matching nothing",
+		command: "list",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceListTasks)
 			return dir, []string{"list", "--status", "done"}
 		},
 	},
 	{
-		Name:         "list under --quiet",
-		Command:      "list",
-		NotADocument: "--quiet prints bare task IDs, one per line, rather than a document",
+		name:         "list under --quiet",
+		command:      "list",
+		notADocument: "--quiet prints bare task IDs, one per line, rather than a document",
 	},
 	{
-		Name:    "ready with results",
-		Command: "ready",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "ready with results",
+		command: "ready",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceBlockedPair())
 			return dir, []string{"ready"}
 		},
 	},
 	{
-		Name:    "ready with no results",
-		Command: "ready",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "ready with no results",
+		command: "ready",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, []task.Task{conformanceTask("tick-fff666", "Closed", task.StatusDone, 1, "task")})
 			return dir, []string{"ready"}
 		},
 	},
 	{
-		Name:    "blocked with results",
-		Command: "blocked",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "blocked with results",
+		command: "blocked",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceBlockedPair())
 			return dir, []string{"blocked"}
 		},
 	},
 	{
-		Name:    "blocked with no results",
-		Command: "blocked",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "blocked with no results",
+		command: "blocked",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceListTasks)
 			return dir, []string{"blocked"}
 		},
 	},
 	{
-		Name:    "stats on a populated project",
-		Command: "stats",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "stats on a populated project",
+		command: "stats",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceStatsTasks())
 			return dir, []string{"stats"}
 		},
 	},
 	{
-		Name:    "stats on an empty project",
-		Command: "stats",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "stats on an empty project",
+		command: "stats",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProject(t)
 			return dir, []string{"stats"}
 		},
 	},
 	{
-		Name:    "dep tree on a populated graph",
-		Command: "dep tree",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "dep tree on a populated graph",
+		command: "dep tree",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceDepGraph())
 			return dir, []string{"dep", "tree"}
 		},
 	},
 	{
-		Name:    "dep tree with no dependencies",
-		Command: "dep tree",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "dep tree with no dependencies",
+		command: "dep tree",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceUnconnectedTasks())
 			return dir, []string{"dep", "tree"}
 		},
 	},
 	{
-		Name:    "dep tree on a two-task cycle",
-		Command: "dep tree",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "dep tree on a two-task cycle",
+		command: "dep tree",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceCyclePair())
 			return dir, []string{"dep", "tree"}
 		},
 	},
 	{
-		Name:    "dep tree for a task with both directions",
-		Command: "dep tree",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "dep tree for a task with both directions",
+		command: "dep tree",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceDepGraph())
 			return dir, []string{"dep", "tree", "tick-b22222"}
 		},
 	},
 	{
-		Name:    "dep tree for a task with upstream only",
-		Command: "dep tree",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "dep tree for a task with upstream only",
+		command: "dep tree",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceDepGraph())
 			return dir, []string{"dep", "tree", "tick-c33333"}
 		},
 	},
 	{
-		Name:    "dep tree for a task with downstream only",
-		Command: "dep tree",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "dep tree for a task with downstream only",
+		command: "dep tree",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceDepGraph())
 			return dir, []string{"dep", "tree", "tick-a11111"}
 		},
 	},
 	{
-		Name:    "dep tree for a task with neither direction",
-		Command: "dep tree",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "dep tree for a task with neither direction",
+		command: "dep tree",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceDepGraph())
 			return dir, []string{"dep", "tree", "tick-d44444"}
 		},
 	},
 	{
-		Name:         "dep tree under --quiet",
-		Command:      "dep tree",
-		NotADocument: "--quiet prints nothing at all rather than a document",
+		name:         "dep tree under --quiet",
+		command:      "dep tree",
+		notADocument: "--quiet prints nothing at all rather than a document",
 	},
 	{
-		Name:    "show on a task carrying every optional field",
-		Command: "show",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "show on a task carrying every optional field",
+		command: "show",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceDetailTasks())
 			return dir, []string{"show", "tick-e55555"}
 		},
 	},
 	{
-		Name:    "show on a task carrying no optional field",
-		Command: "show",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "show on a task carrying no optional field",
+		command: "show",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceDetailTasks())
 			return dir, []string{"show", "tick-d44444"}
 		},
 	},
 	{
-		Name:    "show with a multi-field selection",
-		Command: "show",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "show with a multi-field selection",
+		command: "show",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceSelectedTask())
 			return dir, []string{"show", conformanceSelectedID, "--field", "description,notes"}
 		},
 	},
 	{
-		Name:    "show with a selection narrowed by position",
-		Command: "show",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "show with a selection narrowed by position",
+		command: "show",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceSelectedTask())
 			return dir, []string{"show", conformanceSelectedID, "--field", "description,notes.2"}
 		},
 	},
 	{
-		Name:    "show with a single list section selected",
-		Command: "show",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "show with a single list section selected",
+		command: "show",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceSelectedTask())
 			return dir, []string{"show", conformanceSelectedID, "--field", "notes"}
 		},
 	},
 	{
-		Name:         "show with a single non-list field selected",
-		Command:      "show",
-		NotADocument: "a selection naming one field with a bare form prints that value's own bytes and a newline rather than a document",
+		name:         "show with a single non-list field selected",
+		command:      "show",
+		notADocument: "a selection naming one field with a bare form prints that value's own bytes and a newline rather than a document",
 	},
 	{
-		Name:         "show with a selection naming only absent fields",
-		Command:      "show",
-		NotADocument: "a selection whose every name prints nothing prints no bytes at all, which is nothing rather than an empty document",
+		name:         "show with a selection naming only absent fields",
+		command:      "show",
+		notADocument: "a selection whose every name prints nothing prints no bytes at all, which is nothing rather than an empty document",
 	},
 	{
-		Name:         "show under --quiet with a selection",
-		Command:      "show",
-		NotADocument: "--quiet alongside a selection is refused, so there is neither a document nor a bare value",
+		name:         "show under --quiet with a selection",
+		command:      "show",
+		notADocument: "--quiet alongside a selection is refused, so there is neither a document nor a bare value",
 	},
 	{
-		Name:    "start with no cascade",
-		Command: "start",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "start with no cascade",
+		command: "start",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceLoneTask(task.StatusOpen))
 			return dir, []string{"start", "tick-a00001"}
 		},
 	},
 	{
-		Name:    "done with no cascade",
-		Command: "done",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "done with no cascade",
+		command: "done",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceLoneTask(task.StatusInProgress))
 			return dir, []string{"done", "tick-a00001"}
 		},
 	},
 	{
-		Name:    "cancel with no cascade",
-		Command: "cancel",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "cancel with no cascade",
+		command: "cancel",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceLoneTask(task.StatusOpen))
 			return dir, []string{"cancel", "tick-a00001"}
 		},
 	},
 	{
-		Name:    "reopen with no cascade",
-		Command: "reopen",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "reopen with no cascade",
+		command: "reopen",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceLoneTask(task.StatusDone))
 			return dir, []string{"reopen", "tick-a00001"}
 		},
 	},
 	{
-		Name:    "start cascading to an open parent",
-		Command: "start",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "start cascading to an open parent",
+		command: "start",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceStatusFamily(task.StatusOpen, task.StatusOpen))
 			return dir, []string{"start", "tick-c00001"}
 		},
 	},
 	{
-		Name:    "done cascading to an open child",
-		Command: "done",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "done cascading to an open child",
+		command: "done",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceStatusFamily(task.StatusOpen, task.StatusOpen))
 			return dir, []string{"done", "tick-p00001"}
 		},
 	},
 	{
-		Name:    "cancel cascading to an open child",
-		Command: "cancel",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "cancel cascading to an open child",
+		command: "cancel",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceStatusFamily(task.StatusOpen, task.StatusOpen))
 			return dir, []string{"cancel", "tick-p00001"}
 		},
 	},
 	{
-		Name:    "reopen cascading to a done parent",
-		Command: "reopen",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "reopen cascading to a done parent",
+		command: "reopen",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceStatusFamily(task.StatusDone, task.StatusDone))
 			return dir, []string{"reopen", "tick-c00001"}
 		},
 	},
 	{
-		Name:    "create with no parent",
-		Command: "create",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "create with no parent",
+		command: "create",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProject(t)
 			return dir, []string{"create", "A new task"}
 		},
 	},
 	{
-		Name:    "create under a done parent",
-		Command: "create",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "create under a done parent",
+		command: "create",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceDoneLineage())
 			return dir, []string{"create", "A new child", "--parent", "tick-p00001"}
 		},
 	},
 	{
-		Name:         "create under --quiet",
-		Command:      "create",
-		NotADocument: "--quiet prints the bare ID of the created task rather than a document",
+		name:         "create under --quiet",
+		command:      "create",
+		notADocument: "--quiet prints the bare ID of the created task rather than a document",
 	},
 	{
-		Name:    "note add on a task carrying a note",
-		Command: "note add",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "note add on a task carrying a note",
+		command: "note add",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceNotedTask())
 			return dir, []string{"note", "add", "tick-t00001", "Third note"}
 		},
 	},
 	{
-		Name:    "note remove on a task carrying a note",
-		Command: "note remove",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "note remove on a task carrying a note",
+		command: "note remove",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceNotedTask())
 			return dir, []string{"note", "remove", "tick-t00001", "1"}
 		},
 	},
 	{
-		Name:    "update with no status movement",
-		Command: "update",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "update with no status movement",
+		command: "update",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, []task.Task{conformanceMovingTask()})
 			return dir, []string{"update", "tick-m00001", "--title", "Renamed"}
 		},
 	},
 	{
-		Name:    "update moving a task under a done parent",
-		Command: "update",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "update moving a task under a done parent",
+		command: "update",
+		seed: func(t *testing.T) (string, []string) {
 			tasks := []task.Task{conformanceMovingTask(), conformanceStatusTask("tick-n00001", "New parent", task.StatusDone)}
 			dir, _ := setupTickProjectWithTasks(t, tasks)
 			return dir, []string{"update", "tick-m00001", "--parent", "tick-n00001"}
 		},
 	},
 	{
-		Name:    "update moving a task away from a completed parent",
-		Command: "update",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "update moving a task away from a completed parent",
+		command: "update",
+		seed: func(t *testing.T) (string, []string) {
 			tasks := append(conformanceCompletingParent(""), conformanceTask("tick-k00001", "Other parent", task.StatusOpen, 2, "task"))
 			dir, _ := setupTickProjectWithTasks(t, tasks)
 			return dir, []string{"update", "tick-m00001", "--parent", "tick-k00001"}
 		},
 	},
 	{
-		Name:    "update where reopen and completion meet on a shared ancestor",
-		Command: "update",
-		Setup: func(t *testing.T) (string, []string) {
+		name:    "update where reopen and completion meet on a shared ancestor",
+		command: "update",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceSharedAncestor())
 			return dir, []string{"update", "tick-m00001", "--parent", "tick-n00001"}
 		},
 	},
 	{
-		Name:             "dep add joining two unconnected tasks",
-		Command:          "dep add",
-		ToonNotADocument: "toon confirms the dependency change in a line of prose rather than a document",
-		Setup: func(t *testing.T) (string, []string) {
+		name:             "dep add joining two unconnected tasks",
+		command:          "dep add",
+		toonNotADocument: "toon confirms the dependency change in a line of prose rather than a document",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceUnconnectedTasks())
 			return dir, []string{"dep", "add", "tick-f22222", "tick-e11111"}
 		},
 	},
 	{
-		Name:             "dep remove releasing a blocked task",
-		Command:          "dep remove",
-		ToonNotADocument: "toon confirms the dependency change in a line of prose rather than a document",
-		Setup: func(t *testing.T) (string, []string) {
+		name:             "dep remove releasing a blocked task",
+		command:          "dep remove",
+		toonNotADocument: "toon confirms the dependency change in a line of prose rather than a document",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceBlockedPair())
 			return dir, []string{"dep", "remove", "tick-eee555", "tick-ddd444"}
 		},
 	},
 	{
-		Name:             "remove on a task nothing depends on",
-		Command:          "remove",
-		ToonNotADocument: "toon confirms what was removed in a line of prose rather than a document",
-		Setup: func(t *testing.T) (string, []string) {
+		name:             "remove on a task nothing depends on",
+		command:          "remove",
+		toonNotADocument: "toon confirms what was removed in a line of prose rather than a document",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceListTasks)
 			return dir, []string{"remove", "tick-bbb222", "--force"}
 		},
 	},
 	{
-		Name:             "init in an uninitialised directory",
-		Command:          "init",
-		ToonNotADocument: "toon confirms the initialisation in a line of prose rather than a document",
-		Setup: func(t *testing.T) (string, []string) {
+		name:             "init in an uninitialised directory",
+		command:          "init",
+		toonNotADocument: "toon confirms the initialisation in a line of prose rather than a document",
+		seed: func(t *testing.T) (string, []string) {
 			return t.TempDir(), []string{"init"}
 		},
 	},
 	{
-		Name:             "rebuild on a populated project",
-		Command:          "rebuild",
-		ToonNotADocument: "toon confirms the rebuild in a line of prose rather than a document",
-		Setup: func(t *testing.T) (string, []string) {
+		name:             "rebuild on a populated project",
+		command:          "rebuild",
+		toonNotADocument: "toon confirms the rebuild in a line of prose rather than a document",
+		seed: func(t *testing.T) (string, []string) {
 			dir, _ := setupTickProjectWithTasks(t, conformanceListTasks)
 			return dir, []string{"rebuild"}
 		},
@@ -597,10 +597,10 @@ func runTickConformance(t *testing.T, dir, format string, args ...string) (stdou
 // returns what it printed to stdout.
 func runConformanceCommand(t *testing.T, entry conformanceDoc, format string) string {
 	t.Helper()
-	dir, args := entry.Setup(t)
+	dir, args := entry.seed(t)
 	stdout, stderr, exitCode := runTickConformance(t, dir, format, args...)
 	if exitCode != 0 {
-		t.Fatalf("%s: exit code = %d, want 0; stderr = %q", entry.Name, exitCode, stderr)
+		t.Fatalf("%s: exit code = %d, want 0; stderr = %q", entry.name, exitCode, stderr)
 	}
 	return stdout
 }
@@ -623,7 +623,7 @@ func decodeConformanceDoc(name, doc string) (map[string]any, error) {
 func runConformanceDoc(t *testing.T, entry conformanceDoc) map[string]any {
 	t.Helper()
 	stdout := runConformanceCommand(t, entry, "--toon")
-	doc, err := decodeConformanceDoc(entry.Name, stdout)
+	doc, err := decodeConformanceDoc(entry.name, stdout)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -634,7 +634,7 @@ func runConformanceDoc(t *testing.T, entry conformanceDoc) map[string]any {
 func conformanceEntry(t *testing.T, name string) conformanceDoc {
 	t.Helper()
 	for _, entry := range conformanceDocs {
-		if entry.Name == name {
+		if entry.name == name {
 			return entry
 		}
 	}
@@ -650,34 +650,34 @@ func decodeConformanceEntry(t *testing.T, name string) map[string]any {
 }
 
 // conformanceSkipReason reports why the named driver skips an entry, empty
-// when it runs it. NotADocument holds for every driver, ToonNotADocument for
+// when it runs it. notADocument holds for every driver, toonNotADocument for
 // the toon driver alone.
 func conformanceSkipReason(driver string, entry conformanceDoc) string {
-	if entry.NotADocument != "" {
-		return entry.NotADocument
+	if entry.notADocument != "" {
+		return entry.notADocument
 	}
 	if driver == conformanceToonDriver {
-		return entry.ToonNotADocument
+		return entry.toonNotADocument
 	}
 	return ""
 }
 
-// driveConformanceEntry hands one inventory entry to drive, skipping the
-// entries the named driver does not run.
+// driveConformanceEntry runs drive on one inventory entry as a subtest named
+// for it, skipping the entries the named driver does not run.
 func driveConformanceEntry(t *testing.T, driver string, entry conformanceDoc, drive func(*testing.T, conformanceDoc)) {
 	t.Helper()
-	if reason := conformanceSkipReason(driver, entry); reason != "" {
-		t.Skip(reason)
-	}
-	drive(t, entry)
+	t.Run(entry.name, func(t *testing.T) {
+		if reason := conformanceSkipReason(driver, entry); reason != "" {
+			t.Skip(reason)
+		}
+		drive(t, entry)
+	})
 }
 
 func driveConformanceInventory(t *testing.T, driver string, drive func(*testing.T, conformanceDoc)) {
 	t.Helper()
 	for _, entry := range conformanceDocs {
-		t.Run(entry.Name, func(t *testing.T) {
-			driveConformanceEntry(t, driver, entry, drive)
-		})
+		driveConformanceEntry(t, driver, entry, drive)
 	}
 }
 
@@ -687,7 +687,7 @@ func drivenConformanceEntries(t *testing.T, driver string) []string {
 	t.Helper()
 	var driven []string
 	driveConformanceInventory(t, driver, func(_ *testing.T, entry conformanceDoc) {
-		driven = append(driven, entry.Name)
+		driven = append(driven, entry.name)
 	})
 	return driven
 }
@@ -801,14 +801,14 @@ func assertJSONInvariants(t *testing.T, name string, value any) {
 func runJSONConformanceDoc(t *testing.T, entry conformanceDoc) any {
 	t.Helper()
 	stdout := runConformanceCommand(t, entry, "--json")
-	value, err := decodeSingleJSONValue(entry.Name, stdout)
+	value, err := decodeSingleJSONValue(entry.name, stdout)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if problem := jsonShapeProblem(entry.Name, entry.Command, value); problem != "" {
+	if problem := jsonShapeProblem(entry.name, entry.command, value); problem != "" {
 		t.Errorf("%s\nstream:\n%s", problem, stdout)
 	}
-	assertJSONInvariants(t, entry.Name, value)
+	assertJSONInvariants(t, entry.name, value)
 	return value
 }
 
@@ -829,12 +829,12 @@ func decodeJSONConformanceEntry(t *testing.T, name string) map[string]any {
 // command's words.
 func declaredCommandProblem(t *testing.T, entry conformanceDoc) string {
 	t.Helper()
-	_, args := entry.Setup(t)
-	words := strings.Fields(entry.Command)
+	_, args := entry.seed(t)
+	words := strings.Fields(entry.command)
 	if len(args) >= len(words) && slices.Equal(args[:len(words)], words) {
 		return ""
 	}
-	return fmt.Sprintf("entry %q declares command %q but its setup runs %v", entry.Name, entry.Command, args)
+	return fmt.Sprintf("entry %q declares command %q but its setup runs %v", entry.name, entry.command, args)
 }
 
 func TestConformanceInventoryWellFormed(t *testing.T) {
@@ -843,19 +843,19 @@ func TestConformanceInventoryWellFormed(t *testing.T) {
 		var problems []string
 		seen := make(map[string]bool, len(docs))
 		for _, entry := range docs {
-			if seen[entry.Name] {
-				problems = append(problems, fmt.Sprintf("duplicate entry name %q", entry.Name))
+			if seen[entry.name] {
+				problems = append(problems, fmt.Sprintf("duplicate entry name %q", entry.name))
 			}
-			seen[entry.Name] = true
-			if (entry.NotADocument != "") != (entry.Setup == nil) {
-				if entry.Setup == nil {
-					problems = append(problems, fmt.Sprintf("entry %q carries neither a setup nor a reason", entry.Name))
+			seen[entry.name] = true
+			if (entry.notADocument != "") != (entry.seed == nil) {
+				if entry.seed == nil {
+					problems = append(problems, fmt.Sprintf("entry %q carries neither a setup nor a reason", entry.name))
 					continue
 				}
-				problems = append(problems, fmt.Sprintf("entry %q carries both a setup and a reason", entry.Name))
+				problems = append(problems, fmt.Sprintf("entry %q carries both a setup and a reason", entry.name))
 				continue
 			}
-			if entry.Setup == nil {
+			if entry.seed == nil {
 				continue
 			}
 			if problem := declaredCommandProblem(t, entry); problem != "" {
@@ -872,10 +872,10 @@ func TestConformanceInventoryWellFormed(t *testing.T) {
 	})
 
 	t.Run("it rejects a duplicate document name", func(t *testing.T) {
-		setup := func(t *testing.T) (string, []string) { return "", []string{"list"} }
+		seed := func(_ *testing.T) (string, []string) { return "", []string{"list"} }
 		docs := []conformanceDoc{
-			{Name: "twice", Command: "list", Setup: setup},
-			{Name: "twice", Command: "list", Setup: setup},
+			{name: "twice", command: "list", seed: seed},
+			{name: "twice", command: "list", seed: seed},
 		}
 
 		if problems := inventoryProblems(t, docs); len(problems) != 1 {
@@ -885,10 +885,10 @@ func TestConformanceInventoryWellFormed(t *testing.T) {
 
 	t.Run("it rejects an entry carrying both a setup and an exemption reason", func(t *testing.T) {
 		docs := []conformanceDoc{{
-			Name:         "both",
-			Command:      "list",
-			Setup:        func(t *testing.T) (string, []string) { return "", nil },
-			NotADocument: "bare IDs",
+			name:         "both",
+			command:      "list",
+			seed:         func(t *testing.T) (string, []string) { return "", nil },
+			notADocument: "bare IDs",
 		}}
 
 		if problems := inventoryProblems(t, docs); len(problems) != 1 {
@@ -897,7 +897,7 @@ func TestConformanceInventoryWellFormed(t *testing.T) {
 	})
 
 	t.Run("it rejects an entry carrying neither a setup nor an exemption reason", func(t *testing.T) {
-		docs := []conformanceDoc{{Name: "neither", Command: "list"}}
+		docs := []conformanceDoc{{name: "neither", command: "list"}}
 
 		if problems := inventoryProblems(t, docs); len(problems) != 1 {
 			t.Errorf("problems = %v, want one missing-both problem", problems)
@@ -906,9 +906,9 @@ func TestConformanceInventoryWellFormed(t *testing.T) {
 
 	t.Run("it rejects an entry whose setup runs a different command", func(t *testing.T) {
 		docs := []conformanceDoc{{
-			Name:    "ready with results",
-			Command: "ready",
-			Setup:   func(t *testing.T) (string, []string) { return "", []string{"list", "--ready"} },
+			name:    "ready with results",
+			command: "ready",
+			seed:    func(t *testing.T) (string, []string) { return "", []string{"list", "--ready"} },
 		}}
 
 		problems := inventoryProblems(t, docs)
@@ -923,9 +923,9 @@ func TestConformanceInventoryWellFormed(t *testing.T) {
 
 	t.Run("it rejects an entry whose setup args are shorter than its declared command", func(t *testing.T) {
 		docs := []conformanceDoc{{
-			Name:    "dep tree",
-			Command: "dep tree",
-			Setup:   func(t *testing.T) (string, []string) { return "", []string{"dep"} },
+			name:    "dep tree",
+			command: "dep tree",
+			seed:    func(t *testing.T) (string, []string) { return "", []string{"dep"} },
 		}}
 
 		problems := inventoryProblems(t, docs)
@@ -940,9 +940,9 @@ func TestConformanceInventoryWellFormed(t *testing.T) {
 
 	t.Run("it accepts an entry whose setup args carry flags after the command", func(t *testing.T) {
 		docs := []conformanceDoc{{
-			Name:    "show with a field selection",
-			Command: "show",
-			Setup: func(t *testing.T) (string, []string) {
+			name:    "show with a field selection",
+			command: "show",
+			seed: func(t *testing.T) (string, []string) {
 				return "", []string{"show", "tick-a00001", "--field", "notes"}
 			},
 		}}
@@ -1257,35 +1257,33 @@ func TestFieldSelectionExemptions(t *testing.T) {
 	t.Run("it declares the bare value exempt in the inventory", func(t *testing.T) {
 		entry := conformanceEntry(t, "show with a single non-list field selected")
 
-		if entry.NotADocument == "" {
-			t.Errorf("entry %q carries no exemption reason", entry.Name)
+		if entry.notADocument == "" {
+			t.Errorf("entry %q carries no exemption reason", entry.name)
 		}
 	})
 
 	t.Run("it declares the zero-byte selection exempt in the inventory", func(t *testing.T) {
 		entry := conformanceEntry(t, "show with a selection naming only absent fields")
 
-		if entry.NotADocument == "" {
-			t.Errorf("entry %q carries no exemption reason", entry.Name)
+		if entry.notADocument == "" {
+			t.Errorf("entry %q carries no exemption reason", entry.name)
 		}
 	})
 
 	t.Run("it skips exempt entries in the toon driver", func(t *testing.T) {
 		attempted := false
 		entry := conformanceDoc{
-			Name:         "exempt fixture",
-			Command:      "show",
-			NotADocument: "a bare value is not a document",
-			Setup: func(t *testing.T) (string, []string) {
+			name:         "exempt fixture",
+			command:      "show",
+			notADocument: "a bare value is not a document",
+			seed: func(t *testing.T) (string, []string) {
 				attempted = true
 				return "", nil
 			},
 		}
 
-		t.Run(entry.Name, func(t *testing.T) {
-			driveConformanceEntry(t, conformanceToonDriver, entry, func(t *testing.T, entry conformanceDoc) {
-				runConformanceDoc(t, entry)
-			})
+		driveConformanceEntry(t, conformanceToonDriver, entry, func(t *testing.T, entry conformanceDoc) {
+			runConformanceDoc(t, entry)
 		})
 
 		if attempted {
@@ -1601,11 +1599,11 @@ func conformanceMustParseCommands(driver string) []string {
 	var commands []string
 	seen := make(map[string]bool, len(conformanceDocs))
 	for _, entry := range conformanceDocs {
-		if seen[entry.Command] || conformanceSkipReason(driver, entry) != "" {
+		if seen[entry.command] || conformanceSkipReason(driver, entry) != "" {
 			continue
 		}
-		seen[entry.Command] = true
-		commands = append(commands, entry.Command)
+		seen[entry.command] = true
+		commands = append(commands, entry.command)
 	}
 	return commands
 }
@@ -1795,11 +1793,11 @@ func TestJSONConformanceChecks(t *testing.T) {
 		var toonExempt, sharedByBoth []string
 		for _, entry := range conformanceDocs {
 			switch {
-			case entry.NotADocument != "":
-			case entry.ToonNotADocument != "":
-				toonExempt = append(toonExempt, entry.Name)
+			case entry.notADocument != "":
+			case entry.toonNotADocument != "":
+				toonExempt = append(toonExempt, entry.name)
 			default:
-				sharedByBoth = append(sharedByBoth, entry.Name)
+				sharedByBoth = append(sharedByBoth, entry.name)
 			}
 		}
 		if len(toonExempt) == 0 {

@@ -65,12 +65,16 @@ func TestSetup(t *testing.T) {
 	})
 
 	t.Run("it writes nothing", func(t *testing.T) {
-		for name, setup := range map[string]func(t *testing.T) string{
-			"in a project":      func(t *testing.T) string { dir, _ := setupTickProject(t); return dir },
-			"outside a project": func(t *testing.T) string { return t.TempDir() },
-		} {
-			t.Run(name, func(t *testing.T) {
-				dir := setup(t)
+		tests := []struct {
+			name string
+			seed func(t *testing.T) string
+		}{
+			{name: "in a project", seed: func(t *testing.T) string { dir, _ := setupTickProject(t); return dir }},
+			{name: "outside a project", seed: emptyDir},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				dir := tt.seed(t)
 				before := dirSnapshot(t, dir)
 
 				if _, stderr, exitCode := runTick(t, dir, "setup"); exitCode != 0 {

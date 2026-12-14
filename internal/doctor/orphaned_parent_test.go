@@ -221,12 +221,12 @@ func TestOrphanedParentCheck(t *testing.T) {
 
 	t.Run("it uses Name Orphaned parents for all results", func(t *testing.T) {
 		tests := []struct {
-			name  string
-			setup func(t *testing.T) string
+			name string
+			seed func(t *testing.T) string
 		}{
 			{
 				name: "passing",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
 					writeJSONL(t, tickDir, []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`+"\n"))
 					return tickDir
@@ -234,7 +234,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 			},
 			{
 				name: "orphaned parent",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
 					writeJSONL(t, tickDir, []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-missing"}`+"\n"))
 					return tickDir
@@ -242,7 +242,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 			},
 			{
 				name: "missing file",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					return setupTickDir(t)
 				},
 			},
@@ -250,7 +250,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 
 		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
-				tickDir := tc.setup(t)
+				tickDir := tc.seed(t)
 				check := &OrphanedParentCheck{}
 				results := check.Run(tickDir, scanOf(tickDir))
 
@@ -265,12 +265,12 @@ func TestOrphanedParentCheck(t *testing.T) {
 
 	t.Run("it uses SeverityError for all failures", func(t *testing.T) {
 		tests := []struct {
-			name  string
-			setup func(t *testing.T) string
+			name string
+			seed func(t *testing.T) string
 		}{
 			{
 				name: "orphaned parent",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
 					writeJSONL(t, tickDir, []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","parent":"tick-missing"}`+"\n"))
 					return tickDir
@@ -278,7 +278,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 			},
 			{
 				name: "missing file",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					return setupTickDir(t)
 				},
 			},
@@ -286,7 +286,7 @@ func TestOrphanedParentCheck(t *testing.T) {
 
 		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
-				tickDir := tc.setup(t)
+				tickDir := tc.seed(t)
 				check := &OrphanedParentCheck{}
 				results := check.Run(tickDir, scanOf(tickDir))
 
