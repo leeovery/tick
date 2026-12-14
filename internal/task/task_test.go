@@ -417,6 +417,7 @@ func TestUnmarshalJSONLoadsEveryTimestampTruncatedToTheSecond(t *testing.T) {
 	want := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 	const stamp = `"2026-01-19T10:00:00.5Z"`
 	loadTask := func(t *testing.T) Task {
+		t.Helper()
 		line := `{"id":"tick-a1b2c3","title":"T","status":"done","priority":2,"created":` + stamp + `,"updated":` + stamp + `,"closed":` + stamp + `}`
 		var tk Task
 		if err := json.Unmarshal([]byte(line), &tk); err != nil {
@@ -426,19 +427,19 @@ func TestUnmarshalJSONLoadsEveryTimestampTruncatedToTheSecond(t *testing.T) {
 	}
 	tests := []struct {
 		name string
-		load func(t *testing.T) time.Time
+		run  func(t *testing.T) time.Time
 	}{
-		{"a task's created", func(t *testing.T) time.Time { return loadTask(t).Created }},
-		{"a task's updated", func(t *testing.T) time.Time { return loadTask(t).Updated }},
-		{"a task's closed", func(t *testing.T) time.Time { return *loadTask(t).Closed }},
-		{"a note's created", func(t *testing.T) time.Time {
+		{name: "a task's created", run: func(t *testing.T) time.Time { return loadTask(t).Created }},
+		{name: "a task's updated", run: func(t *testing.T) time.Time { return loadTask(t).Updated }},
+		{name: "a task's closed", run: func(t *testing.T) time.Time { return *loadTask(t).Closed }},
+		{name: "a note's created", run: func(t *testing.T) time.Time {
 			var n Note
 			if err := json.Unmarshal([]byte(`{"text":"N","created":`+stamp+`}`), &n); err != nil {
 				t.Fatalf("json.Unmarshal(note) error = %v", err)
 			}
 			return n.Created
 		}},
-		{"a transition's at", func(t *testing.T) time.Time {
+		{name: "a transition's at", run: func(t *testing.T) time.Time {
 			var tr TransitionRecord
 			if err := json.Unmarshal([]byte(`{"from":"open","to":"done","at":`+stamp+`,"auto":false}`), &tr); err != nil {
 				t.Fatalf("json.Unmarshal(transition) error = %v", err)
@@ -448,7 +449,7 @@ func TestUnmarshalJSONLoadsEveryTimestampTruncatedToTheSecond(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := tt.load(t); !got.Equal(want) {
+			if got := tt.run(t); !got.Equal(want) {
 				t.Errorf("%s loaded from %s = %v, want %v", tt.name, stamp, got, want)
 			}
 		})

@@ -196,12 +196,12 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 
 	t.Run("it uses Name Self-referential dependencies for all results", func(t *testing.T) {
 		tests := []struct {
-			name  string
-			setup func(t *testing.T) string
+			name string
+			seed func(t *testing.T) string
 		}{
 			{
 				name: "passing",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
 					writeJSONL(t, tickDir, []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`+"\n"))
 					return tickDir
@@ -209,7 +209,7 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 			},
 			{
 				name: "self-ref",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
 					writeJSONL(t, tickDir, []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-aaa111"]}`+"\n"))
 					return tickDir
@@ -217,7 +217,7 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 			},
 			{
 				name: "missing file",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					return setupTickDir(t)
 				},
 			},
@@ -225,7 +225,7 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 
 		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
-				tickDir := tc.setup(t)
+				tickDir := tc.seed(t)
 				check := &SelfReferentialDepCheck{}
 				results := check.Run(tickDir, scanOf(tickDir))
 
@@ -240,12 +240,12 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 
 	t.Run("it uses SeverityError for all failures", func(t *testing.T) {
 		tests := []struct {
-			name  string
-			setup func(t *testing.T) string
+			name string
+			seed func(t *testing.T) string
 		}{
 			{
 				name: "self-ref",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
 					writeJSONL(t, tickDir, []byte(`{"id":"tick-aaa111","created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z","blocked_by":["tick-aaa111"]}`+"\n"))
 					return tickDir
@@ -253,7 +253,7 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 			},
 			{
 				name: "missing file",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					return setupTickDir(t)
 				},
 			},
@@ -261,7 +261,7 @@ func TestSelfReferentialDepCheck(t *testing.T) {
 
 		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
-				tickDir := tc.setup(t)
+				tickDir := tc.seed(t)
 				check := &SelfReferentialDepCheck{}
 				results := check.Run(tickDir, scanOf(tickDir))
 

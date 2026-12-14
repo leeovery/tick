@@ -51,7 +51,7 @@ linters:
     # Logging and tests
     - sloglint        # an injected logger, key-value pairs, constant messages
     - usetesting      # t.Context, t.TempDir, t.Setenv and t.Chdir over their os versions
-    # - thelper       # a helper calls t.Helper first; slice 5.3 turns it on
+    - thelper         # a helper calls t.Helper first
     # Hygiene
     - revive          # bool flags, long parameter lists, undocumented exports, ctx first
     - nolintlint      # a nolint names its linter and says why
@@ -188,6 +188,17 @@ linters:
       # a failure with its stack, as a checked one and t.Fatal would give.
       - path: _test\.go$
         linters: [forcetypeassert]
+      # driveConformanceInventory and driveConformanceEntry run their body as
+      # a subtest named for the entry: the body isn't a helper.
+      - path: _test\.go$
+        source: '\bdriveConformance(Inventory|Entry)\(t, .+, func\(t \*testing\.T\b'
+        linters: [thelper]
+      # A row's fields that take t: the act under test (run) and the builder
+      # of its fixture (seed). The act's other names take no t; one that does
+      # joins by its key.
+      - path: _test\.go$
+        source: '\b(seed|run):\s+func\(t \*testing\.T\b'
+        linters: [thelper]
       # main reads the process and exits.
       - path: ^cmd/
         linters: [forbidigo]

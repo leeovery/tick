@@ -214,12 +214,12 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 
 	t.Run("it uses CheckResult Name JSONL syntax for all results", func(t *testing.T) {
 		tests := []struct {
-			name  string
-			setup func(t *testing.T) string
+			name string
+			seed func(t *testing.T) string
 		}{
 			{
 				name: "passing",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
 					writeJSONL(t, tickDir, []byte(loadableLine("tick-aaa111")+"\n"))
 					return tickDir
@@ -227,7 +227,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 			},
 			{
 				name: "syntax error",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
 					writeJSONL(t, tickDir, []byte("not json\n"))
 					return tickDir
@@ -235,7 +235,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 			},
 			{
 				name: "missing file",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					return setupTickDir(t)
 				},
 			},
@@ -243,7 +243,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 
 		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
-				tickDir := tc.setup(t)
+				tickDir := tc.seed(t)
 				check := &JsonlSyntaxCheck{}
 				results := check.Run(tickDir, scanOf(tickDir))
 
@@ -258,12 +258,12 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 
 	t.Run("it uses SeverityError for all failure cases", func(t *testing.T) {
 		tests := []struct {
-			name  string
-			setup func(t *testing.T) string
+			name string
+			seed func(t *testing.T) string
 		}{
 			{
 				name: "syntax error",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					tickDir := setupTickDir(t)
 					writeJSONL(t, tickDir, []byte("not json\n"))
 					return tickDir
@@ -271,7 +271,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 			},
 			{
 				name: "missing file",
-				setup: func(t *testing.T) string {
+				seed: func(t *testing.T) string {
 					return setupTickDir(t)
 				},
 			},
@@ -279,7 +279,7 @@ func TestJsonlSyntaxCheck(t *testing.T) {
 
 		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
-				tickDir := tc.setup(t)
+				tickDir := tc.seed(t)
 				check := &JsonlSyntaxCheck{}
 				results := check.Run(tickDir, scanOf(tickDir))
 

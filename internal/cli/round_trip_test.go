@@ -383,7 +383,7 @@ type refusedCarrier struct {
 	name   string
 	field  string
 	value  string
-	create func(t *testing.T, dir string) string
+	seed   func(t *testing.T, dir string) string
 	stored func(task.Task) string
 }
 
@@ -393,14 +393,14 @@ func refusedCarriers() []refusedCarrier {
 			name:   "title",
 			field:  "title",
 			value:  refusedTitle,
-			create: func(t *testing.T, dir string) string { return createCarryingValue(t, dir, "title", refusedTitle) },
+			seed:   func(t *testing.T, dir string) string { return createCarryingValue(t, dir, "title", refusedTitle) },
 			stored: func(tk task.Task) string { return tk.Title },
 		},
 		{
 			name:  "description",
 			field: "description",
 			value: refusedDescription,
-			create: func(t *testing.T, dir string) string {
+			seed: func(t *testing.T, dir string) string {
 				return createCarryingValue(t, dir, "description", refusedDescription)
 			},
 			stored: func(tk task.Task) string { return tk.Description },
@@ -409,7 +409,7 @@ func refusedCarriers() []refusedCarrier {
 			name:   "note text",
 			field:  "notes.1",
 			value:  refusedNoteText,
-			create: createTaskWithRefusedNote,
+			seed:   createTaskWithRefusedNote,
 			stored: func(tk task.Task) string { return tk.Notes[0].Text },
 		},
 	}
@@ -430,7 +430,7 @@ func TestRefusedCharacterRoundTrip(t *testing.T) {
 	for _, carrier := range refusedCarriers() {
 		t.Run("it stores the refused "+carrier.name+" byte-identically", func(t *testing.T) {
 			dir, tickDir := setupTickProject(t)
-			carrier.create(t, dir)
+			carrier.seed(t, dir)
 
 			if got := carrier.stored(storedFixture(t, tickDir)); got != carrier.value {
 				t.Errorf("stored %s = %q, want %q", carrier.name, got, carrier.value)
@@ -439,14 +439,14 @@ func TestRefusedCharacterRoundTrip(t *testing.T) {
 
 		t.Run("it returns the refused "+carrier.name+" byte-identically from --field", func(t *testing.T) {
 			dir, _ := setupTickProject(t)
-			id := carrier.create(t, dir)
+			id := carrier.seed(t, dir)
 
 			assertBareField(t, dir, id, carrier.field, carrier.value)
 		})
 
 		t.Run("it refuses the document carrying the refused "+carrier.name, func(t *testing.T) {
 			dir, _ := setupTickProject(t)
-			id := carrier.create(t, dir)
+			id := carrier.seed(t, dir)
 
 			stdout, stderr, exitCode := runToon(t, dir, "show", id)
 

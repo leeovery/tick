@@ -264,14 +264,14 @@ func TestErrorKinds(t *testing.T) {
 		},
 		{
 			name:       "a directory outside any project is a failure",
-			project:    func(t *testing.T) string { return t.TempDir() },
+			project:    emptyDir,
 			args:       []string{"list"},
 			wantCode:   1,
 			wantStderr: "Error: not a tick project (no .tick directory found)\n",
 		},
 		{
 			name:       "doctor outside any project goes through the one renderer",
-			project:    func(t *testing.T) string { return t.TempDir() },
+			project:    emptyDir,
 			args:       []string{"doctor"},
 			wantCode:   1,
 			wantStderr: "Error: not a tick project (no .tick directory found)\n",
