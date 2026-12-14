@@ -238,7 +238,7 @@ func TestCreateRefusesADoneParentUnderACancelledOne(t *testing.T) {
 
 	_, _, err := Create(tasks, in)
 
-	assertRefusal(t, err, "cannot reopen task under cancelled parent", "Reopen tick-gpa001 first.")
+	assertCancelledTask(t, err, "cannot reopen task under cancelled parent", "tick-gpa001")
 }
 
 func TestCreateLeavesTheTasksItWasGivenAsTheyWereWhenItRefuses(t *testing.T) {

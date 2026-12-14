@@ -1,10 +1,6 @@
 package cli
 
-import (
-	"io"
-
-	"github.com/leeovery/tick/internal/task"
-)
+import "github.com/leeovery/tick/internal/task"
 
 // RunDepTree executes the dep tree command: displays the dependency tree
 // for all tasks (full graph mode) or a specific task (focused mode). Every
@@ -21,35 +17,31 @@ func RunDepTree(in Input) error {
 	}
 	defer store.Close()
 
+	var focus task.PartialID
+	if len(args) > 0 {
+		if focus, err = task.ParsePartialID(args[0]); err != nil {
+			return err
+		}
+	}
+
 	tasks, err := store.ReadTasks()
 	if err != nil {
 		return err
 	}
 
-	if len(args) == 0 {
-		return runFullDepTree(tasks, in.Formatter, in.Stdout)
-	}
-	return runFocusedDepTree(store, tasks, args[0], in.Formatter, in.Stdout)
-}
-
-// runFullDepTree builds and outputs the full dependency graph.
-func runFullDepTree(tasks []task.Task, fmtr Formatter, stdout io.Writer) error {
-	document, err := fmtr.FormatDepTree(BuildFullDepTree(tasks))
-	return printDocument(stdout, document, err)
-}
-
-// runFocusedDepTree builds and outputs the focused dependency view for a single task.
-func runFocusedDepTree(store interface{ ResolveID(string) (task.ID, error) }, tasks []task.Task, rawID string, fmtr Formatter, stdout io.Writer) error {
-	resolvedID, err := store.ResolveID(rawID)
+	result, err := buildDepTree(tasks, focus)
 	if err != nil {
 		return err
 	}
+	document, err := in.Formatter.FormatDepTree(result)
+	return printDocument(in.Stdout, document, err)
+}
 
-	result, err := BuildFocusedDepTree(tasks, resolvedID)
-	if err != nil {
-		return err
+// buildDepTree builds the tree focused on the task focus names, or the full
+// graph when focus is empty.
+func buildDepTree(tasks []task.Task, focus task.PartialID) (DepTreeResult, error) {
+	if focus == "" {
+		return BuildFullDepTree(tasks), nil
 	}
-
-	document, err := fmtr.FormatDepTree(result)
-	return printDocument(stdout, document, err)
+	return BuildFocusedDepTree(tasks, focus)
 }

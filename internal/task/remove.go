@@ -51,11 +51,11 @@ func PlanRemoval(tasks []Task, ids []PartialID) (Removal, error) {
 
 // Remove deletes the targets and their descendants, and strips them from the
 // blocked_by of every task left, stamping each it strips with in.Now. It
-// returns the tasks left and what it removed. With no confirmed scope, the
-// targets are the tasks in.IDs name. Once a scope is confirmed, they are the
-// confirmed targets, by their full IDs, and the removal must touch exactly the
-// tasks the scope holds, or ErrRemovalChanged is returned and nothing is
-// removed.
+// returns the tasks left and what it removed, leaving tasks as they were. With
+// no confirmed scope, the targets are the tasks in.IDs name. Once a scope is
+// confirmed, they are the confirmed targets, by their full IDs, and the
+// removal must touch exactly the tasks the scope holds, or ErrRemovalChanged
+// is returned and nothing is removed.
 func Remove(tasks []Task, in RemoveInput) ([]Task, Removal, error) {
 	r, err := in.plan(tasks)
 	if err != nil {
@@ -63,16 +63,12 @@ func Remove(tasks []Task, in RemoveInput) ([]Task, Removal, error) {
 	}
 
 	scope := r.Scope()
-	left := make([]Task, 0, len(tasks)-len(scope.removed))
-	for _, t := range tasks {
-		if scope.removed[t.ID] {
-			continue
+	left := slices.DeleteFunc(cloneTasks(tasks), func(t Task) bool { return scope.removed[t.ID] })
+	for i := range left {
+		if scope.depsUpdated[left[i].ID] {
+			left[i].BlockedBy = slices.DeleteFunc(left[i].BlockedBy, isIn(scope.removed))
+			left[i].Updated = in.Now
 		}
-		if scope.depsUpdated[t.ID] {
-			t.BlockedBy = slices.DeleteFunc(slices.Clone(t.BlockedBy), isIn(scope.removed))
-			t.Updated = in.Now
-		}
-		left = append(left, t)
 	}
 	return left, r, nil
 }

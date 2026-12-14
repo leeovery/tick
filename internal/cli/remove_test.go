@@ -1828,7 +1828,7 @@ func TestRunRemoveConfirmedSet(t *testing.T) {
 		if !errors.Is(err, task.ErrRemovalChanged) {
 			t.Fatalf("removeTasks error = %v, want %v", err, task.ErrRemovalChanged)
 		}
-		assertFix(t, err, wantErr, wantFix)
+		assertFix(t, classify(err), wantErr, wantFix)
 		if after := readJSONLBytes(t, tickDir); !bytes.Equal(after, before) {
 			t.Errorf("tasks.jsonl changed after refusal:\ngot  %s\nwant %s", after, before)
 		}

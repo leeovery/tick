@@ -122,6 +122,46 @@ func TestUpdateLeavesAParentWithALiveChildAsItIs(t *testing.T) {
 	assertTask(t, got, old)
 }
 
+func TestUpdateCompletesNoParentTheTaskStaysUnder(t *testing.T) {
+	tests := []struct {
+		name   string
+		parent Status
+		in     UpdateInput
+		want   []Cascade
+	}{
+		{
+			"it leaves a reopened parent of closed children open when the parent isn't given",
+			StatusOpen,
+			UpdateInput{ID: "tick-aaa111", Title: new("New")},
+			nil,
+		},
+		{
+			"it reopens a done parent given again and leaves it open",
+			StatusDone,
+			UpdateInput{ID: "tick-aaa111", Parent: new(PartialID("tick-par001"))},
+			[]Cascade{{Change: Change{ID: "tick-par001", Title: "Task tick-par001", From: StatusDone, To: StatusOpen}, Auto: true}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tt.in.Now = writeAt
+			tasks := []Task{
+				seeded("tick-par001", tt.parent),
+				seeded("tick-aaa111", StatusDone, childOf("tick-par001")),
+			}
+
+			got, out := mustUpdate(t, tasks, tt.in)
+
+			if !reflect.DeepEqual(out.Cascades, tt.want) {
+				t.Errorf("Update(%+v) cascades = %+v, want %+v", tt.in, out.Cascades, tt.want)
+			}
+			if s := findTask(t, got, "tick-par001").Status; s != StatusOpen {
+				t.Errorf("Update(%+v) parent status = %q, want %q", tt.in, s, StatusOpen)
+			}
+		})
+	}
+}
+
 func TestUpdateReopensADoneNewParentBeforeCompletingTheOldOne(t *testing.T) {
 	old := seeded("tick-old001", StatusInProgress)
 	newParent := seeded("tick-new001", StatusDone)
@@ -261,7 +301,7 @@ func TestUpdateRefusesADoneParentUnderACancelledOne(t *testing.T) {
 
 	_, _, err := Update(tasks, in)
 
-	assertRefusal(t, err, "cannot reopen task under cancelled parent", "Reopen tick-gpa001 first.")
+	assertCancelledTask(t, err, "cannot reopen task under cancelled parent", "tick-gpa001")
 }
 
 func TestUpdateLeavesTheTasksItWasGivenAsTheyWereWhenItRefuses(t *testing.T) {

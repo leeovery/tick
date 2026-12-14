@@ -23,7 +23,7 @@ var transitions = map[Action]transitionRule{
 	ActionReopen: {from: []Status{StatusDone, StatusCancelled}, to: StatusOpen, verb: "reopen"},
 }
 
-// transition applies a status transition to the given task by action, stamped
+// changeStatus applies a status transition to the given task by action, stamped
 // with now. It records no history: ApplyUserTransition and ApplySystemTransition
 // are the only ways a status changes.
 //
@@ -33,7 +33,7 @@ var transitions = map[Action]transitionRule{
 // On failure (the task's status doesn't allow the action), the task is not
 // modified and an error is returned. action is one of the four Action
 // constants: ParseAction is the one way in from text.
-func transition(t *Task, action Action, now time.Time) (TransitionResult, error) {
+func changeStatus(t *Task, action Action, now time.Time) (TransitionResult, error) {
 	rule := transitions[action]
 	if !slices.Contains(rule.from, t.Status) {
 		return TransitionResult{}, fmt.Errorf(
@@ -64,7 +64,7 @@ func transition(t *Task, action Action, now time.Time) (TransitionResult, error)
 // Note: the done-parent reopen (Rule 6) is the caller's responsibility.
 func ValidateAddChild(parent *Task) error {
 	if parent.Status == StatusCancelled {
-		return reopenFirst("cannot add child to cancelled task", parent.ID)
+		return cancelledTask("cannot add child to cancelled task", parent.ID)
 	}
 	return nil
 }
@@ -75,7 +75,7 @@ func ValidateAddChild(parent *Task) error {
 func ValidateAddDep(tasks []Task, taskID, blockerID ID) error {
 	// Rule 8: reject dependency on a cancelled blocker.
 	if i, found := Find(tasks, blockerID); found && tasks[i].Status == StatusCancelled {
-		return reopenFirst("cannot add dependency on cancelled task", blockerID)
+		return cancelledTask("cannot add dependency on cancelled task", blockerID)
 	}
 
 	if err := validateChildBlockedByParent(tasks, taskID, blockerID); err != nil {

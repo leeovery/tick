@@ -42,7 +42,7 @@ func applyWithCascades(tasks []Task, target *Task, action Action, auto bool, now
 		}
 	}
 
-	result, err := transition(target, action, now)
+	result, err := changeStatus(target, action, now)
 	if err != nil {
 		return TransitionResult{}, nil, err
 	}
@@ -78,7 +78,7 @@ func applyWithCascades(tasks []Task, target *Task, action Action, auto bool, now
 		}
 		seen[id] = true
 
-		cResult, cErr := transition(change.Task, change.Action, now)
+		cResult, cErr := changeStatus(change.Task, change.Action, now)
 		if cErr != nil {
 			// Cascade transitions should always be valid given the rules, but skip if not.
 			continue
@@ -108,7 +108,7 @@ func ensureReopenable(tasks []Task, t *Task) error {
 		return nil
 	}
 	if i, found := Find(tasks, t.Parent); found && tasks[i].Status == StatusCancelled {
-		return reopenFirst("cannot reopen task under cancelled parent", tasks[i].ID)
+		return cancelledTask("cannot reopen task under cancelled parent", tasks[i].ID)
 	}
 	return nil
 }

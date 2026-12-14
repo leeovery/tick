@@ -22,7 +22,7 @@ func assertFix(t *testing.T, err error, wantMsg, wantFix string) {
 	if err.Error() != wantMsg {
 		t.Errorf("error = %q, want %q", err.Error(), wantMsg)
 	}
-	f, ok := errors.AsType[fixed](err)
+	f, ok := errors.AsType[*fixedError](err)
 	if !ok {
 		t.Fatalf("error %q carries no fix, want %q", err, wantFix)
 	}
@@ -469,6 +469,24 @@ func TestExitCode(t *testing.T) {
 			"Error: context: bad call\nUsage: tick show <id>\n",
 		},
 		{"a failure already reported exits 1 and prints nothing", errAborted, 1, ""},
+		{
+			"task's too-short ID is a usage error with its fix",
+			task.ErrIDTooShort,
+			2,
+			"Error: partial ID must be at least 3 hex characters\n" + shortIDFix + "\n",
+		},
+		{
+			"task's changed removal prints running remove again as its fix",
+			fmt.Errorf("context: %w", task.ErrRemovalChanged),
+			1,
+			"Error: context: the tasks to remove or update changed after confirmation\nRun tick remove again.\n",
+		},
+		{
+			"task's refusal over a cancelled task prints its reopen as its fix",
+			task.ValidateAddChild(&task.Task{ID: "tick-aaa111", Status: task.StatusCancelled}),
+			1,
+			"Error: cannot add child to cancelled task\nReopen tick-aaa111 first.\n",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

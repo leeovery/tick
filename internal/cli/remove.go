@@ -2,7 +2,6 @@ package cli
 
 import (
 	"bufio"
-	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -112,9 +111,6 @@ func removeTasks(store *storage.Store, in RemoveInput) error {
 		removal = r
 		return left, err
 	})
-	if errors.Is(err, task.ErrRemovalChanged) {
-		return withFix(err, "Run tick remove again.")
-	}
 	if err != nil {
 		return err
 	}

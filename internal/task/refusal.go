@@ -1,20 +1,17 @@
 package task
 
-import "fmt"
-
-// refusalError is a change a status rule refuses, with what the person does
-// about it kept apart from the message.
-type refusalError struct {
+// CancelledTaskError is a change refused because the task ID is cancelled: a
+// cancelled task takes no child and blocks no task, and a task under one
+// can't reopen. Reopening ID lifts it.
+type CancelledTaskError struct {
+	ID      ID
 	message string
-	fix     string
 }
 
-func (e *refusalError) Error() string { return e.message }
+func (e *CancelledTaskError) Error() string { return e.message }
 
-// Fix is what lifts the refusal, for the caller to show after the message.
-func (e *refusalError) Fix() string { return e.fix }
-
-// reopenFirst is the refusal that reopening the task id lifts.
-func reopenFirst(message string, id ID) error {
-	return &refusalError{message: message, fix: fmt.Sprintf("Reopen %s first.", id)}
+// cancelledTask is the refusal, reading message, that the cancelled task id
+// stands in the way of.
+func cancelledTask(message string, id ID) error {
+	return &CancelledTaskError{ID: id, message: message}
 }

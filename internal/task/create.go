@@ -28,12 +28,12 @@ type createRelations struct {
 	blocks    []ID
 }
 
-// Create adds an open task made from in to tasks, with a new ID and the next
-// creation sequence, and returns the tasks and what it did. The tasks the new
-// one relates to are resolved through ResolveID, each named once however often
-// it is given. A cancelled parent is refused and a done one reopened, and each
-// dependency is checked as ValidateAddDep checks it. Every check runs before
-// any task changes.
+// Create adds an open task made from in, with a new ID and the next creation
+// sequence, and returns the new tasks and what it did, leaving tasks as they
+// were. The tasks the new one relates to are resolved through ResolveID, each
+// named once however often it is given. A cancelled parent is refused and a
+// done one reopened, and each dependency is checked as ValidateAddDep checks
+// it. Every check runs before any task changes.
 func Create(tasks []Task, in CreateInput) ([]Task, Outcome, error) {
 	rel, err := in.resolve(tasks)
 	if err != nil {
@@ -56,7 +56,9 @@ func Create(tasks []Task, in CreateInput) ([]Task, Outcome, error) {
 		}
 	}
 	created := in.task(id, seq, rel)
-	planned := append(withBlocks(tasks, id, rel.blocks, in.Now), created)
+	planned := cloneTasks(tasks)
+	addBlocks(planned, id, rel.blocks, in.Now)
+	planned = append(planned, created)
 	if err := ensureDeps(planned, id, rel.blockedBy); err != nil {
 		return nil, Outcome{}, err
 	}

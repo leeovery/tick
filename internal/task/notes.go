@@ -75,18 +75,19 @@ type AddNoteInput struct {
 }
 
 // AddNote adds a note of in.Text, made at in.Now, to the end of the notes of
-// the task in.ID names, resolved through ResolveID, and returns the tasks and
-// the task as it left it.
+// the task in.ID names, resolved through ResolveID, and returns the new tasks
+// and the task as it left it, leaving tasks as they were.
 func AddNote(tasks []Task, in AddNoteInput) ([]Task, Task, error) {
 	id, err := ResolveID(tasks, in.ID)
 	if err != nil {
 		return nil, Task{}, err
 	}
 
-	i, _ := Find(tasks, id)
-	tasks[i].Notes = append(tasks[i].Notes, Note{Text: in.Text, Created: in.Now})
-	tasks[i].Updated = in.Now
-	return tasks, tasks[i], nil
+	planned := cloneTasks(tasks)
+	i, _ := Find(planned, id)
+	planned[i].Notes = append(planned[i].Notes, Note{Text: in.Text, Created: in.Now})
+	planned[i].Updated = in.Now
+	return planned, planned[i], nil
 }
 
 // RemoveNoteInput is what RemoveNote removes: the task, as typed, the note's
@@ -98,9 +99,9 @@ type RemoveNoteInput struct {
 }
 
 // RemoveNote removes the note at in.Index from the task in.ID names, resolved
-// through ResolveID, keeping its other notes in order, and returns the tasks
-// and the task as it left it. A task with no notes, and an index past its
-// last, are refused.
+// through ResolveID, keeping its other notes in order, and returns the new
+// tasks and the task as it left it, leaving tasks as they were. A task with no
+// notes, and an index past its last, are refused.
 func RemoveNote(tasks []Task, in RemoveNoteInput) ([]Task, Task, error) {
 	id, err := ResolveID(tasks, in.ID)
 	if err != nil {
@@ -111,10 +112,11 @@ func RemoveNote(tasks []Task, in RemoveNoteInput) ([]Task, Task, error) {
 		return nil, Task{}, err
 	}
 
+	planned := cloneTasks(tasks)
 	at := in.Index - 1
-	tasks[i].Notes = slices.Delete(tasks[i].Notes, at, at+1)
-	tasks[i].Updated = in.Now
-	return tasks, tasks[i], nil
+	planned[i].Notes = slices.Delete(planned[i].Notes, at, at+1)
+	planned[i].Updated = in.Now
+	return planned, planned[i], nil
 }
 
 // ensureNoteAt checks that t has a note at index, counting from 1.

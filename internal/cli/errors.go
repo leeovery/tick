@@ -7,12 +7,6 @@ import (
 	"github.com/leeovery/tick/internal/task"
 )
 
-// fixed is an error that says what the person does about it.
-type fixed interface {
-	error
-	Fix() string
-}
-
 // usageError is a command line Tick can't act on: an unknown command or flag,
 // a missing or malformed argument, or a flag value that doesn't parse. exitCode
 // maps it to 2.
@@ -98,7 +92,7 @@ func (a *App) exitCode(err error) int {
 	}
 	err = classify(err)
 	fmt.Fprintf(a.Stderr, "Error: %s\n", err)
-	if f, ok := errors.AsType[fixed](err); ok {
+	if f, ok := errors.AsType[*fixedError](err); ok {
 		fmt.Fprintln(a.Stderr, f.Fix())
 	}
 	if _, ok := errors.AsType[*usageError](err); ok {
@@ -107,15 +101,22 @@ func (a *App) exitCode(err error) int {
 	return 1
 }
 
-// classify marks the wrong calls other packages report, which know nothing of
-// usage errors or fixes: task's ErrIDTooShort becomes a usage error with
-// shortIDFix. Any other err is returned as it is.
+// classify gives the errors other packages report what only the cli knows of
+// them: whether one is a usage error, and its fix, which names a command. Each
+// of the cli's own errors is given its fix where it is made; another package's
+// gets it here. Any other err is returned as it is.
 func classify(err error) error {
 	if _, ok := errors.AsType[*usageError](err); ok {
 		return err
 	}
 	if errors.Is(err, task.ErrIDTooShort) {
 		return usageWithFix(err, shortIDFix)
+	}
+	if errors.Is(err, task.ErrRemovalChanged) {
+		return withFix(err, "Run tick remove again.")
+	}
+	if c, ok := errors.AsType[*task.CancelledTaskError](err); ok {
+		return withFix(err, fmt.Sprintf("Reopen %s first.", c.ID))
 	}
 	return err
 }

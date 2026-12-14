@@ -336,7 +336,7 @@ func TestApplyUserTransition(t *testing.T) {
 			t.Fatal("expected error for reopen under cancelled parent, got nil")
 		}
 
-		assertRefusal(t, err, "cannot reopen task under cancelled parent", "Reopen tick-parent1 first.")
+		assertCancelledTask(t, err, "cannot reopen task under cancelled parent", "tick-parent1")
 
 		// Task should not be mutated
 		if tasks[1].Status != StatusCancelled {

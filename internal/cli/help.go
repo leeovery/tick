@@ -145,17 +145,17 @@ var commands = []commandInfo{
 	},
 	{
 		Name:    "done",
-		Summary: "Complete a task (in_progress → done)",
+		Summary: "Complete a task (open or in_progress → done)",
 		Usage:   "tick done <task-id>",
-		Description: "Transitions a task from in_progress to done.\n" +
+		Description: "Transitions an open or in_progress task to done.\n" +
 			"Cascades: marks all non-terminal descendants as done. If all siblings\n" +
 			"are now terminal, auto-completes the parent (and upward recursively).",
 	},
 	{
 		Name:    "cancel",
-		Summary: "Cancel a task (any → cancelled)",
+		Summary: "Cancel a task (open or in_progress → cancelled)",
 		Usage:   "tick cancel <task-id>",
-		Description: "Cancels a task regardless of current status.\n" +
+		Description: "Cancels an open or in_progress task; a done or cancelled one is refused.\n" +
 			"Cascades: cancels all non-terminal descendants. If all siblings are\n" +
 			"now terminal, auto-completes the parent (done or cancel as appropriate).",
 	},

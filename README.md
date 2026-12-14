@@ -280,8 +280,8 @@ Transition a task between statuses.
 
 ```bash
 tick start  <task-id>               # open → in_progress
-tick done   <task-id>               # in_progress → done
-tick cancel <task-id>               # any → cancelled
+tick done   <task-id>               # open/in_progress → done
+tick cancel <task-id>               # open/in_progress → cancelled
 tick reopen <task-id>               # done/cancelled → open
 ```
 
@@ -638,12 +638,12 @@ Standard 2-space indented JSON with snake_case keys. A task detail carries each 
 
 ## Partial ID Matching
 
-Task IDs can be abbreviated to any unique prefix. If only one task matches, it resolves automatically. This works everywhere a task ID is accepted.
+Task IDs can be abbreviated to any unique prefix of at least 3 hex characters. If only one task matches, it resolves automatically. This works everywhere a task ID is accepted.
 
 ```bash
-tick show tick-a1                    # resolves to tick-a1b2c3 if unique
+tick show tick-a1b                   # resolves to tick-a1b2c3 if unique
 tick start a1b2                      # tick- prefix is optional
-tick dep add a1 c3                   # both IDs resolved
+tick dep add a1b c3d                 # both IDs resolved
 ```
 
 ## Storage

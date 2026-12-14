@@ -21,9 +21,9 @@ type Dep struct {
 }
 
 // AddDep makes the task in.ID names blocked by the one in.BlockedBy names, both
-// resolved through ResolveID, and returns the tasks and the dependency. A
-// dependency the task already has is refused, and the new one is checked as
-// ValidateAddDep checks it, before any task changes.
+// resolved through ResolveID, and returns the new tasks and the dependency,
+// leaving tasks as they were. A dependency the task already has is refused, and
+// the new one is checked as ValidateAddDep checks it, before any task changes.
 func AddDep(tasks []Task, in DepInput) ([]Task, Dep, error) {
 	dep, err := in.resolve(tasks)
 	if err != nil {
@@ -37,14 +37,16 @@ func AddDep(tasks []Task, in DepInput) ([]Task, Dep, error) {
 		return nil, Dep{}, err
 	}
 
-	tasks[i].BlockedBy = append(tasks[i].BlockedBy, dep.BlockedBy)
-	tasks[i].Updated = in.Now
-	return tasks, dep, nil
+	planned := cloneTasks(tasks)
+	planned[i].BlockedBy = append(planned[i].BlockedBy, dep.BlockedBy)
+	planned[i].Updated = in.Now
+	return planned, dep, nil
 }
 
 // RemoveDep frees the task in.ID names from the one in.BlockedBy names, both
 // resolved through ResolveID, keeping its other blockers in order, and returns
-// the tasks and the dependency. A dependency the task doesn't have is refused.
+// the new tasks and the dependency, leaving tasks as they were. A dependency
+// the task doesn't have is refused.
 func RemoveDep(tasks []Task, in DepInput) ([]Task, Dep, error) {
 	dep, err := in.resolve(tasks)
 	if err != nil {
@@ -55,10 +57,11 @@ func RemoveDep(tasks []Task, in DepInput) ([]Task, Dep, error) {
 		return nil, Dep{}, err
 	}
 
-	at := slices.Index(tasks[i].BlockedBy, dep.BlockedBy)
-	tasks[i].BlockedBy = slices.Delete(tasks[i].BlockedBy, at, at+1)
-	tasks[i].Updated = in.Now
-	return tasks, dep, nil
+	planned := cloneTasks(tasks)
+	at := slices.Index(planned[i].BlockedBy, dep.BlockedBy)
+	planned[i].BlockedBy = slices.Delete(planned[i].BlockedBy, at, at+1)
+	planned[i].Updated = in.Now
+	return planned, dep, nil
 }
 
 // resolve resolves the tasks in names against tasks: the task, then its
