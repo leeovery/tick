@@ -565,6 +565,34 @@ func TestBuildFocusedDepTree(t *testing.T) {
 		}
 	})
 
+	t.Run("it resolves the task as typed over the tasks it is given", func(t *testing.T) {
+		tasks := []task.Task{
+			makeTask("tick-aaa111", "Task A", task.StatusOpen),
+			makeTask("tick-bbb222", "Task B", task.StatusOpen, "tick-aaa111"),
+		}
+
+		result, err := BuildFocusedDepTree(tasks, "tick-bbb")
+		if err != nil {
+			t.Fatalf("BuildFocusedDepTree(%q) error = %v", "tick-bbb", err)
+		}
+		if result.Target == nil || result.Target.ID != "tick-bbb222" {
+			t.Errorf("BuildFocusedDepTree(%q) target = %+v, want tick-bbb222", "tick-bbb", result.Target)
+		}
+	})
+
+	t.Run("it refuses a task as typed that names several", func(t *testing.T) {
+		tasks := []task.Task{
+			makeTask("tick-aaa111", "Task A", task.StatusOpen),
+			makeTask("tick-aaa222", "Task B", task.StatusOpen),
+		}
+
+		_, err := BuildFocusedDepTree(tasks, "tick-aaa")
+		want := `ambiguous ID "tick-aaa" matches: tick-aaa111, tick-aaa222`
+		if err == nil || err.Error() != want {
+			t.Errorf("BuildFocusedDepTree(%q) error = %v, want %q", "tick-aaa", err, want)
+		}
+	})
+
 	t.Run("it duplicates diamond in focused downstream", func(t *testing.T) {
 		// A blocks B and C, B and C both block D
 		// Focused on A: downstream shows B->D and C->D (D duplicated)

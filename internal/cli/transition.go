@@ -7,11 +7,10 @@ import (
 	"github.com/leeovery/tick/internal/task"
 )
 
-// RunTransition executes a status transition command (start, done, cancel, reopen).
-// It resolves the task ID (supporting partial prefixes), looks up the task, applies the
-// transition and any cascading status changes, persists all changes atomically, and
-// outputs the result via the Formatter. Every argument is positional, so the
-// post-marker literals follow the flag half in order.
+// RunTransition executes a status transition command (start, done, cancel,
+// reopen): it moves the task, and any it cascades to, through task.Transition
+// inside one write, and outputs the status changes. Every argument is
+// positional, so the post-marker literals follow the flag half in order.
 func RunTransition(in TransitionInput) error {
 	args := in.positional()
 	if len(args) == 0 {
@@ -24,25 +23,17 @@ func RunTransition(in TransitionInput) error {
 	}
 	defer store.Close()
 
-	id, err := store.ResolveID(args[0])
-	if err != nil {
+	input := task.TransitionInput{Action: in.Action}
+	if input.ID, err = task.ParsePartialID(args[0]); err != nil {
 		return err
 	}
 
-	var cascadeResult *CascadeResult
-
+	var moved task.Cascade
 	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
-		i, found := task.Find(tasks, id)
-		if !found {
-			return nil, task.NotFound(id)
-		}
-		r, c, mutErr := task.ApplyUserTransition(tasks, &tasks[i], in.Action, in.Now())
-		if mutErr != nil {
-			return nil, mutErr
-		}
-		cr := buildCascadeResult(task.NewCascade(&tasks[i], r, c))
-		cascadeResult = &cr
-		return tasks, nil
+		input.Now = in.Now()
+		tasks, c, err := task.Transition(tasks, input)
+		moved = c
+		return tasks, err
 	})
 	if err != nil {
 		return err
@@ -51,8 +42,7 @@ func RunTransition(in TransitionInput) error {
 	if in.Format.Quiet {
 		return nil
 	}
-
-	return outputStatusChanges(in.Stdout, in.Formatter, *cascadeResult)
+	return outputStatusChanges(in.Stdout, in.Formatter, buildCascadeResult(moved))
 }
 
 // buildCascadeResult renders c as a CascadeResult. A cascade that went up from

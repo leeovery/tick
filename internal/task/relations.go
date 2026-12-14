@@ -72,20 +72,17 @@ func applySystem(tasks []Task, i int, action Action, now time.Time) ([]Cascade, 
 	return []Cascade{NewCascade(&tasks[i], result, cascades)}, nil
 }
 
-// withBlocks returns a copy of tasks in which blocker blocks each task blocked
-// names, each it changes stamped with now; a task blocker already blocks is
-// passed over. tasks itself is left as it was.
-func withBlocks(tasks []Task, blocker ID, blocked []ID, now time.Time) []Task {
-	planned := slices.Clone(tasks)
+// addBlocks makes blocker block each task blocked names, stamping each it
+// changes with now; a task blocker already blocks is passed over.
+func addBlocks(tasks []Task, blocker ID, blocked []ID, now time.Time) {
 	for _, id := range blocked {
-		i, found := Find(planned, id)
-		if !found || slices.Contains(planned[i].BlockedBy, blocker) {
+		i, found := Find(tasks, id)
+		if !found || slices.Contains(tasks[i].BlockedBy, blocker) {
 			continue
 		}
-		planned[i].BlockedBy = append(slices.Clone(planned[i].BlockedBy), blocker)
-		planned[i].Updated = now
+		tasks[i].BlockedBy = append(tasks[i].BlockedBy, blocker)
+		tasks[i].Updated = now
 	}
-	return planned
 }
 
 // ensureDeps checks, through ValidateAddDep, each dependency of id on one of

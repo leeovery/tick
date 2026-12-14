@@ -5,9 +5,9 @@ import (
 	"testing"
 )
 
-// assertRefusal checks err is a refusal with message, giving fix through Fix()
-// as the CLI's renderer asks for it.
-func assertRefusal(t *testing.T, err error, message, fix string) {
+// assertCancelledTask checks err is a *CancelledTaskError reading message and
+// naming id, the task whose reopen lifts it.
+func assertCancelledTask(t *testing.T, err error, message string, id ID) {
 	t.Helper()
 	if err == nil {
 		t.Fatalf("error = nil, want refusal %q", message)
@@ -15,14 +15,11 @@ func assertRefusal(t *testing.T, err error, message, fix string) {
 	if err.Error() != message {
 		t.Errorf("error = %q, want %q", err.Error(), message)
 	}
-	f, ok := errors.AsType[interface {
-		error
-		Fix() string
-	}](err)
+	e, ok := errors.AsType[*CancelledTaskError](err)
 	if !ok {
-		t.Fatalf("error %q has no Fix(), want fix %q", err, fix)
+		t.Fatalf("error %q is no *CancelledTaskError", err)
 	}
-	if f.Fix() != fix {
-		t.Errorf("Fix() = %q, want %q", f.Fix(), fix)
+	if e.ID != id {
+		t.Errorf("CancelledTaskError.ID = %q, want %q", e.ID, id)
 	}
 }

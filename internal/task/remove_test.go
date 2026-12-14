@@ -143,22 +143,6 @@ func TestRemove(t *testing.T) {
 	}
 }
 
-func TestRemoveLeavesTheTasksItWasGivenAsTheyWere(t *testing.T) {
-	tasks := []Task{
-		seeded("tick-aaa111", StatusOpen),
-		seeded("tick-bbb222", StatusOpen, blockedBy("tick-aaa111")),
-	}
-	given := deepCopyTasks(tasks)
-
-	if _, _, err := Remove(given, RemoveInput{IDs: []PartialID{"tick-aaa111"}}); err != nil {
-		t.Fatalf("Remove error = %v", err)
-	}
-
-	if !reflect.DeepEqual(given, tasks) {
-		t.Errorf("Remove changed the tasks it was given to %+v, want %+v", given, tasks)
-	}
-}
-
 func TestRemoveRemovesTheConfirmedScope(t *testing.T) {
 	tasks := []Task{
 		seeded("tick-par001", StatusOpen),

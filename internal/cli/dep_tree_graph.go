@@ -325,16 +325,16 @@ func countChains(tasks []task.Task, participants map[task.ID]bool) int {
 	return components
 }
 
-// BuildFocusedDepTree builds a dependency tree focused on a specific task,
-// showing both upstream (blocked by) and downstream (blocks) transitive dependencies.
-// Returns an error if the target task ID is not found.
-func BuildFocusedDepTree(tasks []task.Task, targetID task.ID) (DepTreeResult, error) {
-	taskIdx := buildTaskIndex(tasks)
-
-	target, exists := taskIdx[targetID]
-	if !exists {
-		return DepTreeResult{}, task.NotFound(targetID)
+// BuildFocusedDepTree builds a dependency tree focused on the task p names,
+// resolved through task.ResolveID over tasks, showing both upstream (blocked
+// by) and downstream (blocks) transitive dependencies.
+func BuildFocusedDepTree(tasks []task.Task, p task.PartialID) (DepTreeResult, error) {
+	targetID, err := task.ResolveID(tasks, p)
+	if err != nil {
+		return DepTreeResult{}, err
 	}
+	taskIdx := buildTaskIndex(tasks)
+	target := taskIdx[targetID]
 
 	blocks := buildBlocksIndex(tasks)
 

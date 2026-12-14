@@ -145,7 +145,7 @@ var commands = []commandInfo{
 	},
 	{
 		Name:    "done",
-		Summary: "Complete a task (in_progress → done)",
+		Summary: "Complete a task (open or in_progress → done)",
 		Usage:   "tick done <task-id>",
 		Description: "Transitions a task from in_progress to done.\n" +
 			"Cascades: marks all non-terminal descendants as done. If all siblings\n" +
@@ -153,7 +153,7 @@ var commands = []commandInfo{
 	},
 	{
 		Name:    "cancel",
-		Summary: "Cancel a task (any → cancelled)",
+		Summary: "Cancel a task (open or in_progress → cancelled)",
 		Usage:   "tick cancel <task-id>",
 		Description: "Cancels a task regardless of current status.\n" +
 			"Cascades: cancels all non-terminal descendants. If all siblings are\n" +

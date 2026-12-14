@@ -30,13 +30,13 @@ type updateRelations struct {
 	blocks []ID
 }
 
-// Update changes the task in.ID names as in says, and returns the tasks and
-// what it did. The tasks in names are resolved through ResolveID, each named
-// once however often it is given. A new parent must be neither the task nor
-// one of its descendants; a cancelled one is refused and a done one reopened,
-// and a parent the task leaves auto-completes once every child it has left is
-// closed. Each new dependency is checked as ValidateAddDep checks it. Every
-// check runs before any task changes.
+// Update changes the task in.ID names as in says, and returns the new tasks and
+// what it did, leaving tasks as they were. The tasks in names are resolved
+// through ResolveID, each named once however often it is given. A new parent
+// must be neither the task nor one of its descendants; a cancelled one is
+// refused and a done one reopened, and a parent the task leaves auto-completes
+// once every child it has left is closed. Each new dependency is checked as
+// ValidateAddDep checks it. Every check runs before any task changes.
 func Update(tasks []Task, in UpdateInput) ([]Task, Outcome, error) {
 	rel, err := in.resolve(tasks)
 	if err != nil {
@@ -48,7 +48,8 @@ func Update(tasks []Task, in UpdateInput) ([]Task, Outcome, error) {
 			return nil, Outcome{}, err
 		}
 	}
-	planned := withBlocks(tasks, rel.id, rel.blocks, in.Now)
+	planned := cloneTasks(tasks)
+	addBlocks(planned, rel.id, rel.blocks, in.Now)
 	if err := ensureBlocks(planned, rel.id, rel.blocks); err != nil {
 		return nil, Outcome{}, err
 	}

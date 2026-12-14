@@ -79,6 +79,7 @@ Upkeep:
 ## The hierarchy
 - A task's parent is set with --parent on create or update, to any depth. A parent groups its children.
 - A parent with an open or in-progress child isn't ready: its work is in its children.
+- A task can't be its own parent, or move under one of its own descendants.
 - A child can't be blocked by its own parent.
 
 ## Dependencies
@@ -109,7 +110,7 @@ Upkeep:
 - --verbose (-v) logs what Tick does to stderr.
 - A flag's value may follow it or be attached: --priority 1 or --priority=1.
 - -- ends the flags: everything after it is text, so a title or note may begin with a dash, as tick create -- "-x flag fails".
-- Errors go to stderr as plain text: what went wrong, then what to do on a line of its own where there is something. Exit 1 is a failure; exit 2 is a wrong call (an unknown command or flag, a missing or malformed argument, or a bad flag value).
+- Errors go to stderr as plain text: what went wrong, then what to do on a line of its own where there is something. Exit 1 is a failure; exit 2 is a wrong call (an unknown command or flag, a missing, extra or malformed argument, or a bad flag value).
 `,
 	task.JoinValues(task.Statuses(), ", ", " or "),
 	task.StatusOpen,

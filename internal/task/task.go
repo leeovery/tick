@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -197,6 +198,24 @@ func Find(tasks []Task, id ID) (int, bool) {
 		}
 	}
 	return -1, false
+}
+
+// cloneTasks copies tasks down to every list and time they hold, so an
+// operation writes to the copy and leaves the tasks it was given as they were.
+func cloneTasks(tasks []Task) []Task {
+	cloned := slices.Clone(tasks)
+	for i := range cloned {
+		t := &cloned[i]
+		t.Tags = slices.Clone(t.Tags)
+		t.Refs = slices.Clone(t.Refs)
+		t.Notes = slices.Clone(t.Notes)
+		t.Transitions = slices.Clone(t.Transitions)
+		t.BlockedBy = slices.Clone(t.BlockedBy)
+		if t.Closed != nil {
+			t.Closed = new(*t.Closed)
+		}
+	}
+	return cloned
 }
 
 // ErrTitleRequired is ValidateTitle's refusal of a title that is empty or
