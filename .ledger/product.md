@@ -90,7 +90,7 @@ The decisions came across from Agentic Workflows on 13 Dec 2026, replayed from i
 - `tick remove` deletes for good, with its descendants, scrubbing the IDs from every blocked_by; it takes several IDs, all or nothing (D294, D300, D298, D309, D311). It asks first unless `--force`, whatever the terminal, and git history is the undo (D303, D308, D295).
 - Every command rejects an unknown flag, naming it and pointing at help; global flags pass (D452, D453, D464). It refuses an argument it doesn't take as well; help takes a command and, for dep and note, one sub-command word (D845 (Claude's call)).
 - `--` ends the flags, so free text may begin with a dash; `--flag=value` works too (D645, D646).
-- Exit 0 on success, 2 for a usage error and 1 for any other error; errors go to stderr as plain text whatever the format, an error's fix on a line of its own (D840, D67, D841).
+- Exit 0 on success, 2 for a usage error and 1 for any other error; errors go to stderr as plain text whatever the format, an error's fix on a line of its own (D840, D67, D841). An interrupt ends tick by the signal, which a shell reports as 130, after a write already under way finishes and prints; a tick started with the interrupt ignored keeps ignoring it (D850 (Claude's call)).
 - tick init creates `.tick/`, an empty tasks.jsonl, `.tick/.gitignore` and Tick's section of CLAUDE.md; where `.tick/` exists it adds whichever of the last two is missing, and in a linked worktree it refuses, naming the main checkout (D83, D826, D829, D825, D828, D830).
 - One format flag at most; a flag and its clear flag, or `--ready` and `--blocked`, refuse each other; a value flag given twice keeps the last, but `--tag` (D818).
 - No bulk create (D69). Open: a bulk import later (Q24).
