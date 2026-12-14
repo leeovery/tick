@@ -45,7 +45,7 @@ func cachedSeq(t *testing.T, tickDir, id string) int {
 	if err != nil {
 		t.Fatalf("failed to open cache.db: %v", err)
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	var seq int
 	if err := db.QueryRow(`SELECT seq FROM tasks WHERE id = ?`, id).Scan(&seq); err != nil {
 		t.Fatalf("failed to read seq for %s: %v", id, err)

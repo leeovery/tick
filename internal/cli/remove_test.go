@@ -40,6 +40,21 @@ func runRemoveWithReader(t *testing.T, dir string, stdin io.Reader, args ...stri
 	return stdoutBuf.String(), stderrBuf.String(), code
 }
 
+// promptRefusingWriter refuses its first write, the prompt, and records the
+// rest.
+type promptRefusingWriter struct {
+	refused bool
+	bytes.Buffer
+}
+
+func (w *promptRefusingWriter) Write(p []byte) (int, error) {
+	if !w.refused {
+		w.refused = true
+		return 0, errStdoutFull
+	}
+	return w.Buffer.Write(p)
+}
+
 // runRemove runs a tick remove command and returns stdout, stderr, and exit code.
 // Uses IsTTY=true to default to PrettyFormatter for consistent test output.
 // Provides empty stdin — for tests that need custom stdin, use runRemoveWithStdin.
@@ -289,6 +304,34 @@ func TestRunRemove(t *testing.T) {
 		tasks := readPersistedTasks(t, tickDir)
 		if len(tasks) != 0 {
 			t.Errorf("expected 0 tasks after remove, got %d", len(tasks))
+		}
+	})
+
+	t.Run("it removes nothing when the confirmation prompt cannot be shown", func(t *testing.T) {
+		taskA := task.Task{
+			ID: "tick-abc123", Title: "Unseen prompt", Status: task.StatusOpen,
+			Priority: 2, Created: now, Updated: now,
+		}
+		dir, tickDir := setupTickProjectWithTasks(t, []task.Task{taskA})
+
+		stderr := &promptRefusingWriter{}
+		app := &App{
+			Stdout: io.Discard,
+			Stderr: stderr,
+			Stdin:  strings.NewReader("y\n"),
+			Getwd:  func() (string, error) { return dir, nil },
+			Clock:  testClock,
+			IsTTY:  true,
+		}
+		if code := app.Run([]string{"tick", "remove", "tick-abc123"}); code != 1 {
+			t.Errorf("exit code = %d, want 1", code)
+		}
+		if want := "Error: could not show the confirmation prompt: no space left on device\n"; stderr.String() != want {
+			t.Errorf("stderr after the prompt = %q, want %q", stderr.String(), want)
+		}
+
+		if tasks := readPersistedTasks(t, tickDir); len(tasks) != 1 {
+			t.Errorf("expected the task to survive, got %d tasks", len(tasks))
 		}
 	})
 

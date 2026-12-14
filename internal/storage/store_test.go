@@ -571,7 +571,7 @@ func TestStoreSQLiteFailure(t *testing.T) {
 			// After JSONL is read and cache is initially built, corrupt the cache
 			// so the post-write rebuild fails. Remove the cache file and replace
 			// with a directory.
-			os.Remove(cachePath)
+			_ = os.Remove(cachePath)
 			if mkErr := os.MkdirAll(cachePath, 0755); mkErr != nil {
 				t.Fatalf("failed to create directory at cache path: %v", mkErr)
 			}
@@ -594,7 +594,9 @@ func TestStoreSQLiteFailure(t *testing.T) {
 		}
 
 		// Clean up directory so next query can recreate cache.
-		os.RemoveAll(cachePath)
+		if err := os.RemoveAll(cachePath); err != nil {
+			t.Fatalf("os.RemoveAll: %v", err)
+		}
 
 		// Next query should self-heal by rebuilding cache from JSONL.
 		err = store.query(func(db *sql.DB) error {
@@ -661,7 +663,7 @@ func TestStoreRebuild(t *testing.T) {
 
 		// Ensure no cache.db exists.
 		cachePath := filepath.Join(tickDir, "cache.db")
-		os.Remove(cachePath)
+		_ = os.Remove(cachePath)
 
 		store, err := NewStore(tickDir)
 		if err != nil {
@@ -925,7 +927,7 @@ func TestStoreCacheFreshnessRecovery(t *testing.T) {
 
 		// Ensure no cache.db exists before Store is used.
 		cachePath := filepath.Join(tickDir, "cache.db")
-		os.Remove(cachePath)
+		_ = os.Remove(cachePath)
 
 		store, err := NewStore(tickDir)
 		if err != nil {
@@ -1105,7 +1107,9 @@ func TestStoreCacheFreshnessRecovery(t *testing.T) {
 		if cErr != nil {
 			t.Fatalf("failed to corrupt metadata table: %v", cErr)
 		}
-		corruptDB.Close()
+		if err := corruptDB.Close(); err != nil {
+			t.Fatalf("corruptDB.Close: %v", err)
+		}
 
 		// Close the store so it drops the cached connection and will reopen
 		// the corrupted file on next use.
@@ -1460,7 +1464,9 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to update schema_version: %v", err)
 		}
-		db.Close()
+		if err := db.Close(); err != nil {
+			t.Fatalf("db.Close: %v", err)
+		}
 
 		// Open a new store and trigger Query. The version mismatch should
 		// cause delete+rebuild.
@@ -1532,7 +1538,9 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to delete schema_version: %v", err)
 		}
-		db.Close()
+		if err := db.Close(); err != nil {
+			t.Fatalf("db.Close: %v", err)
+		}
 
 		// Open a new store and trigger Query. The missing version should
 		// cause delete+rebuild.
@@ -1643,7 +1651,9 @@ func TestStoreSchemaVersionCheck(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to corrupt metadata: %v", err)
 		}
-		db.Close()
+		if err := db.Close(); err != nil {
+			t.Fatalf("db.Close: %v", err)
+		}
 
 		// Open a new store and trigger Query. The SchemaVersion error should
 		// cause delete+rebuild recovery.
@@ -1748,7 +1758,9 @@ func TestStoreSchemaVersionUpgrade(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to insert task without type: %v", err)
 		}
-		db.Close()
+		if err := db.Close(); err != nil {
+			t.Fatalf("db.Close: %v", err)
+		}
 
 		// Reopen the store. Query with a SELECT that references t.type --
 		// this is the exact pattern that previously failed with "no such column: t.type".
@@ -1827,7 +1839,9 @@ func TestStoreSchemaVersionUpgrade(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to update schema_version: %v", err)
 		}
-		db.Close()
+		if err := db.Close(); err != nil {
+			t.Fatalf("db.Close: %v", err)
+		}
 
 		// Reopen with verbose logging to capture messages.
 		var logged []string

@@ -2,7 +2,6 @@ package cli
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/leeovery/tick/internal/doctor"
 )
@@ -42,9 +41,7 @@ var errDoctorFoundErrors = fmt.Errorf("doctor found errors: %w", errReported)
 func RunDoctor(in DoctorInput) error {
 	report := in.Runner.RunAll(in.TickDir)
 
-	var b strings.Builder
-	doctor.FormatReport(&b, report)
-	if err := printText(in.Stdout, b.String()); err != nil {
+	if err := printText(in.Stdout, doctor.FormatReport(report)); err != nil {
 		return err
 	}
 

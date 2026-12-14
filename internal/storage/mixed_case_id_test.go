@@ -27,7 +27,7 @@ func setupMixedCaseStore(t *testing.T) (string, *Store) {
 	if err != nil {
 		t.Fatalf("NewStore returned error: %v", err)
 	}
-	t.Cleanup(func() { _ = store.Close() })
+	t.Cleanup(store.Close)
 	return tickDir, store
 }
 
@@ -62,7 +62,7 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			defer rows.Close()
+			defer func() { _ = rows.Close() }()
 			for rows.Next() {
 				var row string
 				if err := rows.Scan(&row); err != nil {
@@ -122,7 +122,7 @@ func TestStoreHeldInMixedCase(t *testing.T) {
 		if err := store.query(func(*sql.DB) error { return nil }); err != nil {
 			t.Fatalf("priming Query returned error: %v", err)
 		}
-		_ = store.Close()
+		store.Close()
 
 		db, err := sql.Open("sqlite", filepath.Join(tickDir, "cache.db"))
 		if err != nil {

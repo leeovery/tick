@@ -175,9 +175,12 @@ func TestOutputStatusChanges(t *testing.T) {
 	t.Run("it writes the toon changed table with a trailing newline", func(t *testing.T) {
 		var buf strings.Builder
 
-		outputStatusChanges(&buf, &ToonFormatter{}, CascadeResult{
+		err := outputStatusChanges(&buf, &ToonFormatter{}, CascadeResult{
 			TaskID: "tick-abc123", TaskTitle: "My Task", OldStatus: "open", NewStatus: "in_progress",
 		})
+		if err != nil {
+			t.Fatalf("outputStatusChanges: %v", err)
+		}
 
 		if !strings.HasSuffix(buf.String(), "\n") {
 			t.Errorf("output = %q, want a trailing newline", buf.String())
@@ -202,7 +205,9 @@ func TestOutputStatusChanges(t *testing.T) {
 			{Task: &tasks[1], Action: "cancel", OldStatus: task.StatusOpen, NewStatus: task.StatusCancelled},
 		}
 
-		outputStatusChanges(&buf, &PrettyFormatter{}, buildCascadeResult(task.NewCascade(&tasks[0], result, cascades)))
+		if err := outputStatusChanges(&buf, &PrettyFormatter{}, buildCascadeResult(task.NewCascade(&tasks[0], result, cascades))); err != nil {
+			t.Fatalf("outputStatusChanges: %v", err)
+		}
 
 		expected := "tick-parent1: in_progress \u2192 cancelled\n\nCascaded:\n\u2514\u2500 tick-child1 \"Child\": open \u2192 cancelled\n"
 		if buf.String() != expected {

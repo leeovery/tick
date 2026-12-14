@@ -104,7 +104,7 @@ func ScanJSONLines(tickDir string, open func(path string) (io.ReadCloser, error)
 	if err != nil {
 		return Scan{Err: err} // the opener names the file, as os.Open does
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	h := sha256.New()
 	lines, err := scanLines(io.TeeReader(f, h))

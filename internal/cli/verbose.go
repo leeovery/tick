@@ -24,7 +24,8 @@ func (vl *VerboseLogger) Log(msg string) {
 	if vl == nil {
 		return
 	}
-	fmt.Fprintf(vl.w, "verbose: %s\n", msg)
+	// A debug line that can't reach stderr changes nothing the command does.
+	_, _ = fmt.Fprintf(vl.w, "verbose: %s\n", msg)
 }
 
 // storeOpts returns the storage.StoreOption(s) the FormatConfig asks for: verbose

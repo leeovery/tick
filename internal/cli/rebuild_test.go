@@ -58,7 +58,7 @@ func TestRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to open cache.db: %v", err)
 		}
-		defer db.Close()
+		defer func() { _ = db.Close() }()
 
 		var count int
 		if err := db.QueryRow("SELECT COUNT(*) FROM tasks").Scan(&count); err != nil {
@@ -83,7 +83,7 @@ func TestRebuild(t *testing.T) {
 
 		// Ensure no cache.db exists.
 		cachePath := filepath.Join(tickDir, "cache.db")
-		os.Remove(cachePath)
+		_ = os.Remove(cachePath)
 		if _, err := os.Stat(cachePath); !errors.Is(err, fs.ErrNotExist) {
 			t.Fatal("cache.db should not exist before rebuild")
 		}
@@ -141,7 +141,7 @@ func TestRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to open cache.db: %v", err)
 		}
-		defer db.Close()
+		defer func() { _ = db.Close() }()
 
 		var count int
 		if err := db.QueryRow("SELECT COUNT(*) FROM tasks").Scan(&count); err != nil {
@@ -169,7 +169,7 @@ func TestRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to open cache.db: %v", err)
 		}
-		defer db.Close()
+		defer func() { _ = db.Close() }()
 
 		var hash string
 		err = db.QueryRow("SELECT value FROM metadata WHERE key = 'jsonl_hash'").Scan(&hash)
@@ -362,7 +362,7 @@ func TestRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to open cache.db: %v", err)
 		}
-		defer db.Close()
+		defer func() { _ = db.Close() }()
 
 		var id string
 		if err := db.QueryRow("SELECT id FROM tasks").Scan(&id); err != nil {
@@ -392,7 +392,7 @@ func TestRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to open cache.db: %v", err)
 		}
-		defer db.Close()
+		defer func() { _ = db.Close() }()
 
 		var count int
 		if err := db.QueryRow("SELECT COUNT(*) FROM tasks").Scan(&count); err != nil {

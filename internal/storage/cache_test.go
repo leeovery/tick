@@ -21,7 +21,7 @@ func TestCacheSchema(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		db := cache.db
 
@@ -87,7 +87,7 @@ func TestCacheSchema(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		db := cache.db
 
@@ -118,7 +118,7 @@ func TestCacheSchema(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		db := cache.db
 
@@ -149,7 +149,7 @@ func TestCacheSchema(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		db := cache.db
 
@@ -174,7 +174,7 @@ func queryColumns(t *testing.T, db *sql.DB, table string) map[string]bool {
 	if err != nil {
 		t.Fatalf("PRAGMA table_info(%s) error: %v", table, err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	cols := make(map[string]bool)
 	for rows.Next() {
@@ -197,7 +197,7 @@ func queryIndexes(t *testing.T, db *sql.DB) map[string]bool {
 	if err != nil {
 		t.Fatalf("querying indexes: %v", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	indexes := make(map[string]bool)
 	for rows.Next() {
@@ -216,7 +216,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
@@ -246,7 +246,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		updated := time.Date(2026, 1, 19, 14, 0, 0, 0, time.UTC)
@@ -327,7 +327,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
@@ -351,7 +351,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("querying dependencies: %v", err)
 		}
-		defer rows.Close()
+		defer func() { _ = rows.Close() }()
 
 		type dep struct {
 			taskID    string
@@ -385,7 +385,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
@@ -422,7 +422,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
@@ -458,7 +458,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		rawJSONL := []byte(`{"id":"tick-a1b2c3","title":"Test task"}`)
 		expectedHash := computeTestHash(rawJSONL)
@@ -486,7 +486,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
@@ -510,7 +510,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("querying task_tags: %v", err)
 		}
-		defer rows.Close()
+		defer func() { _ = rows.Close() }()
 
 		type tagRow struct {
 			taskID string
@@ -547,7 +547,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
@@ -583,7 +583,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
@@ -646,7 +646,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
@@ -670,7 +670,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("querying task_refs: %v", err)
 		}
-		defer rows.Close()
+		defer func() { _ = rows.Close() }()
 
 		type refRow struct {
 			taskID string
@@ -707,7 +707,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
@@ -743,7 +743,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
@@ -806,7 +806,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		note1Time := time.Date(2026, 1, 20, 9, 0, 0, 0, time.UTC)
@@ -835,7 +835,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("querying task_notes: %v", err)
 		}
-		defer rows.Close()
+		defer func() { _ = rows.Close() }()
 
 		type noteRow struct {
 			taskID  string
@@ -882,7 +882,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
@@ -918,7 +918,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		noteTime := time.Date(2026, 1, 20, 9, 0, 0, 0, time.UTC)
@@ -987,7 +987,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		// Notes with timestamps out of insertion order to verify slice order is preserved
@@ -1019,7 +1019,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("querying task_notes: %v", err)
 		}
-		defer rows.Close()
+		defer func() { _ = rows.Close() }()
 
 		var texts []string
 		for rows.Next() {
@@ -1049,7 +1049,7 @@ func TestCacheRebuild(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
@@ -1152,7 +1152,7 @@ func TestSchemaVersion(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		if err := cache.rebuild(nil, []byte("")); err != nil {
 			t.Fatalf("rebuild returned error: %v", err)
@@ -1176,7 +1176,7 @@ func TestSchemaVersion(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		if err := cache.rebuild(nil, []byte("")); err != nil {
 			t.Fatalf("rebuild returned error: %v", err)
@@ -1199,7 +1199,7 @@ func TestSchemaVersion(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		// No Rebuild() called — metadata table exists but has no schema_version row.
 		version, err := cache.schemaVersion()
@@ -1219,7 +1219,7 @@ func TestSchemaVersion(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
@@ -1302,7 +1302,7 @@ func TestCacheFreshness(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		// Rebuild to set the hash.
 		if err := cache.rebuild(nil, rawJSONL); err != nil {
@@ -1330,7 +1330,7 @@ func TestCacheFreshness(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		// Rebuild with original content.
 		if err := cache.rebuild(nil, originalJSONL); err != nil {
@@ -1357,7 +1357,7 @@ func TestCacheEdgeCases(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		rawJSONL := []byte("")
 		expectedHash := computeTestHash(rawJSONL)
@@ -1405,7 +1405,7 @@ func TestCacheEdgeCases(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
@@ -1477,7 +1477,7 @@ func TestCacheEdgeCases(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
@@ -1548,7 +1548,7 @@ func TestTaskTransitionsSchema(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		db := cache.db
 
@@ -1585,7 +1585,7 @@ func TestTaskTransitionsSchema(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		transAt := time.Date(2026, 1, 19, 12, 0, 0, 0, time.UTC)
@@ -1646,7 +1646,7 @@ func TestTaskTransitionsSchema(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		transAt := time.Date(2026, 1, 19, 14, 0, 0, 0, time.UTC)
@@ -1692,7 +1692,7 @@ func TestTaskTransitionsSchema(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
@@ -1729,7 +1729,7 @@ func TestTaskTransitionsSchema(t *testing.T) {
 		if err != nil {
 			t.Fatalf("newCache returned error: %v", err)
 		}
-		defer cache.close()
+		defer func() { _ = cache.close() }()
 
 		created := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		transAt := time.Date(2026, 1, 19, 12, 0, 0, 0, time.UTC)

@@ -75,7 +75,7 @@ func openListStore(t *testing.T, tasks []task.Task) *Store {
 	if err != nil {
 		t.Fatalf("NewStore returned error: %v", err)
 	}
-	t.Cleanup(func() { _ = store.Close() })
+	t.Cleanup(store.Close)
 	return store
 }
 

@@ -119,7 +119,10 @@ func TestLines(t *testing.T) {
 
 	t.Run("it stops when the consumer breaks", func(t *testing.T) {
 		count := 0
-		for range Lines(strings.NewReader("a\nb\nc\n")) {
+		for _, err := range Lines(strings.NewReader("a\nb\nc\n")) {
+			if err != nil {
+				t.Fatalf("Lines: %v", err)
+			}
 			count++
 			break
 		}
