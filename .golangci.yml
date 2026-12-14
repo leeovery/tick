@@ -22,6 +22,7 @@ issues:
 formatters:
   enable:
     - gofmt      # one format, reported by `golangci-lint run` as well as `gofmt -l`
+    - goimports  # imports grouped standard library first, none unused
 
 linters:
   # errcheck, govet, ineffassign, staticcheck, unused.
