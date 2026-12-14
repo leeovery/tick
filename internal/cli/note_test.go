@@ -12,7 +12,7 @@ import (
 )
 
 func TestNoteAdd(t *testing.T) {
-	now := time.Now().UTC().Truncate(time.Second)
+	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
 	t.Run("it adds a note to a task", func(t *testing.T) {
 		taskA := task.Task{
@@ -211,7 +211,7 @@ func TestNoteAdd(t *testing.T) {
 }
 
 func TestNoteRemove(t *testing.T) {
-	now := time.Now().UTC().Truncate(time.Second)
+	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
 	t.Run("it removes note at index 1", func(t *testing.T) {
 		taskA := task.Task{
@@ -531,7 +531,7 @@ func TestNoteTreeRejection(t *testing.T) {
 }
 
 func TestNoteIndex(t *testing.T) {
-	now := time.Now().UTC().Truncate(time.Second)
+	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
 	t.Run("it matches the index note remove accepts", func(t *testing.T) {
 		taskA := task.Task{
@@ -693,7 +693,7 @@ func notesTextsOf(t *testing.T, tasks []task.Task, id task.ID) []string {
 }
 
 func TestNoteAddFreeText(t *testing.T) {
-	now := time.Now().UTC().Truncate(time.Second)
+	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 	existingTask := task.Task{
 		ID: "tick-aaa111", Title: "Task A", Status: task.StatusOpen,
 		Priority: 2, Created: now, Updated: now,

@@ -72,7 +72,7 @@ func TestParseCommaSeparatedIDs(t *testing.T) {
 
 func TestOutputMutationResult(t *testing.T) {
 	t.Run("it outputs only the ID in quiet mode", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
 			{ID: "tick-aaa111", Title: "Test task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
 		}
@@ -100,7 +100,7 @@ func TestOutputMutationResult(t *testing.T) {
 	})
 
 	t.Run("it outputs full task detail in non-quiet mode", func(t *testing.T) {
-		now := time.Now().UTC().Truncate(time.Second)
+		now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 		tasks := []task.Task{
 			{ID: "tick-aaa111", Title: "Test task", Status: task.StatusOpen, Priority: 2, Created: now, Updated: now},
 		}
@@ -160,7 +160,7 @@ func TestOutputMutationResult(t *testing.T) {
 }
 
 func TestOutputStatusChanges(t *testing.T) {
-	now := time.Now()
+	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
 	t.Run("it writes the toon changed table with a trailing newline", func(t *testing.T) {
 		var buf strings.Builder

@@ -1440,7 +1440,7 @@ func TestUpdateChangedSection(t *testing.T) {
 }
 
 func TestUpdateDescriptionCap(t *testing.T) {
-	now := time.Now().UTC().Truncate(time.Second)
+	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 	seedTask := func(description string) task.Task {
 		return task.Task{ID: "tick-aaa111", Title: "Original", Description: description, Status: task.StatusOpen, Priority: 2, Created: now, Updated: now}
 	}

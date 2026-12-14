@@ -112,6 +112,7 @@ Upkeep:
 - A flag's value may follow it or be attached: --priority 1 or --priority=1.
 - -- ends the flags: everything after it is text, so a title or note may begin with a dash, as tick create -- "-x flag fails".
 - Errors go to stderr as plain text: what went wrong, then what to do on a line of its own where there is something. Exit 1 is a failure; exit 2 is a wrong call (an unknown command or flag, a missing, extra or malformed argument, or a bad flag value).
+- An interrupt ends tick by the signal, which a shell reports as 130. A write already under way finishes, and tick prints its result before it ends; a second interrupt ends it at once, even before that result prints. After an interrupt, check the store (tick show or tick list) before running a create again.
 `,
 	task.JoinValues(task.Statuses(), ", ", " or "),
 	task.StatusOpen,

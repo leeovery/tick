@@ -9,7 +9,7 @@ import (
 )
 
 func TestPartialIDIntegration(t *testing.T) {
-	now := time.Now().UTC().Truncate(time.Second)
+	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
 	t.Run("it shows a task using a 3-char partial ID", func(t *testing.T) {
 		tasks := []task.Task{

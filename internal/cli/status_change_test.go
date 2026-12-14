@@ -30,7 +30,7 @@ func statusChangeBlock(primary StatusChange, cascades ...StatusChange) CascadeRe
 }
 
 func TestStatusChanges(t *testing.T) {
-	now := time.Now().UTC().Truncate(time.Second)
+	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
 	parent := task.Task{
 		ID: "tick-ppp111", Title: "Parent", Status: task.StatusOpen,

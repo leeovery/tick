@@ -41,7 +41,7 @@ func readJSONLBytes(t *testing.T, tickDir string) []byte {
 }
 
 func TestRunRemove(t *testing.T) {
-	now := time.Now().UTC().Truncate(time.Second)
+	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
 	t.Run("it removes a single task from JSONL when --force is provided", func(t *testing.T) {
 		taskA := task.Task{
@@ -1313,7 +1313,7 @@ func TestRunRemove(t *testing.T) {
 }
 
 func TestBulkCascadeInteraction(t *testing.T) {
-	now := time.Now().UTC().Truncate(time.Second)
+	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 
 	t.Run("explicit arg that is also a cascaded descendant is removed once", func(t *testing.T) {
 		// A -> B -> C, plus unrelated D.
@@ -1716,7 +1716,7 @@ func (r *changingStdin) Read(p []byte) (int, error) {
 
 // TestRunRemoveConfirmedSet verifies the write changes only what the prompt showed.
 func TestRunRemoveConfirmedSet(t *testing.T) {
-	now := time.Now().UTC().Truncate(time.Second)
+	now := time.Date(2026, 1, 19, 10, 0, 0, 0, time.UTC)
 	parent := task.Task{
 		ID: "tick-abc123", Title: "Parent", Status: task.StatusOpen,
 		Priority: 2, Created: now, Updated: now,
