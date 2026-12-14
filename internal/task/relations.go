@@ -6,31 +6,45 @@ import (
 	"time"
 )
 
-// ensureExists refuses, with NotFound, the first of ids that names no task.
-func ensureExists(tasks []Task, ids []ID) error {
-	for _, id := range ids {
-		if _, found := Find(tasks, id); !found {
-			return NotFound(id)
-		}
+// ensureCanAdopt checks that child may become a child of parent: parent is
+// another task, not one of child's descendants, and not cancelled (Rule 7). A
+// done parent must be one its reopen (Rule 6) may reopen.
+func ensureCanAdopt(tasks []Task, child, parent ID) error {
+	if parent == child {
+		return fmt.Errorf("task %s cannot be its own parent", child)
+	}
+	if isAncestor(tasks, child, parent) {
+		return fmt.Errorf("task %s cannot be a child of its own descendant %s", child, parent)
+	}
+	i, _ := Find(tasks, parent)
+	if err := ValidateAddChild(&tasks[i]); err != nil {
+		return err
+	}
+	if tasks[i].Status == StatusDone {
+		return ensureReopenable(tasks, &tasks[i])
 	}
 	return nil
 }
 
-// attachParent checks that child may become a child of parent: parent is
-// another task, one that exists and is not cancelled (Rule 7). A done parent is
-// reopened (Rule 6), and its reopen is returned; a parent left as it was
-// returns none.
-func attachParent(tasks []Task, child, parent ID, now time.Time) ([]Cascade, error) {
-	if parent == child {
-		return nil, fmt.Errorf("task %s cannot be its own parent", child)
-	}
-	i, found := Find(tasks, parent)
+// isAncestor reports whether ancestor lies up id's parent chain.
+func isAncestor(tasks []Task, ancestor, id ID) bool {
+	i, found := Find(tasks, id)
 	if !found {
-		return nil, NotFound(parent)
+		return false
 	}
-	if err := ValidateAddChild(&tasks[i]); err != nil {
-		return nil, err
+	for t := range ancestors(tasks, &tasks[i]) {
+		if t.ID == ancestor {
+			return true
+		}
 	}
+	return false
+}
+
+// reopenParent reopens parent when it is done (Rule 6), returning the reopen;
+// a parent left as it was returns none. ensureCanAdopt has checked the reopen
+// may run.
+func reopenParent(tasks []Task, parent ID, now time.Time) ([]Cascade, error) {
+	i, _ := Find(tasks, parent)
 	if tasks[i].Status != StatusDone {
 		return nil, nil
 	}
@@ -58,17 +72,20 @@ func applySystem(tasks []Task, i int, action Action, now time.Time) ([]Cascade, 
 	return []Cascade{NewCascade(&tasks[i], result, cascades)}, nil
 }
 
-// applyBlocks makes blocker a blocker of each task blocked names, stamping each
-// it changes with now, and passing over a task blocker already blocks.
-func applyBlocks(tasks []Task, blocker ID, blocked []ID, now time.Time) {
+// withBlocks returns a copy of tasks in which blocker blocks each task blocked
+// names, each it changes stamped with now; a task blocker already blocks is
+// passed over. tasks itself is left as it was.
+func withBlocks(tasks []Task, blocker ID, blocked []ID, now time.Time) []Task {
+	planned := slices.Clone(tasks)
 	for _, id := range blocked {
-		i, found := Find(tasks, id)
-		if !found || slices.Contains(tasks[i].BlockedBy, blocker) {
+		i, found := Find(planned, id)
+		if !found || slices.Contains(planned[i].BlockedBy, blocker) {
 			continue
 		}
-		tasks[i].BlockedBy = append(tasks[i].BlockedBy, blocker)
-		tasks[i].Updated = now
+		planned[i].BlockedBy = append(slices.Clone(planned[i].BlockedBy), blocker)
+		planned[i].Updated = now
 	}
+	return planned
 }
 
 // ensureDeps checks, through ValidateAddDep, each dependency of id on one of
@@ -82,8 +99,8 @@ func ensureDeps(tasks []Task, id ID, blockers []ID) error {
 	return nil
 }
 
-// ensureBlocks checks, through ValidateAddDep, blocker's dependency of each of
-// blocked on it.
+// ensureBlocks checks, through ValidateAddDep, the dependency of each of
+// blocked on blocker.
 func ensureBlocks(tasks []Task, blocker ID, blocked []ID) error {
 	for _, id := range blocked {
 		if err := ValidateAddDep(tasks, id, blocker); err != nil {

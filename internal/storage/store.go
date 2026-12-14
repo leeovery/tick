@@ -319,14 +319,20 @@ func (s *Store) Query(fn func(db *sql.DB) error) error {
 	return fn(s.cache.DB())
 }
 
-// ResolveID resolves an ID as typed to the ID of the one task it names, through
-// task.ResolveID over the tasks the store holds.
+// ResolveID resolves an ID as typed to the ID of the one task it names: read
+// through task.ParsePartialID, which refuses a too-short ID before the store is
+// locked or read, then resolved through task.ResolveID over the tasks the store
+// holds.
 func (s *Store) ResolveID(input string) (task.ID, error) {
+	p, err := task.ParsePartialID(input)
+	if err != nil {
+		return "", err
+	}
 	tasks, err := s.ReadTasks()
 	if err != nil {
 		return "", err
 	}
-	return task.ResolveID(tasks, input)
+	return task.ResolveID(tasks, p)
 }
 
 // readAndEnsureFresh reads JSONL once, parses tasks, and ensures the SQLite cache is up-to-date.

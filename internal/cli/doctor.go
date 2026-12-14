@@ -16,6 +16,7 @@ func newDoctorRunner() *doctor.DiagnosticRunner {
 	runner.Register(&doctor.IDFormatCheck{})
 	runner.Register(&doctor.DuplicateIDCheck{})
 	runner.Register(&doctor.OrphanedParentCheck{})
+	runner.Register(&doctor.ParentCycleCheck{})
 	runner.Register(&doctor.OrphanedDependencyCheck{})
 	runner.Register(&doctor.SelfReferentialDepCheck{})
 	runner.Register(&doctor.DependencyCycleCheck{})

@@ -272,7 +272,7 @@ func TestDoctorLineReading(t *testing.T) {
 			t.Errorf("doctor JSONL failures name lines %v, want [2 3 4]; stdout = %q", got, stdout)
 		}
 		for _, name := range []string{
-			"Orphaned parents", "Orphaned dependencies", "Self-referential dependencies",
+			"Orphaned parents", "Parent cycles", "Orphaned dependencies", "Self-referential dependencies",
 			"Dependency cycles", "Child blocked by parent", "Parent done with open children",
 		} {
 			if !strings.Contains(stdout, "✓ "+name+": OK\n") {

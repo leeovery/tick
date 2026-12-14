@@ -89,7 +89,7 @@ func TestUpdateCompletesTheParentTheTaskLeaves(t *testing.T) {
 				seeded("tick-new001", StatusOpen),
 			}
 
-			got, out := mustUpdate(t, tasks, UpdateInput{ID: "tick-aaa111", Parent: new(tt.newParent), Now: writeAt})
+			got, out := mustUpdate(t, tasks, UpdateInput{ID: "tick-aaa111", Parent: new(PartialID(tt.newParent)), Now: writeAt})
 
 			wantCascades := []Cascade{{
 				Change: Change{ID: "tick-old001", Title: "Task tick-old001", From: StatusInProgress, To: tt.want},
@@ -114,7 +114,7 @@ func TestUpdateLeavesAParentWithALiveChildAsItIs(t *testing.T) {
 		seeded("tick-aaa111", StatusOpen, childOf("tick-old001")),
 	}
 
-	got, out := mustUpdate(t, tasks, UpdateInput{ID: "tick-aaa111", Parent: new(ID("")), Now: writeAt})
+	got, out := mustUpdate(t, tasks, UpdateInput{ID: "tick-aaa111", Parent: new(PartialID("")), Now: writeAt})
 
 	if out.Cascades != nil {
 		t.Errorf("Update cascades = %+v, want none", out.Cascades)
@@ -132,7 +132,7 @@ func TestUpdateReopensADoneNewParentBeforeCompletingTheOldOne(t *testing.T) {
 		newParent,
 	}
 
-	got, out := mustUpdate(t, tasks, UpdateInput{ID: "tick-aaa111", Parent: new(ID("tick-new001")), Now: writeAt})
+	got, out := mustUpdate(t, tasks, UpdateInput{ID: "tick-aaa111", Parent: new(PartialID("tick-new001")), Now: writeAt})
 
 	wantCascades := []Cascade{
 		{Change: Change{ID: "tick-new001", Title: "Task tick-new001", From: StatusDone, To: StatusOpen}, Auto: true},
@@ -149,7 +149,7 @@ func TestUpdateMakesTheTaskABlockerOfEachItBlocks(t *testing.T) {
 	already := seeded("tick-ccc333", StatusOpen, blockedBy("tick-aaa111"))
 	tasks := []Task{seeded("tick-aaa111", StatusOpen), fresh, already}
 
-	got, _ := mustUpdate(t, tasks, UpdateInput{ID: "tick-aaa111", Blocks: []ID{"tick-bbb222", "tick-ccc333"}, Now: writeAt})
+	got, _ := mustUpdate(t, tasks, UpdateInput{ID: "tick-aaa111", Blocks: []PartialID{"tick-bbb222", "tick-ccc333"}, Now: writeAt})
 
 	fresh.BlockedBy = []ID{"tick-aaa111"}
 	fresh.Updated = writeAt
@@ -170,13 +170,13 @@ func TestUpdateRefuses(t *testing.T) {
 		want string
 	}{
 		{"it refuses a task that names none", UpdateInput{ID: "tick-fff999"}, `task "tick-fff999" not found`},
-		{"it refuses the task as its own parent", UpdateInput{ID: "tick-aaa111", Parent: new(ID("tick-aaa111"))}, "task tick-aaa111 cannot be its own parent"},
-		{"it refuses a parent that names no task", UpdateInput{ID: "tick-aaa111", Parent: new(ID("tick-fff999"))}, `task "tick-fff999" not found`},
-		{"it refuses a cancelled parent", UpdateInput{ID: "tick-aaa111", Parent: new(ID("tick-can001"))}, "cannot add child to cancelled task"},
-		{"it refuses a task to block that names no task", UpdateInput{ID: "tick-aaa111", Blocks: []ID{"tick-fff999"}}, `task "tick-fff999" not found`},
-		{"it refuses blocking its own blocker", UpdateInput{ID: "tick-aaa111", Blocks: []ID{"tick-bbb222"}}, "cannot add dependency - creates cycle: tick-bbb222 → tick-aaa111 → tick-bbb222"},
-		{"it refuses blocking its own child", UpdateInput{ID: "tick-aaa111", Blocks: []ID{"tick-kid001"}}, "cannot add dependency - tick-kid001 cannot be blocked by its parent tick-aaa111 (would create unworkable task due to leaf-only ready rule)"},
-		{"it refuses a cancelled task as a blocker", UpdateInput{ID: "tick-can001", Blocks: []ID{"tick-bbb222"}}, "cannot add dependency on cancelled task"},
+		{"it refuses the task as its own parent", UpdateInput{ID: "tick-aaa111", Parent: new(PartialID("tick-aaa111"))}, "task tick-aaa111 cannot be its own parent"},
+		{"it refuses a parent that names no task", UpdateInput{ID: "tick-aaa111", Parent: new(PartialID("tick-fff999"))}, `task "tick-fff999" not found`},
+		{"it refuses a cancelled parent", UpdateInput{ID: "tick-aaa111", Parent: new(PartialID("tick-can001"))}, "cannot add child to cancelled task"},
+		{"it refuses a task to block that names no task", UpdateInput{ID: "tick-aaa111", Blocks: []PartialID{"tick-fff999"}}, `task "tick-fff999" not found`},
+		{"it refuses blocking its own blocker", UpdateInput{ID: "tick-aaa111", Blocks: []PartialID{"tick-bbb222"}}, "cannot add dependency - creates cycle: tick-bbb222 → tick-aaa111 → tick-bbb222"},
+		{"it refuses blocking its own child", UpdateInput{ID: "tick-aaa111", Blocks: []PartialID{"tick-kid001"}}, "cannot add dependency - tick-kid001 cannot be blocked by its parent tick-aaa111 (would create unworkable task due to leaf-only ready rule)"},
+		{"it refuses a cancelled task as a blocker", UpdateInput{ID: "tick-can001", Blocks: []PartialID{"tick-bbb222"}}, "cannot add dependency on cancelled task"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -188,5 +188,96 @@ func TestUpdateRefuses(t *testing.T) {
 				t.Errorf("Update(%+v) error = %v, want %q", tt.in, err, tt.want)
 			}
 		})
+	}
+}
+
+func TestUpdateRefusesADescendantAsTheNewParent(t *testing.T) {
+	tasks := []Task{
+		seeded("tick-aaa111", StatusOpen),
+		seeded("tick-kid001", StatusOpen, childOf("tick-aaa111")),
+		seeded("tick-gkd001", StatusOpen, childOf("tick-kid001")),
+	}
+	tests := []struct {
+		name   string
+		parent PartialID
+		want   string
+	}{
+		{"it refuses its child", "tick-kid001", "task tick-aaa111 cannot be a child of its own descendant tick-kid001"},
+		{"it refuses a deeper descendant", "gkd", "task tick-aaa111 cannot be a child of its own descendant tick-gkd001"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			in := UpdateInput{ID: "tick-aaa111", Parent: new(tt.parent), Now: writeAt}
+
+			_, _, err := Update(slices.Clone(tasks), in)
+
+			if err == nil || err.Error() != tt.want {
+				t.Errorf("Update(%+v) error = %v, want %q", in, err, tt.want)
+			}
+		})
+	}
+}
+
+func TestUpdateEndsItsDescendantWalkAtAStoredParentCycle(t *testing.T) {
+	tasks := []Task{
+		seeded("tick-aaa111", StatusOpen),
+		seeded("tick-cy1001", StatusOpen, childOf("tick-cy2001")),
+		seeded("tick-cy2001", StatusOpen, childOf("tick-cy1001")),
+	}
+
+	got, _ := mustUpdate(t, tasks, UpdateInput{ID: "tick-aaa111", Parent: new(PartialID("tick-cy1001")), Now: writeAt})
+
+	if p := findTask(t, got, "tick-aaa111").Parent; p != "tick-cy1001" {
+		t.Errorf("Update parent = %q, want tick-cy1001", p)
+	}
+}
+
+func TestUpdateResolvesTheTasksItNamesAsTyped(t *testing.T) {
+	tasks := []Task{
+		seeded("tick-aaa111", StatusOpen),
+		seeded("tick-par001", StatusOpen),
+		seeded("tick-blk001", StatusOpen),
+	}
+	in := UpdateInput{ID: "aaa", Parent: new(PartialID("par")), Blocks: []PartialID{"blk", "tick-blk001"}, Now: writeAt}
+
+	got, out := mustUpdate(t, tasks, in)
+
+	if out.Task.ID != "tick-aaa111" || out.Task.Parent != "tick-par001" {
+		t.Errorf("Update task, parent = %q, %q, want tick-aaa111, tick-par001", out.Task.ID, out.Task.Parent)
+	}
+	if blocked := findTask(t, got, "tick-blk001").BlockedBy; !slices.Equal(blocked, []ID{"tick-aaa111"}) {
+		t.Errorf("Update blocked task's blocked_by = %v, want [tick-aaa111], the blocker once", blocked)
+	}
+}
+
+func TestUpdateRefusesADoneParentUnderACancelledOne(t *testing.T) {
+	tasks := []Task{
+		seeded("tick-aaa111", StatusOpen, blockedBy("tick-bbb222")),
+		seeded("tick-bbb222", StatusOpen),
+		seeded("tick-gpa001", StatusCancelled),
+		seeded("tick-par001", StatusDone, childOf("tick-gpa001")),
+	}
+	in := UpdateInput{ID: "tick-aaa111", Parent: new(PartialID("tick-par001")), Blocks: []PartialID{"tick-bbb222"}, Now: writeAt}
+
+	_, _, err := Update(tasks, in)
+
+	assertRefusal(t, err, "cannot reopen task under cancelled parent", "Reopen tick-gpa001 first.")
+}
+
+func TestUpdateChangesNoTaskWhenItRefuses(t *testing.T) {
+	tasks := []Task{
+		seeded("tick-aaa111", StatusOpen, blockedBy("tick-bbb222")),
+		seeded("tick-bbb222", StatusOpen),
+		seeded("tick-par001", StatusDone),
+	}
+	before := slices.Clone(tasks)
+	in := UpdateInput{ID: "tick-aaa111", Title: new("New"), Parent: new(PartialID("tick-par001")), Blocks: []PartialID{"tick-bbb222"}, Now: writeAt}
+
+	if _, _, err := Update(tasks, in); err == nil {
+		t.Fatalf("Update(%+v) error = nil, want a cycle", in)
+	}
+
+	if !reflect.DeepEqual(tasks, before) {
+		t.Errorf("Update left tasks %+v after refusing, want %+v", tasks, before)
 	}
 }

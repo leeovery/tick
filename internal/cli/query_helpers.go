@@ -54,7 +54,7 @@ func ReadyNoBlockedAncestor() string {
 	return `NOT EXISTS (
 				WITH RECURSIVE ancestors(id) AS (
 					SELECT parent FROM tasks WHERE id = t.id AND parent IS NOT NULL
-					UNION ALL
+					UNION
 					SELECT t2.parent FROM tasks t2
 					JOIN ancestors a ON t2.id = a.id
 					WHERE t2.parent IS NOT NULL

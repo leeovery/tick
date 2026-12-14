@@ -1,5 +1,7 @@
 package task
 
+import "iter"
+
 // CascadeChange describes a single cascaded status change computed by Cascades.
 // It is pure data — Cascades does not mutate any tasks.
 type CascadeChange struct {
@@ -42,17 +44,11 @@ func Cascades(tasks []Task, changed *Task, action Action) []CascadeChange {
 // for open ancestors (Rule 2). In-progress ancestors are passed over; any ancestor that
 // isn't live stops the walk.
 func cascadeUpwardStart(tasks []Task, changed *Task) []CascadeChange {
-	taskMap := buildTaskMap(tasks)
-
 	var changes []CascadeChange
-	current := changed
-
-	for current.Parent != "" {
-		parent, ok := taskMap[current.Parent]
-		if !ok || !parent.Status.IsLive() {
+	for parent := range ancestors(tasks, changed) {
+		if !parent.Status.IsLive() {
 			break
 		}
-
 		if parent.Status == StatusOpen {
 			changes = append(changes, CascadeChange{
 				Task:      parent,
@@ -61,10 +57,7 @@ func cascadeUpwardStart(tasks []Task, changed *Task) []CascadeChange {
 				NewStatus: StatusInProgress,
 			})
 		}
-
-		current = parent
 	}
-
 	return changes
 }
 
@@ -76,15 +69,17 @@ func cascadeDownwardTerminal(tasks []Task, changed *Task, action Action) []Casca
 
 	var changes []CascadeChange
 	queue := []ID{changed.ID}
+	seen := map[ID]bool{changed.ID: true}
 
 	for len(queue) > 0 {
 		parentID := queue[0]
 		queue = queue[1:]
 
 		for _, child := range childrenMap[parentID] {
-			if child.Status.IsTerminal() {
+			if child.Status.IsTerminal() || seen[child.ID] {
 				continue
 			}
+			seen[child.ID] = true
 			changes = append(changes, CascadeChange{
 				Task:      child,
 				Action:    action,
@@ -126,32 +121,18 @@ func cascadeUpwardCompletion(tasks []Task, changed *Task) []CascadeChange {
 // cascadeUpwardReopen walks up the parent chain from changed, emitting CascadeChange entries
 // for done ancestors (Rule 5). Non-done ancestors (open, in_progress, cancelled) stop the walk.
 func cascadeUpwardReopen(tasks []Task, changed *Task) []CascadeChange {
-	taskMap := buildTaskMap(tasks)
-
 	var changes []CascadeChange
-	current := changed
-
-	for current.Parent != "" {
-		parent, ok := taskMap[current.Parent]
-		if !ok {
+	for parent := range ancestors(tasks, changed) {
+		if parent.Status != StatusDone {
 			break
 		}
-
-		if parent.Status == StatusDone {
-			changes = append(changes, CascadeChange{
-				Task:      parent,
-				Action:    ActionReopen,
-				OldStatus: StatusDone,
-				NewStatus: StatusOpen,
-			})
-		} else {
-			// open, in_progress, or cancelled — stop the chain
-			break
-		}
-
-		current = parent
+		changes = append(changes, CascadeChange{
+			Task:      parent,
+			Action:    ActionReopen,
+			OldStatus: StatusDone,
+			NewStatus: StatusOpen,
+		})
 	}
-
 	return changes
 }
 
@@ -206,6 +187,24 @@ func buildTaskMap(tasks []Task) map[ID]*Task {
 		m[tasks[i].ID] = &tasks[i]
 	}
 	return m
+}
+
+// ancestors yields each task up t's parent chain, nearest first. It ends at a
+// parent no task holds, or at one it has already passed or t itself, so a
+// stored parent cycle ends it.
+func ancestors(tasks []Task, t *Task) iter.Seq[*Task] {
+	return func(yield func(*Task) bool) {
+		byID := buildTaskMap(tasks)
+		seen := map[ID]bool{t.ID: true}
+		for id := t.Parent; id != "" && !seen[id]; {
+			parent, ok := byID[id]
+			if !ok || !yield(parent) {
+				return
+			}
+			seen[id] = true
+			id = parent.Parent
+		}
+	}
 }
 
 // buildChildrenMap creates a map from parent ID to child task pointers.

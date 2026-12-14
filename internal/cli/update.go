@@ -115,11 +115,12 @@ func RunUpdate(in Input) error {
 	}
 	defer store.Close()
 
+	if err := opts.parseIDs(&input); err != nil {
+		return err
+	}
+
 	var outcome task.Outcome
 	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
-		if err := opts.resolveIDs(tasks, &input); err != nil {
-			return nil, err
-		}
 		input.Now = in.Now()
 		tasks, out, err := task.Update(tasks, input)
 		outcome = out
@@ -133,7 +134,7 @@ func RunUpdate(in Input) error {
 }
 
 // input checks the fields o's flags give, and returns them as Update takes
-// them, every ID still to resolve.
+// them, its IDs still to read.
 func (o updateOpts) input() (task.UpdateInput, error) {
 	input := task.UpdateInput{Priority: o.priority}
 	var err error
@@ -229,31 +230,20 @@ func listInput(values *[]string, clear bool, flag, emptyFix string, validate fun
 	return &checked, nil
 }
 
-// resolveIDs resolves the task and the tasks o's flags name, as typed, against
-// tasks, into input. An empty --parent clears the parent.
-func (o updateOpts) resolveIDs(tasks []task.Task, input *task.UpdateInput) error {
+// parseIDs reads the IDs o's arguments give, as typed, into input: the task,
+// then the new parent, then the tasks to block.
+func (o updateOpts) parseIDs(input *task.UpdateInput) error {
 	var err error
-	if input.ID, err = task.ResolveID(tasks, o.id); err != nil {
+	if input.ID, err = task.ParsePartialID(o.id); err != nil {
 		return err
 	}
 	if o.parent != nil {
-		if input.Parent, err = resolveParent(tasks, *o.parent); err != nil {
+		parent, err := task.ParseParentID(*o.parent)
+		if err != nil {
 			return err
 		}
+		input.Parent = &parent
 	}
-	input.Blocks, err = task.ResolveIDs(tasks, o.blocks)
+	input.Blocks, err = task.ParsePartialIDs(o.blocks)
 	return err
-}
-
-// resolveParent resolves --parent's value, as typed, against tasks. The empty
-// value is the empty ID, which clears the parent.
-func resolveParent(tasks []task.Task, value string) (*task.ID, error) {
-	if value == "" {
-		return new(task.ID), nil
-	}
-	id, err := task.ResolveID(tasks, value)
-	if err != nil {
-		return nil, err
-	}
-	return &id, nil
 }

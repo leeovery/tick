@@ -5,66 +5,107 @@ import (
 	"time"
 )
 
-// UpdateInput is what Update changes a task by: the task, resolved, its new
-// fields, checked and trimmed, the tasks it is to block, resolved, and the time
+// UpdateInput is what Update changes a task by: the task, as typed, its new
+// fields, checked and trimmed, the tasks it is to block, as typed, and the time
 // it is changed. A nil field is left as it is; one pointing at its zero value
 // (an empty description, type or parent, or nil tags or refs) clears it.
 type UpdateInput struct {
-	ID          ID
+	ID          PartialID
 	Title       *string
 	Description *string
 	Priority    *Priority
 	Type        *Type
 	Tags        *[]string
 	Refs        *[]string
-	Parent      *ID
-	Blocks      []ID
+	Parent      *PartialID
+	Blocks      []PartialID
 	Now         time.Time
 }
 
+// updateRelations are the tasks an UpdateInput names, resolved. A nil parent
+// is left as it is, and one pointing at the empty ID is cleared.
+type updateRelations struct {
+	id     ID
+	parent *ID
+	blocks []ID
+}
+
 // Update changes the task in.ID names as in says, and returns the tasks and
-// what it did. A new parent must exist; a done one is reopened, a cancelled one
-// refused, and a parent the task leaves auto-completes once every child it has
-// left is closed. Each task it is to block must exist, and each new dependency
-// is checked as ValidateAddDep checks it. Update changes tasks in place, so on
-// error the caller discards them, as Store.Mutate does.
+// what it did. The tasks in names are resolved through ResolveID, each named
+// once however often it is given. A new parent must be neither the task nor
+// one of its descendants; a cancelled one is refused and a done one reopened,
+// and a parent the task leaves auto-completes once every child it has left is
+// closed. Each new dependency is checked as ValidateAddDep checks it. Every
+// check runs before any task changes.
 func Update(tasks []Task, in UpdateInput) ([]Task, Outcome, error) {
-	var out Outcome
-	if in.Parent != nil && *in.Parent != "" {
-		reopened, err := attachParent(tasks, in.ID, *in.Parent, in.Now)
-		if err != nil {
-			return nil, Outcome{}, err
-		}
-		out.Cascades = append(out.Cascades, reopened...)
-	}
-	if err := ensureExists(tasks, in.Blocks); err != nil {
+	rel, err := in.resolve(tasks)
+	if err != nil {
 		return nil, Outcome{}, err
 	}
-	i, found := Find(tasks, in.ID)
-	if !found {
-		return nil, Outcome{}, NotFound(in.ID)
+	adopting := rel.parent != nil && *rel.parent != ""
+	if adopting {
+		if err := ensureCanAdopt(tasks, rel.id, *rel.parent); err != nil {
+			return nil, Outcome{}, err
+		}
+	}
+	planned := withBlocks(tasks, rel.id, rel.blocks, in.Now)
+	if err := ensureBlocks(planned, rel.id, rel.blocks); err != nil {
+		return nil, Outcome{}, err
 	}
 
-	left := tasks[i].Parent
-	in.apply(&tasks[i])
-	if left != "" && tasks[i].Parent != left {
-		completed, err := completeParent(tasks, left, in.Now)
+	var out Outcome
+	if adopting {
+		if out.Cascades, err = reopenParent(planned, *rel.parent, in.Now); err != nil {
+			return nil, Outcome{}, err
+		}
+	}
+	i, _ := Find(planned, rel.id)
+	left := planned[i].Parent
+	in.apply(&planned[i], rel.parent)
+	if left != "" && planned[i].Parent != left {
+		completed, err := completeParent(planned, left, in.Now)
 		if err != nil {
 			return nil, Outcome{}, err
 		}
 		out.Cascades = append(out.Cascades, completed...)
 	}
-
-	applyBlocks(tasks, in.ID, in.Blocks, in.Now)
-	if err := ensureBlocks(tasks, in.ID, in.Blocks); err != nil {
-		return nil, Outcome{}, err
-	}
-	out.Task = tasks[i]
-	return tasks, out, nil
+	out.Task = planned[i]
+	return planned, out, nil
 }
 
-// apply sets each field in gives on t, and stamps t with in.Now.
-func (in UpdateInput) apply(t *Task) {
+// resolve resolves the tasks in names against tasks: the task, then the new
+// parent, then the tasks to block.
+func (in UpdateInput) resolve(tasks []Task) (updateRelations, error) {
+	var rel updateRelations
+	var err error
+	if rel.id, err = ResolveID(tasks, in.ID); err != nil {
+		return rel, err
+	}
+	if in.Parent != nil {
+		if rel.parent, err = resolveParent(tasks, *in.Parent); err != nil {
+			return rel, err
+		}
+	}
+	rel.blocks, err = ResolveIDs(tasks, in.Blocks)
+	return rel, err
+}
+
+// resolveParent resolves a new parent: the empty PartialID is the empty ID,
+// which clears the parent.
+func resolveParent(tasks []Task, p PartialID) (*ID, error) {
+	if p == "" {
+		return new(ID), nil
+	}
+	id, err := ResolveID(tasks, p)
+	if err != nil {
+		return nil, err
+	}
+	return &id, nil
+}
+
+// apply sets each field in gives on t, with parent as its parent when given,
+// and stamps t with in.Now.
+func (in UpdateInput) apply(t *Task, parent *ID) {
 	if in.Title != nil {
 		t.Title = *in.Title
 	}
@@ -83,8 +124,8 @@ func (in UpdateInput) apply(t *Task) {
 	if in.Refs != nil {
 		t.Refs = slices.Clone(*in.Refs)
 	}
-	if in.Parent != nil {
-		t.Parent = *in.Parent
+	if parent != nil {
+		t.Parent = *parent
 	}
 	t.Updated = in.Now
 }

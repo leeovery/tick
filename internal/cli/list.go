@@ -195,7 +195,7 @@ func queryDescendantIDs(db *sql.DB, parentID task.ID) ([]string, error) {
 	const descendantCTE = `
 		WITH RECURSIVE descendants(id) AS (
 			SELECT id FROM tasks WHERE parent = ?
-			UNION ALL
+			UNION
 			SELECT t.id FROM tasks t
 			JOIN descendants d ON t.parent = d.id
 		)

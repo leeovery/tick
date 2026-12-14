@@ -132,11 +132,12 @@ func RunCreate(in Input) error {
 	}
 	defer store.Close()
 
+	if err := opts.parseIDs(&input); err != nil {
+		return err
+	}
+
 	var outcome task.Outcome
 	err = store.Mutate(func(tasks []task.Task) ([]task.Task, error) {
-		if err := opts.resolveRelations(tasks, &input); err != nil {
-			return nil, err
-		}
 		input.Now = in.Now()
 		tasks, out, err := task.Create(tasks, input)
 		outcome = out
@@ -149,18 +150,16 @@ func RunCreate(in Input) error {
 	return outputMutationResult(store, outcome.Task.ID, in.Format, in.Formatter, in.Stdout, statusChangesOf(outcome))
 }
 
-// resolveRelations resolves the tasks o's flags name, as typed, against tasks,
-// into input.
-func (o createOpts) resolveRelations(tasks []task.Task, input *task.CreateInput) error {
+// parseIDs reads the IDs o's flags give, as typed, into input: the parent, then
+// the blockers, then the tasks to block.
+func (o createOpts) parseIDs(input *task.CreateInput) error {
 	var err error
-	if o.parent != "" {
-		if input.Parent, err = task.ResolveID(tasks, o.parent); err != nil {
-			return err
-		}
-	}
-	if input.BlockedBy, err = task.ResolveIDs(tasks, o.blockedBy); err != nil {
+	if input.Parent, err = task.ParseParentID(o.parent); err != nil {
 		return err
 	}
-	input.Blocks, err = task.ResolveIDs(tasks, o.blocks)
+	if input.BlockedBy, err = task.ParsePartialIDs(o.blockedBy); err != nil {
+		return err
+	}
+	input.Blocks, err = task.ParsePartialIDs(o.blocks)
 	return err
 }
