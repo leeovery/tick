@@ -311,7 +311,8 @@ func NewFormatter(f Format) Formatter {
 		return &PrettyFormatter{}
 	case FormatJSON:
 		return &JSONFormatter{}
-	default:
+	case FormatToon:
 		return &ToonFormatter{}
 	}
+	return &ToonFormatter{}
 }

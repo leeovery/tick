@@ -38,6 +38,7 @@ linters:
     - fatcontext      # contexts nested in a loop or a closure
     # - noctx         # an outside call made without a context, so without a deadline; slice 5.4 turns it on
     # Types and interfaces
+    - exhaustive      # a switch on an enum that misses a member
     - forcetypeassert # x.(T) without ok panics
     - iface           # interfaces unused, duplicated, wider than their use, or hiding one implementation
     - musttag         # a struct marshalled with untagged fields
@@ -78,6 +79,17 @@ linters:
     nolintlint:
       require-explanation: true
       require-specific: true
+
+    exhaustive:
+      # Every enum is checked, the module's own and any other's. An enum from
+      # outside the module whose other members a switch has nothing to say
+      # about is listed here by its exact name, one entry each, with its
+      # reason; never a pattern over paths, which could switch the check off
+      # for the module's own enums unseen.
+      ignore-types:
+        # testutil.ZeroFields descends into pointers, slices, arrays and
+        # structs; every other kind is a leaf, and naming the rest says nothing.
+        - '^reflect\.Kind$'
 
     # 5.2 removes exclude-functions and the test-file exclusion, discarding
     # with `_ =` instead.
