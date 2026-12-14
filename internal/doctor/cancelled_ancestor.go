@@ -39,12 +39,12 @@ func (c *CancelledAncestorCheck) Run(_ context.Context, _ string, scan Scan) []C
 		if !t.Status.IsLive() {
 			continue
 		}
-		if ancestor, found := nearestCancelledAncestor(byID, t); found {
+		if ancestor, found := nearestCancelledAncestor(byID, id); found {
 			failures = append(failures, CheckResult{
 				Name:       cancelledAncestorCheckName,
 				Passed:     false,
 				Severity:   SeverityError,
-				Details:    fmt.Sprintf("%s is %s but its ancestor %s is cancelled", t.ID, t.Status, ancestor),
+				Details:    fmt.Sprintf("%s is %s but its ancestor %s is cancelled", id, t.Status, ancestor),
 				Suggestion: "Manual fix required",
 			})
 		}
@@ -56,21 +56,17 @@ func (c *CancelledAncestorCheck) Run(_ context.Context, _ string, scan Scan) []C
 	return []CheckResult{{Name: cancelledAncestorCheckName, Passed: true}}
 }
 
-// nearestCancelledAncestor finds the nearest cancelled task up t's parent
-// chain. The walk ends at a parent no task holds, or at one it has already
-// passed or t itself, so a parent cycle ends it.
-func nearestCancelledAncestor(byID map[task.ID]TaskRelationshipData, t TaskRelationshipData) (task.ID, bool) {
-	seen := map[task.ID]bool{t.ID: true}
-	for id := t.Parent; id != "" && !seen[id]; {
-		parent, ok := byID[id]
-		if !ok {
-			return "", false
+// nearestCancelledAncestor finds the nearest cancelled task up id's parent
+// chain, walked as task.AncestorIDs walks it.
+func nearestCancelledAncestor(byID map[task.ID]TaskRelationshipData, id task.ID) (task.ID, bool) {
+	parentOf := func(id task.ID) (task.ID, bool) {
+		t, held := byID[id]
+		return t.Parent, held
+	}
+	for ancestor := range task.AncestorIDs(id, parentOf) {
+		if byID[ancestor].Status == task.StatusCancelled {
+			return ancestor, true
 		}
-		if parent.Status == task.StatusCancelled {
-			return id, true
-		}
-		seen[id] = true
-		id = parent.Parent
 	}
 	return "", false
 }

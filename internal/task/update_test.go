@@ -346,3 +346,15 @@ func TestUpdateLeavesTheTasksItWasGivenAsTheyWereWhenItRefuses(t *testing.T) {
 		t.Errorf("Update left tasks %+v after refusing, want %+v", tasks, before)
 	}
 }
+
+func TestUpdateReopensADoneParentWithATaskOffItsChainCancelled(t *testing.T) {
+	for _, tt := range cancelledKin() {
+		t.Run("it reopens the chain with "+tt.name+" cancelled", func(t *testing.T) {
+			tasks := append(doneChainBeside(tt.kin), newTask("tick-aaa111"))
+
+			got, _ := mustUpdate(t, tasks, UpdateInput{ID: "tick-aaa111", Parent: new(PartialID("tick-kid001")), Now: writeAt})
+
+			assertChainReopened(t, got)
+		})
+	}
+}

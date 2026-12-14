@@ -287,3 +287,13 @@ func TestCreateLeavesTheTasksItWasGivenAsTheyWereWhenItRefuses(t *testing.T) {
 		t.Errorf("Create left tasks %+v after refusing, want %+v", tasks, before)
 	}
 }
+
+func TestCreateReopensADoneParentWithATaskOffItsChainCancelled(t *testing.T) {
+	for _, tt := range cancelledKin() {
+		t.Run("it reopens the chain with "+tt.name+" cancelled", func(t *testing.T) {
+			got, _ := mustCreate(t, doneChainBeside(tt.kin), CreateInput{Title: "T", Parent: "tick-kid001", Now: writeAt})
+
+			assertChainReopened(t, got)
+		})
+	}
+}

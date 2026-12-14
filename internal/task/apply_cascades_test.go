@@ -530,3 +530,61 @@ func TestReopenWhoseCascadeStopsBelowEveryCancelledTaskIsAllowed(t *testing.T) {
 		})
 	}
 }
+
+// kinCase is a kin of tick-kid001 that is none of its ancestors, by name, and
+// the tasks that make it one, the kin cancelled.
+type kinCase struct {
+	name string
+	kin  []Task
+}
+
+// cancelledKin is each kin a cancelled task can be to tick-kid001 without
+// being its ancestor, under doneChainBeside's tasks.
+func cancelledKin() []kinCase {
+	return []kinCase{
+		{"a sibling", []Task{newTask("tick-sib001", cancelled(), childOf("tick-par001"))}},
+		{"an uncle", []Task{newTask("tick-unc001", cancelled(), childOf("tick-gpa001"))}},
+		{"a cousin", []Task{
+			newTask("tick-unc001", done(), childOf("tick-gpa001")),
+			newTask("tick-cou001", cancelled(), childOf("tick-unc001")),
+		}},
+		{"a task in another tree", []Task{newTask("tick-oth001", cancelled())}},
+	}
+}
+
+// doneChainBeside is tick-kid001 under tick-par001 under tick-gpa001, all
+// done, with kin beside them.
+func doneChainBeside(kin []Task) []Task {
+	return append([]Task{
+		newTask("tick-gpa001", done()),
+		newTask("tick-par001", done(), childOf("tick-gpa001")),
+		newTask("tick-kid001", done(), childOf("tick-par001")),
+	}, kin...)
+}
+
+// assertChainReopened checks that tick-kid001, tick-par001 and tick-gpa001
+// are open in tasks.
+func assertChainReopened(t *testing.T, tasks []Task) {
+	t.Helper()
+	for _, id := range []ID{"tick-kid001", "tick-par001", "tick-gpa001"} {
+		if got := findTask(t, tasks, id).Status; got != StatusOpen {
+			t.Errorf("%s status = %q, want open", id, got)
+		}
+	}
+}
+
+func TestACancelledTaskOffTheChainBlocksNoReopen(t *testing.T) {
+	for _, tt := range cancelledKin() {
+		t.Run("it reopens the chain with "+tt.name+" cancelled", func(t *testing.T) {
+			tasks := doneChainBeside(tt.kin)
+			i, _ := Find(tasks, "tick-kid001")
+
+			_, _, err := ApplyUserTransition(tasks, &tasks[i], ActionReopen, writeAt)
+			if err != nil {
+				t.Fatalf("ApplyUserTransition(reopen tick-kid001) error = %v", err)
+			}
+
+			assertChainReopened(t, tasks)
+		})
+	}
+}

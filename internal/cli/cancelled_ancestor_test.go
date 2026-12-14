@@ -84,6 +84,47 @@ func TestNothingReopensUnderACancelledAncestor(t *testing.T) {
 	}
 }
 
+func TestACancelledTaskOffTheChainBlocksNoReopen(t *testing.T) {
+	tests := []struct {
+		name string
+		args []string
+	}{
+		{"reopen", []string{"reopen", "tick-ddd444"}},
+		{"create onto a done parent", []string{"create", "New child", "--parent", "tick-ddd444"}},
+		{"update onto a done parent", []string{"update", "tick-eee555", "--parent", "tick-ddd444"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// tick-ddd444 under tick-ccc333 under tick-bbb222, all done, beside
+			// a cancelled sibling, uncle, cousin and task in another tree.
+			tasks := []task.Task{
+				tasktest.New("tick-bbb222", tasktest.Titled("Grandparent"), tasktest.Done()),
+				tasktest.New("tick-ccc333", tasktest.Titled("Parent"), tasktest.Done(), tasktest.ChildOf("tick-bbb222")),
+				tasktest.New("tick-ddd444", tasktest.Titled("Child"), tasktest.Done(), tasktest.ChildOf("tick-ccc333")),
+				tasktest.New("tick-a00001", tasktest.Titled("Sibling"), tasktest.Cancelled(), tasktest.ChildOf("tick-ccc333")),
+				tasktest.New("tick-a00002", tasktest.Titled("Uncle"), tasktest.Cancelled(), tasktest.ChildOf("tick-bbb222")),
+				tasktest.New("tick-a00003", tasktest.Titled("Cousin"), tasktest.Cancelled(), tasktest.ChildOf("tick-a00002")),
+				tasktest.New("tick-a00004", tasktest.Titled("Other tree"), tasktest.Cancelled()),
+				tasktest.New("tick-eee555", tasktest.Titled("Loose")),
+			}
+			dir, tickDir := setupTickProjectWithTasks(t, tasks)
+
+			_, stderr, code := runTick(t, dir, tt.args...)
+
+			line := strings.Join(tt.args, " ")
+			if code != 0 {
+				t.Fatalf("tick %s exit code = %d, want 0; stderr = %q", line, code, stderr)
+			}
+			persisted := readPersistedTasks(t, tickDir)
+			for _, id := range []task.ID{"tick-ddd444", "tick-ccc333", "tick-bbb222"} {
+				if got := findTask(t, persisted, id).Status; got != task.StatusOpen {
+					t.Errorf("tick %s left %s %s, want open", line, id, got)
+				}
+			}
+		})
+	}
+}
+
 func TestDoctorReportsEachTaskOpenUnderACancelledAncestor(t *testing.T) {
 	tasks := []task.Task{
 		tasktest.New("tick-bbb222", tasktest.Titled("Grandparent"), tasktest.Cancelled()),
