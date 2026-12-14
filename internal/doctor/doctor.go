@@ -104,8 +104,7 @@ func (d *DiagnosticRunner) Register(check Check) {
 // DiagnosticReport. It never short-circuits — all checks run regardless of
 // prior failures. With zero registered checks, it returns an empty report.
 func (d *DiagnosticRunner) RunAll(tickDir string) DiagnosticReport {
-	lines, err := ScanJSONLines(tickDir, d.OpenTasks)
-	scan := Scan{Lines: lines, Err: err}
+	scan := ScanJSONLines(tickDir, d.OpenTasks)
 
 	var results []CheckResult
 	for _, check := range d.checks {

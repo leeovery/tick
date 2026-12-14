@@ -1,6 +1,8 @@
 package doctor
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -43,11 +45,15 @@ func (l JSONLine) id() (task.ID, bool) {
 	return l.Task.ID, l.namesRawID || l.Task.ID != ""
 }
 
-// Scan is the one read of tasks.jsonl every check shares: the lines read, or
-// the error that stopped the read.
+// Scan is the one read of tasks.jsonl every check shares: the lines read and
+// the hash of the bytes they were read from, or the error that stopped the
+// read.
 type Scan struct {
 	Lines []JSONLine
-	Err   error
+	// Hash is the hex SHA-256 of the bytes read, as the cache records the
+	// tasks.jsonl it was built from.
+	Hash string
+	Err  error
 }
 
 // loaded yields each scanned line that loads as a task, in line order.
@@ -87,20 +93,31 @@ var errIncompleteRead = errors.New("tasks.jsonl could not be read in full")
 // ScanJSONLines reads tasks.jsonl from the given tick directory, opening it
 // with open, or os.Open when open is nil. It returns each line the store
 // reads, with its line number and the task it loads as or the reason it does
-// not. Returns an error if the file cannot be opened or read in full.
-func ScanJSONLines(tickDir string, open func(path string) (io.ReadCloser, error)) ([]JSONLine, error) {
+// not, and the hash of the bytes read; or the error when the file cannot be
+// opened or read in full.
+func ScanJSONLines(tickDir string, open func(path string) (io.ReadCloser, error)) Scan {
 	if open == nil {
 		open = func(path string) (io.ReadCloser, error) { return os.Open(path) }
 	}
 
 	f, err := open(filepath.Join(tickDir, "tasks.jsonl"))
 	if err != nil {
-		return nil, err // the opener names the file, as os.Open does
+		return Scan{Err: err} // the opener names the file, as os.Open does
 	}
 	defer f.Close()
 
+	h := sha256.New()
+	lines, err := scanLines(io.TeeReader(f, h))
+	if err != nil {
+		return Scan{Err: err}
+	}
+	return Scan{Lines: lines, Hash: hex.EncodeToString(h.Sum(nil))}
+}
+
+// scanLines reads every line r holds as the store reads it, to the end of r.
+func scanLines(r io.Reader) ([]JSONLine, error) {
 	lines := []JSONLine{}
-	for l, err := range jsonl.Lines(f) {
+	for l, err := range jsonl.Lines(r) {
 		if err != nil {
 			return nil, fmt.Errorf("%w: %w", errIncompleteRead, err)
 		}
@@ -114,6 +131,5 @@ func ScanJSONLines(tickDir string, open func(path string) (io.ReadCloser, error)
 		}
 		lines = append(lines, line)
 	}
-
 	return lines, nil
 }

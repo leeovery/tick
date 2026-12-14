@@ -25,9 +25,10 @@ func FuzzScanJSONLines(f *testing.F) {
 		f.Add([]byte(seed))
 	}
 	f.Fuzz(func(t *testing.T, content []byte) {
-		lines, err := ScanJSONLines("tick", func(string) (io.ReadCloser, error) {
+		scan := ScanJSONLines("tick", func(string) (io.ReadCloser, error) {
 			return io.NopCloser(bytes.NewReader(content)), nil
 		})
+		lines, err := scan.Lines, scan.Err
 		if err != nil {
 			t.Fatalf("ScanJSONLines(%q) error = %v", content, err)
 		}

@@ -266,14 +266,14 @@ func TestUpperCaseIDNamingNoTask(t *testing.T) {
 func TestCaseOnlyDuplicateID(t *testing.T) {
 	lines := []string{mixedCaseLine("tick-aaa111", "a", ""), mixedCaseLine("TICK-AAA111", "b", "")}
 
-	t.Run("it refuses to open a store holding one ID in two cases", func(t *testing.T) {
+	t.Run("it refuses to open a store holding one ID in two cases, naming the ID and its lines", func(t *testing.T) {
 		dir, _ := setupRawProject(t, lines...)
 
 		_, stderr, exitCode := runTick(t, dir, "list")
 
-		const wantPrefix = "Error: could not rebuild cache.db: insert task tick-aaa111: "
-		if exitCode != 1 || !strings.HasPrefix(stderr, wantPrefix) || !strings.Contains(stderr, "UNIQUE constraint failed: tasks.id") {
-			t.Errorf("tick list = (exit %d, stderr %q), want exit 1 and the duplicate refused", exitCode, stderr)
+		const want = "Error: could not parse tasks.jsonl: duplicate ID tick-aaa111 on lines 1 and 2\n"
+		if exitCode != 1 || stderr != want {
+			t.Errorf("tick list = (exit %d, stderr %q), want (exit 1, stderr %q)", exitCode, stderr, want)
 		}
 	})
 

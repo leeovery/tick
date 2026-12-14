@@ -140,7 +140,7 @@ func TestDoctorRebuildAdvice(t *testing.T) {
 		}
 	})
 
-	t.Run("it names no tick rebuild when the read of tasks.jsonl stops partway and the cache is stale", func(t *testing.T) {
+	t.Run("it reports the read error, naming no tick rebuild, when the read of tasks.jsonl stops partway and the cache is stale", func(t *testing.T) {
 		dir := setupListedProject(t, twoTaskContent())
 		appendToTasks(t, dir, plainTaskLine("tick-ccc333")+"\n")
 		cutShort := func(string) (io.ReadCloser, error) {
@@ -152,8 +152,65 @@ func TestDoctorRebuildAdvice(t *testing.T) {
 		if !errors.Is(err, errDoctorFoundErrors) {
 			t.Fatalf("RunDoctor error = %v, want %v; stdout = %q", err, errDoctorFoundErrors, stdout)
 		}
-		assertCacheReport(t, stdout, "✗ Cache: "+staleCacheDetails, fixLinesAdvice)
+		assertCacheReport(t, stdout, "✗ Cache: tasks.jsonl could not be read in full: read line 3: device went away", "Verify tasks.jsonl is readable")
 		assertNoRebuildAdvice(t, stdout)
+	})
+
+	t.Run("it reports a missing cache.db, naming no tick rebuild, when the read of tasks.jsonl stops partway", func(t *testing.T) {
+		dir := setupListedProject(t, twoTaskContent())
+		if err := os.Remove(filepath.Join(dir, ".tick", "cache.db")); err != nil {
+			t.Fatalf("remove cache.db: %v", err)
+		}
+		cutShort := func(string) (io.ReadCloser, error) {
+			return &cutShortReader{data: []byte(twoTaskContent()), err: errors.New("device went away")}, nil
+		}
+
+		stdout, err := runDoctorWithOpener(t, dir, cutShort)
+
+		if !errors.Is(err, errDoctorFoundErrors) {
+			t.Fatalf("RunDoctor error = %v, want %v; stdout = %q", err, errDoctorFoundErrors, stdout)
+		}
+		assertCacheReport(t, stdout, "✗ Cache: cache.db not found — cache has not been built", fixLinesAdvice)
+		assertNoRebuildAdvice(t, stdout)
+	})
+
+	t.Run("it points a stale cache at the check naming the lines the store refuses for their IDs, and rebuild refuses them", func(t *testing.T) {
+		const (
+			uniquenessAdvice = "Fix the IDs the ID uniqueness check names, then run tick doctor again"
+			formatAdvice     = "Fix the lines the ID format check names, then run tick doctor again"
+			noIDLine         = `{"title":"T","status":"open","priority":2,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`
+		)
+		tests := []struct {
+			name        string
+			appended    string
+			wantAdvice  string
+			wantRefusal string
+		}{
+			{"an ID held twice", plainTaskLine("tick-aaa111") + "\n", uniquenessAdvice, "duplicate ID tick-aaa111 on lines 1 and 3"},
+			{"an ID held twice in two cases", plainTaskLine("TICK-AAA111") + "\n", uniquenessAdvice, "duplicate ID tick-aaa111 on lines 1 and 3"},
+			{"two empty IDs", plainTaskLine("") + "\n" + plainTaskLine("") + "\n", formatAdvice, "no ID on lines 3 and 4"},
+			{"two absent IDs", noIDLine + "\n" + noIDLine + "\n", formatAdvice, "no ID on lines 3 and 4"},
+		}
+
+		for _, tc := range tests {
+			t.Run(tc.name, func(t *testing.T) {
+				dir := setupListedProject(t, twoTaskContent())
+				appendToTasks(t, dir, tc.appended)
+
+				stdout, _, code := runDoctor(t, dir)
+
+				if code != 1 {
+					t.Fatalf("doctor exit code = %d, want 1; stdout = %q", code, stdout)
+				}
+				assertCacheReport(t, stdout, "✗ Cache: "+staleCacheDetails, tc.wantAdvice)
+				assertNoRebuildAdvice(t, stdout)
+
+				wantStderr := "Error: could not parse tasks.jsonl: " + tc.wantRefusal + "\n"
+				if _, stderr, code := runRebuild(t, dir); code != 1 || stderr != wantStderr {
+					t.Errorf("rebuild = (exit %d, stderr %q), want (exit 1, stderr %q)", code, stderr, wantStderr)
+				}
+			})
+		}
 	})
 
 	t.Run("it gives the usual rebuild advice once the failing line is fixed by hand and the cache is still stale", func(t *testing.T) {

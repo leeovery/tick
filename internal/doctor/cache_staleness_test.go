@@ -1,9 +1,11 @@
 package doctor
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
+	"io"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -84,8 +86,7 @@ func computeTestHash(data []byte) string {
 // scanOf returns a scan of tasks.jsonl in tickDir, as the runner takes one
 // for the checks to share.
 func scanOf(tickDir string) Scan {
-	lines, err := ScanJSONLines(tickDir, nil)
-	return Scan{Lines: lines, Err: err}
+	return ScanJSONLines(tickDir, nil)
 }
 
 // assertReadOnly verifies that tasks.jsonl is not modified by runCheck.
@@ -147,6 +148,37 @@ func TestCacheStalenessCheck(t *testing.T) {
 		}
 		if results[0].Details != "cache.db is stale — hash mismatch between tasks.jsonl and cache" {
 			t.Errorf("unexpected Details: %s", results[0].Details)
+		}
+	})
+
+	t.Run("it judges the bytes the scan read, not tasks.jsonl as it stands after the read", func(t *testing.T) {
+		read := []byte(`{"id":"abc","title":"Read"}` + "\n")
+		written := []byte(`{"id":"abc","title":"Written since"}` + "\n")
+		scanned := func(tickDir string) Scan {
+			return ScanJSONLines(tickDir, func(string) (io.ReadCloser, error) {
+				return io.NopCloser(bytes.NewReader(read)), nil
+			})
+		}
+		tests := []struct {
+			name       string
+			cachedHash string
+			wantPassed bool
+		}{
+			{"a cache built from the bytes read is fresh", computeTestHash(read), true},
+			{"a cache built from the file on disk is stale", computeTestHash(written), false},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				tickDir := setupTickDir(t)
+				writeJSONL(t, tickDir, written)
+				createCacheWithHash(t, tickDir, tt.cachedHash)
+
+				results := (&CacheStalenessCheck{}).Run(tickDir, scanned(tickDir))
+
+				if len(results) != 1 || results[0].Passed != tt.wantPassed {
+					t.Errorf("results = %+v, want one result with Passed %v", results, tt.wantPassed)
+				}
+			})
 		}
 	})
 

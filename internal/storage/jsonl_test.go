@@ -3,6 +3,7 @@ package storage
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"math"
@@ -964,6 +965,86 @@ func TestFieldVariations(t *testing.T) {
 		}
 	})
 }
+
+func TestParseJSONLRefusesDuplicateIDs(t *testing.T) {
+	tests := []struct {
+		name  string
+		lines []string
+		want  string
+	}{
+		{
+			name:  "it refuses one ID held by two lines, naming the ID and both lines",
+			lines: []string{simpleTaskLine("tick-aaa111"), simpleTaskLine("tick-bbb222"), simpleTaskLine("tick-aaa111")},
+			want:  "duplicate ID tick-aaa111 on lines 1 and 3",
+		},
+		{
+			name:  "it refuses one ID written in two cases, naming the ID as it loads",
+			lines: []string{simpleTaskLine("tick-aaa111"), simpleTaskLine("TICK-AAA111")},
+			want:  "duplicate ID tick-aaa111 on lines 1 and 2",
+		},
+		{
+			name:  "it names every line holding the ID, counting skipped empty lines",
+			lines: []string{simpleTaskLine("Tick-AAA111"), "", simpleTaskLine("tick-aaa111"), simpleTaskLine("tick-aaa111")},
+			want:  "duplicate ID tick-aaa111 on lines 1, 3 and 4",
+		},
+		{
+			name:  "it refuses two lines with an empty ID",
+			lines: []string{simpleTaskLine(""), simpleTaskLine("tick-aaa111"), simpleTaskLine("")},
+			want:  "no ID on lines 1 and 3",
+		},
+		{
+			name:  "it refuses two lines with no id key, as lines with no ID",
+			lines: []string{noIDTaskLine, simpleTaskLine("tick-aaa111"), noIDTaskLine},
+			want:  "no ID on lines 1 and 3",
+		},
+		{
+			name:  "it counts an empty and an absent ID alike",
+			lines: []string{simpleTaskLine(""), noIDTaskLine},
+			want:  "no ID on lines 1 and 2",
+		},
+		{
+			name:  "it names the first ID in line order that more than one line holds",
+			lines: []string{simpleTaskLine("tick-bbb222"), simpleTaskLine("tick-aaa111"), simpleTaskLine("tick-aaa111"), simpleTaskLine("tick-bbb222")},
+			want:  "duplicate ID tick-bbb222 on lines 1 and 4",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tasks, err := ParseJSONL([]byte(strings.Join(tt.lines, "\n") + "\n"))
+
+			if err == nil || err.Error() != tt.want {
+				t.Errorf("ParseJSONL = (%d tasks, %v), want error %q", len(tasks), err, tt.want)
+			}
+			if tasks != nil {
+				t.Errorf("tasks = %+v, want nil", tasks)
+			}
+		})
+	}
+
+	t.Run("it refuses with a SharedIDError carrying the ID and its lines", func(t *testing.T) {
+		content := simpleTaskLine("tick-aaa111") + "\n" + simpleTaskLine("TICK-AAA111") + "\n"
+
+		_, err := ParseJSONL([]byte(content))
+
+		shared, ok := errors.AsType[*SharedIDError](err)
+		if !ok || shared.ID != "tick-aaa111" || !slices.Equal(shared.Lines, []int{1, 2}) {
+			t.Errorf("err = %#v, want a *SharedIDError for tick-aaa111 on lines [1 2]", err)
+		}
+	})
+
+	t.Run("it loads a single task with no ID", func(t *testing.T) {
+		for _, line := range []string{simpleTaskLine(""), noIDTaskLine} {
+			tasks, err := ParseJSONL([]byte(line + "\n" + simpleTaskLine("tick-aaa111") + "\n"))
+
+			if err != nil || len(tasks) != 2 || tasks[0].ID != "" {
+				t.Errorf("ParseJSONL(%q) = (%+v, %v), want two tasks, the first with no ID", line, tasks, err)
+			}
+		}
+	})
+}
+
+// noIDTaskLine is a task line that loads with no id key.
+const noIDTaskLine = `{"title":"T","status":"open","priority":2,"created":"2026-01-19T10:00:00Z","updated":"2026-01-19T10:00:00Z"}`
 
 func TestParseJSONLBackfillsSequence(t *testing.T) {
 	record := func(id, seqField string) string {
